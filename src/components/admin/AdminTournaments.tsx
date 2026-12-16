@@ -39,6 +39,7 @@ import {
   Settings,
   Share2,
   Shield,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   TrendingDown,
@@ -150,6 +151,242 @@ const normalizeMatchStatus = (m: TournamentBracketMatch): 'live' | 'completed' |
   if (m.status === 'live') return 'live';
   if (m.status === 'completed' || m.isCompleted || Boolean(m.winner)) return 'completed';
   return 'scheduled';
+};
+
+const formatRoundInstanceLabel = (round?: string): string => {
+  const clean = (round || '').trim();
+  if (!clean) return 'Partido';
+  if (clean.toLowerCase() === 'cuartos') return 'Cuartos de final';
+  if (clean.toLowerCase() === 'semifinal') return 'Semifinal';
+  if (clean.toLowerCase() === 'final') return 'Final';
+  return clean;
+};
+
+const getRoundSortWeight = (round?: string): number => {
+  const clean = (round || '').trim().toLowerCase();
+  const jornadaMatch = clean.match(/^jornada\s*(\d+)/i);
+  if (jornadaMatch) return 10 + parseInt(jornadaMatch[1], 10);
+  const grupoMatch = clean.match(/^grupo\s*([a-z])/i);
+  if (grupoMatch) return 20 + grupoMatch[1].charCodeAt(0) - 97;
+  if (clean === 'cuartos' || clean === 'cuartos de final') return 100;
+  if (clean === 'semifinal' || clean === 'semifinales') return 200;
+  if (clean === 'final') return 300;
+  return 50;
+};
+
+const splitPairPlayers = (
+  teamName?: string
+): { isPlaceholder: boolean; players: string[] } => {
+  const trimmed = (teamName || '').trim();
+  if (
+    !trimmed ||
+    /^(ganador|pareja por confirmar|1º|2º|por definir)/i.test(trimmed) ||
+    !trimmed.includes('/')
+  ) {
+    return { isPlaceholder: true, players: [trimmed || 'Por definir'] };
+  }
+  const parts = trimmed
+    .split('/')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) {
+    return { isPlaceholder: true, players: ['Por definir'] };
+  }
+  return { isPlaceholder: false, players: parts.slice(0, 2) };
+};
+
+const WEEKDAY_NAMES_INDEX: Record<string, number> = {
+  domingo: 0,
+  lunes: 1,
+  martes: 2,
+  miercoles: 3,
+  miércoles: 3,
+  jueves: 4,
+  viernes: 5,
+  sabado: 6,
+  sábado: 6,
+};
+
+const SHORT_WEEKDAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+const parseTournamentDateWindow = (
+  rawDates?: string
+): { start: Date; end: Date } | null => {
+  if (!rawDates) return null;
+  const trimmed = rawDates.trim();
+  const rangeMatch = trimmed.match(
+    /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+  );
+  if (rangeMatch) {
+    const endYear = parseInt(rangeMatch[6], 10);
+    const startYear = rangeMatch[3] ? parseInt(rangeMatch[3], 10) : endYear;
+    const start = new Date(
+      startYear,
+      parseInt(rangeMatch[2], 10) - 1,
+      parseInt(rangeMatch[1], 10)
+    );
+    const end = new Date(
+      endYear,
+      parseInt(rangeMatch[5], 10) - 1,
+      parseInt(rangeMatch[4], 10)
+    );
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+      return { start, end };
+    }
+  }
+  const singleMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (singleMatch) {
+    const d = new Date(
+      parseInt(singleMatch[3], 10),
+      parseInt(singleMatch[2], 10) - 1,
+      parseInt(singleMatch[1], 10)
+    );
+    if (!Number.isNaN(d.getTime())) {
+      return { start: d, end: d };
+    }
+  }
+  return null;
+};
+
+const resolveDateForWeekdayInWindow = (
+  targetWeekday: number,
+  windowDates: { start: Date; end: Date }
+): Date => {
+  // Search within start - 2 days through end + 4 days for the matching weekday
+  const candidate = new Date(windowDates.start);
+  const startDay = windowDates.start.getDay();
+  const forwardOffset = (targetWeekday - startDay + 7) % 7;
+  candidate.setDate(windowDates.start.getDate() + forwardOffset);
+  if (candidate <= new Date(windowDates.end.getTime() + 4 * 86400000)) {
+    return candidate;
+  }
+  return windowDates.start;
+};
+
+const formatMatchDateTimeEs = (
+  scheduledTime?: string,
+  tournamentDates?: string,
+  includeYear = false
+): string => {
+  const raw = (scheduledTime || '').trim();
+  if (!raw || /^por\s+(programar|definir)$/i.test(raw)) {
+    return 'Fecha y hora por confirmar';
+  }
+  const windowDates = parseTournamentDateWindow(tournamentDates);
+  const weekdayMatch = raw.match(
+    /(domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)/i
+  );
+  const timeMatch = raw.match(/(\d{1,2}:\d{2})/);
+
+  if (weekdayMatch && windowDates) {
+    const weekdayKey = weekdayMatch[1].toLowerCase();
+    const weekdayIdx = WEEKDAY_NAMES_INDEX[weekdayKey];
+    if (typeof weekdayIdx === 'number') {
+      const resolvedDate = resolveDateForWeekdayInWindow(weekdayIdx, windowDates);
+      const dayLabel = SHORT_WEEKDAYS_ES[resolvedDate.getDay()];
+      const dayNum = resolvedDate.getDate();
+      const monthLabel = SHORT_MONTHS_ES[resolvedDate.getMonth()] || '';
+      const yearPart = includeYear ? ` ${resolvedDate.getFullYear()}` : '';
+      const timePart = timeMatch ? ` · ${timeMatch[1]}` : '';
+      return `${dayLabel} ${dayNum} ${monthLabel}${yearPart}${timePart}`;
+    }
+  }
+
+  if (timeMatch && windowDates && !weekdayMatch) {
+    const d = windowDates.start;
+    const dayLabel = SHORT_WEEKDAYS_ES[d.getDay()];
+    const monthLabel = SHORT_MONTHS_ES[d.getMonth()] || '';
+    const yearPart = includeYear ? ` ${d.getFullYear()}` : '';
+    return `${dayLabel} ${d.getDate()} ${monthLabel}${yearPart} · ${timeMatch[1]}`;
+  }
+
+  return raw;
+};
+
+const getMatchScheduleSortKey = (
+  match: TournamentBracketMatch,
+  tournamentDates?: string
+): number => {
+  const raw = (match.scheduledTime || '').trim();
+  const windowDates = parseTournamentDateWindow(tournamentDates);
+  const weekdayMatch = raw.match(
+    /(domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)/i
+  );
+  const timeMatch = raw.match(/(\d{1,2}):(\d{2})/);
+  const minutes = timeMatch
+    ? parseInt(timeMatch[1], 10) * 60 + parseInt(timeMatch[2], 10)
+    : 23 * 60 + 59;
+
+  if (weekdayMatch && windowDates) {
+    const weekdayIdx = WEEKDAY_NAMES_INDEX[weekdayMatch[1].toLowerCase()];
+    if (typeof weekdayIdx === 'number') {
+      const resolved = resolveDateForWeekdayInWindow(weekdayIdx, windowDates);
+      return resolved.getTime() + minutes * 60000;
+    }
+  }
+  return (windowDates?.start.getTime() ?? 0) + minutes * 60000 + match.matchIndex;
+};
+
+const formatMatchScoreSummary = (match: TournamentBracketMatch): string | null => {
+  const hasSet1 =
+    typeof match.set1Team1 === 'number' && typeof match.set1Team2 === 'number';
+  const hasSet2 =
+    typeof match.set2Team1 === 'number' && typeof match.set2Team2 === 'number';
+  const hasSet3 =
+    typeof match.set3Team1 === 'number' &&
+    typeof match.set3Team2 === 'number' &&
+    (match.set3Team1 > 0 || match.set3Team2 > 0);
+  if (!hasSet1 && !hasSet2 && !hasSet3) return null;
+  const parts: string[] = [];
+  if (hasSet1) parts.push(`${match.set1Team1}-${match.set1Team2}`);
+  if (hasSet2) parts.push(`${match.set2Team1}-${match.set2Team2}`);
+  if (hasSet3) parts.push(`${match.set3Team1}-${match.set3Team2}`);
+  return parts.join(' · ');
+};
+
+const PairAvatarStack: React.FC<{
+  teamName?: string;
+  customers: ReturnType<typeof useApp>['customers'];
+  size?: 'xs' | 'sm' | 'md';
+  ringClass?: string;
+}> = ({ teamName, customers, size = 'sm', ringClass = 'ring-white dark:ring-[#0E2239]' }) => {
+  const { isPlaceholder, players } = splitPairPlayers(teamName);
+  const circleDims =
+    size === 'xs'
+      ? '!w-6 !h-6 text-[9px]'
+      : size === 'md'
+        ? '!w-8 !h-8 text-[10px]'
+        : '!w-7 !h-7 text-[10px]';
+
+  if (isPlaceholder) {
+    return (
+      <div className="flex items-center -space-x-1.5 shrink-0" aria-hidden="true">
+        <span
+          className={`${circleDims.replace(/!/g, '')} rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-dashed border-[#64748B]/45 dark:border-slate-500/50 text-[#64748B] dark:text-slate-400 font-bold inline-flex items-center justify-center ring-2 ${ringClass}`}
+        >
+          ?
+        </span>
+        <span
+          className={`${circleDims.replace(/!/g, '')} rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-dashed border-[#64748B]/45 dark:border-slate-500/50 text-[#64748B] dark:text-slate-400 font-bold inline-flex items-center justify-center ring-2 ${ringClass}`}
+        >
+          ?
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center -space-x-2 shrink-0">
+      {players.map((playerName, idx) => (
+        <PlayerAvatar
+          key={`${playerName}-${idx}`}
+          name={playerName}
+          customers={customers}
+          className={`${circleDims} !rounded-full ring-2 ${ringClass} !border-[#E5E7EB] dark:!border-[#1A314D]`}
+        />
+      ))}
+    </div>
+  );
 };
 
 type TournamentCategoryInput = {
@@ -1253,46 +1490,6 @@ export const AdminTournaments: React.FC = () => {
       'success'
     );
     setEditingScoreMatch(null);
-  };
-
-  const handleOpenActaViewer = (match: TournamentBracketMatch) => {
-    if (!selectedTournament) return;
-    const status = normalizeMatchStatus(match);
-    setActaViewerDoc({
-      kind: 'acta',
-      id: match.id,
-      number: `ACT-${selectedTournament.id.toUpperCase()}-${match.id.toUpperCase()}`,
-      title: `${match.team1} vs ${match.team2}`,
-      subtitle: `${selectedTournament.title} · ${match.category || activeCategoryName}`,
-      issueDate: selectedTournament.dates,
-      statusLabel:
-        status === 'completed' ? 'Acta cerrada' : status === 'live' ? 'En juego' : 'Programado',
-      statusTone: status === 'completed' ? 'paid' : status === 'live' ? 'pending' : 'neutral',
-      venueName: selectedTournament.venueName || currentTenant.name,
-      shareRecipientHint: `${match.team1} / ${match.team2}`,
-      acta: {
-        tournamentTitle: selectedTournament.title,
-        category: match.category || activeCategoryName,
-        round: match.round === 'Final' ? 'Gran Final' : match.round,
-        courtName: match.courtName || 'Pista 1 — Panorámica WPT',
-        scheduledTime: match.scheduledTime || 'Por confirmar',
-        status,
-        team1: match.team1,
-        team2: match.team2,
-        seed1: match.seed1,
-        seed2: match.seed2,
-        set1Team1: match.set1Team1,
-        set1Team2: match.set1Team2,
-        set2Team1: match.set2Team1,
-        set2Team2: match.set2Team2,
-        set3Team1: match.set3Team1,
-        set3Team2: match.set3Team2,
-        winner: match.winner,
-        referee: 'R. Méndez (Juez Árbitro N2)',
-        officialBall: selectedTournament.officialBall || 'Bullpadel Next Pro',
-      },
-      notes: 'Acta arbitral oficial emitida por el comité de competición del club.',
-    });
   };
 
   const handleOpenBasesViewer = () => {
@@ -2806,77 +3003,79 @@ export const AdminTournaments: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-5">
+                <div className="space-y-6">
                   {/* Bloque de Clasificación & Fase Regular para Liga / Pozo / Liga + Eliminatoria */}
                   {(activeTournamentFormat === 'league' ||
                     activeTournamentFormat === 'pozo' ||
                     activeTournamentFormat === 'league_and_elimination') && (
-                    <div className="rounded-3xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-6 shadow-sm space-y-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3.5 text-xs">
-                        <div className="flex items-center gap-2.5">
-                          <div className="p-2 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
-                            <Award className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <span className="font-bold text-[#0B1A2D] dark:text-white block">
-                              {activeTournamentFormat === 'pozo'
-                                ? `Clasificación y Pistas Pozo · ${activeCategoryName}`
-                                : activeTournamentFormat === 'league_and_elimination'
-                                ? `Fase de Grupos · ${activeCategoryName}`
-                                : `Clasificación Liga Round Robin · ${activeCategoryName}`}
-                            </span>
-                            <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                              {activeTournamentFormat === 'pozo'
-                                ? 'Subidas y bajadas automáticas según resultado en pista.'
-                                : activeTournamentFormat === 'league_and_elimination'
-                                ? 'Las dos mejores parejas de cada grupo avanzan al cuadro eliminatorio.'
-                                : 'Puntuación acumulativa: 3 pts por victoria, 1 pt por partido disputado.'}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] text-[#0B1A2D] dark:text-[#B7F229] self-start sm:self-auto">
-                          {FORMAT_LABELS[activeTournamentFormat]}
-                        </span>
-                      </div>
-
+                    <div className="space-y-4">
                       {categoryStandings.length > 0 && (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                              <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                                <th className="py-2.5 pr-3">Pos</th>
-                                <th className="py-2.5 px-3">Pareja</th>
-                                <th className="py-2.5 px-2 text-center">PJ</th>
-                                <th className="py-2.5 px-2 text-center">PG</th>
-                                <th className="py-2.5 px-2 text-center">Dif</th>
-                                <th className="py-2.5 pl-3 text-right">Pts</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                              {categoryStandings.map((row, idx) => (
-                                <tr key={row.name} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.02]">
-                                  <td className="py-3 pr-3 font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                                    #{idx + 1}
-                                  </td>
-                                  <td className="py-3 px-3 font-bold text-[#0B1A2D] dark:text-white break-words">
-                                    {row.name}
-                                  </td>
-                                  <td className="py-3 px-2 text-center tabular-nums text-[#64748B] dark:text-slate-300">
-                                    {row.pj}
-                                  </td>
-                                  <td className="py-3 px-2 text-center tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                                    {row.pg}
-                                  </td>
-                                  <td className="py-3 px-2 text-center tabular-nums text-[#64748B] dark:text-slate-300">
-                                    {row.diffGames > 0 ? `+${row.diffGames}` : row.diffGames}
-                                  </td>
-                                  <td className="py-3 pl-3 text-right tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
-                                    {row.points}
-                                  </td>
+                        <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 shadow-2xs space-y-3`}>
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3 text-xs">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                                <Award className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <span className="font-bold text-[#0B1A2D] dark:text-white block">
+                                  {activeTournamentFormat === 'pozo'
+                                    ? `Clasificación y Pistas Pozo · ${activeCategoryName}`
+                                    : activeTournamentFormat === 'league_and_elimination'
+                                    ? `Fase de Grupos · ${activeCategoryName}`
+                                    : `Clasificación Liga Round Robin · ${activeCategoryName}`}
+                                </span>
+                                <span className="text-[11px] text-[#64748B] dark:text-slate-400">
+                                  {activeTournamentFormat === 'pozo'
+                                    ? 'Subidas y bajadas automáticas según resultado en pista.'
+                                    : activeTournamentFormat === 'league_and_elimination'
+                                    ? 'Las dos mejores parejas de cada grupo avanzan al cuadro eliminatorio.'
+                                    : 'Puntuación acumulativa: 3 pts por victoria, 1 pt por partido disputado.'}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] text-[#0B1A2D] dark:text-[#B7F229] self-start sm:self-auto">
+                              {FORMAT_LABELS[activeTournamentFormat]}
+                            </span>
+                          </div>
+
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse">
+                              <thead>
+                                <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                                  <th className="py-2.5 pr-3">Pos</th>
+                                  <th className="py-2.5 px-3">Pareja</th>
+                                  <th className="py-2.5 px-2 text-center">PJ</th>
+                                  <th className="py-2.5 px-2 text-center">PG</th>
+                                  <th className="py-2.5 px-2 text-center">Dif</th>
+                                  <th className="py-2.5 pl-3 text-right">Pts</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                              </thead>
+                              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                                {categoryStandings.map((row, idx) => (
+                                  <tr key={row.name} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.02]">
+                                    <td className="py-3 pr-3 font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                                      #{idx + 1}
+                                    </td>
+                                    <td className="py-3 px-3 font-bold text-[#0B1A2D] dark:text-white break-words">
+                                      {row.name}
+                                    </td>
+                                    <td className="py-3 px-2 text-center tabular-nums text-[#64748B] dark:text-slate-300">
+                                      {row.pj}
+                                    </td>
+                                    <td className="py-3 px-2 text-center tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                                      {row.pg}
+                                    </td>
+                                    <td className="py-3 px-2 text-center tabular-nums text-[#64748B] dark:text-slate-300">
+                                      {row.diffGames > 0 ? `+${row.diffGames}` : row.diffGames}
+                                    </td>
+                                    <td className="py-3 pl-3 text-right tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                                      {row.points}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
                       )}
 
@@ -2885,13 +3084,13 @@ export const AdminTournaments: React.FC = () => {
                           {groupedNonEliminationRounds.map(({ roundName, matches }) => (
                             <div
                               key={roundName}
-                              className={`${bracketViewMode === 'horizontal' ? 'w-[296px] sm:w-80 shrink-0 snap-center sm:snap-start' : ''} space-y-2.5`}
+                              className={`${bracketViewMode === 'horizontal' ? 'w-[300px] sm:w-80 shrink-0 snap-center sm:snap-start' : ''} space-y-2.5`}
                             >
                               <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                 <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                   {roundName}
                                 </span>
-                                <span className="text-[10px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
                                   {matches.length} cruces
                                 </span>
                               </div>
@@ -2899,45 +3098,108 @@ export const AdminTournaments: React.FC = () => {
                               <div className="space-y-2.5">
                                 {matches.map((m) => {
                                   const st = normalizeMatchStatus(m);
+                                  const matchDateLabel = formatMatchDateTimeEs(
+                                    m.scheduledTime,
+                                    selectedTournament.dates
+                                  );
+                                  const hasScore =
+                                    typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
                                   return (
                                     <div
                                       key={m.id}
                                       onClick={() => setSelectedBracketMatchForDetail(m)}
-                                      className="p-3.5 rounded-2xl bg-[#F5F7F8] hover:bg-white dark:bg-[#0E2239] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer space-y-2 text-xs"
+                                      className={`p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border transition cursor-pointer space-y-2.5 text-xs shadow-2xs ${
+                                        st === 'live'
+                                          ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
+                                          : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
+                                      }`}
                                     >
-                                      <div className="flex items-center justify-between gap-2 text-[10px] text-[#64748B] dark:text-slate-400 tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1.5">
-                                        <span>{m.scheduledTime || 'Por definir'}</span>
-                                        <span className="font-bold text-sky-700 dark:text-sky-300">
-                                          {st === 'live' ? 'En directo' : m.courtName}
+                                      <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                        <span className="text-[#64748B] dark:text-slate-400 font-medium truncate">
+                                          {matchDateLabel} · {m.courtName || 'Pista'}
+                                        </span>
+                                        <span
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                            st === 'live'
+                                              ? 'bg-[#8B5CF6] text-white'
+                                              : st === 'completed'
+                                                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                          }`}
+                                        >
+                                          {st === 'live'
+                                            ? 'En juego'
+                                            : st === 'completed'
+                                              ? 'Finalizado'
+                                              : 'Programado'}
                                         </span>
                                       </div>
-                                      <div className="space-y-1">
-                                        <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 1 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 font-bold text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#0B1A2D] dark:text-white'}`}>
-                                          <span className="break-words leading-snug">{m.team1}</span>
-                                          <div className="flex items-center gap-1.5 tabular-nums font-bold shrink-0">
-                                            <span>{m.set1Team1 ?? '-'}</span>
-                                            <span>{m.set2Team1 ?? '-'}</span>
-                                            {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+
+                                      <div className="space-y-1.5">
+                                        <div
+                                          className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${
+                                            m.winner === 1
+                                              ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                              : 'text-[#0B1A2D] dark:text-white'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2 min-w-0">
+                                            <PairAvatarStack
+                                              teamName={m.team1}
+                                              customers={customers}
+                                              size="xs"
+                                            />
+                                            <span className="break-words leading-snug font-semibold">
+                                              {m.team1}
+                                            </span>
                                           </div>
+                                          {hasScore && (
+                                            <div className="flex items-center gap-1.5 tabular-nums font-extrabold shrink-0">
+                                              <span className="w-3.5 text-center">{m.set1Team1 ?? '-'}</span>
+                                              <span className="w-3.5 text-center">{m.set2Team1 ?? '-'}</span>
+                                              {m.set3Team1 ? <span className="w-3.5 text-center">{m.set3Team1}</span> : null}
+                                            </div>
+                                          )}
                                         </div>
-                                        <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 2 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 font-bold text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#64748B] dark:text-slate-300'}`}>
-                                          <span className="break-words leading-snug">{m.team2}</span>
-                                          <div className="flex items-center gap-1.5 tabular-nums font-bold shrink-0">
-                                            <span>{m.set1Team2 ?? '-'}</span>
-                                            <span>{m.set2Team2 ?? '-'}</span>
-                                            {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
+                                        <div
+                                          className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${
+                                            m.winner === 2
+                                              ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                              : 'text-[#64748B] dark:text-slate-300'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2 min-w-0">
+                                            <PairAvatarStack
+                                              teamName={m.team2}
+                                              customers={customers}
+                                              size="xs"
+                                            />
+                                            <span className="break-words leading-snug font-medium">
+                                              {m.team2}
+                                            </span>
                                           </div>
+                                          {hasScore && (
+                                            <div className="flex items-center gap-1.5 tabular-nums font-bold shrink-0">
+                                              <span className="w-3.5 text-center">{m.set1Team2 ?? '-'}</span>
+                                              <span className="w-3.5 text-center">{m.set2Team2 ?? '-'}</span>
+                                              {m.set3Team2 ? <span className="w-3.5 text-center">{m.set3Team2}</span> : null}
+                                            </div>
+                                          )}
                                         </div>
                                       </div>
-                                      <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[10px]">
-                                        <span className="text-[#64748B] dark:text-slate-400 font-semibold">Ver acta</span>
+
+                                      <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                        <span className="text-[#64748B] dark:text-slate-400 font-semibold flex items-center gap-1">
+                                          <span>Ver detalle y acta</span>
+                                          <ChevronRight className="w-3.5 h-3.5" />
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             handleOpenScoreEditor(m);
                                           }}
-                                          className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 cursor-pointer"
+                                          className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 cursor-pointer hover:underline"
                                         >
                                           <Edit3 className="w-3 h-3" />
                                           <span>Marcador</span>
@@ -2961,588 +3223,829 @@ export const AdminTournaments: React.FC = () => {
                     semiMatches.length > 0 ||
                     finalMatches.length > 0) &&
                     (bracketViewMode === 'horizontal' ? (
-                /* MODO 1: CUADRO HORIZONTAL (Claro + Oscuro + Snap por ronda + Final y Campeón en misma columna centrados) */
-                <div className="rounded-3xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-6 shadow-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3.5 text-xs">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
-                        <Trophy className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="font-bold text-[#0B1A2D] dark:text-white block">
-                          Cuadro Eliminatorio · {activeCategoryName}
-                        </span>
-                        <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                          Desliza por rondas para ver cruces y abrir el acta arbitral.
-                        </span>
-                      </div>
-                    </div>
+                      /* MODO 1: CUADRO HORIZONTAL (Sin contenedor envolvente, tarjetas del sistema global, Final y Campeón agrupados y centrados sin hueco grande) */
+                      <div className="space-y-3.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Trophy className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                            <span className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                              Cuadro eliminatorio · {activeCategoryName}
+                            </span>
+                          </div>
 
-                    {/* Navegación rápida de rondas (snap) */}
-                    <AdminHorizontalScroll
-                      fadeSurface="card"
-                      trackClassName="flex items-center gap-2"
-                    >
-                      {[
-                        ...(cuartosMatches.length > 0 ? ['Cuartos'] : []),
-                        ...(semiMatches.length > 0 ? ['Semifinales'] : []),
-                        'Final y Campeón',
-                      ].map((label, idx) => (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={() => scrollBracketToRound(idx)}
-                          className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </AdminHorizontalScroll>
-                  </div>
-
-                  {/* Contenedor horizontal con scroll-snap por ronda */}
-                  <div
-                    ref={bracketScrollRef}
-                    className="overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 pt-2"
-                  >
-                    <div className="inline-flex items-stretch gap-4 sm:gap-6 min-w-full py-2 px-1">
-                      {/* 1. CUARTOS DE FINAL */}
-                      {cuartosMatches.length > 0 && (
-                        <>
-                          <div
-                            data-round-col
-                            className="w-[286px] sm:w-72 shrink-0 snap-center sm:snap-start flex flex-col justify-between space-y-3"
+                          <AdminHorizontalScroll
+                            fadeSurface="page"
+                            bleedOnMobile
+                            trackClassName="flex items-center gap-2"
                           >
-                            <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
-                              <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
-                                Cuartos de Final
-                              </span>
-                              <span className="text-[10px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                                {cuartosMatches.length} partidos
-                              </span>
-                            </div>
-
-                            <div className="space-y-3.5 flex-1 flex flex-col justify-around">
-                              {cuartosMatches.map((m) => {
-                                const st = normalizeMatchStatus(m);
-                                return (
-                                  <div
-                                    key={m.id}
-                                    onClick={() => setSelectedBracketMatchForDetail(m)}
-                                    className={`p-3 rounded-2xl bg-[#F5F7F8] hover:bg-white dark:bg-[#0E2239] dark:hover:bg-[#132A45] border transition-all cursor-pointer group shadow-2xs ${
-                                      st === 'live'
-                                        ? 'border-[#B7F229] ring-2 ring-[#B7F229]/25'
-                                        : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]'
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between text-[10px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1 mb-1.5">
-                                      <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1">
-                                        <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                                        {m.scheduledTime || 'Por definir'}
-                                      </span>
-                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold">
-                                        {st === 'live' ? 'En juego' : m.courtName || 'Pista'}
-                                      </span>
-                                    </div>
-
-                                    <div className="space-y-1 text-xs">
-                                      <div
-                                        className={`flex items-start justify-between gap-2 p-1.5 rounded-lg transition ${
-                                          m.winner === 1
-                                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
-                                            : 'text-[#0B1A2D] dark:text-slate-200'
-                                        }`}
-                                      >
-                                        <div className="flex items-start gap-1.5 min-w-0">
-                                          {m.seed1 && (
-                                            <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-white dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
-                                              {m.seed1}
-                                            </span>
-                                          )}
-                                          <span className="break-words leading-snug">{m.team1}</span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2 shrink-0">
-                                          <span className="w-3 text-center">{m.set1Team1 ?? '-'}</span>
-                                          <span className="w-3 text-center">{m.set2Team1 ?? '-'}</span>
-                                          {m.set3Team1 ? <span className="w-3 text-center">{m.set3Team1}</span> : null}
-                                        </div>
-                                      </div>
-
-                                      <div
-                                        className={`flex items-start justify-between gap-2 p-1.5 rounded-lg transition ${
-                                          m.winner === 2
-                                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
-                                            : 'text-[#64748B] dark:text-slate-400'
-                                        }`}
-                                      >
-                                        <div className="flex items-start gap-1.5 min-w-0">
-                                          {m.seed2 && (
-                                            <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-white dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
-                                              {m.seed2}
-                                            </span>
-                                          )}
-                                          <span className="break-words leading-snug">{m.team2}</span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2 shrink-0">
-                                          <span className="w-3 text-center">{m.set1Team2 ?? '-'}</span>
-                                          <span className="w-3 text-center">{m.set2Team2 ?? '-'}</span>
-                                          {m.set3Team2 ? <span className="w-3 text-center">{m.set3Team2}</span> : null}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="mt-2 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[10px]">
-                                      <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold">
-                                        <span>Ver acta</span>
-                                        <ChevronRight className="w-3 h-3" />
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleOpenScoreEditor(m);
-                                        }}
-                                        className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 cursor-pointer"
-                                      >
-                                        <Edit3 className="w-3 h-3" />
-                                        <span>Marcador</span>
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <div className="w-5 shrink-0 hidden sm:flex flex-col justify-around py-12 opacity-70">
-                            <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/30 dark:border-[#B7F229]/40 rounded-r-2xl" />
-                            <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/30 dark:border-[#B7F229]/40 rounded-r-2xl" />
-                          </div>
-                        </>
-                      )}
-
-                      {/* 2. SEMIFINALES */}
-                      {semiMatches.length > 0 && (
-                        <>
-                          <div
-                            data-round-col
-                            className="w-[286px] sm:w-72 shrink-0 snap-center sm:snap-start flex flex-col justify-between space-y-3"
-                          >
-                            <div className="p-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs">
-                              <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
-                                Semifinales
-                              </span>
-                              <span className="text-[10px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                                {semiMatches.length} partidos
-                              </span>
-                            </div>
-
-                            <div className="space-y-6 flex-1 flex flex-col justify-around py-4">
-                              {semiMatches.map((m) => {
-                                const st = normalizeMatchStatus(m);
-                                return (
-                                  <div
-                                    key={m.id}
-                                    onClick={() => setSelectedBracketMatchForDetail(m)}
-                                    className={`p-3.5 rounded-2xl bg-[#F5F7F8] hover:bg-white dark:bg-[#0E2239] dark:hover:bg-[#132A45] border transition-all cursor-pointer group shadow-2xs ${
-                                      st === 'live'
-                                        ? 'border-[#B7F229] ring-2 ring-[#B7F229]/25'
-                                        : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]'
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between text-[10px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1 mb-1.5">
-                                      <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1">
-                                        <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                                        {m.scheduledTime || 'Por definir'}
-                                      </span>
-                                      <span className="text-sky-700 dark:text-sky-300 font-bold">
-                                        {st === 'live' ? 'En directo' : m.courtName || 'Pista'}
-                                      </span>
-                                    </div>
-
-                                    <div className="space-y-1 text-xs">
-                                      <div
-                                        className={`flex items-start justify-between gap-2 p-1.5 rounded-lg transition ${
-                                          m.winner === 1
-                                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
-                                            : 'text-[#0B1A2D] dark:text-slate-200'
-                                        }`}
-                                      >
-                                        <span className="break-words leading-snug">{m.team1}</span>
-                                        <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2 shrink-0">
-                                          <span className="w-3 text-center">{m.set1Team1 ?? '-'}</span>
-                                          <span className="w-3 text-center">{m.set2Team1 ?? '-'}</span>
-                                          {m.set3Team1 ? <span className="w-3 text-center">{m.set3Team1}</span> : null}
-                                        </div>
-                                      </div>
-                                      <div
-                                        className={`flex items-start justify-between gap-2 p-1.5 rounded-lg transition ${
-                                          m.winner === 2
-                                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
-                                            : 'text-[#64748B] dark:text-slate-400'
-                                        }`}
-                                      >
-                                        <span className="break-words leading-snug">{m.team2}</span>
-                                        <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2 shrink-0">
-                                          <span className="w-3 text-center">{m.set1Team2 ?? '-'}</span>
-                                          <span className="w-3 text-center">{m.set2Team2 ?? '-'}</span>
-                                          {m.set3Team2 ? <span className="w-3 text-center">{m.set3Team2}</span> : null}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="mt-2 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[10px]">
-                                      <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold">
-                                        <span>Ver acta</span>
-                                        <ChevronRight className="w-3 h-3" />
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleOpenScoreEditor(m);
-                                        }}
-                                        className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 cursor-pointer"
-                                      >
-                                        <Edit3 className="w-3 h-3" />
-                                        <span>Marcador</span>
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <div className="w-5 shrink-0 hidden sm:flex flex-col justify-center py-20 opacity-70">
-                            <div className="h-56 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/30 dark:border-[#B7F229]/45 rounded-r-2xl" />
-                          </div>
-                        </>
-                      )}
-
-                      {/* 3. GRAN FINAL + CAMPEÓN EN LA MISMA COLUMNA CENTRADOS Y VISIBLES */}
-                      <div
-                        data-round-col
-                        className="w-[300px] sm:w-[340px] shrink-0 snap-center sm:snap-start flex flex-col justify-between space-y-3"
-                      >
-                        <div className="p-2.5 rounded-xl bg-amber-500/12 dark:bg-amber-500/15 border border-amber-500/35 flex items-center justify-between text-xs">
-                          <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
-                            <Trophy className="w-4 h-4 text-amber-600 dark:text-[#B7F229]" />
-                            Final y Campeón
-                          </span>
-                          <span className="text-[10px] text-amber-800 dark:text-amber-300 font-bold">
-                            {finalCompletedWinner ? 'Resuelta' : 'Oficial'}
-                          </span>
+                            {[
+                              ...(cuartosMatches.length > 0 ? ['Cuartos de final'] : []),
+                              ...(semiMatches.length > 0 ? ['Semifinales'] : []),
+                              'Final y Campeón',
+                            ].map((label, idx) => (
+                              <button
+                                key={label}
+                                type="button"
+                                onClick={() => scrollBracketToRound(idx)}
+                                className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </AdminHorizontalScroll>
                         </div>
 
-                        <div className="flex-1 flex flex-col items-center justify-center gap-4 py-4">
-                          {finalMatches.map((m) => (
-                            <div
-                              key={m.id}
-                              onClick={() => setSelectedBracketMatchForDetail(m)}
-                              className="w-full p-4 sm:p-5 rounded-3xl bg-[#F5F7F8] hover:bg-white dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-2 border-[#0B1A2D]/35 dark:border-[#B7F229]/55 shadow-sm space-y-3 cursor-pointer group hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition-all"
-                            >
-                              <div className="flex items-center justify-between text-[11px] text-[#0B1A2D] dark:text-[#B7F229] tabular-nums font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
-                                <span className="flex items-center gap-1">
-                                  <Clock className="w-3.5 h-3.5" />
-                                  {m.scheduledTime || 'Por programar'}
-                                </span>
-                                <span>{m.courtName || 'Pista 1 — Panorámica WPT'}</span>
-                              </div>
-
-                              <div className="space-y-1.5 py-0.5 text-xs sm:text-sm">
+                        {/* Contenedor horizontal con scroll-snap por ronda directamente sobre el fondo de página */}
+                        <div
+                          ref={bracketScrollRef}
+                          className="overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-4 px-4 sm:mx-0 sm:px-0"
+                        >
+                          <div className="inline-flex items-stretch gap-4 sm:gap-5 min-w-full py-1">
+                            {/* 1. CUARTOS DE FINAL */}
+                            {cuartosMatches.length > 0 && (
+                              <>
                                 <div
-                                  className={`flex items-start justify-between gap-2 p-2 rounded-xl ${
-                                    m.winner === 1
-                                      ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 font-extrabold text-[#0B1A2D] dark:text-[#B7F229]'
-                                      : 'bg-white dark:bg-[#071220]/70 font-bold text-[#0B1A2D] dark:text-white'
-                                  }`}
+                                  data-round-col
+                                  className="w-[296px] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
                                 >
-                                  <span className="break-words leading-snug">{m.team1}</span>
-                                  <div className="flex items-center gap-1.5 tabular-nums ml-2 shrink-0">
-                                    <span>{m.set1Team1 ?? '-'}</span>
-                                    <span>{m.set2Team1 ?? '-'}</span>
-                                    {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+                                  <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                    <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
+                                      Cuartos de final
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                                      {cuartosMatches.length} partidos
+                                    </span>
+                                  </div>
+
+                                  <div className="space-y-3 flex-1 flex flex-col justify-around">
+                                    {cuartosMatches.map((m) => {
+                                      const st = normalizeMatchStatus(m);
+                                      const matchDateLabel = formatMatchDateTimeEs(
+                                        m.scheduledTime,
+                                        selectedTournament.dates
+                                      );
+                                      const hasScore =
+                                        typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
+                                      return (
+                                        <div
+                                          key={m.id}
+                                          onClick={() => setSelectedBracketMatchForDetail(m)}
+                                          className={`p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border transition-all cursor-pointer group shadow-2xs space-y-2.5 ${
+                                            st === 'live'
+                                              ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
+                                              : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between gap-2 text-[10.5px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                            <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 truncate font-medium">
+                                              <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                                              <span className="truncate">{matchDateLabel}</span>
+                                            </span>
+                                            <span
+                                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                                st === 'live'
+                                                  ? 'bg-[#8B5CF6] text-white'
+                                                  : st === 'completed'
+                                                    ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                              }`}
+                                            >
+                                              {st === 'live'
+                                                ? 'En juego'
+                                                : st === 'completed'
+                                                  ? 'Finalizado'
+                                                  : 'Programado'}
+                                            </span>
+                                          </div>
+
+                                          <div className="space-y-1.5 text-xs">
+                                            <div
+                                              className={`flex items-center justify-between gap-2 p-1.5 rounded-xl transition ${
+                                                m.winner === 1
+                                                  ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
+                                                  : 'text-[#0B1A2D] dark:text-slate-100 font-semibold'
+                                              }`}
+                                            >
+                                              <div className="flex items-center gap-2 min-w-0">
+                                                <PairAvatarStack
+                                                  teamName={m.team1}
+                                                  customers={customers}
+                                                  size="xs"
+                                                />
+                                                <div className="min-w-0 flex items-center gap-1.5">
+                                                  {m.seed1 && (
+                                                    <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+                                                      {m.seed1}
+                                                    </span>
+                                                  )}
+                                                  <span className="break-words leading-snug">{m.team1}</span>
+                                                </div>
+                                              </div>
+                                              {hasScore && (
+                                                <div className="flex items-center gap-1.5 tabular-nums font-extrabold ml-1 shrink-0">
+                                                  <span className="w-3.5 text-center">{m.set1Team1 ?? '-'}</span>
+                                                  <span className="w-3.5 text-center">{m.set2Team1 ?? '-'}</span>
+                                                  {m.set3Team1 ? <span className="w-3.5 text-center">{m.set3Team1}</span> : null}
+                                                </div>
+                                              )}
+                                            </div>
+
+                                            <div
+                                              className={`flex items-center justify-between gap-2 p-1.5 rounded-xl transition ${
+                                                m.winner === 2
+                                                  ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
+                                                  : 'text-[#64748B] dark:text-slate-300 font-medium'
+                                              }`}
+                                            >
+                                              <div className="flex items-center gap-2 min-w-0">
+                                                <PairAvatarStack
+                                                  teamName={m.team2}
+                                                  customers={customers}
+                                                  size="xs"
+                                                />
+                                                <div className="min-w-0 flex items-center gap-1.5">
+                                                  {m.seed2 && (
+                                                    <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+                                                      {m.seed2}
+                                                    </span>
+                                                  )}
+                                                  <span className="break-words leading-snug">{m.team2}</span>
+                                                </div>
+                                              </div>
+                                              {hasScore && (
+                                                <div className="flex items-center gap-1.5 tabular-nums font-bold ml-1 shrink-0">
+                                                  <span className="w-3.5 text-center">{m.set1Team2 ?? '-'}</span>
+                                                  <span className="w-3.5 text-center">{m.set2Team2 ?? '-'}</span>
+                                                  {m.set3Team2 ? <span className="w-3.5 text-center">{m.set3Team2}</span> : null}
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+
+                                          <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                            <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold truncate">
+                                              <span className="truncate">{m.courtName || 'Ver detalle'}</span>
+                                              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleOpenScoreEditor(m);
+                                              }}
+                                              className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 cursor-pointer shrink-0 hover:underline"
+                                            >
+                                              <Edit3 className="w-3 h-3" />
+                                              <span>Marcador</span>
+                                            </button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 </div>
-                                <div
-                                  className={`flex items-start justify-between gap-2 p-2 rounded-xl ${
-                                    m.winner === 2
-                                      ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 font-extrabold text-[#0B1A2D] dark:text-[#B7F229]'
-                                      : 'bg-white dark:bg-[#071220]/70 text-[#64748B] dark:text-slate-300 font-semibold'
-                                  }`}
-                                >
-                                  <span className="break-words leading-snug">{m.team2}</span>
-                                  <div className="flex items-center gap-1.5 tabular-nums ml-2 shrink-0">
-                                    <span>{m.set1Team2 ?? '-'}</span>
-                                    <span>{m.set2Team2 ?? '-'}</span>
-                                    {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
-                                  </div>
-                                </div>
-                              </div>
 
-                              <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs">
-                                <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1">
-                                  <span>Ver acta</span>
-                                  <ChevronRight className="w-3.5 h-3.5" />
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenScoreEditor(m);
-                                  }}
-                                  className="px-3 py-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] hover:bg-[#a6df17] transition cursor-pointer flex items-center gap-1"
-                                >
-                                  <Edit3 className="w-3 h-3" />
-                                  <span>Marcador</span>
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-
-                          {/* Tarjeta de Campeón centrada en la misma columna debajo de la Final */}
-                          <div
-                            className={`w-full p-4 sm:p-5 rounded-3xl border text-center space-y-2.5 ${
-                              finalCompletedWinner
-                                ? 'bg-[#B7F229]/18 dark:bg-[#B7F229]/12 border-[#B7F229]/60'
-                                : 'bg-[#F5F7F8] dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D]'
-                            }`}
-                          >
-                            <div
-                              className={`w-11 h-11 rounded-2xl flex items-center justify-center mx-auto ${
-                                finalCompletedWinner
-                                  ? 'bg-[#B7F229] text-[#0B1A2D]'
-                                  : 'bg-white dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]'
-                              }`}
-                            >
-                              <Trophy className="w-5 h-5" />
-                            </div>
-
-                            {finalCompletedWinner ? (
-                              <>
-                                <span className="text-[10px] uppercase font-extrabold tracking-wider text-[#0B1A2D] dark:text-[#B7F229] block">
-                                  Campeones oficiales
-                                </span>
-                                <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-white">
-                                  {finalCompletedWinner}
-                                </div>
-                                <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                                  {activeCategoryName}
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <span className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] dark:text-slate-400 block">
-                                  Campeón por definir
-                                </span>
-                                <div className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
-                                  {isRegistrationOpen
-                                    ? 'Sin campeón durante la inscripción'
-                                    : 'Se asignará al completar la Final'}
+                                <div className="w-5 shrink-0 hidden sm:flex flex-col justify-around py-14 opacity-60">
+                                  <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
+                                  <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
                                 </div>
                               </>
                             )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                /* MODO 2: FORMATO LISTA / COLUMNAS */
-                <div className="space-y-5">
-                  <div className={`grid grid-cols-1 ${cuartosMatches.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-5`}>
-                    {cuartosMatches.length > 0 && (
-                      <div className="space-y-3">
-                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
-                          <span>Cuartos de Final</span>
-                          <span className="text-[10px] tabular-nums">{cuartosMatches.length} partidos</span>
-                        </div>
-                        {cuartosMatches.map((m) => {
-                          const st = normalizeMatchStatus(m);
-                          return (
-                            <div
-                              key={m.id}
-                              onClick={() => setSelectedBracketMatchForDetail(m)}
-                              className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2.5 text-xs transition cursor-pointer hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 ${
-                                st === 'live' ? 'ring-2 ring-[#B7F229]/40 border-[#B7F229]' : ''
-                              }`}
-                            >
-                              <div className="flex items-center justify-between text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1.5">
-                                <span className="text-[#64748B] dark:text-slate-400 tabular-nums">{m.scheduledTime || 'Por definir'}</span>
-                                <span className="font-bold text-sky-700 dark:text-sky-300">
-                                  {st === 'live' ? 'En directo' : st === 'completed' ? 'Finalizado' : m.courtName}
-                                </span>
-                              </div>
-                              <div className="space-y-1.5">
-                                <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 1 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
-                                  <span className="break-words leading-snug text-[#0B1A2D] dark:text-white">{m.team1}</span>
-                                  <div className="flex items-center gap-2 tabular-nums font-bold shrink-0">
-                                    <span>{m.set1Team1 ?? '-'}</span>
-                                    <span>{m.set2Team1 ?? '-'}</span>
-                                    {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
-                                  </div>
-                                </div>
-                                <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 2 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
-                                  <span className="break-words leading-snug text-[#64748B] dark:text-slate-300">{m.team2}</span>
-                                  <div className="flex items-center gap-2 tabular-nums font-bold text-[#64748B] dark:text-slate-300 shrink-0">
-                                    <span>{m.set1Team2 ?? '-'}</span>
-                                    <span>{m.set2Team2 ?? '-'}</span>
-                                    {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
-                                <span className="text-[#64748B] dark:text-slate-400 font-semibold">Ver acta</span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenScoreEditor(m);
-                                  }}
-                                  className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer"
+
+                            {/* 2. SEMIFINALES */}
+                            {semiMatches.length > 0 && (
+                              <>
+                                <div
+                                  data-round-col
+                                  className="w-[296px] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
                                 >
-                                  <Edit3 className="w-3 h-3" />
-                                  <span>Marcador</span>
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                                  <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                    <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
+                                      Semifinales
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                                      {semiMatches.length} partidos
+                                    </span>
+                                  </div>
 
-                    {semiMatches.length > 0 && (
-                      <div className="space-y-3">
-                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
-                          <span>Semifinales</span>
-                          <span className="text-[10px] tabular-nums">{semiMatches.length} partidos</span>
-                        </div>
-                        {semiMatches.map((m) => {
-                          const st = normalizeMatchStatus(m);
-                          return (
+                                  <div className="space-y-4 flex-1 flex flex-col justify-around py-3">
+                                    {semiMatches.map((m) => {
+                                      const st = normalizeMatchStatus(m);
+                                      const matchDateLabel = formatMatchDateTimeEs(
+                                        m.scheduledTime,
+                                        selectedTournament.dates
+                                      );
+                                      const hasScore =
+                                        typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
+                                      return (
+                                        <div
+                                          key={m.id}
+                                          onClick={() => setSelectedBracketMatchForDetail(m)}
+                                          className={`p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border transition-all cursor-pointer group shadow-2xs space-y-2.5 ${
+                                            st === 'live'
+                                              ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
+                                              : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between gap-2 text-[10.5px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                            <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 truncate font-medium">
+                                              <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                                              <span className="truncate">{matchDateLabel}</span>
+                                            </span>
+                                            <span
+                                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                                st === 'live'
+                                                  ? 'bg-[#8B5CF6] text-white'
+                                                  : st === 'completed'
+                                                    ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                              }`}
+                                            >
+                                              {st === 'live'
+                                                ? 'En juego'
+                                                : st === 'completed'
+                                                  ? 'Finalizado'
+                                                  : 'Programado'}
+                                            </span>
+                                          </div>
+
+                                          <div className="space-y-1.5 text-xs">
+                                            <div
+                                              className={`flex items-center justify-between gap-2 p-1.5 rounded-xl transition ${
+                                                m.winner === 1
+                                                  ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
+                                                  : 'text-[#0B1A2D] dark:text-slate-100 font-semibold'
+                                              }`}
+                                            >
+                                              <div className="flex items-center gap-2 min-w-0">
+                                                <PairAvatarStack
+                                                  teamName={m.team1}
+                                                  customers={customers}
+                                                  size="xs"
+                                                />
+                                                <div className="min-w-0 flex items-center gap-1.5">
+                                                  {m.seed1 && (
+                                                    <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+                                                      {m.seed1}
+                                                    </span>
+                                                  )}
+                                                  <span className="break-words leading-snug">{m.team1}</span>
+                                                </div>
+                                              </div>
+                                              {hasScore && (
+                                                <div className="flex items-center gap-1.5 tabular-nums font-extrabold ml-1 shrink-0">
+                                                  <span className="w-3.5 text-center">{m.set1Team1 ?? '-'}</span>
+                                                  <span className="w-3.5 text-center">{m.set2Team1 ?? '-'}</span>
+                                                  {m.set3Team1 ? <span className="w-3.5 text-center">{m.set3Team1}</span> : null}
+                                                </div>
+                                              )}
+                                            </div>
+                                            <div
+                                              className={`flex items-center justify-between gap-2 p-1.5 rounded-xl transition ${
+                                                m.winner === 2
+                                                  ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
+                                                  : 'text-[#64748B] dark:text-slate-300 font-medium'
+                                              }`}
+                                            >
+                                              <div className="flex items-center gap-2 min-w-0">
+                                                <PairAvatarStack
+                                                  teamName={m.team2}
+                                                  customers={customers}
+                                                  size="xs"
+                                                />
+                                                <div className="min-w-0 flex items-center gap-1.5">
+                                                  {m.seed2 && (
+                                                    <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+                                                      {m.seed2}
+                                                    </span>
+                                                  )}
+                                                  <span className="break-words leading-snug">{m.team2}</span>
+                                                </div>
+                                              </div>
+                                              {hasScore && (
+                                                <div className="flex items-center gap-1.5 tabular-nums font-bold ml-1 shrink-0">
+                                                  <span className="w-3.5 text-center">{m.set1Team2 ?? '-'}</span>
+                                                  <span className="w-3.5 text-center">{m.set2Team2 ?? '-'}</span>
+                                                  {m.set3Team2 ? <span className="w-3.5 text-center">{m.set3Team2}</span> : null}
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+
+                                          <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                            <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold truncate">
+                                              <span className="truncate">{m.courtName || 'Ver detalle'}</span>
+                                              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleOpenScoreEditor(m);
+                                              }}
+                                              className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 cursor-pointer shrink-0 hover:underline"
+                                            >
+                                              <Edit3 className="w-3 h-3" />
+                                              <span>Marcador</span>
+                                            </button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                <div className="w-5 shrink-0 hidden sm:flex flex-col justify-center py-20 opacity-60">
+                                  <div className="h-52 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/45 rounded-r-2xl" />
+                                </div>
+                              </>
+                            )}
+
+                            {/* 3. FINAL + CAMPEÓN CENTRADOS COMO BLOQUE DE CIERRE SIN HUECO VACÍO GRANDE */}
                             <div
-                              key={m.id}
-                              onClick={() => setSelectedBracketMatchForDetail(m)}
-                              className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2.5 text-xs transition cursor-pointer hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 ${
-                                st === 'live' ? 'border-sky-500 ring-2 ring-sky-500/20' : ''
-                              }`}
+                              data-round-col
+                              className="w-[300px] sm:w-[330px] shrink-0 snap-center sm:snap-start flex flex-col justify-center"
                             >
-                              <div className="flex items-center justify-between text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1.5">
-                                <span className="text-[#64748B] dark:text-slate-400 tabular-nums">{m.scheduledTime || 'Por definir'}</span>
-                                <span className="font-bold text-sky-700 dark:text-sky-300">
-                                  {st === 'live' ? 'En directo' : m.courtName}
-                                </span>
-                              </div>
-                              <div className="space-y-1.5">
-                                <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 1 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
-                                  <span className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">{m.team1}</span>
-                                  <div className="flex items-center gap-2 tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                                    <span>{m.set1Team1 ?? '-'}</span>
-                                    <span>{m.set2Team1 ?? '-'}</span>
-                                    {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
-                                  </div>
+                              <div className="my-auto space-y-3">
+                                <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                  <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
+                                    <Trophy className="w-3.5 h-3.5" />
+                                    <span>Final y Campeón</span>
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      finalCompletedWinner
+                                        ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                    }`}
+                                  >
+                                    {finalCompletedWinner ? 'Resuelta' : 'Oficial'}
+                                  </span>
                                 </div>
-                                <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 2 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
-                                  <span className="text-[#64748B] dark:text-slate-300 break-words leading-snug">{m.team2}</span>
-                                  <div className="flex items-center gap-2 tabular-nums text-[#64748B] dark:text-slate-300 shrink-0">
-                                    <span>{m.set1Team2 ?? '-'}</span>
-                                    <span>{m.set2Team2 ?? '-'}</span>
-                                    {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
-                                <span className="text-[#64748B] dark:text-slate-400 font-semibold">Ver acta</span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenScoreEditor(m);
-                                  }}
-                                  className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer"
+
+                                {finalMatches.map((m) => {
+                                  const st = normalizeMatchStatus(m);
+                                  const matchDateLabel = formatMatchDateTimeEs(
+                                    m.scheduledTime,
+                                    selectedTournament.dates
+                                  );
+                                  const hasScore =
+                                    typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
+                                  return (
+                                    <div
+                                      key={m.id}
+                                      onClick={() => setSelectedBracketMatchForDetail(m)}
+                                      className={`w-full p-4 rounded-[20px] bg-white dark:bg-[#0E2239] border shadow-xs space-y-3 cursor-pointer group transition-all ${
+                                        st === 'live'
+                                          ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
+                                          : 'border-[#0B1A2D]/30 dark:border-[#B7F229]/45 hover:border-[#0B1A2D] dark:hover:border-[#B7F229]'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                        <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 truncate">
+                                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                                          <span className="truncate">{matchDateLabel}</span>
+                                        </span>
+                                        <span
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                            st === 'live'
+                                              ? 'bg-[#8B5CF6] text-white'
+                                              : st === 'completed'
+                                                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                          }`}
+                                        >
+                                          {st === 'live'
+                                            ? 'En juego'
+                                            : st === 'completed'
+                                              ? 'Finalizado'
+                                              : 'Programado'}
+                                        </span>
+                                      </div>
+
+                                      <div className="space-y-2 text-xs">
+                                        <div
+                                          className={`flex items-center justify-between gap-2 p-2 rounded-xl ${
+                                            m.winner === 1
+                                              ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 font-extrabold text-[#0B1A2D] dark:text-[#B7F229]'
+                                              : 'bg-[#F5F7F8] dark:bg-[#071220]/70 font-bold text-[#0B1A2D] dark:text-white'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2 min-w-0">
+                                            <PairAvatarStack
+                                              teamName={m.team1}
+                                              customers={customers}
+                                              size="xs"
+                                            />
+                                            <span className="break-words leading-snug">{m.team1}</span>
+                                          </div>
+                                          {hasScore && (
+                                            <div className="flex items-center gap-1.5 tabular-nums ml-1 shrink-0 font-extrabold">
+                                              <span>{m.set1Team1 ?? '-'}</span>
+                                              <span>{m.set2Team1 ?? '-'}</span>
+                                              {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+                                            </div>
+                                          )}
+                                        </div>
+                                        <div
+                                          className={`flex items-center justify-between gap-2 p-2 rounded-xl ${
+                                            m.winner === 2
+                                              ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 font-extrabold text-[#0B1A2D] dark:text-[#B7F229]'
+                                              : 'bg-[#F5F7F8] dark:bg-[#071220]/70 text-[#64748B] dark:text-slate-300 font-semibold'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2 min-w-0">
+                                            <PairAvatarStack
+                                              teamName={m.team2}
+                                              customers={customers}
+                                              size="xs"
+                                            />
+                                            <span className="break-words leading-snug">{m.team2}</span>
+                                          </div>
+                                          {hasScore && (
+                                            <div className="flex items-center gap-1.5 tabular-nums ml-1 shrink-0 font-bold">
+                                              <span>{m.set1Team2 ?? '-'}</span>
+                                              <span>{m.set2Team2 ?? '-'}</span>
+                                              {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                        <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] font-semibold flex items-center gap-1 truncate">
+                                          <span className="truncate">{m.courtName || 'Ver detalle y acta'}</span>
+                                          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleOpenScoreEditor(m);
+                                          }}
+                                          className="px-3 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] hover:bg-[#a6df17] transition cursor-pointer flex items-center gap-1 shrink-0"
+                                        >
+                                          <Edit3 className="w-3 h-3" />
+                                          <span>Marcador</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+
+                                {/* Tarjeta de Campeón centrada directamente debajo de la Final */}
+                                <div
+                                  className={`w-full p-4 rounded-[20px] border text-center space-y-2 shadow-2xs ${
+                                    finalCompletedWinner
+                                      ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border-[#B7F229]/65'
+                                      : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D]'
+                                  }`}
                                 >
-                                  <Edit3 className="w-3 h-3" />
-                                  <span>Marcador</span>
-                                </button>
+                                  <div className="flex items-center justify-center gap-2.5">
+                                    <div
+                                      className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                                        finalCompletedWinner
+                                          ? 'bg-[#B7F229] text-[#0B1A2D]'
+                                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                      }`}
+                                    >
+                                      <Trophy className="w-5 h-5" />
+                                    </div>
+                                    {finalCompletedWinner && (
+                                      <PairAvatarStack
+                                        teamName={finalCompletedWinner}
+                                        customers={customers}
+                                        size="md"
+                                      />
+                                    )}
+                                  </div>
+
+                                  {finalCompletedWinner ? (
+                                    <>
+                                      <span className="text-[10px] uppercase font-extrabold tracking-wider text-[#0B1A2D] dark:text-[#B7F229] block">
+                                        Campeones oficiales
+                                      </span>
+                                      <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-white leading-snug">
+                                        {finalCompletedWinner}
+                                      </div>
+                                      <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                                        {activeCategoryName}
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] dark:text-slate-400 block">
+                                        Campeón por definir
+                                      </span>
+                                      <div className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
+                                        {isRegistrationOpen
+                                          ? 'Sin campeón durante la inscripción'
+                                          : 'Se asignará al completar la Final'}
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Final y Campeón en misma columna centrados en vista lista */}
-                    <div className="space-y-3">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
-                        <span>Final y Campeón</span>
-                        <span className="text-[10px] text-amber-700 dark:text-[#B7F229] font-bold">Trofeo Oficial</span>
-                      </div>
-
-                      {finalMatches.map((m) => (
-                        <div
-                          key={m.id}
-                          onClick={() => setSelectedBracketMatchForDetail(m)}
-                          className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#0B1A2D]/30 dark:border-[#B7F229]/45 shadow-sm space-y-3 text-xs cursor-pointer hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition"
-                        >
-                          <div className="flex items-center justify-between text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1.5 tabular-nums">
-                            <span>{m.scheduledTime || 'Por programar'}</span>
-                            <span>{m.courtName}</span>
                           </div>
-                          <div className="space-y-1.5">
-                            <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 1 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 font-extrabold' : 'font-bold'}`}>
-                              <span className="break-words leading-snug text-[#0B1A2D] dark:text-white">{m.team1}</span>
-                              <div className="flex items-center gap-2 tabular-nums shrink-0">
-                                <span>{m.set1Team1 ?? '-'}</span>
-                                <span>{m.set2Team1 ?? '-'}</span>
-                                {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+                        </div>
+                      </div>
+                    ) : (
+                      /* MODO 2: FORMATO LISTA / COLUMNAS */
+                      <div className="space-y-5">
+                        <div className={`grid grid-cols-1 ${cuartosMatches.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-5`}>
+                          {cuartosMatches.length > 0 && (
+                            <div className="space-y-3">
+                              <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
+                                <span>Cuartos de final</span>
+                                <span className="text-[10px] tabular-nums">{cuartosMatches.length} partidos</span>
+                              </div>
+                              {cuartosMatches.map((m) => {
+                                const st = normalizeMatchStatus(m);
+                                const matchDateLabel = formatMatchDateTimeEs(
+                                  m.scheduledTime,
+                                  selectedTournament.dates
+                                );
+                                const hasScore =
+                                  typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
+                                return (
+                                  <div
+                                    key={m.id}
+                                    onClick={() => setSelectedBracketMatchForDetail(m)}
+                                    className={`${ADMIN_CARD_CLASS} p-3.5 shadow-2xs space-y-2.5 text-xs transition cursor-pointer hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 ${
+                                      st === 'live' ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20' : ''
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2 text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                      <span className="text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                                        {matchDateLabel}
+                                      </span>
+                                      <span
+                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                          st === 'live'
+                                            ? 'bg-[#8B5CF6] text-white'
+                                            : st === 'completed'
+                                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                        }`}
+                                      >
+                                        {st === 'live'
+                                          ? 'En juego'
+                                          : st === 'completed'
+                                            ? 'Finalizado'
+                                            : 'Programado'}
+                                      </span>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      <div className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${m.winner === 1 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <PairAvatarStack teamName={m.team1} customers={customers} size="xs" />
+                                          <span className="break-words leading-snug text-[#0B1A2D] dark:text-white">{m.team1}</span>
+                                        </div>
+                                        {hasScore && (
+                                          <div className="flex items-center gap-1.5 tabular-nums font-bold shrink-0">
+                                            <span>{m.set1Team1 ?? '-'}</span>
+                                            <span>{m.set2Team1 ?? '-'}</span>
+                                            {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${m.winner === 2 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <PairAvatarStack teamName={m.team2} customers={customers} size="xs" />
+                                          <span className="break-words leading-snug text-[#64748B] dark:text-slate-300">{m.team2}</span>
+                                        </div>
+                                        {hasScore && (
+                                          <div className="flex items-center gap-1.5 tabular-nums font-bold text-[#64748B] dark:text-slate-300 shrink-0">
+                                            <span>{m.set1Team2 ?? '-'}</span>
+                                            <span>{m.set2Team2 ?? '-'}</span>
+                                            {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{m.courtName}</span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleOpenScoreEditor(m);
+                                        }}
+                                        className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                                      >
+                                        <Edit3 className="w-3 h-3" />
+                                        <span>Marcador</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {semiMatches.length > 0 && (
+                            <div className="space-y-3">
+                              <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
+                                <span>Semifinales</span>
+                                <span className="text-[10px] tabular-nums">{semiMatches.length} partidos</span>
+                              </div>
+                              {semiMatches.map((m) => {
+                                const st = normalizeMatchStatus(m);
+                                const matchDateLabel = formatMatchDateTimeEs(
+                                  m.scheduledTime,
+                                  selectedTournament.dates
+                                );
+                                const hasScore =
+                                  typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
+                                return (
+                                  <div
+                                    key={m.id}
+                                    onClick={() => setSelectedBracketMatchForDetail(m)}
+                                    className={`${ADMIN_CARD_CLASS} p-3.5 shadow-2xs space-y-2.5 text-xs transition cursor-pointer hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 ${
+                                      st === 'live' ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20' : ''
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2 text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                      <span className="text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                                        {matchDateLabel}
+                                      </span>
+                                      <span
+                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                          st === 'live'
+                                            ? 'bg-[#8B5CF6] text-white'
+                                            : st === 'completed'
+                                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                        }`}
+                                      >
+                                        {st === 'live'
+                                          ? 'En juego'
+                                          : st === 'completed'
+                                            ? 'Finalizado'
+                                            : 'Programado'}
+                                      </span>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      <div className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${m.winner === 1 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <PairAvatarStack teamName={m.team1} customers={customers} size="xs" />
+                                          <span className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">{m.team1}</span>
+                                        </div>
+                                        {hasScore && (
+                                          <div className="flex items-center gap-1.5 tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                                            <span>{m.set1Team1 ?? '-'}</span>
+                                            <span>{m.set2Team1 ?? '-'}</span>
+                                            {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${m.winner === 2 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''}`}>
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <PairAvatarStack teamName={m.team2} customers={customers} size="xs" />
+                                          <span className="text-[#64748B] dark:text-slate-300 break-words leading-snug">{m.team2}</span>
+                                        </div>
+                                        {hasScore && (
+                                          <div className="flex items-center gap-1.5 tabular-nums text-[#64748B] dark:text-slate-300 shrink-0">
+                                            <span>{m.set1Team2 ?? '-'}</span>
+                                            <span>{m.set2Team2 ?? '-'}</span>
+                                            {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{m.courtName}</span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleOpenScoreEditor(m);
+                                        }}
+                                        className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                                      >
+                                        <Edit3 className="w-3 h-3" />
+                                        <span>Marcador</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* Final y Campeón agrupados en columna en vista lista */}
+                          <div className="space-y-3">
+                            <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
+                              <span>Final y Campeón</span>
+                              <span className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">Trofeo Oficial</span>
+                            </div>
+
+                            {finalMatches.map((m) => {
+                              const st = normalizeMatchStatus(m);
+                              const matchDateLabel = formatMatchDateTimeEs(
+                                m.scheduledTime,
+                                selectedTournament.dates
+                              );
+                              const hasScore =
+                                typeof m.set1Team1 === 'number' || typeof m.set1Team2 === 'number';
+                              return (
+                                <div
+                                  key={m.id}
+                                  onClick={() => setSelectedBracketMatchForDetail(m)}
+                                  className="p-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#0B1A2D]/30 dark:border-[#B7F229]/45 shadow-xs space-y-3 text-xs cursor-pointer hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition"
+                                >
+                                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2 tabular-nums">
+                                    <span className="text-[#0B1A2D] dark:text-[#B7F229] truncate">{matchDateLabel}</span>
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                        st === 'live'
+                                          ? 'bg-[#8B5CF6] text-white'
+                                          : st === 'completed'
+                                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                      }`}
+                                    >
+                                      {st === 'live'
+                                        ? 'En juego'
+                                        : st === 'completed'
+                                          ? 'Finalizado'
+                                          : 'Programado'}
+                                    </span>
+                                  </div>
+                                  <div className="space-y-1.5">
+                                    <div className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${m.winner === 1 ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 font-extrabold' : 'font-bold'}`}>
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <PairAvatarStack teamName={m.team1} customers={customers} size="xs" />
+                                        <span className="break-words leading-snug text-[#0B1A2D] dark:text-white">{m.team1}</span>
+                                      </div>
+                                      {hasScore && (
+                                        <div className="flex items-center gap-1.5 tabular-nums shrink-0">
+                                          <span>{m.set1Team1 ?? '-'}</span>
+                                          <span>{m.set2Team1 ?? '-'}</span>
+                                          {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className={`flex items-center justify-between gap-2 p-1.5 rounded-xl ${m.winner === 2 ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 font-extrabold' : ''}`}>
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <PairAvatarStack teamName={m.team2} customers={customers} size="xs" />
+                                        <span className="break-words leading-snug text-[#64748B] dark:text-slate-300">{m.team2}</span>
+                                      </div>
+                                      {hasScore && (
+                                        <div className="flex items-center gap-1.5 tabular-nums text-[#64748B] dark:text-slate-300 shrink-0">
+                                          <span>{m.set1Team2 ?? '-'}</span>
+                                          <span>{m.set2Team2 ?? '-'}</span>
+                                          {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                                    <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{m.courtName}</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleOpenScoreEditor(m);
+                                      }}
+                                      className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                                    >
+                                      <Edit3 className="w-3 h-3" />
+                                      <span>Marcador</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+
+                            <div className={`${ADMIN_CARD_CLASS} p-4 text-center space-y-2 shadow-2xs`}>
+                              {finalCompletedWinner && (
+                                <div className="flex justify-center">
+                                  <PairAvatarStack
+                                    teamName={finalCompletedWinner}
+                                    customers={customers}
+                                    size="md"
+                                  />
+                                </div>
+                              )}
+                              <div className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] dark:text-slate-400">
+                                {finalCompletedWinner ? 'Campeones oficiales' : 'Campeón por definir'}
+                              </div>
+                              <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229]">
+                                {finalCompletedWinner || (isRegistrationOpen ? 'Sin campeón · Inscripción abierta' : 'Pendiente de resolución')}
                               </div>
                             </div>
-                            <div className={`flex items-start justify-between gap-2 p-1.5 rounded-lg ${m.winner === 2 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 font-extrabold' : ''}`}>
-                              <span className="break-words leading-snug text-[#64748B] dark:text-slate-300">{m.team2}</span>
-                              <div className="flex items-center gap-2 tabular-nums text-[#64748B] dark:text-slate-300 shrink-0">
-                                <span>{m.set1Team2 ?? '-'}</span>
-                                <span>{m.set2Team2 ?? '-'}</span>
-                                {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
-                              </div>
-                            </div>
                           </div>
-                          <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
-                            <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">Ver acta de la Final</span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenScoreEditor(m);
-                              }}
-                              className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer"
-                            >
-                              <Edit3 className="w-3 h-3" />
-                              <span>Marcador</span>
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-
-                      <div className={`${ADMIN_CARD_CLASS} p-4 text-center space-y-1.5`}>
-                        <div className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] dark:text-slate-400">
-                          {finalCompletedWinner ? 'Campeones oficiales' : 'Campeón por definir'}
-                        </div>
-                        <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229]">
-                          {finalCompletedWinner || (isRegistrationOpen ? 'Sin campeón · Inscripción abierta' : 'Pendiente de resolución')}
                         </div>
                       </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                    ))}
                 </div>
               )}
             </div>
           )}
 
-          {/* 4. PARTIDOS */}
+          {/* 4. PARTIDOS (Tarjetas-fila individuales sin contenedor envolvente, 4 avatares, agrupados por ronda y fecha) */}
           {detailSubTab === 'partidos' && (
             <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -3582,74 +4085,178 @@ export const AdminTournaments: React.FC = () => {
                 </button>
               </div>
 
-              {tournamentBrackets.length === 0 ? (
-                <div className={`${ADMIN_CARD_CLASS} p-10 text-center space-y-2`}>
-                  <Clock className="w-7 h-7 text-[#64748B] dark:text-slate-400 mx-auto" />
-                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    No hay partidos programados todavía
-                  </div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    Genera el cuadro en la pestaña Cuadros para programar cruces y horarios.
-                  </p>
-                </div>
-              ) : (
-                <div className={ADMIN_DIVIDER_LIST_CLASS}>
-                  {tournamentBrackets
-                    .filter((m) => scheduleStatusFilter === 'all' || normalizeMatchStatus(m) === scheduleStatusFilter)
-                    .map((m) => {
-                      const st = normalizeMatchStatus(m);
-                      return (
-                        <div
-                          key={m.id}
-                          onClick={() => setSelectedBracketMatchForDetail(m)}
-                          className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition cursor-pointer"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="px-2.5 py-1 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] shrink-0">
-                              {m.round}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
-                                {m.team1} vs {m.team2}
-                              </div>
-                              <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                                {m.category} · {m.courtName} · {m.scheduledTime}
-                              </div>
-                            </div>
-                          </div>
+              {(() => {
+                const filteredMatches = tournamentBrackets
+                  .filter(
+                    (m) =>
+                      scheduleStatusFilter === 'all' ||
+                      normalizeMatchStatus(m) === scheduleStatusFilter
+                  )
+                  .slice()
+                  .sort((a, b) => {
+                    const rw = getRoundSortWeight(a.round) - getRoundSortWeight(b.round);
+                    if (rw !== 0) return rw;
+                    const dt =
+                      getMatchScheduleSortKey(a, selectedTournament.dates) -
+                      getMatchScheduleSortKey(b, selectedTournament.dates);
+                    if (dt !== 0) return dt;
+                    return a.matchIndex - b.matchIndex;
+                  });
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums ${
-                                st === 'completed'
-                                  ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : st === 'live'
-                                  ? 'bg-sky-600 text-white'
-                                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-                              }`}
-                            >
-                              {st === 'completed'
-                                ? `Finalizado (${m.set1Team1 ?? '-'}-${m.set1Team2 ?? '-'}, ${m.set2Team1 ?? '-'}-${m.set2Team2 ?? '-'})`
-                                : st === 'live'
-                                ? 'En juego'
-                                : 'Programado'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenActaViewer(m);
-                              }}
-                              className="min-h-[32px] px-3 py-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229] cursor-pointer"
-                            >
-                              Acta
-                            </button>
-                          </div>
+                if (filteredMatches.length === 0) {
+                  return (
+                    <div className={`${ADMIN_CARD_CLASS} p-10 text-center space-y-2 shadow-2xs`}>
+                      <Clock className="w-7 h-7 text-[#64748B] dark:text-slate-400 mx-auto" />
+                      <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                        {tournamentBrackets.length === 0
+                          ? 'No hay partidos programados todavía'
+                          : 'No hay partidos en este estado'}
+                      </div>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400">
+                        {tournamentBrackets.length === 0
+                          ? 'Genera el cuadro en la pestaña Cuadros para programar cruces y horarios.'
+                          : 'Prueba otro filtro para ver el resto de encuentros del torneo.'}
+                      </p>
+                    </div>
+                  );
+                }
+
+                const groupedByRound: Array<{ roundLabel: string; matches: TournamentBracketMatch[] }> = [];
+                filteredMatches.forEach((m) => {
+                  const label = formatRoundInstanceLabel(m.round);
+                  const existing = groupedByRound.find((g) => g.roundLabel === label);
+                  if (existing) {
+                    existing.matches.push(m);
+                  } else {
+                    groupedByRound.push({ roundLabel: label, matches: [m] });
+                  }
+                });
+
+                return (
+                  <div className="space-y-5">
+                    {groupedByRound.map((group) => (
+                      <section key={group.roundLabel} className="space-y-2.5">
+                        <div className="flex items-center justify-between px-1">
+                          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                            {group.roundLabel}
+                          </h3>
+                          <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                            {group.matches.length} {group.matches.length === 1 ? 'partido' : 'partidos'}
+                          </span>
                         </div>
-                      );
-                    })}
-                </div>
-              )}
+
+                        <div className="space-y-2.5">
+                          {group.matches.map((m) => {
+                            const st = normalizeMatchStatus(m);
+                            const scoreSummary = formatMatchScoreSummary(m);
+                            const matchDateLabel = formatMatchDateTimeEs(
+                              m.scheduledTime,
+                              selectedTournament.dates
+                            );
+                            const roundLabel = formatRoundInstanceLabel(m.round);
+
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => setSelectedBracketMatchForDetail(m)}
+                                className={`w-full text-left rounded-[20px] bg-white dark:bg-[#0E2239] border px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-2xs transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+                                  st === 'live'
+                                    ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/15'
+                                    : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50'
+                                }`}
+                              >
+                                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                                  {/* 4 avatares superpuestos (2 de Pareja A + 2 de Pareja B) */}
+                                  <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
+                                    <PairAvatarStack
+                                      teamName={m.team1}
+                                      customers={customers}
+                                      size="sm"
+                                    />
+                                    <span className="text-[10px] font-extrabold uppercase text-[#64748B] dark:text-slate-400">
+                                      vs
+                                    </span>
+                                    <PairAvatarStack
+                                      teamName={m.team2}
+                                      customers={customers}
+                                      size="sm"
+                                    />
+                                  </div>
+
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                      <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
+                                        {roundLabel}
+                                      </span>
+                                      {m.category && (
+                                        <>
+                                          <span>·</span>
+                                          <span>{m.category}</span>
+                                        </>
+                                      )}
+                                    </div>
+
+                                    <div className="text-[13.5px] sm:text-[14.5px] leading-snug text-[#0B1A2D] dark:text-white break-words">
+                                      <span className={m.winner === 1 ? 'font-extrabold' : 'font-bold'}>
+                                        {m.team1}
+                                      </span>
+                                      <span className="mx-1.5 text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                                        vs
+                                      </span>
+                                      <span className={m.winner === 2 ? 'font-extrabold' : 'font-bold'}>
+                                        {m.team2}
+                                      </span>
+                                    </div>
+
+                                    <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                      <span className="inline-flex items-center gap-1">
+                                        <Clock className="w-3 h-3 shrink-0" />
+                                        <span>{matchDateLabel}</span>
+                                      </span>
+                                      <span>·</span>
+                                      <span className="inline-flex items-center gap-1">
+                                        <MapPin className="w-3 h-3 shrink-0" />
+                                        <span>{m.courtName || 'Pista por definir'}</span>
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+                                  <div className="flex items-center gap-2">
+                                    {scoreSummary && (
+                                      <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                                        {scoreSummary}
+                                      </span>
+                                    )}
+                                    <span
+                                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                                        st === 'completed'
+                                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
+                                          : st === 'live'
+                                            ? 'bg-[#8B5CF6] text-white'
+                                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                      }`}
+                                    >
+                                      {st === 'completed'
+                                        ? 'Finalizado'
+                                        : st === 'live'
+                                          ? 'En juego'
+                                          : 'Programado'}
+                                    </span>
+                                  </div>
+                                  <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -4277,12 +4884,16 @@ export const AdminTournaments: React.FC = () => {
       </AdminTaskSheet>
 
       {/* ======================================================================
-          SHEET: RESUMEN DE CRUCE CON ACCESO AL VISOR INTERNO DE ACTA OFICIAL
+          SHEET UNIFICADA: DETALLE DE PARTIDO Y ACTA OFICIAL (SIN VISTAS GEMELAS)
           ====================================================================== */}
       <AdminTaskSheet
         isOpen={Boolean(selectedBracketMatchForDetail)}
         onClose={() => setSelectedBracketMatchForDetail(null)}
-        title={selectedBracketMatchForDetail ? `Partido · ${selectedBracketMatchForDetail.round}` : 'Partido'}
+        title={
+          selectedBracketMatchForDetail
+            ? `Partido · ${formatRoundInstanceLabel(selectedBracketMatchForDetail.round)}`
+            : 'Partido'
+        }
         subtitle={
           selectedBracketMatchForDetail
             ? `${selectedTournament.title} · ${selectedBracketMatchForDetail.category || activeCategoryName}`
@@ -4291,109 +4902,245 @@ export const AdminTournaments: React.FC = () => {
         maxWidthClass="sm:max-w-xl"
         footer={
           selectedBracketMatchForDetail ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="grid grid-cols-2 gap-3 w-full">
               <button
                 type="button"
-                onClick={() => handleOpenActaViewer(selectedBracketMatchForDetail)}
-                className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setSelectedBracketMatchForDetail(null)}
+                className="w-full min-h-[46px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Abrir Acta Oficial</span>
+                Cerrar
               </button>
-
-              <div className="flex items-center gap-2 ml-auto">
-                <button
-                  type="button"
-                  onClick={() => setSelectedBracketMatchForDetail(null)}
-                  className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const matchToEdit = selectedBracketMatchForDetail;
-                    setSelectedBracketMatchForDetail(null);
-                    handleOpenScoreEditor(matchToEdit);
-                  }}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Modificar Marcador</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const matchToEdit = selectedBracketMatchForDetail;
+                  setSelectedBracketMatchForDetail(null);
+                  handleOpenScoreEditor(matchToEdit);
+                }}
+                className="w-full min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Modificar marcador</span>
+              </button>
             </div>
           ) : undefined
         }
       >
-        {selectedBracketMatchForDetail && (
-          <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div
-                className={`p-3.5 rounded-2xl border ${
-                  selectedBracketMatchForDetail.winner === 1
-                    ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]'
-                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
-                }`}
-              >
-                <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">Pareja A</span>
-                <div className="font-bold text-sm text-[#0B1A2D] dark:text-white mt-1">
-                  {selectedBracketMatchForDetail.team1}
-                </div>
-              </div>
-              <div
-                className={`p-3.5 rounded-2xl border ${
-                  selectedBracketMatchForDetail.winner === 2
-                    ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]'
-                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
-                }`}
-              >
-                <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">Pareja B</span>
-                <div className="font-bold text-sm text-[#0B1A2D] dark:text-white mt-1">
-                  {selectedBracketMatchForDetail.team2}
-                </div>
-              </div>
-            </div>
+        {selectedBracketMatchForDetail && (() => {
+          const m = selectedBracketMatchForDetail;
+          const st = normalizeMatchStatus(m);
+          const roundLabel = formatRoundInstanceLabel(m.round);
+          const fullDateLabel = formatMatchDateTimeEs(m.scheduledTime, selectedTournament.dates, true);
+          const team1Info = splitPairPlayers(m.team1);
+          const team2Info = splitPairPlayers(m.team2);
+          const hasSet3 =
+            typeof m.set3Team1 === 'number' &&
+            typeof m.set3Team2 === 'number' &&
+            (m.set3Team1 > 0 || m.set3Team2 > 0);
+          const actaCode = `ACT-${selectedTournament.id.toUpperCase()}-${m.id.toUpperCase()}`;
 
-            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 grid grid-cols-3 gap-2 text-center">
-              <div>
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Set 1</div>
-                <div className="text-base font-extrabold tabular-nums mt-0.5">
-                  {selectedBracketMatchForDetail.set1Team1 ?? '-'} – {selectedBracketMatchForDetail.set1Team2 ?? '-'}
+          return (
+            <div className="space-y-4 text-xs">
+              {/* Cabecera contextual: ronda, estado, fecha/hora y pista */}
+              <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] font-extrabold text-[11px] text-[#0B1A2D] dark:text-white">
+                      {roundLabel}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                      {m.category || activeCategoryName}
+                    </span>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                      st === 'completed'
+                        ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : st === 'live'
+                          ? 'bg-[#8B5CF6] text-white'
+                          : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {st === 'completed'
+                      ? 'Finalizado'
+                      : st === 'live'
+                        ? 'En juego'
+                        : 'Programado'}
+                  </span>
                 </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Set 2</div>
-                <div className="text-base font-extrabold tabular-nums mt-0.5">
-                  {selectedBracketMatchForDetail.set2Team1 ?? '-'} – {selectedBracketMatchForDetail.set2Team2 ?? '-'}
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Set 3</div>
-                <div className="text-base font-extrabold tabular-nums mt-0.5">
-                  {selectedBracketMatchForDetail.set3Team1 ?? '-'} – {selectedBracketMatchForDetail.set3Team2 ?? '-'}
-                </div>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Pista</span>
-                <span className="font-bold inline-flex items-center gap-1 mt-0.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  {selectedBracketMatchForDetail.courtName || 'Pista 1 — Panorámica WPT'}
-                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                  <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200 font-semibold tabular-nums">
+                    <Calendar className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                    <span>{fullDateLabel}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200 font-semibold">
+                    <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                    <span>{m.courtName || 'Pista por confirmar'}</span>
+                  </div>
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Horario</span>
-                <span className="font-bold tabular-nums inline-flex items-center gap-1 mt-0.5">
-                  <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  {selectedBracketMatchForDetail.scheduledTime || 'Por definir'}
-                </span>
+
+              {/* Pareja A y Pareja B con fotos/iniciales pequeñas de cada jugador */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  {
+                    label: 'Pareja A',
+                    seed: m.seed1,
+                    isWinner: m.winner === 1,
+                    info: team1Info,
+                    raw: m.team1,
+                  },
+                  {
+                    label: 'Pareja B',
+                    seed: m.seed2,
+                    isWinner: m.winner === 2,
+                    info: team2Info,
+                    raw: m.team2,
+                  },
+                ].map((pair) => (
+                  <div
+                    key={pair.label}
+                    className={`p-3.5 rounded-2xl border space-y-2.5 ${
+                      pair.isWinner
+                        ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                        {pair.label}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {pair.seed && (
+                          <span className="px-1.5 py-0.5 rounded bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[10px] font-bold tabular-nums text-[#64748B] dark:text-slate-300">
+                            {pair.seed}
+                          </span>
+                        )}
+                        {pair.isWinner && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] font-extrabold">
+                            <Trophy className="w-3 h-3" />
+                            <span>Ganadores</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {pair.info.isPlaceholder ? (
+                      <div className="font-semibold text-sm text-[#64748B] dark:text-slate-300 py-1">
+                        {pair.raw}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {pair.info.players.map((playerName, idx) => (
+                          <div key={`${playerName}-${idx}`} className="flex items-center gap-2.5 min-w-0">
+                            <PlayerAvatar
+                              name={playerName}
+                              customers={customers}
+                              className="!w-8 !h-8 !rounded-full !border-[#E5E7EB] dark:!border-[#1A314D] shrink-0"
+                            />
+                            <span className="font-bold text-[13px] text-[#0B1A2D] dark:text-white leading-snug break-words">
+                              {playerName}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Marcador por sets */}
+              <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 space-y-2">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Marcador por sets
+                </div>
+                <div className={`grid ${hasSet3 ? 'grid-cols-4' : 'grid-cols-3'} gap-2 text-center items-center text-xs`}>
+                  <div className="text-left font-semibold text-[#64748B] dark:text-slate-400">Pareja</div>
+                  <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 uppercase">Set 1</div>
+                  <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 uppercase">Set 2</div>
+                  {hasSet3 && (
+                    <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 uppercase">Set 3</div>
+                  )}
+
+                  <div className={`text-left truncate ${m.winner === 1 ? 'font-extrabold text-[#0B1A2D] dark:text-[#B7F229]' : 'font-bold text-[#0B1A2D] dark:text-white'}`}>
+                    Pareja A
+                  </div>
+                  <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                    {m.set1Team1 ?? '–'}
+                  </div>
+                  <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                    {m.set2Team1 ?? '–'}
+                  </div>
+                  {hasSet3 && (
+                    <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                      {m.set3Team1 ?? '–'}
+                    </div>
+                  )}
+
+                  <div className={`text-left truncate ${m.winner === 2 ? 'font-extrabold text-[#0B1A2D] dark:text-[#B7F229]' : 'font-bold text-[#0B1A2D] dark:text-white'}`}>
+                    Pareja B
+                  </div>
+                  <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                    {m.set1Team2 ?? '–'}
+                  </div>
+                  <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                    {m.set2Team2 ?? '–'}
+                  </div>
+                  {hasSet3 && (
+                    <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                      {m.set3Team2 ?? '–'}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Acta y validación arbitral integrada en la misma ficha */}
+              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span>Acta arbitral oficial</span>
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {actaCode}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11.5px]">
+                  <div>
+                    <span className="text-[#64748B] dark:text-slate-400 block">Estado del acta</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      {st === 'completed'
+                        ? 'Acta cerrada · Resultado oficial validado'
+                        : st === 'live'
+                          ? 'Acta abierta · Encuentro en juego'
+                          : 'Pendiente de disputa en pista'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#64748B] dark:text-slate-400 block">Juez árbitro</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      R. Méndez (Juez Árbitro N2)
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#64748B] dark:text-slate-400 block">Bola oficial</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      {selectedTournament.officialBall || 'Bullpadel Next Pro'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#64748B] dark:text-slate-400 block">Sede</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      {selectedTournament.venueName || currentTenant.name}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </AdminTaskSheet>
 
       {/* VISOR INTERNO DE ACTA OFICIAL */}
