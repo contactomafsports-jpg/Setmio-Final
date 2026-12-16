@@ -493,6 +493,7 @@ export interface TournamentBracketMatch {
   team2: string;
   score?: string;
   scheduledTime?: string;
+  scheduledAt?: string;
   courtName?: string;
   courtId?: string;
   status?: 'live' | 'completed' | 'scheduled';

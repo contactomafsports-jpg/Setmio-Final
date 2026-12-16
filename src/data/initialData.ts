@@ -2056,9 +2056,113 @@ export const INITIAL_ACADEMY_GROUPS: AcademyGroup[] = [
 ];
 
 const formatTournamentShortRange = (startIso: string, endIso: string): string => {
-  const [, sm, sd] = startIso.split('-');
+  const [sy, sm, sd] = startIso.split('-');
   const [ey, em, ed] = endIso.split('-');
+  if (sy !== ey) {
+    return `${sd}/${sm}/${sy} - ${ed}/${em}/${ey}`;
+  }
   return `${sd}/${sm} - ${ed}/${em}/${ey}`;
+};
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+const toLocalIsoDate = (d: Date): string =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+const toLocalIsoDateTime = (d: Date): string =>
+  `${toLocalIsoDate(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
+
+const buildRelativeDateAt = (offsetDays: number, hour: number, minute = 0): Date => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  d.setHours(hour, minute, 0, 0);
+  return d;
+};
+
+const buildRelativeFromNow = (offsetMinutes: number): Date =>
+  new Date(Date.now() + offsetMinutes * 60_000);
+
+const WEEKDAYS_FULL_ES = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+];
+
+const MONTHS_SHORT_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+const formatRealMatchScheduleLabel = (d: Date): string =>
+  `${WEEKDAYS_FULL_ES[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT_ES[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+
+type RelativeMatchDraft = Omit<
+  NonNullable<Tournament['brackets']>[number],
+  'scheduledTime' | 'scheduledAt' | 'status' | 'isCompleted'
+>;
+
+const buildScheduledTournamentMatch = (
+  base: RelativeMatchDraft,
+  startDate: Date,
+  durationMinutes = 75
+): NonNullable<Tournament['brackets']>[number] => {
+  const nowMs = Date.now();
+  const startMs = startDate.getTime();
+  const endMs = startMs + durationMinutes * 60_000;
+  const status: 'scheduled' | 'live' | 'completed' =
+    nowMs < startMs ? 'scheduled' : nowMs < endMs ? 'live' : 'completed';
+
+  const result: NonNullable<Tournament['brackets']>[number] = {
+    ...base,
+    scheduledAt: toLocalIsoDateTime(startDate),
+    scheduledTime: formatRealMatchScheduleLabel(startDate),
+    status,
+    isCompleted: status === 'completed',
+  };
+
+  if (status === 'scheduled') {
+    delete result.set1Team1;
+    delete result.set1Team2;
+    delete result.set2Team1;
+    delete result.set2Team2;
+    delete result.set3Team1;
+    delete result.set3Team2;
+    delete result.winner;
+    delete result.liveStatusLabel;
+  } else if (status === 'live') {
+    delete result.winner;
+  } else {
+    delete result.liveStatusLabel;
+  }
+
+  return result;
+};
+
+const computeTournamentDateRangeFromMatches = (
+  matches: NonNullable<Tournament['brackets']>,
+  minIsoFallback: string,
+  maxIsoFallback: string
+): string => {
+  const dates = matches
+    .map((m) => (m.scheduledAt ? m.scheduledAt.slice(0, 10) : ''))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  dates.push(minIsoFallback, maxIsoFallback);
+  dates.sort();
+  return formatTournamentShortRange(dates[0], dates[dates.length - 1]);
 };
 
 const makeDemoPair = (
@@ -2313,8 +2417,418 @@ const T10_PAIRS: RegisteredPair[] = [
   makeDemoPair('t10-p16', 't-2027-10', '2ª Femenina', 'Ana Belén Vázquez', 3.8, 'Sofía Méndez', 3.5, 'paid', 'online'),
 ];
 
+const T11_PAIRS: RegisteredPair[] = [
+  makeDemoPair('t11-p1', 't-2027-11', 'Nivel Intermedio Masculino', 'Rodrigo Suárez', 3.6, 'Hugo Paz', 3.55, 'paid', 'online'),
+  makeDemoPair('t11-p2', 't-2027-11', 'Nivel Intermedio Masculino', 'Marcos Vello', 3.5, 'Juan Freire', 3.45, 'paid', 'online'),
+  makeDemoPair('t11-p3', 't-2027-11', 'Nivel Intermedio Masculino', 'Brais Barreiro', 3.7, 'Marcos Castro', 3.65, 'paid', 'club'),
+  makeDemoPair('t11-p4', 't-2027-11', 'Nivel Intermedio Masculino', 'David Morales', 3.6, 'Iván Blanco', 3.5, 'paid', 'online'),
+  makeDemoPair('t11-p5', 't-2027-11', 'Nivel Intermedio Masculino', 'Adrián Domínguez', 3.75, 'Iago Souto', 3.6, 'paid', 'online'),
+  makeDemoPair('t11-p6', 't-2027-11', 'Nivel Intermedio Masculino', 'Nicolás Ferreiro', 3.4, 'Borja Lago', 3.4, 'paid', 'club'),
+  makeDemoPair('t11-p7', 't-2027-11', 'Nivel Intermedio Femenino', 'Rosa Carballo', 3.9, 'Lucía Fernández', 3.8, 'paid', 'online'),
+  makeDemoPair('t11-p8', 't-2027-11', 'Nivel Intermedio Femenino', 'Sara Fandiño', 3.9, 'Paula Nogueira', 3.7, 'paid', 'club'),
+  makeDemoPair('t11-p9', 't-2027-11', 'Nivel Intermedio Femenino', 'Beatriz Varela', 3.65, 'Nuria Blanco', 3.55, 'paid', 'online'),
+  makeDemoPair('t11-p10', 't-2027-11', 'Nivel Intermedio Femenino', 'Alba Mosquera', 3.6, 'Uxía Castro', 3.55, 'paid', 'online'),
+];
+
+const T7_BRACKETS: NonNullable<Tournament['brackets']> = [
+  // Femenino Absoluto (Mexicano por nivel · 35 min/ronda)
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-f-r1-1',
+      category: 'Femenino Absoluto',
+      round: 'Ronda 1 · Nivelación',
+      matchIndex: 1,
+      seed1: 'Pista 1',
+      team1: 'Laura Senra / Rosa Carballo',
+      team2: 'Ana Belén Vázquez / Lucía Fernández',
+      courtName: 'Pista 1 — Vigo Arena',
+      set1Team1: 14,
+      set1Team2: 7,
+      winner: 1,
+    },
+    buildRelativeFromNow(-120),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-f-r1-2',
+      category: 'Femenino Absoluto',
+      round: 'Ronda 1 · Nivelación',
+      matchIndex: 2,
+      seed1: 'Pista 2',
+      team1: 'Paula Loureiro / Marta Rúa',
+      team2: 'Alba Mosquera / Uxía Castro',
+      courtName: 'Pista 2 — Indoor Vigo',
+      set1Team1: 12,
+      set1Team2: 9,
+      winner: 1,
+    },
+    buildRelativeFromNow(-120),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-f-r2-1',
+      category: 'Femenino Absoluto',
+      round: 'Ronda 2 · Por nivel',
+      matchIndex: 3,
+      seed1: 'Top 4 · P1',
+      team1: 'Laura Senra / Marta Rúa',
+      team2: 'Paula Loureiro / Rosa Carballo',
+      courtName: 'Pista 1 — Vigo Arena',
+      set1Team1: 13,
+      set1Team2: 8,
+      winner: 1,
+    },
+    buildRelativeFromNow(-70),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-f-r2-2',
+      category: 'Femenino Absoluto',
+      round: 'Ronda 2 · Por nivel',
+      matchIndex: 4,
+      seed1: '5ª-8ª · P2',
+      team1: 'Ana Belén Vázquez / Uxía Castro',
+      team2: 'Alba Mosquera / Lucía Fernández',
+      courtName: 'Pista 2 — Indoor Vigo',
+      set1Team1: 11,
+      set1Team2: 10,
+      winner: 1,
+    },
+    buildRelativeFromNow(-70),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-f-r3-1',
+      category: 'Femenino Absoluto',
+      round: 'Ronda 3 · Final por nivel',
+      matchIndex: 5,
+      seed1: 'Top 4 · P1',
+      team1: 'Laura Senra / Paula Loureiro',
+      team2: 'Marta Rúa / Rosa Carballo',
+      courtName: 'Pista 1 — Vigo Arena',
+      liveStatusLabel: 'En juego · 10-8',
+      set1Team1: 10,
+      set1Team2: 8,
+    },
+    buildRelativeFromNow(-15),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-f-r3-2',
+      category: 'Femenino Absoluto',
+      round: 'Ronda 3 · Final por nivel',
+      matchIndex: 6,
+      seed1: '5ª-8ª · P2',
+      team1: 'Alba Mosquera / Ana Belén Vázquez',
+      team2: 'Uxía Castro / Lucía Fernández',
+      courtName: 'Pista 2 — Indoor Vigo',
+    },
+    buildRelativeFromNow(30),
+    35
+  ),
+  // Masculino Veteranos +45
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-m-r1',
+      category: 'Masculino Veteranos +45',
+      round: 'Ronda 1 · Nivelación',
+      matchIndex: 1,
+      seed1: 'Pista 3',
+      team1: 'Gonzalo Barreiro / Javier Fraga',
+      team2: 'Mateo Varela / Rubén Loureiro',
+      courtName: 'Pista 3 — Outdoor Panorámica',
+      set1Team1: 12,
+      set1Team2: 9,
+      winner: 1,
+    },
+    buildRelativeFromNow(-120),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-m-r2',
+      category: 'Masculino Veteranos +45',
+      round: 'Ronda 2 · Por nivel',
+      matchIndex: 2,
+      seed1: 'Pista 3',
+      team1: 'Gonzalo Barreiro / Mateo Varela',
+      team2: 'Javier Fraga / Rubén Loureiro',
+      courtName: 'Pista 3 — Outdoor Panorámica',
+      set1Team1: 11,
+      set1Team2: 10,
+      winner: 1,
+    },
+    buildRelativeFromNow(-70),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't7-m-r3',
+      category: 'Masculino Veteranos +45',
+      round: 'Ronda 3 · Final por nivel',
+      matchIndex: 3,
+      seed1: 'Pista 3',
+      team1: 'Gonzalo Barreiro / Rubén Loureiro',
+      team2: 'Javier Fraga / Mateo Varela',
+      courtName: 'Pista 3 — Outdoor Panorámica',
+    },
+    buildRelativeFromNow(30),
+    35
+  ),
+];
+
+const T11_BRACKETS: NonNullable<Tournament['brackets']> = [
+  // Nivel Intermedio Masculino (3 pistas Pozo)
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r1-p1',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 1 · Pozo',
+      matchIndex: 1,
+      seed1: 'Pista 1',
+      team1: 'Rodrigo Suárez / Hugo Paz',
+      team2: 'Marcos Vello / Juan Freire',
+      courtName: 'Pista 1 · Cabeza de Pozo',
+      set1Team1: 6,
+      set1Team2: 3,
+      winner: 1,
+    },
+    buildRelativeFromNow(-110),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r1-p2',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 1 · Pozo',
+      matchIndex: 2,
+      seed1: 'Pista 2',
+      team1: 'Brais Barreiro / Marcos Castro',
+      team2: 'David Morales / Iván Blanco',
+      courtName: 'Pista 2 · Intermedia',
+      set1Team1: 6,
+      set1Team2: 4,
+      winner: 1,
+    },
+    buildRelativeFromNow(-110),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r1-p3',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 1 · Pozo',
+      matchIndex: 3,
+      seed1: 'Pista 3',
+      team1: 'Adrián Domínguez / Iago Souto',
+      team2: 'Nicolás Ferreiro / Borja Lago',
+      courtName: 'Pista 3 · Base',
+      set1Team1: 6,
+      set1Team2: 2,
+      winner: 1,
+    },
+    buildRelativeFromNow(-110),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r2-p1',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 2 · Pozo',
+      matchIndex: 4,
+      seed1: 'Pista 1',
+      team1: 'Rodrigo Suárez / Hugo Paz',
+      team2: 'Brais Barreiro / Marcos Castro',
+      courtName: 'Pista 1 · Cabeza de Pozo',
+      liveStatusLabel: 'En juego · 4-3',
+      set1Team1: 4,
+      set1Team2: 3,
+    },
+    buildRelativeFromNow(-15),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r2-p2',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 2 · Pozo',
+      matchIndex: 5,
+      seed1: 'Pista 2',
+      team1: 'Marcos Vello / Juan Freire',
+      team2: 'Adrián Domínguez / Iago Souto',
+      courtName: 'Pista 2 · Intermedia',
+      liveStatusLabel: 'En juego · 3-3',
+      set1Team1: 3,
+      set1Team2: 3,
+    },
+    buildRelativeFromNow(-15),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r2-p3',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 2 · Pozo',
+      matchIndex: 6,
+      seed1: 'Pista 3',
+      team1: 'David Morales / Iván Blanco',
+      team2: 'Nicolás Ferreiro / Borja Lago',
+      courtName: 'Pista 3 · Base',
+      liveStatusLabel: 'En juego · 5-2',
+      set1Team1: 5,
+      set1Team2: 2,
+    },
+    buildRelativeFromNow(-15),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r3-p1',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 3 · Pozo',
+      matchIndex: 7,
+      seed1: 'Pista 1',
+      team1: 'Ganador Pista 1 (R2)',
+      team2: 'Ganador Pista 2 (Sube)',
+      courtName: 'Pista 1 · Cabeza de Pozo',
+    },
+    buildRelativeFromNow(35),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r3-p2',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 3 · Pozo',
+      matchIndex: 8,
+      seed1: 'Pista 2',
+      team1: '2º Pista 1 (Baja)',
+      team2: 'Ganador Pista 3 (Sube)',
+      courtName: 'Pista 2 · Intermedia',
+    },
+    buildRelativeFromNow(35),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-m-r3-p3',
+      category: 'Nivel Intermedio Masculino',
+      round: 'Ronda 3 · Pozo',
+      matchIndex: 9,
+      seed1: 'Pista 3',
+      team1: '2º Pista 2 (Baja)',
+      team2: '2º Pista 3 (Mantiene)',
+      courtName: 'Pista 3 · Base',
+    },
+    buildRelativeFromNow(35),
+    35
+  ),
+  // Nivel Intermedio Femenino (2 pistas Pozo)
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-f-r1-p1',
+      category: 'Nivel Intermedio Femenino',
+      round: 'Ronda 1 · Pozo',
+      matchIndex: 1,
+      seed1: 'Pista 4',
+      team1: 'Rosa Carballo / Lucía Fernández',
+      team2: 'Sara Fandiño / Paula Nogueira',
+      courtName: 'Pista 4 · Cabeza de Pozo',
+      set1Team1: 6,
+      set1Team2: 4,
+      winner: 1,
+    },
+    buildRelativeFromNow(-110),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-f-r1-p2',
+      category: 'Nivel Intermedio Femenino',
+      round: 'Ronda 1 · Pozo',
+      matchIndex: 2,
+      seed1: 'Pista 5',
+      team1: 'Beatriz Varela / Nuria Blanco',
+      team2: 'Alba Mosquera / Uxía Castro',
+      courtName: 'Pista 5 · Subida',
+      set1Team1: 6,
+      set1Team2: 2,
+      winner: 1,
+    },
+    buildRelativeFromNow(-110),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-f-r2-p1',
+      category: 'Nivel Intermedio Femenino',
+      round: 'Ronda 2 · Pozo',
+      matchIndex: 3,
+      seed1: 'Pista 4',
+      team1: 'Rosa Carballo / Lucía Fernández',
+      team2: 'Beatriz Varela / Nuria Blanco',
+      courtName: 'Pista 4 · Cabeza de Pozo',
+      liveStatusLabel: 'En juego · 4-2',
+      set1Team1: 4,
+      set1Team2: 2,
+    },
+    buildRelativeFromNow(-15),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-f-r2-p2',
+      category: 'Nivel Intermedio Femenino',
+      round: 'Ronda 2 · Pozo',
+      matchIndex: 4,
+      seed1: 'Pista 5',
+      team1: 'Sara Fandiño / Paula Nogueira',
+      team2: 'Alba Mosquera / Uxía Castro',
+      courtName: 'Pista 5 · Subida',
+      liveStatusLabel: 'En juego · 5-4',
+      set1Team1: 5,
+      set1Team2: 4,
+    },
+    buildRelativeFromNow(-15),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-f-r3-p1',
+      category: 'Nivel Intermedio Femenino',
+      round: 'Ronda 3 · Pozo',
+      matchIndex: 5,
+      seed1: 'Pista 4',
+      team1: 'Ganador Pista 4 (R2)',
+      team2: 'Ganador Pista 5 (Sube)',
+      courtName: 'Pista 4 · Cabeza de Pozo',
+    },
+    buildRelativeFromNow(35),
+    35
+  ),
+  buildScheduledTournamentMatch(
+    {
+      id: 't11-f-r3-p2',
+      category: 'Nivel Intermedio Femenino',
+      round: 'Ronda 3 · Pozo',
+      matchIndex: 6,
+      seed1: 'Pista 5',
+      team1: '2ª Pista 4 (Baja)',
+      team2: '2ª Pista 5 (Mantiene)',
+      courtName: 'Pista 5 · Subida',
+    },
+    buildRelativeFromNow(35),
+    35
+  ),
+];
+
 export const INITIAL_TOURNAMENTS: Tournament[] = [
-  // 1. ELIMINACIÓN DIRECTA · INSCRIPCIÓN ABIERTA (Futuro, sin campeones ni resultados jugados)
+  // 1. ELIMINACIÓN DIRECTA · INSCRIPCIÓN ABIERTA (Futuro: +7 a +9 días, sin partidos jugados ni campeones)
   {
     id: 't-2027-01',
     tenantId: 'tenant-san-mateo-01',
@@ -2322,8 +2836,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     venueName: 'Sede Narón',
     title: 'I Open Invierno Pádel San Mateo',
     slug: 'open-invierno-sanmateo',
-    dates: formatTournamentShortRange(IN_TWENTY_ONE_DAYS_ISO, IN_TWENTY_THREE_DAYS_ISO),
-    registrationDeadline: `${IN_TWENTY_ONE_DAYS_ISO}T23:59:00`,
+    dates: formatTournamentShortRange(getRelativeIsoDate(7), getRelativeIsoDate(9)),
+    registrationDeadline: `${getRelativeIsoDate(6)}T23:59:00`,
     entryFee: 26.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -2332,7 +2846,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Camiseta técnica oficial + Overgrip',
-    rulesSummary: 'Eliminación directa al mejor de 3 sets con punto de oro en iguales. Sin resultados previos ni campeón asignado hasta completar el torneo.',
+    rulesSummary:
+      'Eliminación directa al mejor de 3 sets con punto de oro en iguales. Todos los encuentros se disputan tras el cierre de inscripción.',
     rankingPoints: { champion: 500, finalist: 320, semifinalist: 200, quarterfinalist: 110 },
     categories: [
       { name: '1ª Categoría Masculina', gender: 'masculino', divisionLabel: '1ª', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 16 },
@@ -2342,7 +2857,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T1_PAIRS,
     brackets: [
-      {
+      buildScheduledTournamentMatch({
         id: 't1-m1-sf1',
         category: '1ª Categoría Masculina',
         round: 'Semifinal',
@@ -2351,11 +2866,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Diego Soto',
         team2: 'Javier Fraga / Alberto Pena',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Viernes 18:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(7, 18, 30)),
+      buildScheduledTournamentMatch({
         id: 't1-m1-sf2',
         category: '1ª Categoría Masculina',
         round: 'Semifinal',
@@ -2364,11 +2876,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Varela / Rubén Loureiro',
         team2: 'Pablo Rey Jr. / Manuel Permuy Jr.',
         courtName: 'Pista 2 — Panorámica Pro',
-        scheduledTime: 'Viernes 20:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(7, 20, 0)),
+      buildScheduledTournamentMatch({
         id: 't1-m1-f1',
         category: '1ª Categoría Masculina',
         round: 'Final',
@@ -2376,11 +2885,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Ganador Semifinal 1',
         team2: 'Ganador Semifinal 2',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Domingo 12:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(9, 12, 0)),
+      buildScheduledTournamentMatch({
         id: 't1-m2-sf1',
         category: '2ª Categoría Masculina',
         round: 'Semifinal',
@@ -2389,11 +2895,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rodrigo Suárez / Hugo Paz',
         team2: 'Pareja por definir (Inscripción abierta)',
         courtName: 'Pista 3 Indoor',
-        scheduledTime: 'Sábado 10:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(8, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't1-m2-sf2',
         category: '2ª Categoría Masculina',
         round: 'Semifinal',
@@ -2402,11 +2905,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Marcos Vello / Juan Freire',
         team2: 'Pareja por definir (Inscripción abierta)',
         courtName: 'Pista 4 Cubierta',
-        scheduledTime: 'Sábado 12:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(8, 12, 0)),
+      buildScheduledTournamentMatch({
         id: 't1-m2-f1',
         category: '2ª Categoría Masculina',
         round: 'Final',
@@ -2414,11 +2914,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Ganador Semifinal 1',
         team2: 'Ganador Semifinal 2',
         courtName: 'Pista 2 — Panorámica Pro',
-        scheduledTime: 'Domingo 10:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(9, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't1-fem-f1',
         category: '1ª Categoría Femenina',
         round: 'Final',
@@ -2428,11 +2925,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS2',
         team2: 'Ana Belén Vázquez / Lucía Fernández',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Domingo 11:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(9, 11, 0)),
+      buildScheduledTournamentMatch({
         id: 't1-mix-f1',
         category: 'Categoría Mixta Oro',
         round: 'Final',
@@ -2442,17 +2936,14 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS2',
         team2: 'Lucas Dopico / Sara Fandiño',
         courtName: 'Pista 2 — Panorámica Pro',
-        scheduledTime: 'Sábado 19:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(8, 19, 30)),
     ],
     status: 'registration_open',
     prizes: '1.800 € en premios, palas de gama alta y trofeos oficiales del club.',
     description: 'Cuadros federados y amateurs de fin de semana en Narón con welcome pack técnico para todos los inscritos.',
   },
 
-  // 2. ELIMINACIÓN DIRECTA · EN JUEGO (Fechas actuales: ayer a mañana)
+  // 2. ELIMINACIÓN DIRECTA · EN JUEGO (Ayer a mañana: Cuartos jugados ayer, Semifinal 1 ahora, Semifinal 2 y Final mañana)
   {
     id: 't-2027-02',
     tenantId: 'tenant-san-mateo-01',
@@ -2461,7 +2952,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     title: 'Torneo Nocturno Matogrande Express',
     slug: 'torneo-matogrande-express',
     dates: formatTournamentShortRange(YESTERDAY_ISO, TOMORROW_ISO),
-    registrationDeadline: `${YESTERDAY_ISO}T17:00:00`,
+    registrationDeadline: `${TWO_DAYS_AGO_ISO}T20:00:00`,
     entryFee: 22.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -2470,7 +2961,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Head Padel Pro S',
     welcomePack: 'Bote pelotas + Bebida isotónica',
-    rulesSummary: 'Eliminación directa a 2 sets + super tie-break a 10 puntos en el tercero. Cuadros en disputa durante este fin de semana.',
+    rulesSummary: 'Eliminación directa a 2 sets + super tie-break a 10 puntos en el tercero. Cuadros en disputa durante el torneo.',
     rankingPoints: { champion: 350, finalist: 220, semifinalist: 140, quarterfinalist: 80 },
     categories: [
       { name: '2ª Masculina', gender: 'masculino', divisionLabel: '2ª', ageGroup: 'Absoluto', teamsCount: 8, maxTeams: 12 },
@@ -2478,7 +2969,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T2_PAIRS,
     brackets: [
-      {
+      buildScheduledTournamentMatch({
         id: 't2-q1',
         category: '2ª Masculina',
         round: 'Cuartos',
@@ -2487,16 +2978,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rodrigo Suárez / Hugo Paz',
         team2: 'Pedro Míguez / Lucas Ramos',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Viernes 18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 18, 0)),
+      buildScheduledTournamentMatch({
         id: 't2-q2',
         category: '2ª Masculina',
         round: 'Cuartos',
@@ -2505,16 +2993,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Marcos Vello / Juan Freire',
         team2: 'Alejandro Ramos / Óscar Díaz',
         courtName: 'Pista 2 Panorámica',
-        scheduledTime: 'Viernes 19:15',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 19, 15)),
+      buildScheduledTournamentMatch({
         id: 't2-q3',
         category: '2ª Masculina',
         round: 'Cuartos',
@@ -2523,16 +3008,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Brais Barreiro / Marcos Castro',
         team2: 'David Morales / Iván Blanco',
         courtName: 'Pista 3 Indoor',
-        scheduledTime: 'Viernes 20:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 20, 30)),
+      buildScheduledTournamentMatch({
         id: 't2-q4',
         category: '2ª Masculina',
         round: 'Cuartos',
@@ -2541,16 +3023,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Adrián Domínguez / Iago Souto',
         team2: 'Nicolás Ferreiro / Borja Lago',
         courtName: 'Pista 4 Cubierta',
-        scheduledTime: 'Viernes 21:45',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 6,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 21, 45)),
+      buildScheduledTournamentMatch({
         id: 't2-sf1',
         category: '2ª Masculina',
         round: 'Semifinal',
@@ -2560,16 +3039,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS4',
         team2: 'Marcos Vello / Juan Freire',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Sábado 18:30',
-        status: 'live',
         liveStatusLabel: 'Set 2 en juego',
-        isCompleted: false,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 4,
         set2Team2: 3,
-      },
-      {
+      }, buildRelativeFromNow(-25)),
+      buildScheduledTournamentMatch({
         id: 't2-sf2',
         category: '2ª Masculina',
         round: 'Semifinal',
@@ -2579,11 +3055,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS3',
         team2: 'Adrián Domínguez / Iago Souto',
         courtName: 'Pista 2 Panorámica',
-        scheduledTime: 'Sábado 20:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(1, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't2-f1',
         category: '2ª Masculina',
         round: 'Final',
@@ -2591,11 +3064,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Ganador Semifinal 1',
         team2: 'Ganador Semifinal 2',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Domingo 12:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(1, 18, 30)),
+      buildScheduledTournamentMatch({
         id: 't2-mx-sf1',
         category: 'Mixta Plata',
         round: 'Semifinal',
@@ -2604,16 +3074,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Lucas Gómez / Elena Permuy',
         team2: 'David Castro / Lucía Fernández',
         courtName: 'Pista 3 Indoor',
-        scheduledTime: 'Sábado 17:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 19, 30)),
+      buildScheduledTournamentMatch({
         id: 't2-mx-sf2',
         category: 'Mixta Plata',
         round: 'Semifinal',
@@ -2622,11 +3089,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Lucas Dopico / Sara Fandiño',
         team2: 'Iván Gómez / Paula Nogueira',
         courtName: 'Pista 4 Cubierta',
-        scheduledTime: 'Sábado 18:15',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(1, 11, 30)),
+      buildScheduledTournamentMatch({
         id: 't2-mx-f1',
         category: 'Mixta Plata',
         round: 'Final',
@@ -2635,17 +3099,14 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Lucas Gómez / Elena Permuy',
         team2: 'Ganador Semifinal 2',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Domingo 10:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(1, 17, 30)),
     ],
     status: 'in_progress',
     prizes: '600 € en material Pro Shop y bonos de pista.',
     description: 'Formato eliminatoria rápida en las pistas cubiertas de A Coruña.',
   },
 
-  // 3. FASE DE GRUPOS MÁS ELIMINATORIAS · EN JUEGO (Vigo)
+  // 3. FASE DE GRUPOS MÁS ELIMINATORIAS · EN JUEGO (Vigo · Hace 2 días a mañana; Grupo Femenino completo 6 partidos)
   {
     id: 't-2027-03',
     tenantId: 'tenant-san-mateo-01',
@@ -2653,8 +3114,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     venueName: 'Sede Vigo',
     title: 'Copa Rías Baixas Grupos + Final',
     slug: 'copa-rias-baixas-vigo',
-    dates: formatTournamentShortRange(YESTERDAY_ISO, IN_TWO_DAYS_ISO),
-    registrationDeadline: `${YESTERDAY_ISO}T14:00:00`,
+    dates: formatTournamentShortRange(TWO_DAYS_AGO_ISO, TOMORROW_ISO),
+    registrationDeadline: `${getRelativeIsoDate(-3)}T20:00:00`,
     entryFee: 24.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -2663,7 +3124,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'online',
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Toalla técnica + Agua mineral',
-    rulesSummary: 'Fase inicial de grupos round robin (3 pts por victoria, 1 pt disputado). Los dos mejores de cada grupo avanzan a semifinales y final eliminatorias.',
+    rulesSummary:
+      'Fase de grupos round robin (3 pts por victoria, 1 pt por partido disputado). Las dos mejores parejas de cada grupo (y las 4 de Grupo Único Femenino) pasan a semifinales y final eliminatorias.',
     rankingPoints: { champion: 450, finalist: 280, semifinalist: 180, quarterfinalist: 95 },
     categories: [
       { name: '1ª Masculina', gender: 'masculino', divisionLabel: '1ª', ageGroup: 'Absoluto', teamsCount: 6, maxTeams: 8 },
@@ -2671,8 +3133,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T3_PAIRS,
     brackets: [
-      // Grupo A (1ª Masculina)
-      {
+      // Grupo A (1ª Masculina · días -2 y -1)
+      buildScheduledTournamentMatch({
         id: 't3-ga-1',
         category: '1ª Masculina',
         round: 'Grupo A',
@@ -2680,16 +3142,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Pablo Vello',
         team2: 'Mateo Varela / David Castro',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Viernes 18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 18, 0)),
+      buildScheduledTournamentMatch({
         id: 't3-ga-2',
         category: '1ª Masculina',
         round: 'Grupo A',
@@ -2697,16 +3156,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Pablo Vello',
         team2: 'Diego Soto / Javier Fraga',
         courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: 'Viernes 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 19, 30)),
+      buildScheduledTournamentMatch({
         id: 't3-ga-3',
         category: '1ª Masculina',
         round: 'Grupo A',
@@ -2714,17 +3170,14 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Varela / David Castro',
         team2: 'Diego Soto / Javier Fraga',
         courtName: 'Pista 3 — Outdoor Panorámica',
-        scheduledTime: 'Sábado 10:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      // Grupo B (1ª Masculina)
-      {
+      }, buildRelativeDateAt(-1, 10, 30)),
+      // Grupo B (1ª Masculina · días -2 y -1)
+      buildScheduledTournamentMatch({
         id: 't3-gb-1',
         category: '1ª Masculina',
         round: 'Grupo B',
@@ -2732,16 +3185,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rubén Loureiro / Brais Barreiro',
         team2: 'Gonzalo Barreiro / Adrián Domínguez',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Viernes 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 5,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 19, 30)),
+      buildScheduledTournamentMatch({
         id: 't3-gb-2',
         category: '1ª Masculina',
         round: 'Grupo B',
@@ -2749,16 +3199,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rubén Loureiro / Brais Barreiro',
         team2: 'Marcos Soto / Juan Freire',
         courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: 'Sábado 11:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 11, 0)),
+      buildScheduledTournamentMatch({
         id: 't3-gb-3',
         category: '1ª Masculina',
         round: 'Grupo B',
@@ -2766,17 +3213,14 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Gonzalo Barreiro / Adrián Domínguez',
         team2: 'Marcos Soto / Juan Freire',
         courtName: 'Pista 3 — Outdoor Panorámica',
-        scheduledTime: 'Sábado 12:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      // Cuadro Final (1ª Masculina)
-      {
+      }, buildRelativeDateAt(-1, 12, 30)),
+      // Cuadro Final (1ª Masculina · SF1 ahora, SF2 y Final mañana)
+      buildScheduledTournamentMatch({
         id: 't3-sf1',
         category: '1ª Masculina',
         round: 'Semifinal',
@@ -2786,16 +3230,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: '2º B',
         team2: 'Gonzalo Barreiro / Adrián Domínguez',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Sábado 18:30',
-        status: 'live',
         liveStatusLabel: 'En juego · Set 2',
-        isCompleted: false,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 3,
         set2Team2: 2,
-      },
-      {
+      }, buildRelativeFromNow(-25)),
+      buildScheduledTournamentMatch({
         id: 't3-sf2',
         category: '1ª Masculina',
         round: 'Semifinal',
@@ -2805,11 +3246,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: '2º A',
         team2: 'Mateo Varela / David Castro',
         courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: 'Sábado 19:45',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(1, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't3-f1',
         category: '1ª Masculina',
         round: 'Final',
@@ -2817,12 +3255,9 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Ganador Semifinal 1',
         team2: 'Ganador Semifinal 2',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Domingo 12:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      // Grupo Único + Final (1ª Femenina)
-      {
+      }, buildRelativeDateAt(1, 18, 30)),
+      // Grupo Único completo (1ª Femenina: 4 parejas = 6 partidos, 3 PJ cada una)
+      buildScheduledTournamentMatch({
         id: 't3-fem-g1',
         category: '1ª Femenina',
         round: 'Grupo Único',
@@ -2830,16 +3265,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Laura Senra / Ana Belén Vázquez',
         team2: 'Rosa Carballo / Lucía Fernández',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Viernes 17:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 17, 0)),
+      buildScheduledTournamentMatch({
         id: 't3-fem-g2',
         category: '1ª Femenina',
         round: 'Grupo Único',
@@ -2847,59 +3279,92 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Paula Loureiro / Marta Rúa',
         team2: 'Alba Mosquera / Uxía Castro',
         courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: 'Sábado 10:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 18, 30)),
+      buildScheduledTournamentMatch({
         id: 't3-fem-g3',
         category: '1ª Femenina',
         round: 'Grupo Único',
         matchIndex: 3,
         team1: 'Laura Senra / Ana Belén Vázquez',
+        team2: 'Paula Loureiro / Marta Rúa',
+        courtName: 'Pista 1 — Vigo Arena',
+        set1Team1: 6,
+        set1Team2: 4,
+        set2Team1: 7,
+        set2Team2: 5,
+        winner: 1,
+      }, buildRelativeDateAt(-2, 20, 0)),
+      buildScheduledTournamentMatch({
+        id: 't3-fem-g4',
+        category: '1ª Femenina',
+        round: 'Grupo Único',
+        matchIndex: 4,
+        team1: 'Rosa Carballo / Lucía Fernández',
+        team2: 'Alba Mosquera / Uxía Castro',
+        courtName: 'Pista 2 — Indoor Vigo',
+        set1Team1: 6,
+        set1Team2: 3,
+        set2Team1: 6,
+        set2Team2: 4,
+        winner: 1,
+      }, buildRelativeDateAt(-1, 10, 0)),
+      buildScheduledTournamentMatch({
+        id: 't3-fem-g5',
+        category: '1ª Femenina',
+        round: 'Grupo Único',
+        matchIndex: 5,
+        team1: 'Laura Senra / Ana Belén Vázquez',
         team2: 'Alba Mosquera / Uxía Castro',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Sábado 16:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 1,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 11, 30)),
+      buildScheduledTournamentMatch({
+        id: 't3-fem-g6',
+        category: '1ª Femenina',
+        round: 'Grupo Único',
+        matchIndex: 6,
+        team1: 'Paula Loureiro / Marta Rúa',
+        team2: 'Rosa Carballo / Lucía Fernández',
+        courtName: 'Pista 1 — Vigo Arena',
+        set1Team1: 6,
+        set1Team2: 4,
+        set2Team1: 6,
+        set2Team2: 4,
+        winner: 1,
+      }, buildRelativeDateAt(-1, 17, 0)),
+      // Semifinales y Final 1ª Femenina coherentes con clasificación (1ª vs 4ª, 2ª vs 3ª)
+      buildScheduledTournamentMatch({
         id: 't3-fem-sf1',
         category: '1ª Femenina',
         round: 'Semifinal',
         matchIndex: 1,
-        seed1: 'CS1',
+        seed1: '1ª G',
         team1: 'Laura Senra / Ana Belén Vázquez',
+        seed2: '4ª G',
         team2: 'Alba Mosquera / Uxía Castro',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Sábado 19:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(1, 10, 0)),
+      buildScheduledTournamentMatch({
         id: 't3-fem-sf2',
         category: '1ª Femenina',
         round: 'Semifinal',
         matchIndex: 2,
-        seed1: 'CS2',
+        seed1: '2ª G',
         team1: 'Paula Loureiro / Marta Rúa',
+        seed2: '3ª G',
         team2: 'Rosa Carballo / Lucía Fernández',
         courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: 'Sábado 19:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(1, 11, 30)),
+      buildScheduledTournamentMatch({
         id: 't3-fem-f1',
         category: '1ª Femenina',
         round: 'Final',
@@ -2907,17 +3372,14 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Ganador Semifinal 1',
         team2: 'Ganador Semifinal 2',
         courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: 'Domingo 11:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(1, 17, 30)),
     ],
     status: 'in_progress',
     prizes: '1.200 € en premios y plazas Circuito Gallego.',
     description: 'Fase de grupos seguida de cuadro eliminatorio final en Vigo.',
   },
 
-  // 4. ELIMINACIÓN DIRECTA · FINALIZADA CON CAMPEÓN (Pasado reciente)
+  // 4. ELIMINACIÓN DIRECTA · FINALIZADA CON CAMPEÓN (Hace 4 días a ayer)
   {
     id: 't-2027-04',
     tenantId: 'tenant-san-mateo-01',
@@ -2926,7 +3388,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     title: 'Master Otoño Club San Mateo',
     slug: 'master-otono-san-mateo',
     dates: formatTournamentShortRange(FOUR_DAYS_AGO_ISO, YESTERDAY_ISO),
-    registrationDeadline: `${FOUR_DAYS_AGO_ISO}T17:00:00`,
+    registrationDeadline: `${getRelativeIsoDate(-5)}T20:00:00`,
     entryFee: 28.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -2943,7 +3405,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T4_PAIRS,
     brackets: [
-      {
+      buildScheduledTournamentMatch({
         id: 't4-q1',
         category: '1ª Categoría Masculina',
         round: 'Cuartos',
@@ -2952,16 +3414,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Diego Soto',
         team2: 'Javier Fraga / Alberto Pena',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Viernes 18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 17, 30)),
+      buildScheduledTournamentMatch({
         id: 't4-q2',
         category: '1ª Categoría Masculina',
         round: 'Cuartos',
@@ -2970,16 +3429,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Lucas Gómez / Marcos Vello',
         team2: 'Lucas Dopico / Rodrigo Suárez',
         courtName: 'Pista 2 Panorámica',
-        scheduledTime: 'Viernes 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 18, 45)),
+      buildScheduledTournamentMatch({
         id: 't4-q3',
         category: '1ª Categoría Masculina',
         round: 'Cuartos',
@@ -2988,16 +3444,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Varela / Rubén Loureiro',
         team2: 'Brais Barreiro / Marcos Castro',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Viernes 21:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 1,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 20, 0)),
+      buildScheduledTournamentMatch({
         id: 't4-q4',
         category: '1ª Categoría Masculina',
         round: 'Cuartos',
@@ -3006,9 +3459,6 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Pablo Rey Jr. / Manuel Permuy Jr.',
         team2: 'David Morales / Iván Blanco',
         courtName: 'Pista 3 Indoor Pro',
-        scheduledTime: 'Sábado 10:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 6,
         set2Team1: 3,
@@ -3016,8 +3466,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         set3Team1: 6,
         set3Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 21, 15)),
+      buildScheduledTournamentMatch({
         id: 't4-sf1',
         category: '1ª Categoría Masculina',
         round: 'Semifinal',
@@ -3027,16 +3477,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS4',
         team2: 'Lucas Gómez / Marcos Vello',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Sábado 17:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 17, 30)),
+      buildScheduledTournamentMatch({
         id: 't4-sf2',
         category: '1ª Categoría Masculina',
         round: 'Semifinal',
@@ -3046,16 +3493,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS3',
         team2: 'Pablo Rey Jr. / Manuel Permuy Jr.',
         courtName: 'Pista 2 Panorámica',
-        scheduledTime: 'Sábado 19:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 19, 0)),
+      buildScheduledTournamentMatch({
         id: 't4-f1',
         category: '1ª Categoría Masculina',
         round: 'Final',
@@ -3065,16 +3509,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS2',
         team2: 'Mateo Varela / Rubén Loureiro',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Domingo 12:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-1, 12, 0)),
+      buildScheduledTournamentMatch({
         id: 't4-fem-sf1',
         category: '1ª Categoría Femenina',
         round: 'Semifinal',
@@ -3083,16 +3524,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Laura Senra / Ana Belén Vázquez',
         team2: 'Rosa Carballo / Lucía Fernández',
         courtName: 'Pista 2 Panorámica',
-        scheduledTime: 'Sábado 16:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 16, 30)),
+      buildScheduledTournamentMatch({
         id: 't4-fem-sf2',
         category: '1ª Categoría Femenina',
         round: 'Semifinal',
@@ -3101,16 +3539,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Sara Fandiño / Paula Nogueira',
         team2: 'Elena Permuy / Marta Rúa',
         courtName: 'Pista 3 Indoor Pro',
-        scheduledTime: 'Sábado 18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 5,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-2, 18, 0)),
+      buildScheduledTournamentMatch({
         id: 't4-fem-f1',
         category: '1ª Categoría Femenina',
         round: 'Final',
@@ -3120,22 +3555,19 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS2',
         team2: 'Sara Fandiño / Paula Nogueira',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Domingo 10:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
+      }, buildRelativeDateAt(-1, 10, 30)),
     ],
     status: 'completed',
     prizes: '1.500 € en premios + Trofeos Oro.',
     description: 'Edición finalizada con cuadros completos y reparto oficial de puntos para el ranking del club.',
   },
 
-  // 5. LIGA O ROUND ROBIN CON CLASIFICACIÓN (Veteranos +40 · Santiago · En juego)
+  // 5. LIGA O ROUND ROBIN CON CLASIFICACIÓN (Veteranos +40 · Santiago · -10 a +7 días, Jornadas 1-2 jugadas, Jornada 3 programada)
   {
     id: 't-2027-05',
     tenantId: 'tenant-san-mateo-01',
@@ -3143,8 +3575,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     venueName: 'Sede Santiago',
     title: 'Liga Regular Veteranos +40 Tambre',
     slug: 'liga-veteranos-40-tambre',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-6), getRelativeIsoDate(8)),
-    registrationDeadline: `${getRelativeIsoDate(-7)}T23:59:00`,
+    dates: formatTournamentShortRange(getRelativeIsoDate(-10), getRelativeIsoDate(7)),
+    registrationDeadline: `${getRelativeIsoDate(-11)}T23:59:00`,
     entryFee: 35.0,
     entryFeeScope: 'pair',
     bannerUrl: sanmateoTournamentImg,
@@ -3153,7 +3585,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Head Padel Pro',
     welcomePack: 'Sin welcome pack',
-    rulesSummary: 'Liga todos contra todos (Round Robin) a una vuelta. Victoria suma 3 puntos, partido disputado suma 1 punto. Desempate por diferencia de juegos.',
+    rulesSummary:
+      'Liga todos contra todos (Round Robin) a una vuelta por jornadas. Victoria suma 3 puntos, partido disputado suma 1 punto. Desempate por diferencia de juegos.',
     rankingPoints: { champion: 400, finalist: 260, semifinalist: 160, quarterfinalist: 90 },
     categories: [
       { name: 'Veteranos +40 Masculina', gender: 'masculino', divisionLabel: '1ª +40', ageGroup: 'Veteranos', teamsCount: 4, maxTeams: 8 },
@@ -3161,7 +3594,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T5_PAIRS,
     brackets: [
-      {
+      // Veteranos +40 Masculina
+      buildScheduledTournamentMatch({
         id: 't5-m-j1-1',
         category: 'Veteranos +40 Masculina',
         round: 'Jornada 1',
@@ -3169,16 +3603,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Varela / Javier Fraga',
         team2: 'Borja Lago / Pedro Míguez',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Lunes 19:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-10, 19, 0)),
+      buildScheduledTournamentMatch({
         id: 't5-m-j1-2',
         category: 'Veteranos +40 Masculina',
         round: 'Jornada 1',
@@ -3186,16 +3617,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Alberto Pena / Nicolás Ferreiro',
         team2: 'Óscar Díaz / Juan Freire',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Lunes 20:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 6,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-10, 20, 30)),
+      buildScheduledTournamentMatch({
         id: 't5-m-j2-1',
         category: 'Veteranos +40 Masculina',
         round: 'Jornada 2',
@@ -3203,16 +3631,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Varela / Javier Fraga',
         team2: 'Alberto Pena / Nicolás Ferreiro',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Jueves 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 19, 30)),
+      buildScheduledTournamentMatch({
         id: 't5-m-j2-2',
         category: 'Veteranos +40 Masculina',
         round: 'Jornada 2',
@@ -3220,16 +3645,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Óscar Díaz / Juan Freire',
         team2: 'Borja Lago / Pedro Míguez',
         courtName: 'Pista 3 — Tambre Indoor',
-        scheduledTime: 'Jueves 20:45',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 20, 45)),
+      buildScheduledTournamentMatch({
         id: 't5-m-j3-1',
         category: 'Veteranos +40 Masculina',
         round: 'Jornada 3',
@@ -3237,11 +3659,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Varela / Javier Fraga',
         team2: 'Óscar Díaz / Juan Freire',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Martes 19:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(5, 19, 0)),
+      buildScheduledTournamentMatch({
         id: 't5-m-j3-2',
         category: 'Veteranos +40 Masculina',
         round: 'Jornada 3',
@@ -3249,12 +3668,9 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Alberto Pena / Nicolás Ferreiro',
         team2: 'Borja Lago / Pedro Míguez',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Martes 20:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(5, 20, 30)),
       // Veteranas +40 Femenina
-      {
+      buildScheduledTournamentMatch({
         id: 't5-f-j1-1',
         category: 'Veteranas +40 Femenina',
         round: 'Jornada 1',
@@ -3262,16 +3678,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rosa Carballo / Carmen Seoane',
         team2: 'Ana Belén Vázquez / Alba Mosquera',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Martes 18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-9, 18, 0)),
+      buildScheduledTournamentMatch({
         id: 't5-f-j1-2',
         category: 'Veteranas +40 Femenina',
         round: 'Jornada 1',
@@ -3279,9 +3692,6 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Beatriz Varela / Nuria Blanco',
         team2: 'Marta Rúa / Elena Permuy',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Martes 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 4,
         set1Team2: 6,
         set2Team1: 6,
@@ -3289,8 +3699,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         set3Team1: 6,
         set3Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-9, 19, 30)),
+      buildScheduledTournamentMatch({
         id: 't5-f-j2-1',
         category: 'Veteranas +40 Femenina',
         round: 'Jornada 2',
@@ -3298,16 +3708,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rosa Carballo / Carmen Seoane',
         team2: 'Beatriz Varela / Nuria Blanco',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Viernes 18:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 30)),
+      buildScheduledTournamentMatch({
         id: 't5-f-j2-2',
         category: 'Veteranas +40 Femenina',
         round: 'Jornada 2',
@@ -3315,16 +3722,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Marta Rúa / Elena Permuy',
         team2: 'Ana Belén Vázquez / Alba Mosquera',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Viernes 20:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 5,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 20, 0)),
+      buildScheduledTournamentMatch({
         id: 't5-f-j3-1',
         category: 'Veteranas +40 Femenina',
         round: 'Jornada 3',
@@ -3332,11 +3736,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rosa Carballo / Carmen Seoane',
         team2: 'Marta Rúa / Elena Permuy',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Miércoles 18:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(6, 18, 30)),
+      buildScheduledTournamentMatch({
         id: 't5-f-j3-2',
         category: 'Veteranas +40 Femenina',
         round: 'Jornada 3',
@@ -3344,17 +3745,14 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Beatriz Varela / Nuria Blanco',
         team2: 'Ana Belén Vázquez / Alba Mosquera',
         courtName: 'Pista 3 — Tambre Indoor',
-        scheduledTime: 'Miércoles 20:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(6, 20, 0)),
     ],
     status: 'in_progress',
     prizes: 'Trofeos oficiales y cena de clausura en el club.',
     description: 'Liga regular por jornadas para categoría Veteranos +40 en las pistas indoor de Santiago.',
   },
 
-  // 6. AMERICANO CON ROTACIONES Y PUNTOS (Mixta + Menores Sub-16 · A Coruña · Finalizado)
+  // 6. AMERICANO CON ROTACIONES Y PUNTOS (Mixta + Menores Sub-16 · A Coruña · Finalizado hace 3 días)
   {
     id: 't-2027-06',
     tenantId: 'tenant-san-mateo-01',
@@ -3372,7 +3770,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Bebida isotónica + Overgrip',
-    rulesSummary: 'Americano individual a 21 puntos por ronda con rotación automática de pareja en cada turno. La clasificación suma los puntos conseguidos por cada jugador.',
+    rulesSummary:
+      'Americano individual a 21 puntos por ronda con rotación automática de compañero en cada turno. La clasificación suma los puntos conseguidos en pista por cada jugador.',
     rankingPoints: { champion: 250, finalist: 180, semifinalist: 120, quarterfinalist: 70 },
     categories: [
       { name: 'Mixta Open', gender: 'mixto', divisionLabel: 'Open', ageGroup: 'Absoluto', teamsCount: 8, maxTeams: 8 },
@@ -3380,8 +3779,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T6_PAIRS,
     brackets: [
-      // Mixta Open: 3 rondas x 2 pistas (rotando siempre parejas 1M + 1F)
-      {
+      buildScheduledTournamentMatch({
         id: 't6-mx-r1-1',
         category: 'Mixta Open',
         round: 'Ronda 1 · Rotación',
@@ -3390,14 +3788,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Elena Permuy',
         team2: 'Diego Soto / Sara Fandiño',
         courtName: 'Pista 1 — Matogrande',
-        scheduledTime: '18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 13,
         set1Team2: 8,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 0), 35),
+      buildScheduledTournamentMatch({
         id: 't6-mx-r1-2',
         category: 'Mixta Open',
         round: 'Ronda 1 · Rotación',
@@ -3406,14 +3801,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Lucas Gómez / Paula Nogueira',
         team2: 'Iván Gómez / Carla Noche',
         courtName: 'Pista 2 — Matogrande',
-        scheduledTime: '18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 12,
         set1Team2: 9,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 0), 35),
+      buildScheduledTournamentMatch({
         id: 't6-mx-r2-1',
         category: 'Mixta Open',
         round: 'Ronda 2 · Rotación',
@@ -3422,14 +3814,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Sara Fandiño',
         team2: 'Lucas Gómez / Carla Noche',
         courtName: 'Pista 1 — Matogrande',
-        scheduledTime: '18:35',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 14,
         set1Team2: 7,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 35), 35),
+      buildScheduledTournamentMatch({
         id: 't6-mx-r2-2',
         category: 'Mixta Open',
         round: 'Ronda 2 · Rotación',
@@ -3438,14 +3827,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Diego Soto / Paula Nogueira',
         team2: 'Iván Gómez / Elena Permuy',
         courtName: 'Pista 2 — Matogrande',
-        scheduledTime: '18:35',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 11,
         set1Team2: 10,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 35), 35),
+      buildScheduledTournamentMatch({
         id: 't6-mx-r3-1',
         category: 'Mixta Open',
         round: 'Ronda 3 · Rotación',
@@ -3454,14 +3840,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Paula Nogueira',
         team2: 'Iván Gómez / Sara Fandiño',
         courtName: 'Pista 1 — Matogrande',
-        scheduledTime: '19:10',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 13,
         set1Team2: 8,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 19, 10), 35),
+      buildScheduledTournamentMatch({
         id: 't6-mx-r3-2',
         category: 'Mixta Open',
         round: 'Ronda 3 · Rotación',
@@ -3470,15 +3853,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Diego Soto / Carla Noche',
         team2: 'Lucas Gómez / Elena Permuy',
         courtName: 'Pista 2 — Matogrande',
-        scheduledTime: '19:10',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 9,
         set1Team2: 12,
         winner: 2,
-      },
-      // Menores Sub-16 Masculino: 3 rondas con los 4 chicos rotando entre sí
-      {
+      }, buildRelativeDateAt(-3, 19, 10), 35),
+      buildScheduledTournamentMatch({
         id: 't6-sub16-r1',
         category: 'Menores Sub-16 Masculino',
         round: 'Ronda 1 · Rotación',
@@ -3487,14 +3866,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Rey / Iker Domínguez',
         team2: 'Hugo Varela / Leo Fraga',
         courtName: 'Pista 3 — Matogrande',
-        scheduledTime: '17:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 13,
         set1Team2: 8,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 17, 30), 35),
+      buildScheduledTournamentMatch({
         id: 't6-sub16-r2',
         category: 'Menores Sub-16 Masculino',
         round: 'Ronda 2 · Rotación',
@@ -3503,14 +3879,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Rey / Hugo Varela',
         team2: 'Iker Domínguez / Leo Fraga',
         courtName: 'Pista 3 — Matogrande',
-        scheduledTime: '18:05',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 12,
         set1Team2: 9,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 5), 35),
+      buildScheduledTournamentMatch({
         id: 't6-sub16-r3',
         category: 'Menores Sub-16 Masculino',
         round: 'Ronda 3 · Rotación',
@@ -3519,20 +3892,17 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Mateo Rey / Leo Fraga',
         team2: 'Iker Domínguez / Hugo Varela',
         courtName: 'Pista 3 — Matogrande',
-        scheduledTime: '18:40',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 14,
         set1Team2: 7,
         winner: 1,
-      },
+      }, buildRelativeDateAt(-3, 18, 40), 35),
     ],
     status: 'completed',
     prizes: 'No hay premios',
     description: 'Americano social con rotación continua de compañeros y clasificación individual por puntos anotados.',
   },
 
-  // 7. MEXICANO CON RONDAS POR NIVEL (Hoy · En juego · Vigo)
+  // 7. MEXICANO CON RONDAS POR NIVEL (Hoy · En juego · Vigo · Rondas 1-2 pasadas, Ronda 3 en juego/programada)
   {
     id: 't-2027-07',
     tenantId: 'tenant-san-mateo-01',
@@ -3540,8 +3910,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     venueName: 'Sede Vigo',
     title: 'Mexicano por Nivel Arena Vigo',
     slug: 'mexicano-nivel-arena-vigo',
-    dates: formatTournamentShortRange(TODAY_ISO, TODAY_ISO),
-    registrationDeadline: `${TODAY_ISO}T16:30:00`,
+    dates: computeTournamentDateRangeFromMatches(T7_BRACKETS, TODAY_ISO, TODAY_ISO),
+    registrationDeadline: `${YESTERDAY_ISO}T23:59:00`,
     entryFee: 16.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -3550,161 +3920,21 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Head Padel Pro S',
     welcomePack: 'Bote de bolas oficial',
-    rulesSummary: 'Formato Mexicano con emparejamiento dinámico por puntuación acumulada: en cada nueva ronda los 4 primeros clasificados juegan en Pista 1 (1º+3º vs 2º+4º). Partidos a 21 puntos.',
+    rulesSummary:
+      'Formato Mexicano con emparejamiento dinámico por puntuación acumulada: en cada nueva ronda los 4 primeros juegan en Pista 1 (1º+3º vs 2º+4º). Partidos individuales a 21 puntos.',
     rankingPoints: { champion: 280, finalist: 190, semifinalist: 130, quarterfinalist: 75 },
     categories: [
       { name: 'Femenino Absoluto', gender: 'femenino', divisionLabel: 'Única', ageGroup: 'Absoluto', teamsCount: 8, maxTeams: 8 },
       { name: 'Masculino Veteranos +45', gender: 'masculino', divisionLabel: '+45', ageGroup: 'Veteranos', teamsCount: 4, maxTeams: 8 },
     ],
     registeredPairs: T7_PAIRS,
-    brackets: [
-      // Femenino Absoluto
-      {
-        id: 't7-f-r1-1',
-        category: 'Femenino Absoluto',
-        round: 'Ronda 1 · Nivelación',
-        matchIndex: 1,
-        seed1: 'Pista 1',
-        team1: 'Laura Senra / Rosa Carballo',
-        team2: 'Ana Belén Vázquez / Lucía Fernández',
-        courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: '17:30',
-        status: 'completed',
-        isCompleted: true,
-        set1Team1: 14,
-        set1Team2: 7,
-        winner: 1,
-      },
-      {
-        id: 't7-f-r1-2',
-        category: 'Femenino Absoluto',
-        round: 'Ronda 1 · Nivelación',
-        matchIndex: 2,
-        seed1: 'Pista 2',
-        team1: 'Paula Loureiro / Marta Rúa',
-        team2: 'Alba Mosquera / Uxía Castro',
-        courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: '17:30',
-        status: 'completed',
-        isCompleted: true,
-        set1Team1: 12,
-        set1Team2: 9,
-        winner: 1,
-      },
-      {
-        id: 't7-f-r2-1',
-        category: 'Femenino Absoluto',
-        round: 'Ronda 2 · Por nivel',
-        matchIndex: 3,
-        seed1: 'Top 4 · P1',
-        team1: 'Laura Senra / Marta Rúa',
-        team2: 'Paula Loureiro / Rosa Carballo',
-        courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: '18:10',
-        status: 'completed',
-        isCompleted: true,
-        set1Team1: 13,
-        set1Team2: 8,
-        winner: 1,
-      },
-      {
-        id: 't7-f-r2-2',
-        category: 'Femenino Absoluto',
-        round: 'Ronda 2 · Por nivel',
-        matchIndex: 4,
-        seed1: '5ª-8ª · P2',
-        team1: 'Ana Belén Vázquez / Uxía Castro',
-        team2: 'Alba Mosquera / Lucía Fernández',
-        courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: '18:10',
-        status: 'completed',
-        isCompleted: true,
-        set1Team1: 11,
-        set1Team2: 10,
-        winner: 1,
-      },
-      {
-        id: 't7-f-r3-1',
-        category: 'Femenino Absoluto',
-        round: 'Ronda 3 · Final por nivel',
-        matchIndex: 5,
-        seed1: 'Top 4 · P1',
-        team1: 'Laura Senra / Paula Loureiro',
-        team2: 'Marta Rúa / Rosa Carballo',
-        courtName: 'Pista 1 — Vigo Arena',
-        scheduledTime: '18:50',
-        status: 'live',
-        liveStatusLabel: 'En juego · 10-8',
-        isCompleted: false,
-        set1Team1: 10,
-        set1Team2: 8,
-      },
-      {
-        id: 't7-f-r3-2',
-        category: 'Femenino Absoluto',
-        round: 'Ronda 3 · Final por nivel',
-        matchIndex: 6,
-        seed1: '5ª-8ª · P2',
-        team1: 'Alba Mosquera / Ana Belén Vázquez',
-        team2: 'Uxía Castro / Lucía Fernández',
-        courtName: 'Pista 2 — Indoor Vigo',
-        scheduledTime: '19:20',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      // Masculino Veteranos +45
-      {
-        id: 't7-m-r1',
-        category: 'Masculino Veteranos +45',
-        round: 'Ronda 1 · Nivelación',
-        matchIndex: 1,
-        seed1: 'Pista 3',
-        team1: 'Gonzalo Barreiro / Javier Fraga',
-        team2: 'Mateo Varela / Rubén Loureiro',
-        courtName: 'Pista 3 — Outdoor Panorámica',
-        scheduledTime: '17:30',
-        status: 'completed',
-        isCompleted: true,
-        set1Team1: 12,
-        set1Team2: 9,
-        winner: 1,
-      },
-      {
-        id: 't7-m-r2',
-        category: 'Masculino Veteranos +45',
-        round: 'Ronda 2 · Por nivel',
-        matchIndex: 2,
-        seed1: 'Pista 3',
-        team1: 'Gonzalo Barreiro / Mateo Varela',
-        team2: 'Javier Fraga / Rubén Loureiro',
-        courtName: 'Pista 3 — Outdoor Panorámica',
-        scheduledTime: '18:10',
-        status: 'completed',
-        isCompleted: true,
-        set1Team1: 11,
-        set1Team2: 10,
-        winner: 1,
-      },
-      {
-        id: 't7-m-r3',
-        category: 'Masculino Veteranos +45',
-        round: 'Ronda 3 · Final por nivel',
-        matchIndex: 3,
-        seed1: 'Pista 3',
-        team1: 'Gonzalo Barreiro / Rubén Loureiro',
-        team2: 'Javier Fraga / Mateo Varela',
-        courtName: 'Pista 3 — Outdoor Panorámica',
-        scheduledTime: '19:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-    ],
+    brackets: T7_BRACKETS,
     status: 'in_progress',
     prizes: 'Bonos de pista por valor de 150 € para el Top 2.',
     description: 'Mexicano dinámico con cruces reordenados en cada ronda según la clasificación en vivo.',
   },
 
-  // 8. RANKING DEL CLUB POR CATEGORÍAS (Sede Narón · Temporada activa)
+  // 8. RANKING DEL CLUB POR CATEGORÍAS (Narón · -14 a +21 días · 1ª Masc/1ª Fem/Sub-16 Fem individuales; Mixta por parejas)
   {
     id: 't-2027-08',
     tenantId: 'tenant-san-mateo-01',
@@ -3712,8 +3942,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     venueName: 'Sede Narón',
     title: 'Ranking del Club por Categorías 2026',
     slug: 'ranking-club-categorias-2026',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-14), getRelativeIsoDate(30)),
-    registrationDeadline: `${getRelativeIsoDate(15)}T23:59:00`,
+    dates: formatTournamentShortRange(getRelativeIsoDate(-14), getRelativeIsoDate(21)),
+    registrationDeadline: `${getRelativeIsoDate(14)}T23:59:00`,
     entryFee: 18.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -3722,7 +3952,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Sin welcome pack',
-    rulesSummary: 'Ranking continuo del club dividido por categoría, género y edad. Victoria suma 3 puntos, partido disputado suma 1 punto y actualiza el coeficiente oficial.',
+    rulesSummary:
+      'Ranking continuo del club con inscripción individual (1ª Masculina, 1ª Femenina y Menores Sub-16 Femenino) y categoría por parejas (Mixta). Victoria suma 3 puntos, partido disputado suma 1 punto.',
     rankingPoints: { champion: 500, finalist: 340, semifinalist: 220, quarterfinalist: 120 },
     categories: [
       { name: '1ª Masculina', gender: 'masculino', divisionLabel: '1ª', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 16 },
@@ -3732,7 +3963,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T8_PAIRS,
     brackets: [
-      {
+      // 1ª Masculina (Individual)
+      buildScheduledTournamentMatch({
         id: 't8-m-j1',
         category: '1ª Masculina',
         round: 'Jornada 1',
@@ -3740,16 +3972,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Mateo Varela',
         team2: 'Pablo Vello / David Castro',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Viernes 19:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-12, 19, 0)),
+      buildScheduledTournamentMatch({
         id: 't8-m-j2',
         category: '1ª Masculina',
         round: 'Jornada 2',
@@ -3757,16 +3986,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / Pablo Vello',
         team2: 'Mateo Varela / David Castro',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Martes 20:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 20, 0)),
+      buildScheduledTournamentMatch({
         id: 't8-m-j3',
         category: '1ª Masculina',
         round: 'Jornada 3',
@@ -3774,12 +4000,18 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Carlos Méndez / David Castro',
         team2: 'Pablo Vello / Mateo Varela',
         courtName: 'Pista 2 — Panorámica Pro',
-        scheduledTime: 'Jueves 20:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      // 1ª Femenina
-      {
+      }, buildRelativeDateAt(5, 20, 30)),
+      buildScheduledTournamentMatch({
+        id: 't8-m-j4',
+        category: '1ª Masculina',
+        round: 'Jornada 4',
+        matchIndex: 4,
+        team1: 'Carlos Méndez / Mateo Varela',
+        team2: 'Pablo Vello / David Castro',
+        courtName: 'Pista 1 — Panorámica WPT',
+      }, buildRelativeDateAt(18, 20, 0)),
+      // 1ª Femenina (Individual)
+      buildScheduledTournamentMatch({
         id: 't8-f-j1',
         category: '1ª Femenina',
         round: 'Jornada 1',
@@ -3787,16 +4019,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Laura Senra / Rosa Carballo',
         team2: 'Ana Belén Vázquez / Lucía Fernández',
         courtName: 'Pista 1 — Panorámica WPT',
-        scheduledTime: 'Miércoles 18:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-12, 18, 0)),
+      buildScheduledTournamentMatch({
         id: 't8-f-j2',
         category: '1ª Femenina',
         round: 'Jornada 2',
@@ -3804,52 +4033,125 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Laura Senra / Ana Belén Vázquez',
         team2: 'Rosa Carballo / Lucía Fernández',
         courtName: 'Pista 2 — Panorámica Pro',
-        scheduledTime: 'Sábado 11:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      // Mixta
-      {
-        id: 't8-mx-j1',
+      }, buildRelativeDateAt(-5, 18, 30)),
+      buildScheduledTournamentMatch({
+        id: 't8-f-j3',
+        category: '1ª Femenina',
+        round: 'Jornada 3',
+        matchIndex: 3,
+        team1: 'Laura Senra / Lucía Fernández',
+        team2: 'Rosa Carballo / Ana Belén Vázquez',
+        courtName: 'Pista 1 — Panorámica WPT',
+      }, buildRelativeDateAt(6, 11, 0)),
+      buildScheduledTournamentMatch({
+        id: 't8-f-j4',
+        category: '1ª Femenina',
+        round: 'Jornada 4',
+        matchIndex: 4,
+        team1: 'Laura Senra / Rosa Carballo',
+        team2: 'Ana Belén Vázquez / Lucía Fernández',
+        courtName: 'Pista 2 — Panorámica Pro',
+      }, buildRelativeDateAt(19, 11, 0)),
+      // Mixta (Parejas · 4 parejas completas en cada jornada)
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j1-1',
         category: 'Mixta',
         round: 'Jornada 1',
         matchIndex: 1,
         team1: 'Lucas Gómez / Elena Permuy',
         team2: 'Diego Soto / Paula Nogueira',
         courtName: 'Pista 3 Indoor Pro',
-        scheduledTime: 'Jueves 19:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
-        id: 't8-mx-j2',
+      }, buildRelativeDateAt(-11, 19, 0)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j1-2',
         category: 'Mixta',
-        round: 'Jornada 2',
+        round: 'Jornada 1',
         matchIndex: 2,
         team1: 'Lucas Dopico / Sara Fandiño',
         team2: 'Iván Gómez / Carla Noche',
         courtName: 'Pista 4 Indoor',
-        scheduledTime: 'Viernes 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      // Menores Sub-16 Femenino
-      {
+      }, buildRelativeDateAt(-11, 20, 15)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j2-1',
+        category: 'Mixta',
+        round: 'Jornada 2',
+        matchIndex: 3,
+        team1: 'Lucas Gómez / Elena Permuy',
+        team2: 'Lucas Dopico / Sara Fandiño',
+        courtName: 'Pista 3 Indoor Pro',
+        set1Team1: 6,
+        set1Team2: 4,
+        set2Team1: 6,
+        set2Team2: 3,
+        winner: 1,
+      }, buildRelativeDateAt(-4, 19, 0)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j2-2',
+        category: 'Mixta',
+        round: 'Jornada 2',
+        matchIndex: 4,
+        team1: 'Diego Soto / Paula Nogueira',
+        team2: 'Iván Gómez / Carla Noche',
+        courtName: 'Pista 4 Indoor',
+        set1Team1: 6,
+        set1Team2: 4,
+        set2Team1: 6,
+        set2Team2: 2,
+        winner: 1,
+      }, buildRelativeDateAt(-4, 20, 15)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j3-1',
+        category: 'Mixta',
+        round: 'Jornada 3',
+        matchIndex: 5,
+        team1: 'Lucas Gómez / Elena Permuy',
+        team2: 'Iván Gómez / Carla Noche',
+        courtName: 'Pista 3 Indoor Pro',
+      }, buildRelativeDateAt(6, 18, 0)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j3-2',
+        category: 'Mixta',
+        round: 'Jornada 3',
+        matchIndex: 6,
+        team1: 'Lucas Dopico / Sara Fandiño',
+        team2: 'Diego Soto / Paula Nogueira',
+        courtName: 'Pista 4 Indoor',
+      }, buildRelativeDateAt(6, 19, 30)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j4-1',
+        category: 'Mixta',
+        round: 'Jornada 4',
+        matchIndex: 7,
+        team1: 'Lucas Gómez / Elena Permuy',
+        team2: 'Diego Soto / Paula Nogueira',
+        courtName: 'Pista 3 Indoor Pro',
+      }, buildRelativeDateAt(19, 18, 0)),
+      buildScheduledTournamentMatch({
+        id: 't8-mx-j4-2',
+        category: 'Mixta',
+        round: 'Jornada 4',
+        matchIndex: 8,
+        team1: 'Lucas Dopico / Sara Fandiño',
+        team2: 'Iván Gómez / Carla Noche',
+        courtName: 'Pista 4 Indoor',
+      }, buildRelativeDateAt(19, 19, 30)),
+      // Menores Sub-16 Femenino (Individual)
+      buildScheduledTournamentMatch({
         id: 't8-s16-j1',
         category: 'Menores Sub-16 Femenino',
         round: 'Jornada 1',
@@ -3857,16 +4159,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Sofía Méndez / Valeria Soto',
         team2: 'Carla Vello / Emma Loureiro',
         courtName: 'Pista 3 Indoor Pro',
-        scheduledTime: 'Sábado 10:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-11, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't8-s16-j2',
         category: 'Menores Sub-16 Femenino',
         round: 'Jornada 2',
@@ -3874,22 +4173,37 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Sofía Méndez / Carla Vello',
         team2: 'Valeria Soto / Emma Loureiro',
         courtName: 'Pista 3 Indoor Pro',
-        scheduledTime: 'Sábado 11:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 5,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
+      }, buildRelativeDateAt(-4, 11, 30)),
+      buildScheduledTournamentMatch({
+        id: 't8-s16-j3',
+        category: 'Menores Sub-16 Femenino',
+        round: 'Jornada 3',
+        matchIndex: 3,
+        team1: 'Sofía Méndez / Emma Loureiro',
+        team2: 'Valeria Soto / Carla Vello',
+        courtName: 'Pista 3 Indoor Pro',
+      }, buildRelativeDateAt(6, 10, 30)),
+      buildScheduledTournamentMatch({
+        id: 't8-s16-j4',
+        category: 'Menores Sub-16 Femenino',
+        round: 'Jornada 4',
+        matchIndex: 4,
+        team1: 'Sofía Méndez / Valeria Soto',
+        team2: 'Carla Vello / Emma Loureiro',
+        courtName: 'Pista 3 Indoor Pro',
+      }, buildRelativeDateAt(19, 10, 30)),
     ],
     status: 'in_progress',
     prizes: 'Wildcard al Master Final y Trofeo Ranking Oficial.',
     description: 'Clasificación periódica oficial del club por categorías con jornadas puntuables y ascensos.',
   },
 
-  // 9. COMPETICIÓN POR EQUIPOS (A Coruña · En juego)
+  // 9. COMPETICIÓN POR EQUIPOS (A Coruña · -12 a +14 días · Jornadas 1-2 jugadas, Jornada 3 viva/programada hasta fecha de fin)
   {
     id: 't-2027-09',
     tenantId: 'tenant-san-mateo-01',
@@ -3897,8 +4211,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     venueName: 'Sede A Coruña',
     title: 'Liga Interclubes por Equipos Galicia',
     slug: 'liga-interclubes-equipos-galicia',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-7), getRelativeIsoDate(14)),
-    registrationDeadline: `${getRelativeIsoDate(-8)}T23:59:00`,
+    dates: formatTournamentShortRange(getRelativeIsoDate(-12), getRelativeIsoDate(14)),
+    registrationDeadline: `${getRelativeIsoDate(-13)}T23:59:00`,
     entryFee: 120.0,
     entryFeeScope: 'team',
     bannerUrl: sanmateoTournamentImg,
@@ -3907,7 +4221,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     paymentMethod: 'both',
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Polo técnico oficial de equipo',
-    rulesSummary: 'Eliminatoria por equipos al mejor de 3 puntos (Pareja 1, Pareja 2 y Pareja 3). Victoria de eliminatoria suma 3 puntos; derrota disputada suma 1 punto.',
+    rulesSummary:
+      'Liguilla por equipos al mejor de 3 puntos por jornada (Pareja 1, Pareja 2 y Pareja 3). Victoria de jornada suma 3 puntos; encuentro disputado suma 1 punto.',
     rankingPoints: { champion: 650, finalist: 420, semifinalist: 260, quarterfinalist: 140 },
     categories: [
       { name: 'Equipos Masculino Absoluto', gender: 'masculino', divisionLabel: '1ª Equipos', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 8 },
@@ -3915,7 +4230,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T9_PAIRS,
     brackets: [
-      {
+      buildScheduledTournamentMatch({
         id: 't9-m-j1-1',
         category: 'Equipos Masculino Absoluto',
         round: 'Jornada 1',
@@ -3925,14 +4240,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ4',
         team2: 'Arena Vigo A',
         courtName: 'Pistas 1, 2 y 3 · Matogrande',
-        scheduledTime: 'Sábado 10:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 3,
         set1Team2: 0,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-10, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't9-m-j1-2',
         category: 'Equipos Masculino Absoluto',
         round: 'Jornada 1',
@@ -3942,14 +4254,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ3',
         team2: 'Tambre Padel Club',
         courtName: 'Pistas 4, 5 y 6 · Matogrande',
-        scheduledTime: 'Sábado 12:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 2,
         set1Team2: 1,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-10, 12, 0)),
+      buildScheduledTournamentMatch({
         id: 't9-m-j2-1',
         category: 'Equipos Masculino Absoluto',
         round: 'Jornada 2',
@@ -3959,14 +4268,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ2',
         team2: 'Matogrande Pro Team',
         courtName: 'Pistas 1, 2 y 3 · Matogrande',
-        scheduledTime: 'Domingo 11:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 2,
         set1Team2: 1,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 11, 0)),
+      buildScheduledTournamentMatch({
         id: 't9-m-j2-2',
         category: 'Equipos Masculino Absoluto',
         round: 'Jornada 2',
@@ -3976,14 +4282,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ4',
         team2: 'Arena Vigo A',
         courtName: 'Pistas 4, 5 y 6 · Matogrande',
-        scheduledTime: 'Domingo 12:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 2,
         set1Team2: 1,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 12, 30)),
+      buildScheduledTournamentMatch({
         id: 't9-m-j3-1',
         category: 'Equipos Masculino Absoluto',
         round: 'Jornada 3',
@@ -3993,14 +4296,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ3',
         team2: 'Tambre Padel Club',
         courtName: 'Pistas 1, 2 y 3 · Matogrande',
-        scheduledTime: 'Sábado 17:00',
-        status: 'live',
         liveStatusLabel: 'En juego · 1-1',
-        isCompleted: false,
         set1Team1: 1,
         set1Team2: 1,
-      },
-      {
+      }, buildRelativeFromNow(-25)),
+      buildScheduledTournamentMatch({
         id: 't9-m-j3-2',
         category: 'Equipos Masculino Absoluto',
         round: 'Jornada 3',
@@ -4010,12 +4310,9 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ4',
         team2: 'Arena Vigo A',
         courtName: 'Pistas 4, 5 y 6 · Matogrande',
-        scheduledTime: 'Domingo 11:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(12, 11, 0)),
       // Equipos Femenino Absoluto
-      {
+      buildScheduledTournamentMatch({
         id: 't9-f-j1-1',
         category: 'Equipos Femenino Absoluto',
         round: 'Jornada 1',
@@ -4025,14 +4322,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ4',
         team2: 'Vigo Rías Fem',
         courtName: 'Pistas 1, 2 y 3 · Matogrande',
-        scheduledTime: 'Sábado 16:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 3,
         set1Team2: 0,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-9, 16, 0)),
+      buildScheduledTournamentMatch({
         id: 't9-f-j1-2',
         category: 'Equipos Femenino Absoluto',
         round: 'Jornada 1',
@@ -4042,14 +4336,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ3',
         team2: 'Coruña Ladies Pro',
         courtName: 'Pistas 4, 5 y 6 · Matogrande',
-        scheduledTime: 'Sábado 17:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 2,
         set1Team2: 1,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-9, 17, 30)),
+      buildScheduledTournamentMatch({
         id: 't9-f-j2-1',
         category: 'Equipos Femenino Absoluto',
         round: 'Jornada 2',
@@ -4059,11 +4350,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ2',
         team2: 'Santiago Tambre Fem',
         courtName: 'Pistas 1, 2 y 3 · Matogrande',
-        scheduledTime: 'Domingo 16:30',
-        status: 'scheduled',
-        isCompleted: false,
-      },
-      {
+      }, buildRelativeDateAt(4, 16, 30)),
+      buildScheduledTournamentMatch({
         id: 't9-f-j2-2',
         category: 'Equipos Femenino Absoluto',
         round: 'Jornada 2',
@@ -4073,17 +4361,36 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'EQ4',
         team2: 'Vigo Rías Fem',
         courtName: 'Pistas 4, 5 y 6 · Matogrande',
-        scheduledTime: 'Domingo 18:00',
-        status: 'scheduled',
-        isCompleted: false,
-      },
+      }, buildRelativeDateAt(4, 18, 0)),
+      buildScheduledTournamentMatch({
+        id: 't9-f-j3-1',
+        category: 'Equipos Femenino Absoluto',
+        round: 'Jornada 3',
+        matchIndex: 5,
+        seed1: 'EQ1',
+        team1: 'San Mateo Femenino A',
+        seed2: 'EQ3',
+        team2: 'Coruña Ladies Pro',
+        courtName: 'Pistas 1, 2 y 3 · Matogrande',
+      }, buildRelativeDateAt(12, 16, 30)),
+      buildScheduledTournamentMatch({
+        id: 't9-f-j3-2',
+        category: 'Equipos Femenino Absoluto',
+        round: 'Jornada 3',
+        matchIndex: 6,
+        seed1: 'EQ2',
+        team1: 'Santiago Tambre Fem',
+        seed2: 'EQ4',
+        team2: 'Vigo Rías Fem',
+        courtName: 'Pistas 4, 5 y 6 · Matogrande',
+      }, buildRelativeDateAt(12, 18, 0)),
     ],
     status: 'in_progress',
     prizes: '2.000 € en material para el club campeón y Copa Interclubes.',
-    description: 'Competición interclubes por escuadras con eliminatorias a 3 puntos por jornada.',
+    description: 'Competición interclubes por escuadras con cruces a 3 puntos por jornada.',
   },
 
-  // 10. TORNEO CON CUADRO DE CONSOLACIÓN (Santiago · Finalizado con campeones en Principal y Consolación)
+  // 10. TORNEO CON CUADRO DE CONSOLACIÓN (Santiago · Hace 5 a 2 días · Finalizado)
   {
     id: 't-2027-10',
     tenantId: 'tenant-san-mateo-01',
@@ -4109,8 +4416,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     ],
     registeredPairs: T10_PAIRS,
     brackets: [
-      // 2ª Masculina - Cuadro Principal
-      {
+      buildScheduledTournamentMatch({
         id: 't10-m-q1',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4120,16 +4426,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rodrigo Suárez / Hugo Paz',
         team2: 'Pedro Míguez / Lucas Ramos',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Viernes 17:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 17, 30)),
+      buildScheduledTournamentMatch({
         id: 't10-m-q2',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4139,16 +4442,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Marcos Vello / Juan Freire',
         team2: 'Alejandro Ramos / Óscar Díaz',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Viernes 18:45',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 18, 45)),
+      buildScheduledTournamentMatch({
         id: 't10-m-q3',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4158,16 +4458,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Brais Barreiro / Marcos Castro',
         team2: 'David Morales / Iván Blanco',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Viernes 20:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 20, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-m-q4',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4177,16 +4474,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Adrián Domínguez / Iago Souto',
         team2: 'Nicolás Ferreiro / Borja Lago',
         courtName: 'Pista 3 — Tambre Indoor',
-        scheduledTime: 'Viernes 21:15',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 21, 15)),
+      buildScheduledTournamentMatch({
         id: 't10-m-sf1',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4197,16 +4491,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS4',
         team2: 'Marcos Vello / Juan Freire',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Sábado 17:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 17, 30)),
+      buildScheduledTournamentMatch({
         id: 't10-m-sf2',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4217,16 +4508,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS3',
         team2: 'Adrián Domínguez / Iago Souto',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Sábado 19:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 5,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 19, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-m-f1',
         category: '2ª Masculina',
         bracketGroup: 'main',
@@ -4237,9 +4525,6 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS2',
         team2: 'Brais Barreiro / Marcos Castro',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Domingo 12:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 3,
@@ -4247,9 +4532,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         set3Team1: 6,
         set3Team2: 3,
         winner: 1,
-      },
-      // 2ª Masculina - Cuadro Consolación (perdedores de Cuartos)
-      {
+      }, buildRelativeDateAt(-2, 12, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-m-c-sf1',
         category: '2ª Masculina',
         bracketGroup: 'consolation',
@@ -4258,16 +4542,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Pedro Míguez / Lucas Ramos',
         team2: 'Alejandro Ramos / Óscar Díaz',
         courtName: 'Pista 3 — Tambre Indoor',
-        scheduledTime: 'Sábado 11:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 11, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-m-c-sf2',
         category: '2ª Masculina',
         bracketGroup: 'consolation',
@@ -4276,16 +4557,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'David Morales / Iván Blanco',
         team2: 'Nicolás Ferreiro / Borja Lago',
         courtName: 'Pista 4 — Tambre Indoor',
-        scheduledTime: 'Sábado 12:15',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 12, 15)),
+      buildScheduledTournamentMatch({
         id: 't10-m-c-f1',
         category: '2ª Masculina',
         bracketGroup: 'consolation',
@@ -4294,9 +4572,6 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Pedro Míguez / Lucas Ramos',
         team2: 'David Morales / Iván Blanco',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Domingo 10:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 4,
         set1Team2: 6,
         set2Team1: 6,
@@ -4304,9 +4579,9 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         set3Team1: 10,
         set3Team2: 7,
         winner: 1,
-      },
-      // 2ª Femenina - Cuadro Principal
-      {
+      }, buildRelativeDateAt(-2, 10, 30)),
+      // 2ª Femenina
+      buildScheduledTournamentMatch({
         id: 't10-f-q1',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4316,16 +4591,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Rosa Carballo / Lucía Fernández',
         team2: 'Beatriz Varela / Nuria Blanco',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Viernes 17:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 2,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 17, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-f-q2',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4335,16 +4607,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Sara Fandiño / Paula Nogueira',
         team2: 'Noa Iglesias / Claudia Rey',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Viernes 18:15',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 18, 15)),
+      buildScheduledTournamentMatch({
         id: 't10-f-q3',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4354,16 +4623,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Marta Rúa / Carmen Seoane',
         team2: 'Alba Mosquera / Uxía Castro',
         courtName: 'Pista 3 — Tambre Indoor',
-        scheduledTime: 'Viernes 19:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 7,
         set1Team2: 5,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 19, 30)),
+      buildScheduledTournamentMatch({
         id: 't10-f-q4',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4373,16 +4639,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Elena Permuy / Carla Noche',
         team2: 'Ana Belén Vázquez / Sofía Méndez',
         courtName: 'Pista 4 — Tambre Indoor',
-        scheduledTime: 'Viernes 20:45',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 3,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-5, 20, 45)),
+      buildScheduledTournamentMatch({
         id: 't10-f-sf1',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4393,16 +4656,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS4',
         team2: 'Sara Fandiño / Paula Nogueira',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Sábado 16:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 16, 30)),
+      buildScheduledTournamentMatch({
         id: 't10-f-sf2',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4413,16 +4673,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS3',
         team2: 'Elena Permuy / Carla Noche',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Sábado 18:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 6,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-3, 18, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-f-f1',
         category: '2ª Femenina',
         bracketGroup: 'main',
@@ -4433,17 +4690,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         seed2: 'CS2',
         team2: 'Marta Rúa / Carmen Seoane',
         courtName: 'Pista 1 — Tambre Central',
-        scheduledTime: 'Domingo 11:00',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      // 2ª Femenina - Cuadro Consolación
-      {
+      }, buildRelativeDateAt(-2, 11, 0)),
+      buildScheduledTournamentMatch({
         id: 't10-f-c-sf1',
         category: '2ª Femenina',
         bracketGroup: 'consolation',
@@ -4452,16 +4705,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Beatriz Varela / Nuria Blanco',
         team2: 'Noa Iglesias / Claudia Rey',
         courtName: 'Pista 3 — Tambre Indoor',
-        scheduledTime: 'Sábado 10:30',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 3,
         set2Team1: 6,
         set2Team2: 2,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 10, 30)),
+      buildScheduledTournamentMatch({
         id: 't10-f-c-sf2',
         category: '2ª Femenina',
         bracketGroup: 'consolation',
@@ -4470,16 +4720,13 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Alba Mosquera / Uxía Castro',
         team2: 'Ana Belén Vázquez / Sofía Méndez',
         courtName: 'Pista 4 — Tambre Indoor',
-        scheduledTime: 'Sábado 11:45',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 6,
         set2Team2: 4,
         winner: 1,
-      },
-      {
+      }, buildRelativeDateAt(-4, 11, 45)),
+      buildScheduledTournamentMatch({
         id: 't10-f-c-f1',
         category: '2ª Femenina',
         bracketGroup: 'consolation',
@@ -4488,19 +4735,48 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         team1: 'Beatriz Varela / Nuria Blanco',
         team2: 'Alba Mosquera / Uxía Castro',
         courtName: 'Pista 2 — Tambre Pro',
-        scheduledTime: 'Domingo 09:45',
-        status: 'completed',
-        isCompleted: true,
         set1Team1: 6,
         set1Team2: 4,
         set2Team1: 7,
         set2Team2: 5,
         winner: 1,
-      },
+      }, buildRelativeDateAt(-2, 9, 45)),
     ],
     status: 'completed',
     prizes: 'Trofeos y material deportivo en Cuadro Principal y Consolación.',
     description: 'Torneo oficial con doble oportunidad: cuadro principal eliminatorio y cuadro de consolación.',
+  },
+
+  // 11. POZO POR PISTAS Y SUBIDAS/BAJADAS (Hoy · En juego · Santiago)
+  {
+    id: 't-2027-11',
+    tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-santiago',
+    venueName: 'Sede Santiago',
+    title: 'Pozo Nocturno Tambre',
+    slug: 'pozo-nocturno-tambre',
+    dates: computeTournamentDateRangeFromMatches(T11_BRACKETS, TODAY_ISO, TODAY_ISO),
+    registrationDeadline: `${YESTERDAY_ISO}T22:00:00`,
+    entryFee: 14.0,
+    entryFeeScope: 'player',
+    bannerUrl: sanmateoTournamentImg,
+    format: 'pozo',
+    rankingCategory: 'Ranking General del Club 2026',
+    paymentMethod: 'both',
+    officialBall: 'Bullpadel Next Pro',
+    welcomePack: 'Bebida isotónica + Overgrip',
+    rulesSummary:
+      'Formato Pozo por parejas con turnos cronometrados a 1 set. Al finalizar cada ronda la pareja ganadora sube de pista y la perdedora baja; en la pista principal la pareja ganadora conserva Cabeza de Pozo. Victoria suma 3 puntos y partido disputado suma 1 punto.',
+    rankingPoints: { champion: 260, finalist: 180, semifinalist: 120, quarterfinalist: 70 },
+    categories: [
+      { name: 'Nivel Intermedio Masculino', gender: 'masculino', divisionLabel: 'Intermedio', ageGroup: 'Absoluto', teamsCount: 6, maxTeams: 8 },
+      { name: 'Nivel Intermedio Femenino', gender: 'femenino', divisionLabel: 'Intermedio', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 8 },
+    ],
+    registeredPairs: T11_PAIRS,
+    brackets: T11_BRACKETS,
+    status: 'in_progress',
+    prizes: 'Bono de 2 sesiones de pista para la pareja campeona de Pozo.',
+    description: 'Pozo dinámico con subidas y bajadas de pista en directo en las pistas indoor de Santiago.',
   },
 ];
 
@@ -4898,7 +5174,7 @@ export const INITIAL_RANKINGS: ClubRanking[] = [
     season: 'Temporada 2026',
     description: 'Ranking unificado de socios y jugadores federados de Pádel San Mateo. Suma de puntos por partidos oficiales y torneos.',
     active: true,
-    linkedTournamentIds: ['t-2027-01', 't-2027-04', 't-2027-08', 't-2027-09'],
+    linkedTournamentIds: ['t-2027-01', 't-2027-04', 't-2027-08', 't-2027-09', 't-2027-11'],
     leaderboard: [
       { id: 'rnk-p-1', rank: 1, playerId: 'p-1', playerName: 'Carlos Méndez', level: 3.85, points: 1420, matchesWon: 28, matchesPlayed: 32, streak: '5V', isMember: true },
       { id: 'rnk-p-2', rank: 2, playerId: 'p-2', playerName: 'Pablo Vello', level: 4.80, points: 1350, matchesWon: 26, matchesPlayed: 31, streak: '3V', isMember: true },
