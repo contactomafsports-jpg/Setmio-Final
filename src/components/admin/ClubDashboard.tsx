@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll } from './AdminUI';
+import { AdminOpenMatchCard } from './AdminOpenMatchCard';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
@@ -45,6 +46,8 @@ export const ClubDashboard: React.FC = () => {
     openNewBookingSheet,
     openNewMatchSheet,
     openMatchDetail,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
     venues,
     selectedVenueId,
     selectedVenue,
@@ -53,6 +56,24 @@ export const ClubDashboard: React.FC = () => {
   } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
+  const matchesCarouselRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    const savedX = consumeScrollSnapshot('origin:dashboard_matches_x');
+    if (savedX === null || savedX <= 0) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        if (matchesCarouselRef.current) {
+          matchesCarouselRef.current.scrollLeft = savedX;
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [consumeScrollSnapshot]);
 
   const navConfig = React.useMemo(
     () => getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues),
@@ -166,13 +187,13 @@ export const ClubDashboard: React.FC = () => {
   const incompleteOpenMatches = React.useMemo(() => {
     return openMatches
       .filter((m) => {
-        if (m.status === 'full' || m.players.length >= 4) return false;
+        if (m.status === 'canceled' || m.status === 'full' || m.players.length >= 4) return false;
         const mDate = m.startTime.includes('T')
           ? m.startTime.split('T')[0]
           : m.startTime.slice(0, 10);
         if (mDate < todayIso) return false;
         if (!isConsolidatedView) {
-          const court = courts.find((c) => c.id === m.courtId);
+          const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
           const vId = m.venueId || court?.venueId || 'venue-san-mateo';
           if (vId !== selectedVenueId) return false;
         }
@@ -563,112 +584,64 @@ export const ClubDashboard: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          4. PARTIDAS INCOMPLETAS CON PLAZAS LIBRES (PEEK DEGRADADO SIN BARRA VISIBLE)
+          4. PARTIDAS CON PLAZAS LIBRES (CARRUSEL HORIZONTAL COHERENTE CON PARTIDAS)
           ====================================================================== */}
-      {canOpenMatches && incompleteOpenMatches.length > 0 && (
+      {canOpenMatches && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                Partidas
-              </h2>
-              <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0">
-                {incompleteOpenMatches.length}
-              </span>
-            </div>
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words min-w-0">
+              Partidas con plazas libres
+            </h2>
 
             <button
               type="button"
               onClick={() => navigateAdmin('matches', '/gestion/partidas')}
               className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
             >
-              <span>Ver todas</span>
+              <span>Ver partidas</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
 
-          <AdminHorizontalScroll
-            bleedOnMobile
-            fadeSurface="page"
-            trackClassName="flex gap-4 pb-1"
-          >
-            {incompleteOpenMatches.map((m) => {
-              const openSlots = Math.max(0, 4 - m.players.length);
-              const mDate = m.startTime.includes('T')
-                ? m.startTime.split('T')[0]
-                : m.startTime.slice(0, 10);
-              const dateTag = mDate === todayIso ? 'Hoy' : formatDateDdMmYyyy(mDate);
-              const timeHm = m.startTime.includes('T')
-                ? m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '19:30'
-                : m.startTime.slice(0, 5);
-              const court = courts.find((c) => c.id === m.courtId);
-              const courtVenueId = m.venueId || court?.venueId || 'venue-san-mateo';
-              const venueObj = venues.find((v) => v.id === courtVenueId);
-              const venueShort = cleanVenueShortName(venueObj?.shortName || venueObj?.name, courtVenueId);
-              const courtNameShort = cleanCourtDisplayName(m.courtName || court?.name);
-              const playersLabel =
-                m.players.length > 0
-                  ? m.players.map((p) => p.name.split(' ')[0]).join(', ')
-                  : 'Sin jugadores aún';
-
-              return (
-                <button
+          {incompleteOpenMatches.length === 0 ? (
+            <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-6 sm:p-7 border border-dashed border-[#E5E7EB] dark:border-[#1A314D] text-center space-y-2 shadow-xs">
+              <Trophy className="w-7 h-7 text-[#64748B] dark:text-slate-500 mx-auto" />
+              <div className="space-y-1">
+                <h3 className="text-[15.5px] font-bold text-[#0B1A2D] dark:text-white">
+                  No hay partidas futuras con plazas libres
+                </h3>
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                  {isConsolidatedView
+                    ? 'Todas las partidas programadas están completas o aún no hay ninguna abierta.'
+                    : `No hay plazas abiertas en ${activeVenueLabel}. Cambia a Todas las sedes o revisa Partidas.`}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <AdminHorizontalScroll
+              bleedOnMobile
+              fadeSurface="page"
+              scrollContainerRef={matchesCarouselRef}
+              trackClassName="flex items-stretch gap-4 py-2 sm:pl-0.5"
+            >
+              {incompleteOpenMatches.map((m) => (
+                <AdminOpenMatchCard
                   key={m.id}
-                  type="button"
-                  onClick={() => openMatchDetail(m.id)}
-                  className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
-                        {dateTag} · {timeHm} h{isConsolidatedView ? ` · ${venueShort}` : ''}
-                      </div>
-                      <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words mt-0.5">
-                        {courtNameShort}
-                      </div>
-                      <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                        Nivel {m.minLevel.toFixed(1)}–{m.maxLevel.toFixed(1)} · {m.gender === 'female' ? 'Fem.' : m.gender === 'male' ? 'Masc.' : 'Mixta'}
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0 whitespace-nowrap">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
-                      <span>{openSlots} {openSlots === 1 ? 'plaza libre' : 'plazas libres'}</span>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                    <div className="flex items-center -space-x-1.5 shrink-0">
-                      {m.players.map((p, idx) => (
-                        <span
-                          key={`${m.id}-p-${idx}`}
-                          className="w-7 h-7 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-white border-2 border-white dark:border-[#0E2239] text-[10px] font-extrabold flex items-center justify-center"
-                        >
-                          {p.name.slice(0, 2).toUpperCase()}
-                        </span>
-                      ))}
-                      {Array.from({ length: openSlots }).map((_, slotIdx) => (
-                        <span
-                          key={`${m.id}-free-${slotIdx}`}
-                          className="w-7 h-7 rounded-full border border-dashed border-slate-400/70 dark:border-[#B7F229]/50 bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-[#B7F229] text-[11px] font-semibold flex items-center justify-center"
-                        >
-                          ·
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="min-w-0 text-right">
-                      <div className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 break-words">
-                        {playersLabel}
-                      </div>
-                      <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                        {m.players.length}/4 jugadores
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </AdminHorizontalScroll>
+                  match={m}
+                  courts={courts}
+                  venues={venues}
+                  showVenue={isConsolidatedView && Boolean(isMultiVenue)}
+                  onClick={() => {
+                    saveScrollSnapshot(
+                      'origin:dashboard_matches_x',
+                      matchesCarouselRef.current?.scrollLeft ?? 0
+                    );
+                    openMatchDetail(m.id, 'dashboard');
+                  }}
+                />
+              ))}
+            </AdminHorizontalScroll>
+          )}
         </section>
       )}
 

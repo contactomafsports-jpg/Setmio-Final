@@ -1159,8 +1159,10 @@ interface AppContextType {
   openEditMatchSheet: (matchId: string) => void;
   closeMatchFormSheet: () => void;
   pendingMatchDetailId: string | null;
-  openMatchDetail: (matchId: string) => void;
+  matchDetailReturnTab: AdminTab;
+  openMatchDetail: (matchId: string, returnTab?: AdminTab) => void;
   clearPendingMatchDetail: () => void;
+  clearMatchDetailReturnTab: () => void;
   isAdminPanelOpen: boolean;
   setIsAdminPanelOpen: (open: boolean) => void;
 }
@@ -4041,6 +4043,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   } | null>(null);
 
   const [pendingMatchDetailId, setPendingMatchDetailId] = useState<string | null>(null);
+  const [matchDetailReturnTab, setMatchDetailReturnTab] = useState<AdminTab>('matches');
 
   const bookingFormSheetRef = React.useRef(bookingFormSheet);
   bookingFormSheetRef.current = bookingFormSheet;
@@ -4161,7 +4164,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [consumeScrollSnapshot]);
 
   const openMatchDetail = useCallback(
-    (matchId: string) => {
+    (matchId: string, returnTab?: AdminTab) => {
+      const resolvedReturn =
+        returnTab || (adminTab !== 'new_match' ? adminTab : matchDetailReturnTab);
+      saveScrollSnapshot(`origin:${resolvedReturn}`);
+      setMatchDetailReturnTab(resolvedReturn);
       setIsAdminPanelOpen(false);
       setPendingMatchDetailId(matchId);
       setCurrentViewState('admin');
@@ -4172,11 +4179,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         window.history.pushState({}, '', `${prefix}/gestion/partidas/${matchId}`);
       }
     },
-    [currentTenant.slug]
+    [adminTab, matchDetailReturnTab, currentTenant.slug, saveScrollSnapshot]
   );
 
   const clearPendingMatchDetail = useCallback(() => {
     setPendingMatchDetailId(null);
+  }, []);
+
+  const clearMatchDetailReturnTab = useCallback(() => {
+    setMatchDetailReturnTab('matches');
   }, []);
 
   const openEditBooking = useCallback(
@@ -4716,8 +4727,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openEditMatchSheet,
         closeMatchFormSheet,
         pendingMatchDetailId,
+        matchDetailReturnTab,
         openMatchDetail,
         clearPendingMatchDetail,
+        clearMatchDetailReturnTab,
         isAdminPanelOpen,
         setIsAdminPanelOpen,
       }}

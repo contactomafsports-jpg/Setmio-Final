@@ -89,7 +89,10 @@ export const AdminMatches: React.FC = () => {
     openNewMatchSheet,
     openEditMatchSheet,
     pendingMatchDetailId,
+    matchDetailReturnTab,
     clearPendingMatchDetail,
+    clearMatchDetailReturnTab,
+    setAdminTab,
     t,
   } = useApp();
 
@@ -187,26 +190,27 @@ export const AdminMatches: React.FC = () => {
     { id: 'p-7', name: 'Lucas Piñeiro', level: 3.85, phone: '+34 677 88 99 00', email: 'lucas.pineiro@email.es' },
   ];
 
-  // Deep Link & URL Sync para /admin/partidas/:id
+  // Deep Link & URL Sync para /gestion/partidas/:id
   React.useEffect(() => {
     const handleUrlSync = () => {
       if (typeof window !== 'undefined') {
         const path = window.location.pathname;
-        if (path.startsWith('/admin/partidas/') || path.startsWith('/gestion/partidas/')) {
-          const id = path.split('/').pop();
-          if (id && id !== 'partidas') {
-            const found = openMatches.find((m) => m.id === id);
-            if (found) {
-              setSelectedMatchForDetail(found);
-            }
+        const match = path.match(/\/(?:admin|gestion)\/partidas\/([^/]+)\/?$/);
+        if (match?.[1] && match[1] !== 'nueva') {
+          const found = openMatches.find((m) => m.id === match[1]);
+          if (found) {
+            setSelectedMatchForDetail(found);
           }
+        } else if (/\/(?:admin|gestion)\/partidas\/?$/.test(path)) {
+          setSelectedMatchForDetail(null);
+          clearMatchDetailReturnTab();
         }
       }
     };
     handleUrlSync();
     window.addEventListener('popstate', handleUrlSync);
     return () => window.removeEventListener('popstate', handleUrlSync);
-  }, [openMatches]);
+  }, [openMatches, clearMatchDetailReturnTab]);
 
   React.useEffect(() => {
     if (!pendingMatchDetailId) return;
@@ -218,8 +222,15 @@ export const AdminMatches: React.FC = () => {
     clearPendingMatchDetail();
   }, [pendingMatchDetailId, openMatches, clearPendingMatchDetail]);
 
+  React.useEffect(() => {
+    return () => {
+      clearMatchDetailReturnTab();
+    };
+  }, [clearMatchDetailReturnTab]);
+
   const openMatchDetail = (m: OpenMatch) => {
     saveScrollSnapshot('origin:matches_detail');
+    clearMatchDetailReturnTab();
     setSelectedMatchForDetail(m);
     setShowMatchMoreActions(false);
     if (typeof window !== 'undefined') {
@@ -228,8 +239,18 @@ export const AdminMatches: React.FC = () => {
   };
 
   const closeMatchDetail = () => {
+    const returnTab = matchDetailReturnTab;
     setSelectedMatchForDetail(null);
     setShowMatchMoreActions(false);
+    clearMatchDetailReturnTab();
+    if (returnTab && returnTab !== 'matches') {
+      setAdminTab(returnTab);
+      if (typeof window !== 'undefined') {
+        const subPath = returnTab === 'dashboard' ? '/gestion' : '/gestion/partidas';
+        window.history.pushState(null, '', buildClubAdminPath(subPath, currentTenant.slug));
+      }
+      return;
+    }
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', buildClubAdminPath('/gestion/partidas', currentTenant.slug));
       window.requestAnimationFrame(() => {

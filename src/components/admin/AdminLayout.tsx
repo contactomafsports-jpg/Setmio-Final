@@ -55,6 +55,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     closeMatchFormSheet,
     switchDemoAccount,
     activeDemoAccount,
+    consumeScrollSnapshot,
+    clearMatchDetailReturnTab,
   } = useApp();
 
   const { pageArchetype, heroOverlayHeader, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
@@ -115,6 +117,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         window.history.pushState({}, '', buildClubAdminPath('/gestion/jugadores', currentTenant.slug));
       }
     }
+    consumeScrollSnapshot(`origin:${tab}`);
+    consumeScrollSnapshot('origin:dashboard_matches_x');
+    clearMatchDetailReturnTab();
     setAdminTab(tab);
     setIsAdminPanelOpen(false);
     window.scrollTo({
