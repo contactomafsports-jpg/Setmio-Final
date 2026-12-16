@@ -1,11 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Booking } from '../../types/database';
+import { Booking, OpenMatch } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
   cleanCourtDisplayName,
   cleanVenueShortName,
 } from '../../lib/bookingStatus';
+import {
+  buildLocalEndHm,
+  extractBookingDateIso,
+  extractBookingTimeHm,
+  findScheduleOverlaps,
+} from '../../lib/demoMetrics';
 import {
   Building2,
   Users,
@@ -87,6 +93,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   const {
     courts,
     bookings,
+    openMatches,
     getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
@@ -335,12 +342,17 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   const selectedEndMins = selectedStartMins + formDuration;
 
   const courtConflictsById = useMemo(() => {
-    const map: Record<string, { booking: Booking; rangeLabel: string }> = {};
+    const map: Record<string, { booking?: Booking; match?: OpenMatch; rangeLabel: string }> = {};
     const activeDayBookings = bookings.filter(
       (b) =>
         b.id !== editingBooking?.id &&
         b.status !== 'canceled' &&
         b.startTime?.startsWith(formDate)
+    );
+    const activeDayMatches = openMatches.filter(
+      (m) =>
+        m.status !== 'canceled' &&
+        extractBookingDateIso(m.startTime) === formDate
     );
 
     availableCourts.forEach((court) => {
@@ -359,10 +371,27 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           booking: conflict,
           rangeLabel: `${bStartHm}–${bEndHm}`,
         };
+        return;
+      }
+
+      const matchConflict = activeDayMatches.find((m) => {
+        if (m.courtId !== court.id && m.courtName !== court.name) return false;
+        const mStartHm = extractBookingTimeHm(m.startTime);
+        const mStart = parseTimeToMins(mStartHm);
+        const mEnd = mStart + (m.durationMinutes || 90);
+        return mStart < selectedEndMins && mEnd > selectedStartMins;
+      });
+      if (matchConflict) {
+        const mStartHm = extractBookingTimeHm(matchConflict.startTime);
+        const mEndHm = buildLocalEndHm(mStartHm, matchConflict.durationMinutes || 90);
+        map[court.id] = {
+          match: matchConflict,
+          rangeLabel: `${mStartHm}–${mEndHm}`,
+        };
       }
     });
     return map;
-  }, [bookings, editingBooking?.id, formDate, availableCourts, selectedStartMins, selectedEndMins]);
+  }, [bookings, openMatches, editingBooking?.id, formDate, availableCourts, selectedStartMins, selectedEndMins]);
 
   const currentCourt = availableCourts.find((c) => c.id === formCourtId) || availableCourts[0] || courts[0];
   const currentCourtConflict = currentCourt ? courtConflictsById[currentCourt.id] : undefined;
@@ -449,6 +478,29 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       const startISO = `${formDate}T${formTime}:00`;
       const endISO = `${formDate}T${formatMinsToHm(selectedEndMins)}:00`;
 
+      if (editStatus !== 'canceled') {
+        const participantCheckNames = [
+          editTitularName.trim() || editingBooking.creatorName,
+          ...(editingBooking.participants || []).map((p) => p.name),
+        ];
+        const overlapCheck = findScheduleOverlaps({
+          date: formDate,
+          startHm: formTime,
+          durationMinutes: formDuration,
+          courtId: currentCourt.id,
+          participantNames: participantCheckNames,
+          excludeBookingId: editingBooking.id,
+          bookings,
+          openMatches,
+          courts,
+        });
+        if (overlapCheck.hasOverlap) {
+          setFormErrors({ court: overlapCheck.message });
+          triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+          return;
+        }
+      }
+
       updateBooking(editingBooking.id, {
         courtId: currentCourt.id,
         courtName: currentCourt.name,
@@ -473,6 +525,36 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         'success'
       );
       onClose();
+      return;
+    }
+
+    // Validate overlaps (court + participants) before creating
+    const candidateNames =
+      clientType === 'existing'
+        ? isSplitPayment
+          ? [
+              selectedMember.split(' (')[0],
+              invitedMember2.split(' (')[0],
+              invitedMember3.split(' (')[0],
+              invitedMember4.split(' (')[0],
+            ]
+          : [selectedMember.split(' (')[0]]
+        : clientType === 'new'
+        ? [newClientName.trim()]
+        : [];
+    const createOverlap = findScheduleOverlaps({
+      date: formDate,
+      startHm: formTime,
+      durationMinutes: formDuration,
+      courtId: currentCourt.id,
+      participantNames: candidateNames,
+      bookings,
+      openMatches,
+      courts,
+    });
+    if (createOverlap.hasOverlap) {
+      setFormErrors({ court: createOverlap.message });
+      triggerDemoToast('Conflicto de horario', createOverlap.message, 'warning');
       return;
     }
 
@@ -1102,7 +1184,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                 <div>
                   <span>
-                    {courtLabel} ya está ocupada de {currentCourtConflict.rangeLabel} ({currentCourtConflict.booking.creatorName}).
+                    {courtLabel} ya está ocupada de {currentCourtConflict.rangeLabel} (
+                    {currentCourtConflict.booking?.creatorName ||
+                      (currentCourtConflict.match
+                        ? `Partida (${currentCourtConflict.match.players.length}/4)`
+                        : 'Partida')}
+                    ).
                   </span>
                   {formErrors.court && (
                     <span className="block text-[12px] font-normal mt-0.5">{formErrors.court}</span>

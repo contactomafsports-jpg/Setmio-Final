@@ -250,7 +250,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 tabular-nums text-xs">
           {[
-            { label: 'Pistas activas', value: liveContext.courtsCount },
+            { label: 'Pistas operativas', value: liveContext.courtsCount },
             { label: 'Reservas hoy', value: liveContext.todayBookingsCount },
             { label: 'Grupos escuela', value: liveContext.academyGroupsCount },
             { label: 'Torneos', value: liveContext.tournamentsCount },

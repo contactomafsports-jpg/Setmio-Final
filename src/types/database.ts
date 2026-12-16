@@ -701,6 +701,15 @@ export interface POSTransactionLineItem {
   category?: string;
 }
 
+export type PaymentChannel = 'counter' | 'online' | 'app';
+
+export type PaymentConceptType =
+  | 'booking_share'
+  | 'booking_full'
+  | 'pos_consumption'
+  | 'wallet_topup'
+  | 'membership_fee';
+
 export interface POSTransactionItem {
   id: string;
   time: string;
@@ -708,14 +717,19 @@ export interface POSTransactionItem {
   dateIso?: string;
   shift?: string;
   concept: string;
+  conceptType?: PaymentConceptType;
   amount: number;
   paymentMethod: string;
+  channel?: PaymentChannel;
   venueId?: string;
   venueName?: string;
   customerId?: string;
   customerName?: string;
+  participantName?: string;
   cashierName?: string;
   bookingId?: string;
+  matchId?: string;
+  invoiceId?: string;
   items?: POSTransactionLineItem[];
 }
 
@@ -842,7 +856,8 @@ export interface Invoice {
   verifactu_qr_data?: string;
   verifactu_synced_at?: string;
   verifactu_error_message?: string;
-  
+
+  linkedTransactionId?: string;
   notes?: string;
 }
 

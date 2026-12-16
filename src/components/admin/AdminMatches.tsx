@@ -46,7 +46,12 @@ import {
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatLevelEs, formatTime24h, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
-import { inferSpanishGenderByName } from '../../lib/demoMetrics';
+import {
+  extractBookingDateIso,
+  extractBookingTimeHm,
+  findScheduleOverlaps,
+  inferSpanishGenderByName,
+} from '../../lib/demoMetrics';
 import {
   PlayerAvatar,
   WhatsAppMark,
@@ -72,6 +77,7 @@ const addDaysIsoLocal = (baseIso: string, deltaDays: number): string => {
 export const AdminMatches: React.FC = () => {
   const {
     openMatches,
+    bookings,
     createOpenMatch,
     updateOpenMatch,
     deleteOpenMatch,
@@ -477,7 +483,22 @@ export const AdminMatches: React.FC = () => {
     });
   }, [effectiveMatches, concreteVenueId, isAllVenues, courts]);
 
-  const totalOpenSlots = venueFilteredMatches.reduce(
+  // Date Filter (Hoy / Mañana / Próx. 7 días) applied before KPIs & status chips
+  const dateFilteredMatches = useMemo(() => {
+    const todayIso = getTodayIso();
+    return venueFilteredMatches.filter((m) => {
+      const matchDateIso = extractBookingDateIso(m.startTime) || todayIso;
+      if (dateFilter === 'today') return matchDateIso === todayIso;
+      if (dateFilter === 'tomorrow') return matchDateIso === addDaysIsoLocal(todayIso, 1);
+      if (dateFilter === 'week') {
+        const weekEndIso = addDaysIsoLocal(todayIso, 7);
+        return matchDateIso >= todayIso && matchDateIso <= weekEndIso;
+      }
+      return true;
+    });
+  }, [venueFilteredMatches, dateFilter]);
+
+  const totalOpenSlots = dateFilteredMatches.reduce(
     (acc, m) =>
       acc +
       (isMatchFinished(m) || m.status === 'canceled' || m.status === 'full'
@@ -485,29 +506,30 @@ export const AdminMatches: React.FC = () => {
         : Math.max(0, 4 - m.players.length)),
     0
   );
-  const openMatchesCount = venueFilteredMatches.filter(
+  const openMatchesCount = dateFilteredMatches.filter(
     (m) => !isMatchFinished(m) && m.players.length < 4 && m.status !== 'canceled'
   ).length;
-  const fullMatchesCount = venueFilteredMatches.filter(
+  const fullMatchesCount = dateFilteredMatches.filter(
     (m) => !isMatchFinished(m) && m.players.length >= 4 && m.status !== 'canceled'
   ).length;
-  const finishedMatchesCount = venueFilteredMatches.filter((m) => isMatchFinished(m)).length;
-  const activePlayersCount = venueFilteredMatches.reduce((acc, m) => acc + m.players.length, 0);
-  const pendingRequestsTotal = venueFilteredMatches.reduce(
+  const finishedMatchesCount = dateFilteredMatches.filter((m) => isMatchFinished(m)).length;
+  const activePlayersCount = dateFilteredMatches.reduce((acc, m) => acc + m.players.length, 0);
+  const pendingRequestsTotal = dateFilteredMatches.reduce(
     (acc, m) => acc + (m.slotRequests ? m.slotRequests.filter((r) => r.status === 'pending').length : 0),
     0
   );
 
   const matchWithPendingRequest = useMemo(() => {
     return (
+      dateFilteredMatches.find((m) => m.slotRequests?.some((r) => r.status === 'pending')) ||
       venueFilteredMatches.find((m) => m.slotRequests?.some((r) => r.status === 'pending')) ||
       effectiveMatches.find((m) => m.slotRequests?.some((r) => r.status === 'pending'))
     );
-  }, [venueFilteredMatches, effectiveMatches]);
+  }, [dateFilteredMatches, venueFilteredMatches, effectiveMatches]);
 
-  // Filter logic: uses venueFilteredMatches as base so counters and list are 100% in sync
+  // Filter logic: uses dateFilteredMatches as base so counters, KPIs and list are 100% in sync
   const filteredMatches = useMemo(() => {
-    return venueFilteredMatches.filter((m) => {
+    return dateFilteredMatches.filter((m) => {
       const isFull = m.players.length >= 4;
       const isFinished = isMatchFinished(m);
 
@@ -546,22 +568,9 @@ export const AdminMatches: React.FC = () => {
         (visibilityFilter === 'public' && (m.visibility === 'public' || !m.visibility)) ||
         (visibilityFilter === 'private_group' && (m.visibility === 'private' || m.visibility === 'group'));
 
-      // Date Filter (Hoy / Mañana / Próx. 7 días)
-      const todayIso = getTodayIso();
-      const matchDateIso = m.startTime ? m.startTime.slice(0, 10) : todayIso;
-      let matchDateRange = true;
-      if (dateFilter === 'today') {
-        matchDateRange = matchDateIso === todayIso;
-      } else if (dateFilter === 'tomorrow') {
-        matchDateRange = matchDateIso === addDaysIsoLocal(todayIso, 1);
-      } else if (dateFilter === 'week') {
-        const weekEndIso = addDaysIsoLocal(todayIso, 7);
-        matchDateRange = matchDateIso >= todayIso && matchDateIso <= weekEndIso;
-      }
-
-      return matchSearch && matchStatus && matchLevel && matchGender && matchVis && matchDateRange;
+      return matchSearch && matchStatus && matchLevel && matchGender && matchVis;
     });
-  }, [venueFilteredMatches, search, statusFilter, levelFilter, genderFilter, visibilityFilter, dateFilter]);
+  }, [dateFilteredMatches, search, statusFilter, levelFilter, genderFilter, visibilityFilter]);
 
   const liveDetailMatch = useMemo(() => {
     if (!selectedMatchForDetail) return null;
@@ -574,7 +583,7 @@ export const AdminMatches: React.FC = () => {
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const court = courts.find((c) => c.id === selectedCourtId) || courts[0];
-    const startISO = `${matchDate}T${matchTime}:00Z`;
+    const startISO = `${matchDate}T${matchTime}:00`;
     const finalCreatorName = isClubCreator
       ? `${currentTenant.name} (Club Oficial)`
       : creatorName.trim() || 'Organizador';
@@ -634,8 +643,28 @@ export const AdminMatches: React.FC = () => {
           pair: slotInfo.pair,
           isPositionFixed: positionAssignmentMode === 'fixed',
         });
+      }
+    });
 
-        // Enviar automáticamente notificación a cada jugador añadido para aceptar y pagar su plaza
+    const overlapCheck = findScheduleOverlaps({
+      date: matchDate,
+      startHm: matchTime,
+      durationMinutes: matchDuration,
+      courtId: court.id,
+      participantNames: initialPlayers.map((p) => p.name),
+      bookings,
+      openMatches,
+      courts,
+    });
+    if (overlapCheck.hasOverlap) {
+      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      return;
+    }
+
+    invitedSlotIds.forEach((slotInfo) => {
+      const cust = customers.find((c) => c.id === slotInfo.id);
+      if (cust) {
+        const slotPrice = cust.isMember ? memberPricePerPlayer : pricePerPlayer;
         sendNotification({
           title: 'Convocatoria de Partida: Plaza Asignada',
           message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para confirmar y abonar tu plaza.`,
@@ -694,7 +723,7 @@ export const AdminMatches: React.FC = () => {
   const handleCreateAndNotifyGroup = (e: React.FormEvent) => {
     e.preventDefault();
     const court = courts.find((c) => c.id === selectedCourtId) || courts[0];
-    const startISO = `${matchDate}T${matchTime}:00Z`;
+    const startISO = `${matchDate}T${matchTime}:00`;
     const finalCreatorName = isClubCreator
       ? `${currentTenant.name} (Club Oficial)`
       : creatorName.trim() || 'Organizador';
@@ -751,10 +780,31 @@ export const AdminMatches: React.FC = () => {
           pair: slotInfo.pair,
           isPositionFixed: positionAssignmentMode === 'fixed',
         });
+      }
+    });
 
+    const overlapCheck = findScheduleOverlaps({
+      date: matchDate,
+      startHm: matchTime,
+      durationMinutes: matchDuration,
+      courtId: court.id,
+      participantNames: initialPlayers.map((p) => p.name),
+      bookings,
+      openMatches,
+      courts,
+    });
+    if (overlapCheck.hasOverlap) {
+      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      return;
+    }
+
+    invitedSlotIds.forEach((slotInfo) => {
+      const cust = customers.find((c) => c.id === slotInfo.id);
+      if (cust) {
+        const slotPrice = cust.isMember ? memberPricePerPlayer : pricePerPlayer;
         sendNotification({
           title: 'Convocatoria de Partida: Plaza Asignada',
-          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para aceptar y pagar tu plaza.`,
+          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para confirmar y abonar tu plaza.`,
           type: 'match',
           actionUrl: '/admin/partidas',
         });
@@ -822,6 +872,26 @@ export const AdminMatches: React.FC = () => {
       finalName = guestName.trim();
     }
 
+    const matchDateStr = extractBookingDateIso(selectedMatchForAdd.startTime);
+    const matchStartHm = extractBookingTimeHm(selectedMatchForAdd.startTime);
+    if (matchDateStr && matchStartHm) {
+      const playerOverlap = findScheduleOverlaps({
+        date: matchDateStr,
+        startHm: matchStartHm,
+        durationMinutes: selectedMatchForAdd.durationMinutes || 90,
+        courtId: '',
+        participantNames: [finalName],
+        excludeMatchId: selectedMatchForAdd.id,
+        bookings,
+        openMatches,
+        courts,
+      });
+      if (playerOverlap.hasOverlap) {
+        triggerDemoToast('Conflicto de horario', playerOverlap.message, 'warning');
+        return;
+      }
+    }
+
     if (replacingPlayerName) {
       leaveOpenMatch(selectedMatchForAdd.id, replacingPlayerName);
       setReplacingPlayerName(null);
@@ -885,6 +955,21 @@ export const AdminMatches: React.FC = () => {
     e.preventDefault();
     if (!editingMatch) return;
     const selectedCourt = courts.find((c) => c.id === editFormData.courtId) || courts[0];
+    const overlapCheck = findScheduleOverlaps({
+      date: editFormData.date,
+      startHm: editFormData.time,
+      durationMinutes: editFormData.durationMinutes,
+      courtId: selectedCourt.id,
+      participantNames: editingMatch.players.map((p) => p.name),
+      excludeMatchId: editingMatch.id,
+      bookings,
+      openMatches,
+      courts,
+    });
+    if (overlapCheck.hasOverlap) {
+      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      return;
+    }
     const newStartTime = `${editFormData.date}T${editFormData.time}:00`;
     updateOpenMatch(editingMatch.id, {
       courtId: selectedCourt.id,
@@ -943,6 +1028,26 @@ export const AdminMatches: React.FC = () => {
     if (match.players.length >= 4) {
       triggerDemoToast('Partida Completa', 'No hay plazas libres para aceptar esta solicitud.', 'warning');
       return;
+    }
+
+    const matchDateStr = extractBookingDateIso(match.startTime);
+    const matchStartHm = extractBookingTimeHm(match.startTime);
+    if (matchDateStr && matchStartHm) {
+      const playerOverlap = findScheduleOverlaps({
+        date: matchDateStr,
+        startHm: matchStartHm,
+        durationMinutes: match.durationMinutes || 90,
+        courtId: '',
+        participantNames: [request.playerName],
+        excludeMatchId: match.id,
+        bookings,
+        openMatches,
+        courts,
+      });
+      if (playerOverlap.hasOverlap) {
+        triggerDemoToast('Conflicto de horario', playerOverlap.message, 'warning');
+        return;
+      }
     }
 
     // Add player to match
@@ -1671,7 +1776,7 @@ export const AdminMatches: React.FC = () => {
         items={[
           {
             label: 'Partidas',
-            value: venueFilteredMatches.length,
+            value: dateFilteredMatches.length,
             hint: `${fullMatchesCount} ${fullMatchesCount === 1 ? 'completa' : 'completas'}`,
             icon: Calendar,
           },
@@ -1755,7 +1860,7 @@ export const AdminMatches: React.FC = () => {
               statusFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Todas ({venueFilteredMatches.length})</span>
+            <span>Todas ({dateFilteredMatches.length})</span>
           </button>
           <button
             type="button"

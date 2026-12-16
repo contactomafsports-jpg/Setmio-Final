@@ -408,7 +408,7 @@ export function AdminAIAgent() {
     const rateLabel = firstCourt ? `${firstCourt.hourlyRate} €` : '28 €';
     const qLower = payload.consulta.toLowerCase();
 
-    let aiReply = `Tenemos ${liveContext.courtsCount} pistas activas en ${currentTenant.shortName}. ${courtLabel} está disponible hoy a las 20:00 (${rateLabel}). ¿Confirmamos la reserva?`;
+    let aiReply = `Tenemos ${liveContext.courtsCount} pistas operativas en ${currentTenant.shortName}. ${courtLabel} está disponible hoy a las 20:00 (${rateLabel}). ¿Confirmamos la reserva?`;
     if (qLower.includes('escuela') || qLower.includes('clase')) {
       const grp = academyGroups[0];
       aiReply = grp

@@ -31,7 +31,7 @@ export interface ResolvedPaymentStatus {
 
 export const BOOKING_STATUS_FILTER_OPTIONS: { value: 'all' | UnifiedBookingStatusCode; label: string }[] = [
   { value: 'all', label: 'Todos los estados' },
-  { value: 'confirmed', label: 'Activa' },
+  { value: 'confirmed', label: 'Programada' },
   { value: 'in_progress', label: 'En curso' },
   { value: 'completed', label: 'Finalizada' },
   { value: 'canceled', label: 'Cancelada' },

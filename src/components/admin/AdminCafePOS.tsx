@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
-import { CafeProduct, Booking, POSTransactionItem } from '../../types/database';
+import { CafeProduct, Booking, PaymentChannel, POSTransactionItem } from '../../types/database';
 import {
   Coffee,
   ShoppingCart,
@@ -65,7 +65,12 @@ import {
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
-import { extractBookingDateIso } from '../../lib/demoMetrics';
+import {
+  computeBookingPaymentBreakdown,
+  extractBookingDateIso,
+  PAYMENT_CHANNEL_LABELS,
+  resolveTransactionChannel,
+} from '../../lib/demoMetrics';
 import {
   SETMIO_COURT_INDOOR_SVG,
   SETMIO_TPV_PLACEHOLDERS,
@@ -976,6 +981,7 @@ export const AdminCafePOS: React.FC<{
     posTransactions,
     recordPosTransaction,
     triggerDemoToast,
+    courts,
     bookings,
     markBookingPaid,
     posPendingCharge,
@@ -1148,23 +1154,31 @@ export const AdminCafePOS: React.FC<{
   const [paymentShiftFilter, setPaymentShiftFilter] = useState<string>('all');
   const [paymentCashierFilter, setPaymentCashierFilter] = useState<string>('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all');
+  const [paymentChannelFilter, setPaymentChannelFilter] = useState<'all' | PaymentChannel>('all');
   const [paymentSearch, setPaymentSearch] = useState<string>('');
 
   const [isChargeConfirmOpen, setIsChargeConfirmOpen] = useState(false);
 
-  // Transacciones dinámicas filtradas en tiempo real según la consulta (Todas las sedes o sede concreta)
+  // Transacciones de mostrador (TPV físico) filtradas en tiempo real por sede
   const activeShiftTransactions = useMemo(() => {
-    if (isAllPosVenues) return posTransactions;
-    return posTransactions.filter((tx) => !tx.venueId || tx.venueId === consultationVenueId);
+    return posTransactions.filter((tx) => {
+      if (resolveTransactionChannel(tx) !== 'counter') return false;
+      if (isAllPosVenues) return true;
+      return !tx.venueId || tx.venueId === consultationVenueId;
+    });
   }, [posTransactions, isAllPosVenues, consultationVenueId]);
 
-  const activeShiftSalesTotal = useMemo(() => {
+  const activeShiftTodayTransactions = useMemo(() => {
     const todayIso = getTodayIso();
-    const todayTxs = activeShiftTransactions.filter(
+    return activeShiftTransactions.filter(
       (tx) => tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date
     );
-    return todayTxs.reduce((sum, tx) => sum + tx.amount, 0);
   }, [activeShiftTransactions]);
+
+  const activeShiftSalesTotal = useMemo(() => {
+    const sum = activeShiftTodayTransactions.reduce((acc, tx) => acc + tx.amount, 0);
+    return Math.round(sum * 100) / 100;
+  }, [activeShiftTodayTransactions]);
 
   const sessionSalesTotal = sessionSalesTotalOverride !== null ? sessionSalesTotalOverride : activeShiftSalesTotal;
   const setSessionSalesTotal = (val: number | ((prev: number) => number)) => {
@@ -1201,6 +1215,7 @@ export const AdminCafePOS: React.FC<{
   const arqueoTransactions = useMemo(() => {
     const todayIso = getTodayIso();
     return posTransactions.filter((tx) => {
+      if (resolveTransactionChannel(tx) !== 'counter') return false;
       const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
       if (!isToday) return false;
       return !tx.venueId || tx.venueId === arqueoVenueFilter;
@@ -1211,7 +1226,7 @@ export const AdminCafePOS: React.FC<{
     if (sessionSalesTotalOverride === 0 && arqueoVenueFilter === resolvedLocalPosVenueId) {
       return 0;
     }
-    return arqueoTransactions.reduce((acc, t) => acc + t.amount, 0);
+    return Math.round(arqueoTransactions.reduce((acc, t) => acc + t.amount, 0) * 100) / 100;
   }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, resolvedLocalPosVenueId]);
 
   const arqueoCardTotal = useMemo(() => {
@@ -1482,7 +1497,7 @@ export const AdminCafePOS: React.FC<{
 
     posCart.forEach((item) => {
       if (item.meta?.bookingId) {
-        markBookingPaid(item.meta.bookingId, item.meta.participantName);
+        markBookingPaid(item.meta.bookingId, item.meta.participantName, { recordLedger: false });
       }
       if (item.meta?.isWalletTopup && item.meta.memberId) {
         const target = customers.find((c) => c.id === item.meta?.memberId);
@@ -1505,12 +1520,23 @@ export const AdminCafePOS: React.FC<{
     );
 
     const methodLabel = availablePaymentMethods.find((m) => m.id === paymentMethod)?.label || 'TPV';
-
+    const txChannel: PaymentChannel = paymentMethod === 'push_charge' ? 'app' : 'counter';
+    const hasTopupItem = posCart.some((i) => i.meta?.isWalletTopup);
+    const hasParticipantItem = posCart.some((i) => i.meta?.participantName);
     const linkedBookingId = posCart.find((i) => i.meta?.bookingId)?.meta?.bookingId;
+    const participantMeta = posCart.find((i) => i.meta?.participantName)?.meta?.participantName;
+    const txConceptType = hasTopupItem
+      ? 'wallet_topup'
+      : linkedBookingId
+      ? hasParticipantItem
+        ? 'booking_share'
+        : 'booking_full'
+      : 'pos_consumption';
+
     const customerMetaId = posCart.find((i) => i.meta?.memberId)?.meta?.memberId;
     const customerMeta =
       posCart.find((i) => i.meta?.memberName)?.meta?.memberName ||
-      posCart.find((i) => i.meta?.participantName)?.meta?.participantName ||
+      participantMeta ||
       (linkedBookingId ? bookings.find((b) => b.id === linkedBookingId)?.creatorName : undefined) ||
       'Cliente Mostrador';
     const matchedCustomer =
@@ -1520,7 +1546,7 @@ export const AdminCafePOS: React.FC<{
     if (
       paymentMethod === 'member_wallet' &&
       matchedCustomer &&
-      !posCart.some((i) => i.meta?.isWalletTopup)
+      !hasTopupItem
     ) {
       updateCustomer(matchedCustomer.id, {
         balance: Math.max(0, Number((matchedCustomer.balance - cartTotal).toFixed(2))),
@@ -1537,13 +1563,16 @@ export const AdminCafePOS: React.FC<{
       dateIso: getTodayIso(),
       shift: shiftLabel,
       concept: posCart.map((i) => `${i.qty}x ${i.product.name}`).join(', '),
+      conceptType: txConceptType,
       amount: Number(cartTotal.toFixed(2)),
       paymentMethod: methodLabel,
+      channel: txChannel,
       venueId: chosenVenueId,
       venueName: chosenVenueName,
       customerId: matchedCustomer?.id,
       customerName: customerMeta,
       bookingId: linkedBookingId,
+      participantName: participantMeta,
       cashierName: currentUser?.name || 'Recepción Mostrador',
       items: posCart.map((i) => ({
         name: i.product.name,
@@ -1834,12 +1863,22 @@ export const AdminCafePOS: React.FC<{
     });
   }, [cafeProducts, catalogCategoryFilter, catalogSearch, catalogVenueFilter]);
 
-  // Pagos Consolidados Multi-Turno y Multi-Recepcionista con Filtros Avanzados
+  const posVenuePayments = useMemo(() => {
+    if (posVenueFilter === 'all') return posTransactions;
+    return posTransactions.filter((tx) => !tx.venueId || tx.venueId === posVenueFilter);
+  }, [posTransactions, posVenueFilter]);
+
+  const bookingPaymentBreakdown = useMemo(
+    () => computeBookingPaymentBreakdown(bookings, courts, posTransactions, posVenueFilter),
+    [bookings, courts, posTransactions, posVenueFilter]
+  );
+
+  // Pagos Consolidados Multi-Turno y Multi-Canal con Filtros Avanzados
   const filteredGlobalPayments = useMemo(() => {
-    return posTransactions.filter((tx) => {
-      // 1. Filtro Sede
-      if (posVenueFilter !== 'all') {
-        if (tx.venueId && tx.venueId !== posVenueFilter) return false;
+    return posVenuePayments.filter((tx) => {
+      // 1. Filtro Canal (Mostrador / Online / App)
+      if (paymentChannelFilter !== 'all') {
+        if (resolveTransactionChannel(tx) !== paymentChannelFilter) return false;
       }
       // 2. Filtro Cajero / Recepcionista
       if (paymentCashierFilter !== 'all') {
@@ -1849,7 +1888,7 @@ export const AdminCafePOS: React.FC<{
       if (paymentMethodFilter !== 'all') {
         const pm = tx.paymentMethod?.toLowerCase() || '';
         if (paymentMethodFilter === 'Tarjeta') {
-          if (!pm.includes('tarjeta') && !pm.includes('datáfono')) return false;
+          if (!pm.includes('tarjeta') && !pm.includes('datáfono') && !pm.includes('stripe')) return false;
         } else if (!pm.includes(paymentMethodFilter.toLowerCase())) {
           return false;
         }
@@ -1872,7 +1911,14 @@ export const AdminCafePOS: React.FC<{
       }
       return true;
     });
-  }, [posTransactions, posVenueFilter, paymentCashierFilter, paymentMethodFilter, paymentShiftFilter, paymentSearch]);
+  }, [
+    posVenuePayments,
+    paymentChannelFilter,
+    paymentCashierFilter,
+    paymentMethodFilter,
+    paymentShiftFilter,
+    paymentSearch,
+  ]);
 
   const filteredTransactions = posTransactions.filter((tx) => {
     if (hasMultipleVenues && posVenueFilter !== 'all') {
@@ -1941,28 +1987,28 @@ export const AdminCafePOS: React.FC<{
             density="compact"
             items={[
               {
-                label: 'Total turno',
+                label: 'Caja mostrador',
                 value: formatEuro(sessionSalesTotal),
                 hint: isAllPosVenues
-                  ? 'Todas las sedes'
-                  : formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
+                  ? 'Mostrador · Todas'
+                  : `Mostrador · ${formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId)}`,
                 icon: Euro,
                 accent: true,
               },
               {
                 label: 'Cobros',
-                value: `${activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length} tickets`,
-                hint: 'Caja abierta',
+                value: `${activeShiftTodayTransactions.length} tickets`,
+                hint: 'Solo mostrador',
                 icon: ShoppingBag,
               },
               {
                 label: 'Ticket medio',
                 value: formatEuro(
-                  activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length > 0
-                    ? sessionSalesTotal / activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length
+                  activeShiftTodayTransactions.length > 0
+                    ? sessionSalesTotal / activeShiftTodayTransactions.length
                     : 0
                 ),
-                hint: 'Promedio turno',
+                hint: 'Promedio mostrador',
                 icon: Receipt,
               },
             ]}
@@ -1990,7 +2036,7 @@ export const AdminCafePOS: React.FC<{
             type="button"
             onClick={openTransactionsView}
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
-            title="Ver pagos consolidados de todos los turnos y recepcionistas"
+            title="Ver pagos consolidados de mostrador, online y app"
           >
             <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Receipt className="w-4 h-4 stroke-[2.2]" />
@@ -1999,7 +2045,7 @@ export const AdminCafePOS: React.FC<{
               Pagos
             </span>
             <span className="ml-auto text-xs px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] text-[#64748B] dark:text-slate-300 font-bold tabular-nums shrink-0 whitespace-nowrap">
-              {filteredGlobalPayments.length}
+              {posVenuePayments.length}
             </span>
           </button>
 
@@ -2780,21 +2826,21 @@ export const AdminCafePOS: React.FC<{
                 {
                   label: 'Total cobrado',
                   value: formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
-                  hint: 'Todos los turnos',
+                  hint: 'Mostrador + Online + App',
                   icon: Euro,
                   accent: true,
                 },
                 {
-                  label: 'Datáfono',
+                  label: 'Tarjeta / Datáfono',
                   value: formatEuro(
                     filteredGlobalPayments
                       .filter((t) => {
                         const pm = t.paymentMethod.toLowerCase();
-                        return pm.includes('tarjeta') || pm.includes('datáfono');
+                        return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe');
                       })
                       .reduce((a, b) => a + b.amount, 0)
                   ),
-                  hint: 'Tarjeta y TPV',
+                  hint: 'TPV físico y web',
                   icon: CreditCard,
                 },
                 {
@@ -2804,16 +2850,21 @@ export const AdminCafePOS: React.FC<{
                       .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
                       .reduce((a, b) => a + b.amount, 0)
                   ),
-                  hint: 'Caja',
+                  hint: 'Caja mostrador',
                   icon: Banknote,
                 },
                 {
-                  label: 'Monedero / App',
+                  label: 'Monedero / Bizum',
                   value: formatEuro(
                     filteredGlobalPayments
                       .filter((t) => {
                         const pm = t.paymentMethod.toLowerCase();
-                        return !pm.includes('tarjeta') && !pm.includes('datáfono') && !pm.includes('efectivo');
+                        return (
+                          !pm.includes('tarjeta') &&
+                          !pm.includes('datáfono') &&
+                          !pm.includes('stripe') &&
+                          !pm.includes('efectivo')
+                        );
                       })
                       .reduce((a, b) => a + b.amount, 0)
                   ),
@@ -2823,10 +2874,31 @@ export const AdminCafePOS: React.FC<{
               ]}
             />
 
-            {/* Barra de Filtros Compactos Integrados (sede única en cabecera secundaria) */}
+            {/* Cuadre del día en reservas por canal */}
+            <div className="px-4 py-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-[#0B1A2D] dark:text-white">
+                Cobrado hoy en reservas:{' '}
+                <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                  {formatEuro(bookingPaymentBreakdown.collectedBookingsTotal)}
+                </span>
+              </span>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#132A45]">
+                  Mostrador {formatEuro(bookingPaymentBreakdown.counterAmount)}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/25 text-sky-800 dark:text-sky-200">
+                  Online {formatEuro(bookingPaymentBreakdown.onlineAmount)}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
+                  App {formatEuro(bookingPaymentBreakdown.appAmount)}
+                </span>
+              </div>
+            </div>
+
+            {/* Barra de Filtros Compactos Integrados */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 text-xs">
               {/* 1. Buscador Rápido */}
-              <div className="sm:col-span-2 lg:col-span-6 relative">
+              <div className="sm:col-span-2 lg:col-span-5 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -2837,7 +2909,21 @@ export const AdminCafePOS: React.FC<{
                 />
               </div>
 
-              {/* 2. Turno / Período */}
+              {/* 2. Canal */}
+              <div className="lg:col-span-2">
+                <select
+                  value={paymentChannelFilter}
+                  onChange={(e) => setPaymentChannelFilter(e.target.value as 'all' | PaymentChannel)}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                >
+                  <option value="all">Todos los canales</option>
+                  <option value="counter">Mostrador</option>
+                  <option value="online">Online</option>
+                  <option value="app">App</option>
+                </select>
+              </div>
+
+              {/* 3. Turno / Período */}
               <div className="lg:col-span-3">
                 <select
                   value={paymentShiftFilter}
@@ -2854,17 +2940,17 @@ export const AdminCafePOS: React.FC<{
               </div>
 
               {/* 4. Método de Pago */}
-              <div className="lg:col-span-3">
+              <div className="lg:col-span-2">
                 <select
                   value={paymentMethodFilter}
                   onChange={(e) => setPaymentMethodFilter(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 >
                   <option value="all">Todos los métodos</option>
-                  <option value="Tarjeta">Datáfono</option>
+                  <option value="Tarjeta">Tarjeta / Datáfono</option>
                   <option value="Efectivo">Efectivo</option>
-                  <option value="Monedero">Monedero Socio</option>
-                  <option value="Bizum">Bizum / Online</option>
+                  <option value="Monedero">Monedero</option>
+                  <option value="Bizum">Bizum</option>
                 </select>
               </div>
             </div>
@@ -2877,7 +2963,15 @@ export const AdminCafePOS: React.FC<{
                   No se encontraron pagos con los filtros seleccionados.
                 </div>
               ) : (
-                filteredGlobalPayments.map((tx) => (
+                filteredGlobalPayments.map((tx) => {
+                  const txChannel = resolveTransactionChannel(tx);
+                  const channelBadgeClass =
+                    txChannel === 'online'
+                      ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800/50'
+                      : txChannel === 'app'
+                      ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
+                      : 'bg-slate-100 dark:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D]';
+                  return (
                   <div
                     key={tx.id}
                     onClick={() => setSelectedPaymentDetail(tx)}
@@ -2892,8 +2986,11 @@ export const AdminCafePOS: React.FC<{
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0">
                           #{tx.id}
                         </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${channelBadgeClass}`}>
+                          {PAYMENT_CHANNEL_LABELS[txChannel]}
+                        </span>
                         {tx.shift && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-white shrink-0">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#132A45] text-slate-600 dark:text-slate-300 shrink-0">
                             {tx.shift}
                           </span>
                         )}
@@ -2935,14 +3032,15 @@ export const AdminCafePOS: React.FC<{
                       <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
 
               {/* Totalizador inferior minimalista */}
               {filteredGlobalPayments.length > 0 && (
                 <div className="p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-semibold">
-                    Mostrando {filteredGlobalPayments.length} de {posTransactions.length} pagos registrados:
+                    Mostrando {filteredGlobalPayments.length} de {posVenuePayments.length} pagos registrados:
                   </span>
                   <span className="font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white tabular-nums">
                     {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}

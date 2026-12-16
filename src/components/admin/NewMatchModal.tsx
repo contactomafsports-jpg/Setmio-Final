@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro, formatLevelEs } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
+import { findScheduleOverlaps } from '../../lib/demoMetrics';
 import {
   Users,
   Shield,
@@ -44,6 +45,8 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 }) => {
   const {
     courts,
+    bookings,
+    openMatches,
     venues: allVenues,
     getAccessibleVenues,
     isMultiVenue,
@@ -178,8 +181,25 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
     if (isEditing && editingMatch) {
       const startISO = `${matchDate}T${matchTime}:00`;
+      const targetCourtId = court?.id || editingMatch.courtId;
+      const overlapCheck = findScheduleOverlaps({
+        date: matchDate,
+        startHm: matchTime,
+        durationMinutes: matchDuration,
+        courtId: targetCourtId,
+        participantNames: editingMatch.players.map((p) => p.name),
+        excludeMatchId: editingMatch.id,
+        bookings,
+        openMatches,
+        courts,
+      });
+      if (overlapCheck.hasOverlap) {
+        triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+        return;
+      }
+
       updateOpenMatch(editingMatch.id, {
-        courtId: court?.id || editingMatch.courtId,
+        courtId: targetCourtId,
         courtName: court?.name || editingMatch.courtName,
         venueId: isMultiVenue ? chosenVenue?.id : court?.venueId,
         venueName: isMultiVenue ? chosenVenue?.name : court?.venueName,
@@ -205,7 +225,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       return;
     }
 
-    const startISO = `${matchDate}T${matchTime}:00Z`;
+    const startISO = `${matchDate}T${matchTime}:00`;
     const finalCreatorName = isClubCreator
       ? `${currentTenant?.name || 'Club'} (Oficial)`
       : creatorName.trim() || 'Organizador';
@@ -237,8 +257,24 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       });
     }
 
+    const targetCourtId = court?.id || 'court-1';
+    const overlapCheck = findScheduleOverlaps({
+      date: matchDate,
+      startHm: matchTime,
+      durationMinutes: matchDuration,
+      courtId: targetCourtId,
+      participantNames: initialPlayers.map((p) => p.name),
+      bookings,
+      openMatches,
+      courts,
+    });
+    if (overlapCheck.hasOverlap) {
+      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      return;
+    }
+
     createOpenMatch({
-      courtId: court?.id || 'court-1',
+      courtId: targetCourtId,
       courtName: court?.name || 'Pista Principal',
       venueId: isMultiVenue ? chosenVenue?.id : court?.venueId,
       venueName: isMultiVenue ? chosenVenue?.name : court?.venueName,

@@ -27,7 +27,10 @@ import {
   CustomerItem,
   VenueSettingsOverride,
   POSTransactionItem,
+  PaymentChannel,
 } from '../types/database';
+import { cleanCourtDisplayName, cleanVenueShortName } from '../lib/bookingStatus';
+import { resolveTransactionChannel } from '../lib/demoMetrics';
 import {
   INITIAL_TENANT,
   ADDITIONAL_DEMO_TENANTS,
@@ -1033,7 +1036,11 @@ interface AppContextType {
   updateBooking: (bookingId: string, updates: Partial<Booking>) => void;
   cancelBooking: (bookingId: string) => void;
   deleteBooking: (bookingId: string) => void;
-  markBookingPaid: (bookingId: string, participantName?: string) => void;
+  markBookingPaid: (
+    bookingId: string,
+    participantName?: string,
+    options?: { paymentMethod?: string; channel?: PaymentChannel; recordLedger?: boolean }
+  ) => void;
   posPendingCharge: PosPendingCharge | null;
   setPosPendingCharge: (charge: PosPendingCharge | null) => void;
 
@@ -2917,7 +2924,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [bookings, setBookings] = useState<Booking[]>(() => {
     const todayIso = getTodayIso();
-    const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v3', INITIAL_BOOKINGS);
+    const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v4', INITIAL_BOOKINGS);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_BOOKINGS;
     const sanitizeBooking = (b: Booking): Booking => ({
       ...b,
@@ -2937,7 +2944,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
     const freshSeed = buildInitialOpenMatches();
     const freshById = new Map(freshSeed.map((m) => [m.id, m]));
-    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v4', freshSeed);
+    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v5', freshSeed);
     if (!Array.isArray(loaded) || loaded.length === 0) {
       return freshSeed;
     }
@@ -3016,7 +3023,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     readDemoState('setmio_demo_cafe_v2', INITIAL_CAFE_PRODUCTS)
   );
   const [posTransactions, setPosTransactions] = useState<POSTransactionItem[]>(() =>
-    readDemoState('setmio_demo_pos_transactions_v1', INITIAL_POS_TRANSACTIONS)
+    readDemoState('setmio_demo_pos_transactions_v2', INITIAL_POS_TRANSACTIONS)
   );
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
 
@@ -3088,15 +3095,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [favorites, setFavorites] = useState<string[]>(() => readDemoState('setmio_demo_favorites_v1', ['prod-1', 'court-1', 'coach-1', 't-2026-01']));
   useEffect(() => {
     saveDemoState('setmio_demo_courts_v3', courts);
-    saveDemoState('setmio_demo_bookings_v3', bookings);
-    saveDemoState('setmio_demo_matches_v4', openMatches);
+    saveDemoState('setmio_demo_bookings_v4', bookings);
+    saveDemoState('setmio_demo_matches_v5', openMatches);
     saveDemoState('setmio_demo_tournaments_v5', tournaments);
     saveDemoState('setmio_demo_rankings_v4', rankings);
     saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);
     saveDemoState('setmio_demo_cafe_v2', cafeProducts);
-    saveDemoState('setmio_demo_pos_transactions_v1', posTransactions);
+    saveDemoState('setmio_demo_pos_transactions_v2', posTransactions);
   }, [courts, bookings, openMatches, tournaments, rankings, pageBlocks, cart, favorites, cafeProducts, posTransactions]);
 
   const toggleFavorite = (itemId: string) => {
@@ -3457,9 +3464,73 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setBookings((prev) => {
       const updated = [newBooking, ...prev];
-      saveDemoState('setmio_demo_bookings_v3', updated);
+      saveDemoState('setmio_demo_bookings_v4', updated);
       return updated;
     });
+
+    // Sincronizar con el libro único de movimientos si nace ya cobrada (parcial o total)
+    if (
+      finalPrice > 0 &&
+      (newBooking.paymentStatus === 'paid' || newBooking.paymentStatus === 'partially_paid')
+    ) {
+      const now = new Date();
+      const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const bDateIso = (newBooking.startTime || getTodayIso()).slice(0, 10);
+      const bTimeHm = (newBooking.startTime.split('T')[1] || '18:00').slice(0, 5);
+      const venueShort = cleanVenueShortName(newBooking.venueShortName || newBooking.venueName, newBooking.venueId);
+      const courtLabel = cleanCourtDisplayName(newBooking.courtName);
+      const shiftLabel = now.getHours() < 14 ? 'Turno Mañana' : now.getHours() < 20 ? 'Turno Tarde' : 'Turno Noche';
+      const paidParticipants = (newBooking.participants || []).filter((p) => p.paid && Number(p.amount || 0) > 0);
+
+      if (paidParticipants.length > 0) {
+        paidParticipants.forEach((p, idx) => {
+          const matchedCust = customers.find((c) => c.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+          const isShare = newBooking.isSplitPayment || (newBooking.participants?.length || 0) > 1;
+          recordPosTransaction({
+            time: nowHm,
+            date: bDateIso === getTodayIso() ? 'Hoy' : undefined,
+            dateIso: bDateIso,
+            shift: shiftLabel,
+            concept: `Reserva ${courtLabel} (${bTimeHm}) — ${
+              isShare ? `Cuota ${idx + 1}/${newBooking.participants.length}` : 'Completa'
+            }`,
+            conceptType: isShare ? 'booking_share' : 'booking_full',
+            amount: Number(p.amount || 0),
+            paymentMethod: 'Datáfono',
+            channel: 'counter',
+            venueId: newBooking.venueId,
+            venueName: venueShort,
+            customerId: matchedCust?.id,
+            customerName: p.name,
+            participantName: p.name,
+            bookingId: newBooking.id,
+            cashierName: currentUser.name,
+          });
+        });
+      } else if (newBooking.paymentStatus === 'paid') {
+        const matchedCust = customers.find(
+          (c) => c.id === newBooking.creatorId || c.name.trim().toLowerCase() === newBooking.creatorName.trim().toLowerCase()
+        );
+        recordPosTransaction({
+          time: nowHm,
+          date: bDateIso === getTodayIso() ? 'Hoy' : undefined,
+          dateIso: bDateIso,
+          shift: shiftLabel,
+          concept: `Reserva ${courtLabel} (${bTimeHm}) — Completa`,
+          conceptType: 'booking_full',
+          amount: finalPrice,
+          paymentMethod: 'Datáfono',
+          channel: 'counter',
+          venueId: newBooking.venueId,
+          venueName: venueShort,
+          customerId: matchedCust?.id || newBooking.creatorId,
+          customerName: newBooking.creatorName,
+          participantName: newBooking.creatorName,
+          bookingId: newBooking.id,
+          cashierName: currentUser.name,
+        });
+      }
+    }
 
     // Add audit log
     const logId = generateUniqueId('log');
@@ -3504,7 +3575,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateBooking = (bookingId: string, updates: Partial<Booking>) => {
     setBookings((prev) => {
       const updated = prev.map((booking) => (booking.id === bookingId ? { ...booking, ...updates } : booking));
-      saveDemoState('setmio_demo_bookings_v3', updated);
+      saveDemoState('setmio_demo_bookings_v4', updated);
       return updated;
     });
     triggerDemoToast('Reserva actualizada', 'Los cambios se han guardado en el historial del club.', 'success');
@@ -3514,7 +3585,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetBooking = bookings.find((b) => b.id === bookingId);
     setBookings((prev) => {
       const updated = prev.map((b) => (b.id === bookingId ? { ...b, status: 'canceled' as const } : b));
-      saveDemoState('setmio_demo_bookings_v3', updated);
+      saveDemoState('setmio_demo_bookings_v4', updated);
       return updated;
     });
     setAuditLogs((prev) => [
@@ -3542,7 +3613,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetBooking = bookings.find((b) => b.id === bookingId);
     setBookings((prev) => {
       const updated = prev.filter((b) => b.id !== bookingId);
-      saveDemoState('setmio_demo_bookings_v3', updated);
+      saveDemoState('setmio_demo_bookings_v4', updated);
       return updated;
     });
     setAuditLogs((prev) => [
@@ -3566,7 +3637,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const markBookingPaid = (bookingId: string, participantName?: string) => {
+  const markBookingPaid = (
+    bookingId: string,
+    participantName?: string,
+    options?: { paymentMethod?: string; channel?: PaymentChannel; recordLedger?: boolean }
+  ) => {
+    const target = bookings.find((b) => b.id === bookingId);
     setBookings((prev) => {
       const updated = prev.map((b) => {
         if (b.id !== bookingId) return b;
@@ -3587,9 +3663,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           participants: updatedParticipants,
         };
       });
-      saveDemoState('setmio_demo_bookings_v3', updated);
+      saveDemoState('setmio_demo_bookings_v4', updated);
       return updated;
     });
+
+    if (target && options?.recordLedger !== false) {
+      const now = new Date();
+      const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const bDateIso = (target.startTime || getTodayIso()).slice(0, 10);
+      const bTimeHm = (target.startTime.split('T')[1] || '18:00').slice(0, 5);
+      const venueShort = cleanVenueShortName(target.venueShortName || target.venueName, target.venueId);
+      const courtLabel = cleanCourtDisplayName(target.courtName);
+      const shiftLabel = now.getHours() < 14 ? 'Turno Mañana' : now.getHours() < 20 ? 'Turno Tarde' : 'Turno Noche';
+      const channel = options?.channel || 'counter';
+      const methodLabel = options?.paymentMethod || 'Efectivo';
+
+      if (participantName) {
+        const part = (target.participants || []).find((p) => p.name === participantName);
+        if (part && !part.paid && Number(part.amount || 0) > 0) {
+          const matchedCust = customers.find((c) => c.name.trim().toLowerCase() === part.name.trim().toLowerCase());
+          recordPosTransaction({
+            time: nowHm,
+            date: bDateIso === getTodayIso() ? 'Hoy' : undefined,
+            dateIso: bDateIso,
+            shift: shiftLabel,
+            concept: `Reserva ${courtLabel} (${bTimeHm}) — Cuota ${part.name}`,
+            conceptType: 'booking_share',
+            amount: Number(part.amount || 0),
+            paymentMethod: methodLabel,
+            channel,
+            venueId: target.venueId,
+            venueName: venueShort,
+            customerId: matchedCust?.id,
+            customerName: part.name,
+            participantName: part.name,
+            bookingId: target.id,
+            cashierName: currentUser.name,
+          });
+        }
+      } else {
+        const unpaidParticipants = (target.participants || []).filter((p) => !p.paid && Number(p.amount || 0) > 0);
+        if (unpaidParticipants.length > 0) {
+          unpaidParticipants.forEach((p) => {
+            const matchedCust = customers.find((c) => c.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+            recordPosTransaction({
+              time: nowHm,
+              date: bDateIso === getTodayIso() ? 'Hoy' : undefined,
+              dateIso: bDateIso,
+              shift: shiftLabel,
+              concept: `Reserva ${courtLabel} (${bTimeHm}) — Cuota ${p.name}`,
+              conceptType: 'booking_share',
+              amount: Number(p.amount || 0),
+              paymentMethod: methodLabel,
+              channel,
+              venueId: target.venueId,
+              venueName: venueShort,
+              customerId: matchedCust?.id,
+              customerName: p.name,
+              participantName: p.name,
+              bookingId: target.id,
+              cashierName: currentUser.name,
+            });
+          });
+        } else if (target.paymentStatus !== 'paid' && Number(target.totalPrice || 0) > 0) {
+          const matchedCust = customers.find(
+            (c) => c.id === target.creatorId || c.name.trim().toLowerCase() === target.creatorName.trim().toLowerCase()
+          );
+          recordPosTransaction({
+            time: nowHm,
+            date: bDateIso === getTodayIso() ? 'Hoy' : undefined,
+            dateIso: bDateIso,
+            shift: shiftLabel,
+            concept: `Reserva ${courtLabel} (${bTimeHm}) — Completa`,
+            conceptType: 'booking_full',
+            amount: Number(target.totalPrice || 0),
+            paymentMethod: methodLabel,
+            channel,
+            venueId: target.venueId,
+            venueName: venueShort,
+            customerId: matchedCust?.id || target.creatorId,
+            customerName: target.creatorName,
+            participantName: target.creatorName,
+            bookingId: target.id,
+            cashierName: currentUser.name,
+          });
+        }
+      }
+    }
   };
 
   const [posPendingCharge, setPosPendingCharge] = useState<PosPendingCharge | null>(null);
@@ -3598,6 +3758,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOpenMatch = (matchData: Omit<OpenMatch, 'id' | 'tenantId'>) => {
     const newMatch: OpenMatch = {
       ...matchData,
+      startTime: (matchData.startTime || '').replace(/Z$/, ''),
       id: `match-${Date.now().toString().slice(-4)}`,
       tenantId: currentTenant.id,
     };
@@ -3939,19 +4100,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const maxNum = list.reduce((max, item) => {
           const m = /^TX-(\d+)$/.exec(item.id || '');
           return m ? Math.max(max, Number(m[1])) : max;
-        }, 400);
+        }, 550);
         return `TX-${maxNum + 1}`;
       };
       const resolvedId = tx.id || computeNextTxId(posTransactions);
+      const resolvedChannel = tx.channel || resolveTransactionChannel(tx as POSTransactionItem);
       const created: POSTransactionItem = {
         ...tx,
         id: resolvedId,
+        channel: resolvedChannel,
         dateIso: tx.dateIso || getTodayIso(),
       };
       setPosTransactions((prev) => {
         const safeId = prev.some((p) => p.id === created.id) ? computeNextTxId(prev) : created.id;
         const next = [{ ...created, id: safeId }, ...prev];
-        saveDemoState('setmio_demo_pos_transactions_v1', next);
+        saveDemoState('setmio_demo_pos_transactions_v2', next);
         return next;
       });
       return created;
@@ -4069,7 +4232,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // CRM Player Profile & Customers Database
   const [customers, setCustomers] = useState<CustomerItem[]>(() => {
-    return readDemoState<CustomerItem[]>('setmio_customers_v3', INITIAL_CUSTOMERS);
+    return readDemoState<CustomerItem[]>('setmio_customers_v4', INITIAL_CUSTOMERS);
   });
 
   const addCustomer = useCallback(
@@ -4097,7 +4260,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCustomers((prev) => {
         const next = [newCust, ...prev];
         try {
-          localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
+          localStorage.setItem('setmio_customers_v4', JSON.stringify(next));
         } catch {
           // ignore
         }
@@ -4112,7 +4275,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers((prev) => {
       const next = prev.map((c) => (c.id === id ? { ...c, ...updates } : c));
       try {
-        localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
+        localStorage.setItem('setmio_customers_v4', JSON.stringify(next));
       } catch {
         // ignore
       }
@@ -4124,7 +4287,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers((prev) => {
       const next = prev.filter((c) => c.id !== id);
       try {
-        localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
+        localStorage.setItem('setmio_customers_v4', JSON.stringify(next));
       } catch {
         // ignore
       }
@@ -4149,7 +4312,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : c
         );
         try {
-          localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
+          localStorage.setItem('setmio_customers_v4', JSON.stringify(next));
         } catch {
           // ignore
         }
@@ -4190,8 +4353,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           dateIso: getTodayIso(),
           shift: shiftLabel,
           concept: `Recarga Monedero Socio${memberTag}`,
+          conceptType: 'wallet_topup',
           amount: safeAmount,
           paymentMethod: paymentMethodLabel,
+          channel: 'counter',
           venueId: resolvedVenueId,
           venueName: venueShort,
           customerId: targetCustomer.id,
@@ -4577,7 +4742,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // MÓDULO DE PAGOS, FACTURACIÓN Y VERI*FACTU
   // ==========================================
   const [invoices, setInvoices] = useState<Invoice[]>(() =>
-    readDemoState('setmio_demo_invoices_v3', INITIAL_INVOICES)
+    readDemoState('setmio_demo_invoices_v4', INITIAL_INVOICES)
   );
 
   const [saasInvoices, setSaasInvoices] = useState<PlatformSaaSInvoice[]>(() =>
@@ -4599,7 +4764,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v3', next);
+      saveDemoState('setmio_demo_invoices_v4', next);
       return next;
     });
     triggerDemoToast(
@@ -4626,7 +4791,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v3', next);
+      saveDemoState('setmio_demo_invoices_v4', next);
       triggerDemoToast(
         'Lote Veri*factu Sincronizado',
         `Se han transmitido ${count} facturas pendientes a la Agencia Tributaria (AEAT) con firma digital y hash encadenado.`,
@@ -4685,7 +4850,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? nextFacNumber(prev)
           : newInv.number;
       const next = [{ ...newInv, number: safeNumber }, ...prev];
-      saveDemoState('setmio_demo_invoices_v3', next);
+      saveDemoState('setmio_demo_invoices_v4', next);
       return next;
     });
     triggerDemoToast(
@@ -4703,7 +4868,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { ...inv, status: 'paid' as const, paymentDate: new Date().toISOString() }
           : inv
       );
-      saveDemoState('setmio_demo_invoices_v3', next);
+      saveDemoState('setmio_demo_invoices_v4', next);
       return next;
     });
     triggerDemoToast('Cobro Registrado', 'La factura ha sido marcada como Pagada.', 'success');
@@ -4756,7 +4921,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       const updatedOrig = { ...orig, status: 'rectified' as const };
       const next = [createdRec, ...prev.map((i) => (i.id === originalInvoiceId ? updatedOrig : i))];
-      saveDemoState('setmio_demo_invoices_v3', next);
+      saveDemoState('setmio_demo_invoices_v4', next);
       return next;
     });
     triggerDemoToast(

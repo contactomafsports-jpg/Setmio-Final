@@ -167,6 +167,7 @@ export const ClubDashboard: React.FC = () => {
 
   const {
     todayBookings: todayActiveBookings,
+    paidFullCount,
     paidTodaySum,
     pendingTodaySum,
     totalTodayAmount: totalTodayBookingsAmount,
@@ -227,7 +228,7 @@ export const ClubDashboard: React.FC = () => {
         b.endTime?.split('T')[1]?.slice(0, 5) ||
         b.startTime.split('T')[1]?.slice(0, 5) ||
         '23:59';
-      return endHm >= nowHm;
+      return endHm > nowHm;
     });
 
     const futureScheduled = venueActiveBookings.filter((b) => {
@@ -238,9 +239,7 @@ export const ClubDashboard: React.FC = () => {
     let chosen = upcomingToday.slice(0, 3);
     let usingFutureFallback = false;
 
-    if (chosen.length === 0 && todayFiltered.length > 0) {
-      chosen = todayFiltered.slice(0, 3);
-    } else if (chosen.length === 0 && futureScheduled.length > 0) {
+    if (chosen.length === 0 && futureScheduled.length > 0) {
       chosen = futureScheduled.slice(0, 3);
       usingFutureFallback = true;
     }
@@ -475,7 +474,7 @@ export const ClubDashboard: React.FC = () => {
           <AdminKPICard
             label="Ocupación actual"
             value={`${occupancyPercentage}%`}
-            hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas activas · En vivo`}
+            hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`}
             icon={Activity}
             accent
             darkFeatured
@@ -488,7 +487,7 @@ export const ClubDashboard: React.FC = () => {
           <AdminKPICard
             label="Reservas hoy"
             value={formatEuro(totalTodayBookingsAmount)}
-            hint={`Cobrado ${formatEuro(paidTodaySum)} · ${todayActiveBookings.length} ${todayActiveBookings.length === 1 ? 'reserva' : 'reservas'}`}
+            hint={`Cobrado ${formatEuro(paidTodaySum)} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`}
             icon={Euro}
             size="standard"
             onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}

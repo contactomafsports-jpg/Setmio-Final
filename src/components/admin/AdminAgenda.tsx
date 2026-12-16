@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, INITIAL_VENUES } from '../../context/AppContext';
-import { Booking, Court } from '../../types/database';
+import { Booking, Court, OpenMatch } from '../../types/database';
 import { ReservationDrawerData } from './ReservationDrawer';
 import { BookingListItem } from './BookingListItem';
 import { SetmioMediaSlot } from './SetmioMediaSlot';
@@ -33,6 +33,12 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
+import {
+  buildLocalEndHm,
+  extractBookingDateIso,
+  extractBookingTimeHm,
+  isOpenMatchLiveAt,
+} from '../../lib/demoMetrics';
 
 const GRID_START_HOUR = 8;
 const GRID_START_MINUTE = 30;
@@ -86,6 +92,7 @@ export const AdminAgenda: React.FC = () => {
     currentTenant,
     courts,
     bookings,
+    openMatches,
     customers,
     currentUser,
     venues,
@@ -96,6 +103,7 @@ export const AdminAgenda: React.FC = () => {
     adminTab,
     setAdminTab,
     openBookingDetail,
+    openMatchDetail,
     openNewBookingSheet,
     agendaDate,
     setAgendaDate,
@@ -285,6 +293,37 @@ export const AdminAgenda: React.FC = () => {
     }
     return map;
   }, [dayBookings]);
+
+  const dayOpenMatches = useMemo(() => {
+    return openMatches
+      .filter((m) => {
+        if (m.status === 'canceled') return false;
+        const mDate = extractBookingDateIso(m.startTime);
+        if (mDate !== currentDate) return false;
+        if (concreteVenues.length > 1 && !showAllAgendaVenues) {
+          const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
+          const venue = m.venueId || court?.venueId || 'venue-san-mateo';
+          if (venue !== effectiveAgendaVenueId) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [openMatches, currentDate, concreteVenues.length, showAllAgendaVenues, effectiveAgendaVenueId, courts]);
+
+  const openMatchesByCourt = useMemo(() => {
+    const map = new Map<string, OpenMatch[]>();
+    for (const m of dayOpenMatches) {
+      const matchedCourt =
+        courts.find((c) => c.id === m.courtId) ||
+        courts.find((c) => c.name === m.courtName && (!m.venueId || c.venueId === m.venueId));
+      const targetCourtId = matchedCourt?.id || m.courtId;
+      if (!targetCourtId) continue;
+      const list = map.get(targetCourtId) || [];
+      list.push(m);
+      map.set(targetCourtId, list);
+    }
+    return map;
+  }, [dayOpenMatches, courts]);
 
   const convertBookingToDrawer = (b: Booking): ReservationDrawerData => {
     const timeSlot = `${b.startTime.split('T')[1]?.slice(0, 5) || ''} - ${b.endTime?.split('T')[1]?.slice(0, 5) || ''}`;
@@ -634,6 +673,7 @@ export const AdminAgenda: React.FC = () => {
                 {/* Columnas por Pista (104px móvil / 132px sm+) */}
                 {displayedCourts.map((court) => {
                   const courtBookings = bookingsByCourt.get(court.id) || [];
+                  const courtOpenMatches = openMatchesByCourt.get(court.id) || [];
                   const venueInfo = getVenueBadgeInfo(court.venueId);
 
                   return (
@@ -682,91 +722,160 @@ export const AdminAgenda: React.FC = () => {
                           <div className="h-28 rounded-xl bg-slate-100/60 dark:bg-[#132A45]/40 mt-16" />
                         </div>
                       ) : (
-                        courtBookings.map((booking) => {
-                          const startM = Math.max(GRID_START_MINS, parseTimeToMins(booking.startTime, 18 * 60));
-                          const rawEndM = parseTimeToMins(booking.endTime, startM + 90);
-                          const endM = Math.min(GRID_END_MINS, Math.max(startM + 30, rawEndM));
-                          const topPx = ((startM - GRID_START_MINS) / SLOT_MINUTES) * SLOT_HEIGHT + 2;
-                          const heightPx = Math.max(
-                            SLOT_HEIGHT - 4,
-                            ((endM - startM) / SLOT_MINUTES) * SLOT_HEIGHT - 4
-                          );
-                          const startHm = booking.startTime.split('T')[1]?.slice(0, 5) || '';
-                          const endHm = booking.endTime?.split('T')[1]?.slice(0, 5) || '';
-                          const bookingState = resolveBookingStatus(booking, Date.now());
-                          const paymentState = resolvePaymentStatus(booking);
-                          const isFinished = bookingState.code === 'completed';
-                          const isLive = bookingState.code === 'in_progress';
-                          const isPaid = paymentState.code === 'paid';
-                          const nameParts = booking.creatorName.split(' ');
-                          const shortPlayer = `${nameParts[0]}${nameParts[1] ? ` ${nameParts[1][0]}.` : ''}`;
+                        <>
+                          {courtBookings.map((booking) => {
+                            const startM = Math.max(GRID_START_MINS, parseTimeToMins(booking.startTime, 18 * 60));
+                            const rawEndM = parseTimeToMins(booking.endTime, startM + 90);
+                            const endM = Math.min(GRID_END_MINS, Math.max(startM + 30, rawEndM));
+                            const topPx = ((startM - GRID_START_MINS) / SLOT_MINUTES) * SLOT_HEIGHT + 2;
+                            const heightPx = Math.max(
+                              SLOT_HEIGHT - 4,
+                              ((endM - startM) / SLOT_MINUTES) * SLOT_HEIGHT - 4
+                            );
+                            const startHm = booking.startTime.split('T')[1]?.slice(0, 5) || '';
+                            const endHm = booking.endTime?.split('T')[1]?.slice(0, 5) || '';
+                            const bookingState = resolveBookingStatus(booking, Date.now());
+                            const paymentState = resolvePaymentStatus(booking);
+                            const isFinished = bookingState.code === 'completed';
+                            const isLive = bookingState.code === 'in_progress';
+                            const isPaid = paymentState.code === 'paid';
+                            const nameParts = booking.creatorName.split(' ');
+                            const shortPlayer = `${nameParts[0]}${nameParts[1] ? ` ${nameParts[1][0]}.` : ''}`;
 
-                          return (
-                            <button
-                              key={booking.id}
-                              type="button"
-                              onClick={() => handleOpenBooking(booking)}
-                              style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                              className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
-                                isLive
-                                  ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
-                                  : `border-slate-200/90 dark:border-[#1A314D] ${venueInfo.accent} ${
-                                      isFinished
-                                        ? 'bg-slate-50/95 dark:bg-[#071220]/90 opacity-80'
-                                        : 'bg-white dark:bg-[#132A45] shadow-2xs hover:border-[#0B1A2D]/40 dark:hover:border-white/30'
-                                    }`
-                              } transition cursor-pointer overflow-hidden active:scale-[0.98]`}
-                            >
-                              <div className="min-w-0 space-y-0.5">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                                    {shortPlayer}
-                                  </span>
-                                  {isPaid ? (
-                                    <span
-                                      className="w-4 h-4 rounded-full bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0"
-                                      title="Pagado"
-                                    >
-                                      <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
+                            return (
+                              <button
+                                key={booking.id}
+                                type="button"
+                                onClick={() => handleOpenBooking(booking)}
+                                style={{ top: `${topPx}px`, height: `${heightPx}px` }}
+                                className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
+                                  isLive
+                                    ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
+                                    : `border-slate-200/90 dark:border-[#1A314D] ${venueInfo.accent} ${
+                                        isFinished
+                                          ? 'bg-slate-50/95 dark:bg-[#071220]/90 opacity-80'
+                                          : 'bg-white dark:bg-[#132A45] shadow-2xs hover:border-[#0B1A2D]/40 dark:hover:border-white/30'
+                                      }`
+                                } transition cursor-pointer overflow-hidden active:scale-[0.98]`}
+                              >
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                                      {shortPlayer}
                                     </span>
-                                  ) : (
+                                    {isPaid ? (
+                                      <span
+                                        className="w-4 h-4 rounded-full bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0"
+                                        title="Pagado"
+                                      >
+                                        <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] dark:bg-[#8B5CF6]/25 flex items-center justify-center shrink-0"
+                                        title={paymentState.label}
+                                      >
+                                        <Clock className="w-2.5 h-2.5" />
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10.5px] tabular-nums text-slate-500 dark:text-slate-400 truncate">
+                                    {startHm}–{endHm}
+                                  </div>
+                                  {heightPx >= 112 && booking.title && (
+                                    <div className="text-[10.5px] text-slate-600 dark:text-slate-300 truncate pt-0.5">
+                                      {booking.title}
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums">
+                                  <span className="font-bold text-[#0B1A2D] dark:text-white">
+                                    {isPlayerRole
+                                      ? formatEuro(booking.participants?.[0]?.amount ?? booking.totalPrice / 4)
+                                      : formatEuro(booking.totalPrice)}
+                                  </span>
+                                  {(isLive || isFinished) && (
                                     <span
-                                      className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] dark:bg-[#8B5CF6]/25 flex items-center justify-center shrink-0"
-                                      title={paymentState.label}
+                                      className={`text-[10px] font-bold truncate ${
+                                        isLive ? 'text-[#8B5CF6]' : 'text-slate-400'
+                                      }`}
                                     >
-                                      <Clock className="w-2.5 h-2.5" />
+                                      {bookingState.label}
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[10.5px] tabular-nums text-slate-500 dark:text-slate-400 truncate">
-                                  {startHm}–{endHm}
-                                </div>
-                                {heightPx >= 112 && booking.title && (
-                                  <div className="text-[10.5px] text-slate-600 dark:text-slate-300 truncate pt-0.5">
-                                    {booking.title}
-                                  </div>
-                                )}
-                              </div>
+                              </button>
+                            );
+                          })}
 
-                              <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums">
-                                <span className="font-bold text-[#0B1A2D] dark:text-white">
-                                  {isPlayerRole
-                                    ? formatEuro(booking.participants?.[0]?.amount ?? booking.totalPrice / 4)
-                                    : formatEuro(booking.totalPrice)}
-                                </span>
-                                {(isLive || isFinished) && (
-                                  <span
-                                    className={`text-[10px] font-bold truncate ${
-                                      isLive ? 'text-[#8B5CF6]' : 'text-slate-400'
-                                    }`}
-                                  >
-                                    {bookingState.label}
+                          {courtOpenMatches.map((match) => {
+                            const startHm = extractBookingTimeHm(match.startTime) || '18:00';
+                            const endHm = buildLocalEndHm(startHm, match.durationMinutes || 90);
+                            const startM = Math.max(GRID_START_MINS, parseTimeToMins(startHm, 18 * 60));
+                            const rawEndM = parseTimeToMins(endHm, startM + (match.durationMinutes || 90));
+                            const endM = Math.min(GRID_END_MINS, Math.max(startM + 30, rawEndM));
+                            const topPx = ((startM - GRID_START_MINS) / SLOT_MINUTES) * SLOT_HEIGHT + 2;
+                            const heightPx = Math.max(
+                              SLOT_HEIGHT - 4,
+                              ((endM - startM) / SLOT_MINUTES) * SLOT_HEIGHT - 4
+                            );
+                            const isLiveMatch = isOpenMatchLiveAt(match);
+                            const matchEndDt = new Date(`${currentDate}T${endHm}:00`);
+                            const isFinishedMatch = match.status === 'completed' || matchEndDt.getTime() < Date.now();
+                            const freeSpots = Math.max(0, 4 - match.players.length);
+
+                            return (
+                              <button
+                                key={`grid-match-${match.id}`}
+                                type="button"
+                                onClick={() => {
+                                  if (typeof window !== 'undefined') {
+                                    setAgendaScrollY(window.scrollY || 0);
+                                  }
+                                  openMatchDetail(match.id, 'agenda');
+                                }}
+                                style={{ top: `${topPx}px`, height: `${heightPx}px` }}
+                                className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
+                                  isLiveMatch
+                                    ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
+                                    : isFinishedMatch
+                                    ? 'border-slate-200/90 dark:border-[#1A314D] border-l-[#64748B] bg-slate-50/95 dark:bg-[#071220]/90 opacity-80'
+                                    : 'border-[#B7F229]/60 dark:border-[#B7F229]/35 border-l-[#B7F229] bg-[#B7F229]/12 dark:bg-[#132A45] shadow-2xs hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
+                                } transition cursor-pointer overflow-hidden active:scale-[0.98]`}
+                              >
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                                      Partida {match.players.length}/4
+                                    </span>
+                                    <span className="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                                      {freeSpots > 0 ? `${freeSpots} lib` : 'Completa'}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10.5px] tabular-nums text-slate-600 dark:text-slate-300 truncate">
+                                    {startHm}–{endHm}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums">
+                                  <span className="font-bold text-[#0B1A2D] dark:text-white">
+                                    {formatEuro(match.pricePerPlayer)}/pl
                                   </span>
-                                )}
-                              </div>
-                            </button>
-                          );
-                        })
+                                  {(isLiveMatch || isFinishedMatch) && (
+                                    <span
+                                      className={`text-[10px] font-bold truncate ${
+                                        isLiveMatch ? 'text-[#8B5CF6]' : 'text-slate-400'
+                                      }`}
+                                    >
+                                      {isLiveMatch ? 'En juego' : 'Finalizada'}
+                                    </span>
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </>
                       )}
                     </div>
                   );
@@ -817,7 +926,7 @@ export const AdminAgenda: React.FC = () => {
               Reservas del día
             </h2>
             <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap tabular-nums">
-              {`${formattedDayTitleLabel} · ${dayBookings.length}`}
+              {`${formattedDayTitleLabel} · ${dayBookings.length}${dayOpenMatches.length > 0 ? ` + ${dayOpenMatches.length} part.` : ''}`}
             </span>
           </div>
 

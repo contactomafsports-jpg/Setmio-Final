@@ -2,8 +2,14 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { useApp } from '../../context/AppContext';
 import { Booking, CustomerItem, Invoice, POSTransactionItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, formatNumberEs, getTodayIso } from '../../lib/format';
-import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
-import { formatHandLabelByGender, inferSpanishGenderByName } from '../../lib/demoMetrics';
+import { cleanCourtDisplayName, cleanVenueShortName, resolvePaymentStatus } from '../../lib/bookingStatus';
+import {
+  computeCustomerLedgerStats,
+  formatHandLabelByGender,
+  inferSpanishGenderByName,
+  parseLocalIsoMs,
+  SharedCustomerMovementRow,
+} from '../../lib/demoMetrics';
 import { extractTimeHmSafe, getInitials, resolvePlayerAvatarUrl } from './modalShared';
 import {
   ArrowUpRight,
@@ -72,22 +78,7 @@ interface AdminMemberProfileProps {
 
 type ProfileTab = 'actividad' | 'pagos' | 'notas' | 'datos';
 
-interface CustomerMovementRow {
-  id: string;
-  kind: 'booking' | 'invoice' | 'topup' | 'pos';
-  concept: string;
-  dateIso: string;
-  dateLabel: string;
-  sortKey: string;
-  paymentMethodLabel: string;
-  signedDirection: 'charge' | 'credit' | 'neutral';
-  amountAbs: number;
-  status: 'paid' | 'pending' | 'canceled' | 'rectified' | 'topup';
-  statusLabel: string;
-  booking?: Booking;
-  invoice?: Invoice;
-  posTx?: POSTransactionItem;
-}
+type CustomerMovementRow = SharedCustomerMovementRow;
 
 // Preserva pestaña y scroll al navegar a detalle de reserva o partida y volver a este cliente
 let pendingMemberProfileRestore: {
@@ -281,22 +272,32 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     return cleanVenueShortName(rawName, resolvedVenueId);
   };
 
-  // Live player bookings and open matches
   const normalizedMemberName = liveMember.name.trim().toLowerCase();
+  const todayIso = getTodayIso();
 
-  const playerBookings = useMemo(() => {
-    return bookings
-      .filter((b) => {
-        const isCreator =
-          b.creatorId === liveMember.id ||
-          b.creatorName.trim().toLowerCase() === normalizedMemberName;
-        const isParticipant = (b.participants || []).some(
-          (p) => p.name.trim().toLowerCase() === normalizedMemberName
-        );
-        return isCreator || isParticipant;
-      })
-      .sort((a, b) => b.startTime.localeCompare(a.startTime));
-  }, [bookings, liveMember.id, normalizedMemberName]);
+  const ledgerStats = useMemo(
+    () =>
+      computeCustomerLedgerStats({
+        member: liveMember,
+        bookings,
+        openMatches,
+        transactions: posTransactions,
+        invoices,
+        courts,
+        todayIso,
+      }),
+    [liveMember, bookings, openMatches, posTransactions, invoices, courts, todayIso]
+  );
+
+  const playerBookings = ledgerStats.playerBookings;
+  const customerMovements = ledgerStats.movements;
+  const financialTotals = {
+    paidTotal: ledgerStats.paidTotal,
+    pendingTotal: ledgerStats.pendingTotal,
+  };
+  const bookingsThisMonth = ledgerStats.bookingsThisMonth;
+  const totalSpent = ledgerStats.paidTotal;
+  const lastVisitLabel = ledgerStats.lastVisitLabel;
 
   const playerMatches = useMemo(() => {
     return openMatches
@@ -307,147 +308,6 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       )
       .sort((a, b) => b.startTime.localeCompare(a.startTime));
   }, [openMatches, normalizedMemberName]);
-
-  const todayIso = getTodayIso();
-  const currentMonthPrefix = todayIso.slice(0, 7);
-
-  // Facturas del cliente (excluyendo alquiler de pistas ordinario ya reflejado en playerBookings para no duplicar)
-  const customerExtraInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
-      const belongsToCustomer =
-        inv.customerId === liveMember.id ||
-        inv.customerName.trim().toLowerCase() === normalizedMemberName;
-      if (!belongsToCustomer) return false;
-      if (inv.category === 'courts' && inv.status !== 'rectified') return false;
-      return inv.status !== 'canceled';
-    });
-  }, [invoices, liveMember.id, normalizedMemberName]);
-
-  // Movimientos unificados para Pagos, Gasto total y Extracto (reconciliados 100%)
-  const customerMovements = useMemo<CustomerMovementRow[]>(() => {
-    const rows: CustomerMovementRow[] = [];
-
-    playerBookings.forEach((b) => {
-      const dateIso = b.startTime.split('T')[0] || todayIso;
-      const startHm = extractTimeHmSafe(b.startTime, '18:00');
-      const venueLabel = resolveVenueLabel(b.venueId, b.venueShortName, b.venueName, b.courtId);
-      const participant = (b.participants || []).find(
-        (p) => p.name.trim().toLowerCase() === normalizedMemberName
-      );
-      const rawAmount = participant ? participant.amount : b.totalPrice;
-      const isCanceled = b.status === 'canceled';
-      const isPaid = !isCanceled && (participant ? participant.paid : b.paymentStatus === 'paid');
-
-      rows.push({
-        id: `mov-booking-${b.id}`,
-        kind: 'booking',
-        concept: `Reserva ${cleanCourtDisplayName(b.courtName)}`,
-        dateIso,
-        dateLabel: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
-        sortKey: b.startTime,
-        paymentMethodLabel: isCanceled
-          ? `Reserva anulada${venueLabel ? ` · ${venueLabel}` : ''}`
-          : isPaid
-          ? `Pago en club / online · ${startHm}${venueLabel ? ` · ${venueLabel}` : ''}`
-          : `Pendiente de cobro · ${startHm}${venueLabel ? ` · ${venueLabel}` : ''}`,
-        signedDirection: isCanceled ? 'neutral' : 'charge',
-        amountAbs: isCanceled ? 0 : Number(rawAmount || 0),
-        status: isCanceled ? 'canceled' : isPaid ? 'paid' : 'pending',
-        statusLabel: isCanceled ? 'Cancelada' : isPaid ? 'Cobrado' : 'Pendiente',
-        booking: b,
-      });
-    });
-
-    customerExtraInvoices.forEach((inv) => {
-      const dateIso = inv.issueDate || todayIso;
-      const isRectified = inv.status === 'rectified' || inv.type === 'rectificative' || inv.total < 0;
-      const isPending = inv.status === 'pending';
-      const absAmount = Math.abs(Number(inv.total || 0));
-
-      rows.push({
-        id: `mov-inv-${inv.id}`,
-        kind: 'invoice',
-        concept: inv.concept,
-        dateIso,
-        dateLabel: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
-        sortKey: inv.paymentDate || `${dateIso}T12:00:00`,
-        paymentMethodLabel: PAYMENT_METHOD_LABELS[inv.paymentMethod] || 'Pago en club',
-        signedDirection: isRectified ? 'credit' : 'charge',
-        amountAbs: absAmount,
-        status: isRectified ? 'rectified' : isPending ? 'pending' : 'paid',
-        statusLabel: isRectified ? 'Abonado' : isPending ? 'Pendiente' : 'Cobrado',
-        invoice: inv,
-      });
-    });
-
-    posTransactions.forEach((tx) => {
-      const matchesCustomer =
-        tx.customerId === liveMember.id ||
-        (tx.customerName || '').trim().toLowerCase() === normalizedMemberName;
-      if (!matchesCustomer) return;
-      if (tx.bookingId && playerBookings.some((b) => b.id === tx.bookingId)) return;
-
-      const isTopup =
-        tx.items?.some((it) => it.category === 'Monedero') ||
-        tx.concept.toLowerCase().includes('recarga monedero');
-      const txDateIso = tx.dateIso || todayIso;
-      const venueLabel = resolveVenueLabel(tx.venueId, tx.venueName, tx.venueName);
-      const dateLabel =
-        tx.date === 'Hoy' || txDateIso === todayIso
-          ? 'Hoy'
-          : tx.date || formatDateEsShort(txDateIso);
-
-      rows.push({
-        id: `mov-tx-${tx.id}`,
-        kind: isTopup ? 'topup' : 'pos',
-        concept: isTopup ? 'Recarga de monedero' : tx.concept,
-        dateIso: txDateIso,
-        dateLabel,
-        sortKey: `${txDateIso}T${tx.time || '12:00'}:00`,
-        paymentMethodLabel: `${tx.paymentMethod}${venueLabel ? ` · ${venueLabel}` : ''}`,
-        signedDirection: isTopup ? 'credit' : 'charge',
-        amountAbs: Math.abs(Number(tx.amount || 0)),
-        status: isTopup ? 'topup' : 'paid',
-        statusLabel: isTopup ? 'Recarga' : 'Cobrado',
-        posTx: tx,
-      });
-    });
-
-    return rows.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
-  }, [playerBookings, customerExtraInvoices, posTransactions, liveMember.id, normalizedMemberName, todayIso, realVenues, courts]);
-
-  const financialTotals = useMemo(() => {
-    const paidCharges = customerMovements.reduce((sum, mov) => {
-      if (mov.status === 'paid') return sum + mov.amountAbs;
-      if (mov.status === 'rectified') return sum - mov.amountAbs;
-      return sum;
-    }, 0);
-    const pendingCharges = customerMovements.reduce((sum, mov) => {
-      if (mov.status === 'pending') return sum + mov.amountAbs;
-      return sum;
-    }, 0);
-    return {
-      paidTotal: Math.max(0, Number(paidCharges.toFixed(2))),
-      pendingTotal: Math.max(0, Number(pendingCharges.toFixed(2))),
-    };
-  }, [customerMovements]);
-
-  // 4-Metric Bar Calculations
-  const bookingsThisMonth = useMemo(() => {
-    return playerBookings.filter(
-      (b) => b.status !== 'canceled' && b.startTime.slice(0, 7) === currentMonthPrefix
-    ).length;
-  }, [playerBookings, currentMonthPrefix]);
-
-  const totalSpent = financialTotals.paidTotal;
-
-  const lastVisitLabel = useMemo(() => {
-    const valid = playerBookings.filter((b) => b.status !== 'canceled');
-    if (valid.length === 0) return 'Sin visitas';
-    const latest = valid[0];
-    const dateIso = latest.startTime.split('T')[0] || todayIso;
-    return dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso);
-  }, [playerBookings, todayIso]);
 
   // Contact links
   const cleanPhoneHref = liveMember.phone.replace(/[^\d+]/g, '');
@@ -1001,6 +861,9 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     const participant = (b.participants || []).find(
                       (p) => p.name.trim().toLowerCase() === normalizedMemberName
                     );
+                    const isCreator =
+                      b.creatorId === liveMember.id ||
+                      b.creatorName.trim().toLowerCase() === normalizedMemberName;
                     const isCanceled = b.status === 'canceled';
                     const amount = isCanceled
                       ? 0
@@ -1008,10 +871,21 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                       ? participant.amount
                       : b.totalPrice;
                     const isPaid = !isCanceled && (participant ? participant.paid : b.paymentStatus === 'paid');
+                    const bookingStartMs = parseLocalIsoMs(b.startTime, startHm);
+                    const isFutureBooking = bookingStartMs !== null && bookingStartMs > Date.now();
+                    const bookingPaySummary = resolvePaymentStatus(b);
+                    const paidSharesCount = (b.participants || []).filter((p) => p.paid).length;
+                    const totalSharesCount = (b.participants || []).length;
+                    const showOrganizerPending =
+                      isCreator && !isCanceled && bookingPaySummary.pendingAmount > 0 && totalSharesCount > 1;
                     const statusLabel = isCanceled
                       ? 'Cancelada'
                       : isPaid
-                      ? 'Pagada'
+                      ? isFutureBooking
+                        ? 'Próxima · Pagada'
+                        : 'Pagada'
+                      : isFutureBooking
+                      ? 'Programada · Pend.'
                       : 'Pendiente';
                     const statusChipClass = isCanceled
                       ? STATUS_CHIP_NEUTRAL
@@ -1039,6 +913,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                               {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}–{endHm}
                               {venueLabel ? ` · ${venueLabel}` : ''}
                             </div>
+                            {showOrganizerPending && (
+                              <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 tabular-nums">
+                                Reserva organizada · {formatEuro(bookingPaySummary.pendingAmount)} pend. ({paidSharesCount}/{totalSharesCount})
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -1292,12 +1171,22 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           {leftIcon}
                           <div className="min-w-0 flex-1">
-                            <div className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words">
-                              {mov.concept}
+                            <div className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words flex items-center gap-2 flex-wrap">
+                              <span>{mov.concept}</span>
+                              {mov.isFuture && mov.status !== 'canceled' && (
+                                <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-[#64748B] dark:text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+                                  Próxima
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
                               {mov.dateLabel} · {mov.paymentMethodLabel}
                             </div>
+                            {mov.organizerPendingAmount !== undefined && (
+                              <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 tabular-nums">
+                                Reserva organizada · {formatEuro(mov.organizerPendingAmount)} pend. ({mov.organizerPaidSharesLabel})
+                              </div>
+                            )}
                           </div>
                         </div>
 

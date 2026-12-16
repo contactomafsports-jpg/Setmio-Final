@@ -604,6 +604,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   }, [filteredBookings, todayStr, tomorrowStr]);
 
   const metrics = useMemo(() => {
+    let nonCanceledCount = 0;
     let activeCount = 0;
     let collectedSum = 0;
     let pendingSum = 0;
@@ -613,10 +614,12 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
 
     filteredBookings.forEach((b) => {
       const bStatus = resolveBookingStatus(b);
+      if (bStatus.code === 'canceled') return;
+      nonCanceledCount += 1;
+
       if (bStatus.code === 'confirmed' || bStatus.code === 'in_progress') {
         activeCount += 1;
       }
-      if (bStatus.code === 'canceled') return;
 
       const pStatus = resolvePaymentStatus(b);
       collectedSum += pStatus.paidAmount;
@@ -632,10 +635,10 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     });
 
     return {
-      totalCount: filteredBookings.length,
+      totalCount: nonCanceledCount,
       activeCount,
-      collectedSum,
-      pendingSum,
+      collectedSum: Math.round(collectedSum * 100) / 100,
+      pendingSum: Math.round(pendingSum * 100) / 100,
       paidCount,
       partialCount,
       pendingCount,
@@ -752,13 +755,13 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           {
             label: 'Reservas',
             value: metrics.totalCount,
-            hint: `${metrics.activeCount} ${metrics.activeCount === 1 ? 'activa' : 'activas'}`,
+            hint: `${metrics.activeCount} en curso o programadas`,
             icon: CalendarCheck,
           },
           {
             label: 'Cobrado',
             value: formatEuro(metrics.collectedSum),
-            hint: `${metrics.paidCount} ${metrics.paidCount === 1 ? 'pagada' : 'pagadas'}`,
+            hint: `${metrics.paidCount} pagadas de ${metrics.totalCount}`,
             icon: Wallet,
           },
           {

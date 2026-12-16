@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { buildDemoDatasetForClub } from '../../data/aiAgentDemoData';
 import { formatEuro, getTodayIso } from '../../lib/format';
 import { resolvePaymentStatus } from '../../lib/bookingStatus';
+import { buildLocalEndHm, findScheduleOverlaps } from '../../lib/demoMetrics';
 import { ADMIN_CHIP_BASE, ADMIN_CHIP_INACTIVE, AdminHorizontalScroll } from './AdminUI';
 
 interface ProposedAction {
@@ -26,6 +27,8 @@ interface ProposedAction {
   courtId?: string;
   courtName?: string;
   venueId?: string;
+  startHm?: string;
+  endHm?: string;
   price?: number;
   status: 'pending' | 'confirmed' | 'cancelled';
 }
@@ -112,9 +115,17 @@ export const AdminAIChatModal: React.FC = () => {
     });
 
     const todayBookings = scopedBookings.filter((b) => b.startTime.startsWith(todayIso));
-    const pendingPayments = scopedBookings.filter((b) => resolvePaymentStatus(b).pendingAmount > 0);
+    const pendingPayments = todayBookings.filter((b) => resolvePaymentStatus(b).pendingAmount > 0);
     const pendingTotal = Number(
       pendingPayments
+        .reduce((acc, b) => acc + resolvePaymentStatus(b).pendingAmount, 0)
+        .toFixed(2)
+    );
+    const futurePendingPayments = scopedBookings.filter(
+      (b) => !b.startTime.startsWith(todayIso) && resolvePaymentStatus(b).pendingAmount > 0
+    );
+    const futurePendingTotal = Number(
+      futurePendingPayments
         .reduce((acc, b) => acc + resolvePaymentStatus(b).pendingAmount, 0)
         .toFixed(2)
     );
@@ -147,6 +158,8 @@ export const AdminAIChatModal: React.FC = () => {
       todayBookings,
       pendingPayments,
       pendingTotal,
+      futurePendingPayments,
+      futurePendingTotal,
       openFutureMatches,
       waitingConversations,
       totalConversations: aiDataset.conversaciones.length,
@@ -221,41 +234,61 @@ export const AdminAIChatModal: React.FC = () => {
   const buildReplyForPrompt = (rawText: string): ChatEntry => {
     const q = rawText.toLowerCase();
     const {
+      todayIso,
       todayBookings,
       scopedCourts,
       pendingPayments,
       pendingTotal,
+      futurePendingPayments,
+      futurePendingTotal,
       openFutureMatches,
       waitingConversations,
       totalConversations,
     } = liveSnapshot;
 
-    // 1. Cobros pendientes / recordatorio
+    // 1. Cobros pendientes hoy / recordatorio (sin truncar)
     if (q.includes('cobro') || q.includes('pendiente') || q.includes('pago') || q.includes('recordatorio')) {
       if (pendingPayments.length === 0) {
+        const futureNote =
+          futurePendingPayments.length > 0
+            ? ` En próximos días hay ${futurePendingPayments.length} cobro pendiente (${formatEuro(futurePendingTotal)}).`
+            : '';
         return {
           id: `ai-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `No tienes cobros pendientes en ${activeVenueLabel}. Todas las reservas activas figuran pagadas.`,
+          text: `No tienes cobros pendientes hoy en ${activeVenueLabel}. Todas las reservas de hoy figuran pagadas.${futureNote}`,
         };
       }
       const firstPending = pendingPayments[0];
       const firstPendingAmount = resolvePaymentStatus(firstPending).pendingAmount;
       const previewList = pendingPayments
-        .slice(0, 3)
-        .map((b) => `• ${b.creatorName} (${formatEuro(resolvePaymentStatus(b).pendingAmount)})`)
+        .map((b) => {
+          const hm = b.startTime.split('T')[1]?.slice(0, 5) || '';
+          const courtShort = b.courtName.split('—')[0].trim();
+          return `• ${b.creatorName} · ${courtShort}${hm ? ` (${hm})` : ''} — ${formatEuro(
+            resolvePaymentStatus(b).pendingAmount
+          )}`;
+        })
         .join('\n');
+      const futureLine =
+        futurePendingPayments.length > 0
+          ? `\n\nPróximos días: ${futurePendingPayments.length} cobro pendiente (${formatEuro(
+              futurePendingTotal
+            )}).`
+          : '';
       return {
         id: `ai-${Date.now()}`,
         sender: 'assistant',
         timestamp: nowTimeLabel(),
-        text: `En ${activeVenueLabel} hay ${pendingPayments.length} cobros pendientes por un total de ${formatEuro(pendingTotal)}:\n${previewList}`,
+        text: `En ${activeVenueLabel} hay ${pendingPayments.length} ${
+          pendingPayments.length === 1 ? 'cobro pendiente hoy' : 'cobros pendientes hoy'
+        } por un total de ${formatEuro(pendingTotal)}:\n${previewList}${futureLine}`,
         proposedAction: {
           id: `act-${Date.now()}`,
           kind: 'reminder',
           title: 'Enviar recordatorio de pago',
-          detail: `Preparar aviso demo para ${firstPending.creatorName} (${formatEuro(firstPendingAmount)}) y el resto de cobros pendientes.`,
+          detail: `Preparar aviso demo para ${firstPending.creatorName} (${formatEuro(firstPendingAmount)}) y el resto de cobros pendientes de hoy.`,
           bookingId: firstPending.id,
           price: firstPendingAmount,
           status: 'pending',
@@ -316,32 +349,72 @@ export const AdminAIChatModal: React.FC = () => {
 
     // 4. Acciones de reserva rápida propuestas por texto
     if (q.includes('reserva') || q.includes('reservar') || q.includes('bloquear') || q.includes('pista')) {
-      const targetCourt = scopedCourts[0];
       if (q.includes('resumen')) {
         // Fall through to summary below
-      } else if (targetCourt) {
+      } else if (scopedCourts.length > 0) {
+        const candidateSlots = ['19:30', '21:00', '16:30', '11:00', '18:00'];
+        let chosenCourt = scopedCourts[0];
+        let chosenStart = '19:30';
+        let foundFree = false;
+
+        outer: for (const slotHm of candidateSlots) {
+          for (const court of scopedCourts) {
+            const check = findScheduleOverlaps({
+              date: todayIso,
+              startHm: slotHm,
+              durationMinutes: 90,
+              courtId: court.id,
+              bookings,
+              openMatches,
+              courts,
+            });
+            if (!check.hasOverlap) {
+              chosenCourt = court;
+              chosenStart = slotHm;
+              foundFree = true;
+              break outer;
+            }
+          }
+        }
+
+        if (!foundFree) {
+          return {
+            id: `ai-${Date.now()}`,
+            sender: 'assistant',
+            timestamp: nowTimeLabel(),
+            text: `Todas las pistas de ${activeVenueLabel} están ocupadas hoy en los tramos consultados. Puedes abrir el calendario para revisar otros horarios.`,
+          };
+        }
+
+        const chosenEnd = buildLocalEndHm(chosenStart, 90);
         return {
           id: `ai-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `Puedo preparar una reserva demo en ${targetCourt.name} para hoy a las 19:30 (${formatEuro(targetCourt.hourlyRate || 24)}). Confírmame si quieres guardarla.`,
+          text: `Puedo preparar una reserva demo en ${chosenCourt.name} para hoy de ${chosenStart} a ${chosenEnd} (${formatEuro(chosenCourt.hourlyRate || 24)}). Confírmame si quieres guardarla.`,
           proposedAction: {
             id: `act-${Date.now()}`,
             kind: 'demo_booking',
             title: 'Crear reserva rápida (demo)',
-            detail: `${targetCourt.name} · Hoy 19:30–21:00 · Cliente mostrador (${formatEuro(targetCourt.hourlyRate || 24)})`,
-            courtId: targetCourt.id,
-            courtName: targetCourt.name,
-            venueId: targetCourt.venueId || primaryVenueId,
-            price: targetCourt.hourlyRate || 24,
+            detail: `${chosenCourt.name} · Hoy ${chosenStart}–${chosenEnd} · Cliente mostrador (${formatEuro(chosenCourt.hourlyRate || 24)})`,
+            courtId: chosenCourt.id,
+            courtName: chosenCourt.name,
+            venueId: chosenCourt.venueId || primaryVenueId,
+            startHm: chosenStart,
+            endHm: chosenEnd,
+            price: chosenCourt.hourlyRate || 24,
             status: 'pending',
           },
         };
       }
     }
 
-    // 5. Resumen del día (default inteligente)
+    // 5. Resumen del día (default inteligente, reconciliado)
     const todayRevenue = todayBookings.reduce((acc, b) => acc + (b.totalPrice || 0), 0);
+    const todayCollected = todayBookings.reduce(
+      (acc, b) => acc + resolvePaymentStatus(b).paidAmount,
+      0
+    );
     return {
       id: `ai-${Date.now()}`,
       sender: 'assistant',
@@ -349,9 +422,9 @@ export const AdminAIChatModal: React.FC = () => {
       text:
         `Resumen de hoy en ${activeVenueLabel}:\n` +
         `• Pistas operativas: ${scopedCourts.length}\n` +
-        `• Reservas activas hoy: ${todayBookings.length} (${formatEuro(todayRevenue)})\n` +
+        `• Reservas hoy: ${todayBookings.length} (${formatEuro(todayRevenue)} total · ${formatEuro(todayCollected)} cobrado)\n` +
         `• Partidas con plazas libres: ${openFutureMatches.length}\n` +
-        `• Cobros pendientes: ${pendingPayments.length} (${formatEuro(pendingTotal)})\n` +
+        `• Cobros pendientes hoy: ${pendingPayments.length} (${formatEuro(pendingTotal)})\n` +
         `• Conversaciones esperando persona: ${waitingConversations.length}`,
     };
   };
@@ -392,6 +465,21 @@ export const AdminAIChatModal: React.FC = () => {
       if (resolvedAction.kind === 'demo_booking' && resolvedAction.courtId) {
         const today = getTodayIso();
         const total = resolvedAction.price || 24;
+        const startHm = resolvedAction.startHm || '19:30';
+        const endHm = resolvedAction.endHm || buildLocalEndHm(startHm, 90);
+        const check = findScheduleOverlaps({
+          date: today,
+          startHm,
+          endHm,
+          courtId: resolvedAction.courtId,
+          bookings,
+          openMatches,
+          courts,
+        });
+        if (check.hasOverlap) {
+          triggerDemoToast('Horario ya ocupado', check.message, 'info');
+          return;
+        }
         createBooking({
           courtId: resolvedAction.courtId,
           courtName: resolvedAction.courtName || 'Pista 1',
@@ -399,8 +487,8 @@ export const AdminAIChatModal: React.FC = () => {
           category: 'private',
           creatorId: 'admin-ai-demo',
           creatorName: 'Reserva rápida · Agente IA',
-          startTime: `${today}T19:30:00`,
-          endTime: `${today}T21:00:00`,
+          startTime: `${today}T${startHm}:00`,
+          endTime: `${today}T${endHm}:00`,
           totalPrice: total,
           paymentStatus: 'pending',
           isSplitPayment: false,

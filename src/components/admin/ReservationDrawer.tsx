@@ -41,6 +41,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
+import { findScheduleOverlaps } from '../../lib/demoMetrics';
 import { AdminCollapsibleTitle, AdminConfirmModal, useAdminShell, useScrollResetOnOpen } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -134,6 +135,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     currentView,
     currentTenant,
     courts,
+    bookings,
+    openMatches,
     venues,
     customers,
     setAdminTab,
@@ -231,10 +234,33 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     if (!reservation) return;
     const priceNum = parseFloat(editPrice) || 0;
     const targetCourt = courts.find((c) => c.name === editCourtName || c.name.startsWith(editCourtName));
+    const targetCourtId = targetCourt?.id || reservation.courtId || 'court-1';
+
+    if (editStatus !== 'canceled') {
+      const overlapCheck = findScheduleOverlaps({
+        date: editDate,
+        startHm: editStartTime,
+        durationMinutes: durationMins,
+        courtId: targetCourtId,
+        participantNames: [
+          reservation.creatorName,
+          ...(reservation.participants || []).map((p) => p.name),
+        ],
+        excludeBookingId: reservation.id,
+        bookings,
+        openMatches,
+        courts,
+      });
+      if (overlapCheck.hasOverlap) {
+        triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+        return;
+      }
+    }
+
     const startISO = `${editDate}T${editStartTime}:00`;
 
     updateBooking(reservation.id, {
-      courtId: targetCourt?.id || reservation.courtId || 'court-1',
+      courtId: targetCourtId,
       courtName: targetCourt?.name || editCourtName,
       startTime: startISO,
       totalPrice: priceNum,
@@ -505,6 +531,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const handleConfirmReassign = () => {
     const targetCourt = courts.find((c) => c.name === selectedNewCourt);
+    const targetCourtId = targetCourt?.id || reservation.courtId || '';
+    const overlapCheck = findScheduleOverlaps({
+      date: rawIsoDate,
+      startHm: startClean,
+      durationMinutes: durationMins,
+      courtId: targetCourtId,
+      excludeBookingId: reservation.id,
+      bookings,
+      openMatches,
+      courts,
+    });
+    if (overlapCheck.hasOverlap) {
+      triggerDemoToast('Pista ocupada en esa franja', overlapCheck.message, 'warning');
+      return;
+    }
+
     updateBooking(reservation.id, {
       courtId: targetCourt?.id || reservation.courtId,
       courtName: selectedNewCourt,
