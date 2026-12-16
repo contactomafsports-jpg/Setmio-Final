@@ -963,27 +963,18 @@ export const AdminTournaments: React.FC = () => {
   const finalHeaderRef = useRef<HTMLDivElement>(null);
   const finalBodyRef = useRef<HTMLDivElement>(null);
   const [bracketOffsets, setBracketOffsets] = useState<{
-    semiTops: number[];
     finalTop: number;
-    qConn0Top: number;
-    qConn0Height: number;
-    qConn1Gap: number;
-    qConn1Height: number;
-    sConnTop: number;
-    sConnHeight: number;
+    qCenters: number[];
+    sCenters: number[];
+    qConnSvgHeight: number;
   }>({
-    semiTops: [],
     finalTop: 12,
-    qConn0Top: 0,
-    qConn0Height: 0,
-    qConn1Gap: 0,
-    qConn1Height: 0,
-    sConnTop: 0,
-    sConnHeight: 0,
+    qCenters: [],
+    sCenters: [],
+    qConnSvgHeight: 0,
   });
   const [activeRoundIndex, setActiveRoundIndex] = useState<number>(0);
   const programmaticScrollUntilRef = useRef<number>(0);
-  const [mobileBracketColWidth, setMobileBracketColWidth] = useState<number | null>(null);
   const detailHeroHeadingRef = useRef<HTMLHeadingElement>(null);
   const detailOwnerRef = useRef<symbol | null>(null);
   if (!detailOwnerRef.current) detailOwnerRef.current = Symbol('AdminTournamentsDetail');
@@ -2021,38 +2012,6 @@ export const AdminTournaments: React.FC = () => {
   }, [selectedTournament?.id, activeCategoryName, bracketViewMode, detailSubTab]);
 
   useLayoutEffect(() => {
-    const updateWidth = () => {
-      const el = bracketScrollRef.current || nonElimScrollRef.current;
-      if (!el || typeof window === 'undefined' || window.innerWidth >= 640) {
-        setMobileBracketColWidth((prev) => (prev === null ? prev : null));
-        return;
-      }
-      const computed = Math.max(240, Math.floor(el.clientWidth - 32));
-      setMobileBracketColWidth((prev) => (prev === computed ? prev : computed));
-    };
-
-    updateWidth();
-    const el = bracketScrollRef.current || nonElimScrollRef.current;
-    let ro: ResizeObserver | null = null;
-    if (el && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(updateWidth);
-      ro.observe(el);
-    }
-    window.addEventListener('resize', updateWidth);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', updateWidth);
-    };
-  }, [
-    isDetailView,
-    detailSubTab,
-    bracketViewMode,
-    activeCategoryName,
-    selectedTournament?.id,
-    filteredCategoryBrackets.length,
-  ]);
-
-  useLayoutEffect(() => {
     const computeOffsets = () => {
       if (!isDetailView || detailSubTab !== 'cuadros' || bracketViewMode !== 'horizontal') return;
       const fHeader = finalHeaderRef.current;
@@ -2077,39 +2036,13 @@ export const AdminTournaments: React.FC = () => {
       const sHeaderRect = sHeader?.getBoundingClientRect();
       const colTopY = sHeaderRect ? sHeaderRect.top : fHeaderRect.top;
 
-      // 1. Posicionar cada semifinal en el punto medio de los dos partidos de cuartos que la alimentan
-      const semiTops: number[] = [];
-      const semiCentersY: number[] = [];
-      if (sHeaderRect && semiCards.length > 0) {
-        let sCurY = sHeaderRect.bottom;
-        semiCards.forEach((sCard, idx) => {
-          const sH = sCard.getBoundingClientRect().height;
-          const minGap = idx === 0 ? 12 : 16;
-          let marginTop = minGap;
+      // Semifinales compactas con separación normal: medimos sus centros reales
+      const semiCentersY: number[] = semiCards.map((card) => {
+        const r = card.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
 
-          if (cuartosCards.length >= 2) {
-            const qA = cuartosCards[idx * 2];
-            const qB = cuartosCards[idx * 2 + 1];
-            if (qA && qB) {
-              const rA = qA.getBoundingClientRect();
-              const rB = qB.getBoundingClientRect();
-              const targetCenterY = (rA.top + rA.height / 2 + (rB.top + rB.height / 2)) / 2;
-              marginTop = Math.max(minGap, Math.round(targetCenterY - sH / 2 - sCurY));
-            } else if (qA) {
-              const rA = qA.getBoundingClientRect();
-              const targetCenterY = rA.top + rA.height / 2;
-              marginTop = Math.max(minGap, Math.round(targetCenterY - sH / 2 - sCurY));
-            }
-          }
-
-          semiTops.push(marginTop);
-          const actualTopY = sCurY + marginTop;
-          semiCentersY.push(actualTopY + sH / 2);
-          sCurY = actualTopY + sH;
-        });
-      }
-
-      // 2. Centrar la tarjeta de la Final en el punto medio entre los centros de las Semifinales (nunca contra Cuartos)
+      // Centrar la Final en el punto medio exacto entre los centros de las Semifinales
       const fH = finalCard ? finalCard.getBoundingClientRect().height : 0;
       let finalTop = 12;
       if (semiCentersY.length >= 2) {
@@ -2119,61 +2052,37 @@ export const AdminTournaments: React.FC = () => {
         finalTop = Math.max(12, Math.round(semiCentersY[0] - fHeaderRect.bottom - fH / 2));
       }
 
-      // 3. Alinear conectores de escritorio con los centros exactos
-      let qConn0Top = 0;
-      let qConn0Height = 0;
-      let qConn1Gap = 0;
-      let qConn1Height = 0;
-      if (cuartosCards.length >= 2) {
-        const r0 = cuartosCards[0].getBoundingClientRect();
-        const r1 = cuartosCards[1].getBoundingClientRect();
-        const y0 = r0.top + r0.height / 2;
-        const y1 = r1.top + r1.height / 2;
-        qConn0Top = Math.max(0, Math.round(y0 - colTopY));
-        qConn0Height = Math.max(24, Math.round(y1 - y0));
-
-        if (cuartosCards.length >= 4) {
-          const r2 = cuartosCards[2].getBoundingClientRect();
-          const r3 = cuartosCards[3].getBoundingClientRect();
-          const y2 = r2.top + r2.height / 2;
-          const y3 = r3.top + r3.height / 2;
-          qConn1Gap = Math.max(12, Math.round(y2 - y1));
-          qConn1Height = Math.max(24, Math.round(y3 - y2));
-        }
-      }
-
-      let sConnTop = 0;
-      let sConnHeight = 0;
-      if (semiCentersY.length >= 2) {
-        sConnTop = Math.max(0, Math.round(semiCentersY[0] - colTopY));
-        sConnHeight = Math.max(24, Math.round(semiCentersY[semiCentersY.length - 1] - semiCentersY[0]));
-      }
+      // Coordenadas relativas para conectores de escritorio (sm+)
+      const qCenters = cuartosCards.map((card) => {
+        const r = card.getBoundingClientRect();
+        return Math.max(0, Math.round(r.top + r.height / 2 - colTopY));
+      });
+      const sCenters = semiCentersY.map((y) => Math.max(0, Math.round(y - colTopY)));
+      const qConnSvgHeight =
+        qCenters.length > 0 || sCenters.length > 0
+          ? Math.max(...qCenters, ...sCenters, 0) + 16
+          : 0;
 
       setBracketOffsets((prev) => {
-        const sameSemi =
-          prev.semiTops.length === semiTops.length &&
-          prev.semiTops.every((v, i) => v === semiTops[i]);
+        const sameQ =
+          prev.qCenters.length === qCenters.length &&
+          prev.qCenters.every((v, i) => v === qCenters[i]);
+        const sameS =
+          prev.sCenters.length === sCenters.length &&
+          prev.sCenters.every((v, i) => v === sCenters[i]);
         if (
-          sameSemi &&
+          sameQ &&
+          sameS &&
           prev.finalTop === finalTop &&
-          prev.qConn0Top === qConn0Top &&
-          prev.qConn0Height === qConn0Height &&
-          prev.qConn1Gap === qConn1Gap &&
-          prev.qConn1Height === qConn1Height &&
-          prev.sConnTop === sConnTop &&
-          prev.sConnHeight === sConnHeight
+          prev.qConnSvgHeight === qConnSvgHeight
         ) {
           return prev;
         }
         return {
-          semiTops,
           finalTop,
-          qConn0Top,
-          qConn0Height,
-          qConn1Gap,
-          qConn1Height,
-          sConnTop,
-          sConnHeight,
+          qCenters,
+          sCenters,
+          qConnSvgHeight,
         };
       });
     };
@@ -2197,7 +2106,6 @@ export const AdminTournaments: React.FC = () => {
     activeCategoryName,
     selectedTournament?.id,
     filteredCategoryBrackets,
-    mobileBracketColWidth,
     isSidebarCollapsed,
   ]);
 
@@ -2212,13 +2120,11 @@ export const AdminTournaments: React.FC = () => {
     programmaticScrollUntilRef.current = Date.now() + 550;
     const containerRect = container.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-    let targetLeft = targetRect.left - containerRect.left + container.scrollLeft;
-    if (isMobile) {
-      targetLeft -= Math.max(0, (container.clientWidth - targetRect.width) / 2);
-    }
-    targetLeft = Math.min(maxScroll, Math.max(0, targetLeft));
+    const targetLeft = Math.min(
+      maxScroll,
+      Math.max(0, Math.round(targetRect.left - containerRect.left + container.scrollLeft))
+    );
     container.scrollTo({ left: targetLeft, behavior: 'smooth' });
   };
 
@@ -3472,26 +3378,21 @@ export const AdminTournaments: React.FC = () => {
                           ref={nonElimScrollRef}
                           className={
                             bracketViewMode === 'horizontal'
-                              ? 'overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pb-2 -mx-4 sm:mx-0'
+                              ? 'w-full overflow-x-auto hide-scrollbar snap-x snap-mandatory scroll-smooth pb-2'
                               : ''
                           }
                         >
                           <div
                             className={
                               bracketViewMode === 'horizontal'
-                                ? 'inline-flex items-stretch gap-4 min-w-full px-4 sm:px-0'
+                                ? 'flex flex-row flex-nowrap items-start gap-4 sm:gap-5 w-full sm:w-max sm:min-w-full'
                                 : 'grid grid-cols-1 md:grid-cols-2 gap-4'
                             }
                           >
                             {groupedNonEliminationRounds.map(({ roundName, matches }) => (
                               <div
                                 key={roundName}
-                                style={
-                                  bracketViewMode === 'horizontal' && mobileBracketColWidth
-                                    ? { width: `${mobileBracketColWidth}px` }
-                                    : undefined
-                                }
-                                className={`${bracketViewMode === 'horizontal' ? 'w-[calc(100vw-2rem)] sm:w-80 shrink-0 snap-center sm:snap-start' : ''} space-y-2.5`}
+                                className={`${bracketViewMode === 'horizontal' ? 'w-full sm:w-[310px] shrink-0 snap-start snap-always self-start' : ''} space-y-2.5`}
                               >
                               <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                 <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
@@ -3631,9 +3532,9 @@ export const AdminTournaments: React.FC = () => {
                     semiMatches.length > 0 ||
                     finalMatches.length > 0) &&
                     (bracketViewMode === 'horizontal' ? (
-                      /* MODO 1: CUADRO HORIZONTAL (Sin contenedor envolvente, tarjetas del sistema global, Final y Campeón agrupados y centrados sin hueco grande) */
+                      /* MODO 1: CUADRO HORIZONTAL (Columnas horizontales alineadas arriba, semifinales compactas y Final centrada entre semifinales) */
                       <div className="space-y-3.5">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                           <div className="flex items-center gap-2 min-w-0">
                             <Trophy className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                             <span className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
@@ -3643,9 +3544,8 @@ export const AdminTournaments: React.FC = () => {
 
                           <AdminHorizontalScroll
                             fadeSurface="page"
-                            bleedOnMobile
                             activeKey={activeRoundIndex}
-                            className="sm:min-w-0"
+                            className="w-full lg:w-auto lg:min-w-0"
                             trackClassName="flex items-center gap-2"
                           >
                             {[
@@ -3668,20 +3568,19 @@ export const AdminTournaments: React.FC = () => {
                           </AdminHorizontalScroll>
                         </div>
 
-                        {/* Contenedor horizontal con scroll-snap por ronda directamente sobre el fondo de página */}
+                        {/* Contenedor horizontal con snap por ronda y columnas alineadas arriba */}
                         <div
                           ref={bracketScrollRef}
                           onScroll={handleBracketScroll}
-                          className="overflow-x-auto snap-x snap-mandatory scroll-smooth scroll-px-4 sm:scroll-px-0 pb-3 -mx-4 sm:mx-0"
+                          className="w-full overflow-x-auto hide-scrollbar snap-x snap-mandatory scroll-smooth pb-2"
                         >
-                          <div className="inline-flex items-stretch gap-4 sm:gap-5 min-w-full px-4 sm:px-0 py-1">
+                          <div className="flex flex-row flex-nowrap items-start gap-4 sm:gap-5 w-full sm:w-max sm:min-w-full py-1">
                             {/* 1. CUARTOS DE FINAL */}
                             {cuartosMatches.length > 0 && (
                               <>
                                 <div
                                   data-round-col
-                                  style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
-                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col"
+                                  className="w-full sm:w-[310px] shrink-0 snap-start snap-always flex flex-col self-start"
                                 >
                                   <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                     <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
@@ -3821,43 +3720,52 @@ export const AdminTournaments: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div className="w-5 shrink-0 hidden sm:flex flex-col opacity-60">
-                                  {bracketOffsets.qConn0Height > 0 ? (
-                                    <>
-                                      <div
-                                        style={{
-                                          marginTop: `${bracketOffsets.qConn0Top}px`,
-                                          height: `${bracketOffsets.qConn0Height}px`,
-                                        }}
-                                        className="border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl"
-                                      />
-                                      {bracketOffsets.qConn1Height > 0 && (
-                                        <div
-                                          style={{
-                                            marginTop: `${bracketOffsets.qConn1Gap}px`,
-                                            height: `${bracketOffsets.qConn1Height}px`,
-                                          }}
-                                          className="border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl"
-                                        />
-                                      )}
-                                    </>
-                                  ) : (
-                                    <div className="flex-1 flex flex-col justify-around py-14">
-                                      <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
-                                      <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
-                                    </div>
+                                <div className="w-5 shrink-0 hidden sm:block self-start text-[#0B1A2D]/25 dark:text-[#B7F229]/45" aria-hidden="true">
+                                  {bracketOffsets.qConnSvgHeight > 0 && bracketOffsets.qCenters.length >= 2 && bracketOffsets.sCenters.length >= 1 && (
+                                    <svg
+                                      width="20"
+                                      height={bracketOffsets.qConnSvgHeight}
+                                      viewBox={`0 0 20 ${bracketOffsets.qConnSvgHeight}`}
+                                      fill="none"
+                                      className="block overflow-visible"
+                                    >
+                                      {(() => {
+                                        const q = bracketOffsets.qCenters;
+                                        const s = bracketOffsets.sCenters;
+                                        const paths: string[] = [];
+                                        if (q.length >= 2 && s.length >= 1) {
+                                          const mid0 = (q[0] + q[1]) / 2;
+                                          paths.push(`M 0 ${q[0]} H 8 V ${q[1]} H 0`);
+                                          paths.push(`M 8 ${mid0} C 14 ${mid0}, 14 ${s[0]}, 20 ${s[0]}`);
+                                        }
+                                        if (q.length >= 4 && s.length >= 2) {
+                                          const mid1 = (q[2] + q[3]) / 2;
+                                          paths.push(`M 0 ${q[2]} H 8 V ${q[3]} H 0`);
+                                          paths.push(`M 8 ${mid1} C 14 ${mid1}, 14 ${s[1]}, 20 ${s[1]}`);
+                                        }
+                                        return paths.map((d, idx) => (
+                                          <path
+                                            key={idx}
+                                            d={d}
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                          />
+                                        ));
+                                      })()}
+                                    </svg>
                                   )}
                                 </div>
                               </>
                             )}
 
-                            {/* 2. SEMIFINALES (cada semifinal centrada entre sus 2 cuartos) */}
+                            {/* 2. SEMIFINALES (compactas, con separación normal de tarjeta del sistema) */}
                             {semiMatches.length > 0 && (
                               <>
                                 <div
                                   data-round-col
-                                  style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
-                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col self-start"
+                                  className="w-full sm:w-[310px] shrink-0 snap-start snap-always flex flex-col self-start"
                                 >
                                   <div
                                     ref={semiHeaderRef}
@@ -3871,8 +3779,8 @@ export const AdminTournaments: React.FC = () => {
                                     </span>
                                   </div>
 
-                                  <div ref={semiBodyRef} className="flex flex-col">
-                                    {semiMatches.map((m, idx) => {
+                                  <div ref={semiBodyRef} className="mt-3 space-y-3 flex flex-col">
+                                    {semiMatches.map((m) => {
                                       const st = normalizeMatchStatus(m);
                                       const matchDateLabel = formatMatchDateTimeEs(
                                         m.scheduledTime,
@@ -3884,9 +3792,6 @@ export const AdminTournaments: React.FC = () => {
                                         <div
                                           key={m.id}
                                           data-semi-card
-                                          style={{
-                                            marginTop: `${bracketOffsets.semiTops[idx] ?? (idx === 0 ? 12 : 16)}px`,
-                                          }}
                                           onClick={() => setSelectedBracketMatchForDetail(m)}
                                           className={`p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border transition-all cursor-pointer group shadow-2xs space-y-2.5 ${
                                             st === 'live'
@@ -4002,19 +3907,49 @@ export const AdminTournaments: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div className="w-5 shrink-0 hidden sm:flex flex-col opacity-60">
-                                  {bracketOffsets.sConnHeight > 0 ? (
-                                    <div
-                                      style={{
-                                        marginTop: `${bracketOffsets.sConnTop}px`,
-                                        height: `${bracketOffsets.sConnHeight}px`,
-                                      }}
-                                      className="border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/45 rounded-r-2xl"
-                                    />
-                                  ) : (
-                                    <div className="flex-1 flex flex-col justify-center py-20">
-                                      <div className="h-52 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/45 rounded-r-2xl" />
-                                    </div>
+                                <div className="w-5 shrink-0 hidden sm:block self-start text-[#0B1A2D]/25 dark:text-[#B7F229]/45" aria-hidden="true">
+                                  {bracketOffsets.sCenters.length > 0 && (
+                                    <svg
+                                      width="20"
+                                      height={Math.max(...bracketOffsets.sCenters, 0) + 16}
+                                      viewBox={`0 0 20 ${Math.max(...bracketOffsets.sCenters, 0) + 16}`}
+                                      fill="none"
+                                      className="block overflow-visible"
+                                    >
+                                      {(() => {
+                                        const s = bracketOffsets.sCenters;
+                                        if (s.length >= 2) {
+                                          const first = s[0];
+                                          const last = s[s.length - 1];
+                                          const mid = (first + last) / 2;
+                                          return (
+                                            <>
+                                              <path
+                                                d={`M 0 ${first} H 8 V ${last} H 0`}
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                              />
+                                              <path
+                                                d={`M 8 ${mid} H 20`}
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                              />
+                                            </>
+                                          );
+                                        }
+                                        return (
+                                          <path
+                                            d={`M 0 ${s[0]} H 20`}
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                          />
+                                        );
+                                      })()}
+                                    </svg>
                                   )}
                                 </div>
                               </>
@@ -4023,8 +3958,7 @@ export const AdminTournaments: React.FC = () => {
                             {/* 3. FINAL + CAMPEÓN: cabecera arriba a la misma altura, tarjeta Final centrada entre las Semifinales y Campeón debajo */}
                             <div
                               data-round-col
-                              style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
-                              className="w-[calc(100vw-2rem)] sm:w-[330px] shrink-0 snap-center sm:snap-start flex flex-col self-start"
+                              className="w-full sm:w-[330px] shrink-0 snap-start snap-always flex flex-col self-start"
                             >
                               <div
                                 ref={finalHeaderRef}
