@@ -460,6 +460,7 @@ export interface RegisteredPair {
     email: string;
     phone: string;
     level: number;
+    avatarUrl?: string;
   };
   player2: {
     id: string;
@@ -467,6 +468,7 @@ export interface RegisteredPair {
     email: string;
     phone: string;
     level: number;
+    avatarUrl?: string;
   };
   category: string;
   paymentStatus: 'paid' | 'pending';
@@ -510,10 +512,14 @@ export interface Tournament {
   dates: string;
   registrationDeadline: string;
   entryFee: number;
+  entryFeeScope?: 'player' | 'pair';
   bannerUrl: string;
   posterUrl?: string;
   categories: {
     name: string;
+    gender?: 'masculino' | 'femenino' | 'mixto';
+    divisionLabel?: string;
+    ageGroup?: string;
     teamsCount: number;
     maxTeams: number;
   }[];

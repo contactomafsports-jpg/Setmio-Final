@@ -18,9 +18,11 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  CreditCard,
   Download,
   Edit3,
   FileText,
+  Gift,
   GitBranch,
   Image as ImageIcon,
   List,
@@ -70,6 +72,7 @@ import {
   useScrollResetOnOpen,
 } from './AdminUI';
 import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer';
+import { PlayerAvatar } from './modalShared';
 import { formatEuro, formatIntegerEs, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
@@ -148,6 +151,87 @@ const normalizeMatchStatus = (m: TournamentBracketMatch): 'live' | 'completed' |
   if (m.status === 'completed' || m.isCompleted || Boolean(m.winner)) return 'completed';
   return 'scheduled';
 };
+
+type TournamentCategoryInput = {
+  name: string;
+  gender?: 'masculino' | 'femenino' | 'mixto';
+  divisionLabel?: string;
+  ageGroup?: string;
+};
+
+function formatTournamentCategoryDisplay(cat: TournamentCategoryInput): {
+  genderLabel: string | null;
+  divisionLabel: string;
+  ageLabel: string | null;
+  fullLabel: string;
+} {
+  const rawName = (cat.name || '').trim();
+  const normalized = rawName.toLowerCase();
+
+  let genderLabel: string | null =
+    cat.gender === 'masculino'
+      ? 'Masculino'
+      : cat.gender === 'femenino'
+        ? 'Femenino'
+        : cat.gender === 'mixto'
+          ? 'Mixto'
+          : null;
+
+  if (!genderLabel) {
+    if (/\b(masculin[oa]s?|masc\.?|chicos)\b/i.test(rawName)) {
+      genderLabel = 'Masculino';
+    } else if (/\b(femenin[oa]s?|fem\.?|chicas)\b/i.test(rawName)) {
+      genderLabel = 'Femenino';
+    } else if (/\b(mixt[oa]s?)\b/i.test(rawName)) {
+      genderLabel = 'Mixto';
+    }
+  }
+
+  let ageLabel: string | null = cat.ageGroup ? cat.ageGroup.trim() : null;
+  if (!ageLabel) {
+    if (/\b(veteran[oa]s?|vet\.?)\b/i.test(rawName) || /\+\s?(35|40|45|50|55)\b/.test(normalized)) {
+      ageLabel = 'Veteranos';
+    } else if (/\b(menores|sub[-\s]?\d{2}|cadete|infantil|alev[ií]n|benjam[ií]n|j[uú]nior)\b/i.test(rawName)) {
+      ageLabel = 'Menores';
+    } else if (genderLabel || /\babsolut[oa]\b/i.test(rawName)) {
+      ageLabel = 'Absoluto';
+    }
+  }
+
+  let divisionLabel = (cat.divisionLabel || '').trim();
+  if (!divisionLabel) {
+    divisionLabel = rawName
+      .replace(/\b(categor[ií]a|cat\.?)\b/gi, '')
+      .replace(/\b(masculin[oa]s?|femenin[oa]s?|mixt[oa]s?|masc\.?|fem\.?)\b/gi, '')
+      .replace(/\b(absolut[oa]s?|veteran[oa]s?|menores)\b/gi, '')
+      .replace(/[·\-–]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!divisionLabel) {
+      divisionLabel = rawName;
+    }
+  }
+
+  const parts = [genderLabel, divisionLabel, ageLabel].filter(Boolean) as string[];
+  return {
+    genderLabel,
+    divisionLabel,
+    ageLabel,
+    fullLabel: parts.join(' · '),
+  };
+}
+
+function hasTournamentPrizes(raw?: string): boolean {
+  const clean = (raw || '').trim().toLowerCase();
+  if (!clean) return false;
+  return !/^(sin\s+premios|no\s+hay\s+premios|ninguno|ninguna|no|-)$/.test(clean);
+}
+
+function hasTournamentWelcomePack(raw?: string): boolean {
+  const clean = (raw || '').trim().toLowerCase();
+  if (!clean) return false;
+  return !/^(sin\s+welcome\s*pack|no\s+hay\s+welcome\s*pack|no\s+incluye\s+welcome\s*pack|sin\s+regalo|ninguno|ninguna|no|-)$/.test(clean);
+}
 
 const buildProvisionalBracketForCategory = (
   category: string,
@@ -662,15 +746,16 @@ export const AdminTournaments: React.FC = () => {
             email: c.email,
             phone: c.phone,
             level: Number(c.level || 3.8),
+            avatarUrl: c.avatarUrl,
           }))
         : [
-            { id: 'c-1', name: 'Carlos Méndez', email: 'carlos.mendez@galiciapadel.com', phone: '+34 611 22 33 44', level: 4.85 },
-            { id: 'c-2', name: 'Diego Soto', email: 'diego.soto@email.es', phone: '+34 622 33 44 55', level: 3.9 },
-            { id: 'c-3', name: 'Mateo Varela', email: 'mateo@tuclubdepadel.es', phone: '+34 600 11 22 33', level: 4.15 },
-            { id: 'c-4', name: 'Rosa Carballo', email: 'rosa.carballo@email.es', phone: '+34 633 11 44 22', level: 3.9 },
-            { id: 'c-5', name: 'Laura Senra', email: 'laura.senra@tuclubdepadel.es', phone: '+34 655 44 33 22', level: 5.0 },
-            { id: 'c-6', name: 'Javier Fraga', email: 'javi.fraga@email.es', phone: '+34 644 55 66 77', level: 4.1 },
-            { id: 'c-7', name: 'Rubén Loureiro', email: 'ruben.loureiro@email.es', phone: '+34 666 77 88 99', level: 4.5 },
+            { id: 'c-1', name: 'Carlos Méndez', email: 'carlos.mendez@galiciapadel.com', phone: '+34 611 22 33 44', level: 4.85, avatarUrl: undefined },
+            { id: 'c-2', name: 'Diego Soto', email: 'diego.soto@email.es', phone: '+34 622 33 44 55', level: 3.9, avatarUrl: undefined },
+            { id: 'c-3', name: 'Mateo Varela', email: 'mateo@tuclubdepadel.es', phone: '+34 600 11 22 33', level: 4.15, avatarUrl: undefined },
+            { id: 'c-4', name: 'Rosa Carballo', email: 'rosa.carballo@email.es', phone: '+34 633 11 44 22', level: 3.9, avatarUrl: undefined },
+            { id: 'c-5', name: 'Laura Senra', email: 'laura.senra@tuclubdepadel.es', phone: '+34 655 44 33 22', level: 5.0, avatarUrl: undefined },
+            { id: 'c-6', name: 'Javier Fraga', email: 'javi.fraga@email.es', phone: '+34 644 55 66 77', level: 4.1, avatarUrl: undefined },
+            { id: 'c-7', name: 'Rubén Loureiro', email: 'ruben.loureiro@email.es', phone: '+34 666 77 88 99', level: 4.5, avatarUrl: undefined },
           ],
     [customers]
   );
@@ -1039,6 +1124,7 @@ export const AdminTournaments: React.FC = () => {
         email: p1.email,
         phone: p1.phone,
         level: p1.level,
+        avatarUrl: p1.avatarUrl,
       },
       player2: {
         id: `u-${Date.now()}-2`,
@@ -1046,6 +1132,7 @@ export const AdminTournaments: React.FC = () => {
         email: p2.email,
         phone: p2.phone,
         level: p2.level,
+        avatarUrl: p2.avatarUrl,
       },
       category: targetCategory,
       paymentStatus: pairPaymentMethod === 'online' ? 'paid' : 'pending',
@@ -2188,127 +2275,265 @@ export const AdminTournaments: React.FC = () => {
           </nav>
 
           {/* 1. RESUMEN */}
-          {detailSubTab === 'resumen' && (
-            <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
-              <AdminKPIStrip
-                density="compact"
-                items={[
-                  {
-                    label: 'Inscripción',
-                    value: formatEuro(selectedTournament.entryFee),
-                    hint: 'por jugador',
-                    tone: 'neutral',
-                  },
-                  {
-                    label: 'Parejas reales',
-                    value: `${realTotalPairs}`,
-                    hint: `${selectedTournament.categories.reduce((acc, c) => acc + c.maxTeams, 0)} plazas máx.`,
-                    tone: 'delta',
-                  },
-                  {
-                    label: 'Categorías',
-                    value: `${selectedTournament.categories.length}`,
-                    hint: 'divisiones oficiales',
-                    tone: 'neutral',
-                  },
-                  {
-                    label: 'Formato',
-                    value: selectedTournament.format ? FORMAT_LABELS[selectedTournament.format] : 'Eliminación',
-                    hint: selectedTournament.officialBall || 'Bola oficial',
-                    tone: 'accent',
-                  },
-                ]}
-              />
+          {detailSubTab === 'resumen' && (() => {
+            const feeScopeText =
+              selectedTournament.entryFeeScope === 'pair' ? 'por pareja' : 'por jugador';
+            const totalMaxTeams = selectedTournament.categories.reduce(
+              (acc, c) => acc + c.maxTeams,
+              0
+            );
+            const prizesPresent = hasTournamentPrizes(selectedTournament.prizes);
+            const welcomePackPresent = hasTournamentWelcomePack(selectedTournament.welcomePack);
+            const formatLabel = selectedTournament.format
+              ? FORMAT_LABELS[selectedTournament.format]
+              : 'Eliminación directa';
+            const paymentChannelSummary =
+              selectedTournament.paymentMethod === 'online'
+                ? 'Pago online'
+                : selectedTournament.paymentMethod === 'club'
+                  ? 'Pago en club'
+                  : 'Pago online o en club';
 
-              {/* Estado de categorías y campeones sin contenedores anidados */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            return (
+              <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
+                <AdminKPIStrip
+                  density="compact"
+                  items={[
+                    {
+                      label: 'Inscripción',
+                      value:
+                        selectedTournament.entryFee > 0
+                          ? formatEuro(selectedTournament.entryFee)
+                          : 'Gratuita',
+                      hint: selectedTournament.entryFee > 0 ? feeScopeText : 'acceso libre',
+                      tone: 'neutral',
+                    },
+                    {
+                      label: 'Parejas inscritas',
+                      value: `${realTotalPairs}`,
+                      hint: `${totalMaxTeams} plazas máx.`,
+                      tone: 'delta',
+                    },
+                    {
+                      label: 'Categorías',
+                      value: `${selectedTournament.categories.length}`,
+                      hint:
+                        selectedTournament.categories.length === 1
+                          ? 'categoría activa'
+                          : 'categorías activas',
+                      tone: 'neutral',
+                    },
+                    {
+                      label: 'Formato',
+                      value: formatLabel,
+                      hint: selectedTournament.officialBall || 'Bola oficial',
+                      tone: 'accent',
+                    },
+                  ]}
+                />
+
+                {/* Ficha de la competición: datos clave escaneables en tarjetas del sistema global */}
                 <div className="space-y-2.5">
                   <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                    Categorías y ocupación real
+                    Ficha de la competición
                   </h3>
-                  <div className={`${ADMIN_DIVIDER_LIST_CLASS} text-xs`}>
-                    {selectedTournament.categories.map((c) => {
-                      const countInCat = tournamentPairs.filter((p) => p.category === c.name).length;
-                      return (
-                        <div
-                          key={c.name}
-                          className="px-4 py-3.5 flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-bold text-[#0B1A2D] dark:text-white break-words">{c.name}</div>
-                            <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                              {countInCat} parejas registradas en cuadro
-                            </div>
-                          </div>
-                          <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                            {countInCat} / {c.maxTeams}
-                          </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                        <GitBranch className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                          Formato de competición
                         </div>
-                      );
-                    })}
+                        <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white mt-0.5 break-words">
+                          {formatLabel}
+                        </div>
+                        {selectedTournament.officialBall && (
+                          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+                            Bola oficial: {selectedTournament.officialBall}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                        <CreditCard className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                          Precio de inscripción
+                        </div>
+                        <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white mt-0.5 tabular-nums break-words">
+                          {selectedTournament.entryFee > 0
+                            ? `${formatEuro(selectedTournament.entryFee)} ${feeScopeText}`
+                            : 'Inscripción gratuita'}
+                        </div>
+                        <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+                          {paymentChannelSummary}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                        <Trophy className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                          Premios
+                        </div>
+                        <div
+                          className={`text-[13.5px] sm:text-sm mt-0.5 break-words ${
+                            prizesPresent
+                              ? 'font-bold text-[#0B1A2D] dark:text-white'
+                              : 'font-semibold text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          {prizesPresent ? selectedTournament.prizes.trim() : 'No hay premios'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                        <Gift className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                          Welcome pack / Regalo
+                        </div>
+                        <div
+                          className={`text-[13.5px] sm:text-sm mt-0.5 break-words ${
+                            welcomePackPresent
+                              ? 'font-bold text-[#0B1A2D] dark:text-white'
+                              : 'font-semibold text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          {welcomePackPresent
+                            ? selectedTournament.welcomePack!.trim()
+                            : 'Sin welcome pack ni regalo'}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-amber-600 dark:text-[#B7F229]" />
-                    <span>Cuadro de honor por categoría</span>
-                  </h3>
+                {/* Categorías y Cuadro de honor: tarjetas individuales sin contenedor envolvente */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="space-y-2.5">
+                    <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
+                      Categorías
+                    </h3>
+                    <div className="space-y-2.5">
+                      {selectedTournament.categories.map((c) => {
+                        const countInCat = tournamentPairs.filter((p) => p.category === c.name).length;
+                        const catDisplay = formatTournamentCategoryDisplay(c);
+                        const occupancyPct =
+                          c.maxTeams > 0 ? Math.min(100, Math.round((countInCat / c.maxTeams) * 100)) : 0;
+                        const freeSlots = Math.max(0, c.maxTeams - countInCat);
 
-                  {isRegistrationOpen ? (
-                    <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5 text-xs`}>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">
-                        Sin campeones asignados · Inscripción abierta
-                      </div>
-                      <p className="text-[#64748B] dark:text-slate-400 leading-relaxed">
-                        El torneo se encuentra abierto a nuevas inscripciones. Los campeones oficiales se mostrarán aquí cuando finalicen las finales de cada categoría.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className={`${ADMIN_DIVIDER_LIST_CLASS} text-xs`}>
-                      {selectedTournament.categories.map((cat) => {
-                        const finalMatch = tournamentBrackets.find(
-                          (b) => (b.category || cat.name) === cat.name && b.round === 'Final'
-                        );
-                        const catWinner =
-                          finalMatch && normalizeMatchStatus(finalMatch) === 'completed' && finalMatch.winner
-                            ? finalMatch.winner === 1
-                              ? finalMatch.team1
-                              : finalMatch.team2
-                            : null;
                         return (
                           <div
-                            key={cat.name}
-                            className="px-4 py-3.5 flex items-center justify-between gap-3"
+                            key={c.name}
+                            className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs space-y-2.5"
                           >
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                                {cat.name}
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white break-words">
+                                  {catDisplay.fullLabel}
+                                </div>
+                                <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                                  {countInCat} {countInCat === 1 ? 'pareja inscrita' : 'parejas inscritas'} ·{' '}
+                                  {freeSlots === 0
+                                    ? 'Completa'
+                                    : `${freeSlots} ${freeSlots === 1 ? 'plaza libre' : 'plazas libres'}`}
+                                </div>
                               </div>
-                              <div className="font-extrabold text-[#0B1A2D] dark:text-white break-words mt-0.5">
-                                {catWinner || 'Por definir (en competición)'}
+                              <div className="text-right shrink-0">
+                                <span className="text-sm font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                                  {countInCat} / {c.maxTeams}
+                                </span>
+                                <span className="block text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                                  parejas
+                                </span>
                               </div>
                             </div>
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
-                                catWinner
-                                  ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]'
-                              }`}
-                            >
-                              {catWinner ? 'Campeón' : 'En juego'}
-                            </span>
+                            <div className="h-1.5 w-full rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB]/80 dark:border-[#1A314D] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+                                style={{ width: `${occupancyPct}%` }}
+                              />
+                            </div>
                           </div>
                         );
                       })}
                     </div>
-                  )}
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                      <span>Cuadro de honor por categoría</span>
+                    </h3>
+
+                    {isRegistrationOpen ? (
+                      <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5 text-xs shadow-2xs`}>
+                        <div className="font-bold text-[#0B1A2D] dark:text-white">
+                          Sin campeones asignados · Inscripción abierta
+                        </div>
+                        <p className="text-[#64748B] dark:text-slate-400 leading-relaxed">
+                          La competición está abierta a nuevas inscripciones. Los campeones oficiales aparecerán aquí al finalizar las finales de cada categoría.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {selectedTournament.categories.map((cat) => {
+                          const catDisplay = formatTournamentCategoryDisplay(cat);
+                          const finalMatch = tournamentBrackets.find(
+                            (b) => (b.category || cat.name) === cat.name && b.round === 'Final'
+                          );
+                          const catWinner =
+                            finalMatch && normalizeMatchStatus(finalMatch) === 'completed' && finalMatch.winner
+                              ? finalMatch.winner === 1
+                                ? finalMatch.team1
+                                : finalMatch.team2
+                              : null;
+                          return (
+                            <div
+                              key={cat.name}
+                              className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400">
+                                  {catDisplay.fullLabel}
+                                </div>
+                                <div className="font-extrabold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white break-words mt-0.5">
+                                  {catWinner || 'Por definir (en competición)'}
+                                </div>
+                              </div>
+                              <span
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                                  catWinner
+                                    ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                    : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
+                                }`}
+                              >
+                                {catWinner ? 'Campeón' : 'En juego'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
-          {/* 2. INSCRIPCIONES REALES (Tarjetas en móvil, tabla en escritorio) */}
+          {/* 2. INSCRIPCIONES REALES (Tarjetas-fila uniformes del sistema global sin contenedor envolvente) */}
           {detailSubTab === 'inscripciones' && (
             <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2366,6 +2591,7 @@ export const AdminTournaments: React.FC = () => {
                   </button>
                   {selectedTournament.categories.map((cat) => {
                     const count = tournamentPairs.filter((p) => p.category === cat.name).length;
+                    const catDisplay = formatTournamentCategoryDisplay(cat);
                     return (
                       <button
                         key={cat.name}
@@ -2376,7 +2602,7 @@ export const AdminTournaments: React.FC = () => {
                           inscriptionCategoryFilter === cat.name ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                         }`}
                       >
-                        {cat.name} ({count})
+                        {catDisplay.fullLabel} ({count})
                       </button>
                     );
                   })}
@@ -2384,7 +2610,7 @@ export const AdminTournaments: React.FC = () => {
               </div>
 
               {filteredPairs.length === 0 ? (
-                <div className={`${ADMIN_CARD_CLASS} p-10 text-center space-y-2`}>
+                <div className={`${ADMIN_CARD_CLASS} p-10 text-center space-y-2 shadow-2xs`}>
                   <Users className="w-7 h-7 text-[#64748B] dark:text-slate-400 mx-auto" />
                   <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                     Sin parejas registradas en este filtro
@@ -2394,130 +2620,92 @@ export const AdminTournaments: React.FC = () => {
                   </p>
                 </div>
               ) : (
-                <>
-                  {/* Móvil: Tarjetas */}
-                  <div className="md:hidden space-y-3">
-                    {filteredPairs.map((p) => (
+                <div className="space-y-2.5">
+                  {filteredPairs.map((p) => {
+                    const matchedCat = selectedTournament.categories.find(
+                      (c) => c.name === p.category
+                    );
+                    const categoryLabel = matchedCat
+                      ? formatTournamentCategoryDisplay(matchedCat).fullLabel
+                      : formatTournamentCategoryDisplay({ name: p.category }).fullLabel;
+                    const channelLabel =
+                      p.paymentMethod === 'online'
+                        ? 'Online'
+                        : p.paymentMethod === 'wallet'
+                          ? 'Monedero'
+                          : 'En club';
+                    const isPaid = p.paymentStatus === 'paid';
+
+                    return (
                       <div
                         key={p.id}
-                        className={`${ADMIN_CARD_CLASS} p-4 space-y-3 text-xs shadow-2xs`}
+                        className="w-full rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-2xs space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-4"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                              {p.category}
-                            </span>
-                            <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-white mt-0.5">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {/* Fotos superpuestas de la pareja con iniciales de reserva */}
+                          <div className="flex items-center -space-x-2.5 shrink-0">
+                            <PlayerAvatar
+                              name={p.player1.name}
+                              avatar={p.player1.avatarUrl}
+                              customers={customers}
+                              className="!w-10 !h-10 !rounded-full ring-2 ring-white dark:ring-[#0E2239] !border-[#E5E7EB] dark:!border-[#1A314D]"
+                            />
+                            <PlayerAvatar
+                              name={p.player2.name}
+                              avatar={p.player2.avatarUrl}
+                              customers={customers}
+                              className="!w-10 !h-10 !rounded-full ring-2 ring-white dark:ring-[#0E2239] !border-[#E5E7EB] dark:!border-[#1A314D]"
+                            />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                              {categoryLabel}
+                            </div>
+                            <div className="font-bold text-[14px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white mt-0.5 break-words">
                               {p.player1.name} / {p.player2.name}
                             </div>
+                            <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+                              {channelLabel} ·{' '}
+                              {p.status === 'confirmed' ? 'Confirmada' : 'Pendiente de confirmar'}
+                            </div>
                           </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
-                              p.paymentStatus === 'paid'
-                                ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                              isPaid
+                                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/22 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                             }`}
                           >
-                            {p.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}
+                            {isPaid ? 'Pagado' : 'Pendiente'}
                           </span>
-                        </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-[11px] text-[#64748B] dark:text-slate-400 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                          <div className="truncate">J1: {p.player1.email}</div>
-                          <div className="truncate">J2: {p.player2.email}</div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                          <span className="uppercase text-[10px] font-bold text-[#64748B] dark:text-slate-400">
-                            Canal: {p.paymentMethod}
-                          </span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => handleTogglePairPayment(p.id)}
-                              className="min-h-[36px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+                              className="min-h-[36px] sm:min-h-[38px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-white cursor-pointer whitespace-nowrap transition"
                             >
-                              {p.paymentStatus === 'paid' ? 'Marcar pendiente' : 'Marcar pagado'}
+                              {isPaid ? 'Marcar pendiente' : 'Marcar pagado'}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleRemovePair(p.id)}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
-                              aria-label="Eliminar pareja"
+                              className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#0B1A2D]/30 dark:hover:border-white/30 cursor-pointer transition"
+                              title="Retirar pareja"
+                              aria-label="Retirar pareja"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-
-                  {/* Escritorio: Tabla */}
-                  <div className={`${ADMIN_CARD_CLASS} hidden md:block overflow-hidden shadow-xs`}>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
-                        <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
-                          <tr>
-                            <th className="py-3 px-4">Jugador 1 (Capitán)</th>
-                            <th className="py-3 px-4">Jugador 2</th>
-                            <th className="py-3 px-4">Categoría</th>
-                            <th className="py-3 px-4">Estado del Pago</th>
-                            <th className="py-3 px-4">Canal</th>
-                            <th className="py-3 px-4 text-right">Acciones</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                          {filteredPairs.map((p) => (
-                            <tr key={p.id} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03]">
-                              <td className="py-3 px-4">
-                                <div className="font-bold text-[#0B1A2D] dark:text-white">{p.player1.name}</div>
-                                <div className="text-[11px] text-[#64748B] dark:text-slate-400">{p.player1.email}</div>
-                              </td>
-                              <td className="py-3 px-4">
-                                <div className="font-bold text-[#0B1A2D] dark:text-white">{p.player2.name}</div>
-                                <div className="text-[11px] text-[#64748B] dark:text-slate-400">{p.player2.email}</div>
-                              </td>
-                              <td className="py-3 px-4">
-                                <span className="font-bold text-sky-700 dark:text-sky-300">
-                                  {p.category}
-                                </span>
-                              </td>
-                              <td className="py-3 px-4">
-                                <button
-                                  type="button"
-                                  onClick={() => handleTogglePairPayment(p.id)}
-                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
-                                    p.paymentStatus === 'paid'
-                                      ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                                  }`}
-                                  title="Cambiar estado de pago"
-                                >
-                                  {p.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}
-                                </button>
-                              </td>
-                              <td className="py-3 px-4 uppercase text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                                {p.paymentMethod}
-                              </td>
-                              <td className="py-3 px-4 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemovePair(p.id)}
-                                  className="w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
-                                  title="Retirar pareja"
-                                  aria-label="Retirar pareja"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </>
+                    );
+                  })}
+                </div>
               )}
             </div>
           )}
