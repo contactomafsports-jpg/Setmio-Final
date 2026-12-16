@@ -34,6 +34,7 @@ import {
   INITIAL_COURTS,
   INITIAL_BOOKINGS,
   INITIAL_OPEN_MATCHES,
+  buildInitialOpenMatches,
   INITIAL_COACHES,
   INITIAL_ACADEMY_GROUPS,
   INITIAL_TOURNAMENTS,
@@ -2837,10 +2838,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [...customUserBookings, ...INITIAL_BOOKINGS];
   });
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
-    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v3', INITIAL_OPEN_MATCHES);
-    return Array.isArray(loaded) && loaded.length > 0
-      ? loaded.map((m) => ({ ...m, courtName: stripCentralLabel(m.courtName) }))
-      : INITIAL_OPEN_MATCHES;
+    const freshSeed = buildInitialOpenMatches();
+    const freshById = new Map(freshSeed.map((m) => [m.id, m]));
+    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v3', freshSeed);
+    if (!Array.isArray(loaded) || loaded.length === 0) {
+      return freshSeed;
+    }
+    const todayIso = getTodayIso();
+    const now = new Date();
+    const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const isAnySeededMatchExpired = freshSeed.some((sm) => {
+      if (sm.status === 'full' && sm.id === 'match-112') return false;
+      const existing = loaded.find((lm) => lm.id === sm.id);
+      if (!existing) return true;
+      const eDate = (existing.startTime || '').slice(0, 10);
+      if (eDate < todayIso) return true;
+      if (eDate === todayIso && (existing.startTime || '').includes('T')) {
+        const eHm = existing.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '23:59';
+        if (eHm < nowHm) return true;
+      }
+      return false;
+    });
+
+    if (!isAnySeededMatchExpired) {
+      return loaded.map((m) => ({
+        ...m,
+        venueId: m.venueId || freshById.get(m.id)?.venueId,
+        courtName: stripCentralLabel(m.courtName),
+      }));
+    }
+
+    const customUserMatches = loaded
+      .filter((m) => !freshById.has(m.id))
+      .map((m) => ({ ...m, courtName: stripCentralLabel(m.courtName) }));
+    return [...customUserMatches, ...freshSeed];
   });
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);

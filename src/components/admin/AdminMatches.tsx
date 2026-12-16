@@ -433,13 +433,20 @@ export const AdminMatches: React.FC = () => {
   const venueFilteredMatches = useMemo(() => {
     if (isAllVenues) return effectiveMatches;
     return effectiveMatches.filter((m) => {
-      const court = courts.find((c) => c.id === m.courtId);
+      const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
       const matchVenueId = (m as { venueId?: string }).venueId || court?.venueId;
       return !matchVenueId || matchVenueId === concreteVenueId;
     });
   }, [effectiveMatches, concreteVenueId, isAllVenues, courts]);
 
-  const totalOpenSlots = venueFilteredMatches.reduce((acc, m) => acc + Math.max(0, 4 - m.players.length), 0);
+  const totalOpenSlots = venueFilteredMatches.reduce(
+    (acc, m) =>
+      acc +
+      (m.status === 'canceled' || m.status === 'full'
+        ? 0
+        : Math.max(0, 4 - m.players.length)),
+    0
+  );
   const fullMatchesCount = venueFilteredMatches.filter((m) => m.players.length >= 4).length;
   const activePlayersCount = venueFilteredMatches.reduce((acc, m) => acc + m.players.length, 0);
   const pendingRequestsTotal = venueFilteredMatches.reduce(

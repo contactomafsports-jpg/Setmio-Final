@@ -629,8 +629,8 @@ export const ClubDashboard: React.FC = () => {
                 </h3>
                 <p className="text-[13px] text-[#64748B] dark:text-slate-400">
                   {isConsolidatedView
-                    ? 'Todas las partidas programadas están completas o aún no hay ninguna abierta.'
-                    : `No hay plazas abiertas en ${activeVenueLabel}. Cambia a Todas las sedes o revisa Partidas.`}
+                    ? 'No hay partidas futuras con plazas libres en este momento.'
+                    : `No hay partidas futuras con plazas libres en ${activeVenueLabel}. Cambia a Todas las sedes o revisa Partidas.`}
                 </p>
               </div>
             </div>
