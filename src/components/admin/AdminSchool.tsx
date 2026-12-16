@@ -34,6 +34,8 @@ import {
   FileText,
   History,
   Building2,
+  Euro,
+  Wallet,
 } from 'lucide-react';
 import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -2708,13 +2710,13 @@ export const AdminSchool: React.FC = () => {
                   label: 'Tarifa hora',
                   value: formatEuro(selectedCoachDetail.hourlyRate),
                   hint: 'Base docencia',
-                  tone: 'neutral',
+                  icon: Euro,
                 },
                 {
                   label: 'Horas semanales',
                   value: `${selectedCoachDetail.weeklyHours}h`,
                   hint: 'Carga asignada',
-                  tone: 'neutral',
+                  icon: Clock,
                 },
                 {
                   label: 'Honorarios',
@@ -2723,13 +2725,14 @@ export const AdminSchool: React.FC = () => {
                       selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate
                   ),
                   hint: 'Acumulados',
-                  tone: 'delta',
+                  icon: Wallet,
                 },
                 {
                   label: 'Valoración',
                   value: `${selectedCoachDetail.rating} ★`,
                   hint: `${selectedCoachDetail.reviewsCount} reseñas`,
-                  tone: 'accent',
+                  icon: Award,
+                  accent: true,
                 },
               ]}
             />
@@ -2985,19 +2988,20 @@ export const AdminSchool: React.FC = () => {
                 label: 'Cursos y clases',
                 value: venueScopedGroups.length,
                 hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
-                tone: 'neutral',
+                icon: GraduationCap,
               },
               {
                 label: 'Alumnos',
                 value: venueScopedStudents.length,
                 hint: `${venueScopedGroups.reduce((acc, g) => acc + Math.max(0, g.maxStudents - g.currentStudents), 0)} plazas libres`,
-                tone: 'delta',
+                icon: Users,
+                accent: true,
               },
               {
                 label: 'Profesores',
                 value: venueScopedCoaches.length,
                 hint: 'Equipo técnico',
-                tone: 'accent',
+                icon: UserCheck,
               },
             ]}
           />

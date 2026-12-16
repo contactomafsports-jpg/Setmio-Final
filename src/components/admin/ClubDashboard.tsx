@@ -17,9 +17,12 @@ import {
   Globe,
   Bot,
   Briefcase,
+  Activity,
+  Euro,
+  Clock,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminHorizontalScroll } from './AdminUI';
+import { AdminHorizontalScroll, AdminKPICard } from './AdminUI';
 import { AdminOpenMatchCard } from './AdminOpenMatchCard';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
@@ -490,113 +493,38 @@ export const ClubDashboard: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
-          {/* Bloque principal protagonista: Ocupación actual */}
-          <button
-            type="button"
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4">
+          <AdminKPICard
+            label="Ocupación actual"
+            value={`${occupancyPercentage}%`}
+            hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas activas · En vivo`}
+            icon={Activity}
+            accent
+            progressPercent={occupancyPercentage}
+            size="standard"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-            className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
-                  Ocupación actual
-                </span>
-                <div className="flex items-baseline gap-2.5 flex-wrap">
-                  <span className="text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums text-white">
-                    {occupancyPercentage}%
-                  </span>
-                  <span className="text-[13px] font-semibold text-slate-300 tabular-nums">
-                    {occupiedCourtsCount}/{totalCourtsCount} pistas activas
-                  </span>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0B1A2D]" />
-                <span>En vivo</span>
-              </span>
-            </div>
+            className="col-span-2 lg:col-span-6"
+          />
 
-            <div className="space-y-2.5">
-              <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${Math.max(0, Math.min(100, occupancyPercentage))}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[12px] text-slate-300">
-                <span>Cuadrante operativo en tiempo real</span>
-                <span className="font-bold text-[#B7F229] inline-flex items-center gap-1 shrink-0">
-                  <span>Ver pistas</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </div>
-          </button>
-
-          {/* Bloque secundario: Facturación hoy */}
-          <button
-            type="button"
+          <AdminKPICard
+            label="Facturación hoy"
+            value={formatEuro(totalTodayBookingsAmount)}
+            hint={`Cobrado ${formatEuro(paidTodaySum)} · ${todayActiveBookings.length} res.`}
+            icon={Euro}
+            size="standard"
             onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-            className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Facturación hoy
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums shrink-0">
-                {todayActiveBookings.length} res.
-              </span>
-            </div>
-            <div>
-              <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                {formatEuro(totalTodayBookingsAmount)}
-              </div>
-              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 tabular-nums">
-                Cobrado {formatEuro(paidTodaySum)}
-              </p>
-            </div>
-          </button>
+            className="col-span-1 lg:col-span-3"
+          />
 
-          {/* Bloque compacto de estado/alerta: Pendiente de cobro */}
-          <button
-            type="button"
+          <AdminKPICard
+            label="Pendiente cobro"
+            value={formatEuro(pendingTodaySum)}
+            hint={pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy'}
+            icon={Clock}
+            size="standard"
             onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-            className={`col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border p-5 sm:p-6 text-left transition cursor-pointer flex flex-col justify-between gap-3.5 ${
-              pendingTodaySum > 0
-                ? 'border-rose-300 dark:border-rose-500/45 hover:border-rose-400'
-                : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#244369]'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Pendiente cobro
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${
-                  pendingTodaySum > 0
-                    ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
-                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
-                }`}
-              >
-                {pendingTodayCount > 0 ? `${pendingTodayCount}` : 'Al día'}
-              </span>
-            </div>
-            <div>
-              <div
-                className={`text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums ${
-                  pendingTodaySum > 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-[#0B1A2D] dark:text-white'
-                }`}
-              >
-                {formatEuro(pendingTodaySum)}
-              </div>
-              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
-                {pendingTodaySum > 0 ? 'Liquidar en TPV o enlace' : 'Sin cobros pendientes hoy'}
-              </p>
-            </div>
-          </button>
+            className="col-span-1 lg:col-span-3"
+          />
         </div>
       </section>
 

@@ -33,6 +33,9 @@ import {
   Lock,
   Crown,
   Building2,
+  UserCheck,
+  Wallet,
+  Clock,
 } from 'lucide-react';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminMemberProfile } from './AdminMemberProfile';
@@ -1266,20 +1269,21 @@ export const AdminCustomers: React.FC<{
                 id: 'crm-total',
                 label: 'Clientes',
                 value: venueScopedCustomers.length,
-                tone: 'neutral',
+                icon: Users,
               },
               {
                 id: 'crm-members',
                 label: 'Socios',
                 value: venueScopedCustomers.filter((c) => c.isMember).length,
-                tone: 'delta',
-                hint: `${Math.round((venueScopedCustomers.filter((c) => c.isMember).length / (venueScopedCustomers.length || 1)) * 100)}%`,
+                icon: UserCheck,
+                hint: `${Math.round((venueScopedCustomers.filter((c) => c.isMember).length / (venueScopedCustomers.length || 1)) * 100)}% del total`,
               },
               {
                 id: 'crm-wallet',
                 label: 'Saldo monederos',
                 value: formatEuro(venueScopedCustomers.reduce((sum, c) => sum + (c.balance || 0), 0)),
-                tone: 'accent',
+                icon: Wallet,
+                accent: true,
               },
               {
                 id: 'crm-level',
@@ -1288,7 +1292,7 @@ export const AdminCustomers: React.FC<{
                   venueScopedCustomers.reduce((sum, c) => sum + (c.level || 3.5), 0) /
                   (venueScopedCustomers.length || 1)
                 ).toFixed(2),
-                tone: 'neutral',
+                icon: Activity,
               },
             ]}
           />
@@ -1506,26 +1510,27 @@ export const AdminCustomers: React.FC<{
                     id: 'groups-count',
                     label: 'Grupos / Listas',
                     value: venueScopedGroups.length,
-                    tone: 'delta',
+                    icon: Users,
                     hint: 'Activos',
                   },
                   {
                     id: 'groups-members',
                     label: 'Socios clasificados',
                     value: venueScopedGroups.reduce((acc, g) => acc + g.memberCount, 0),
-                    tone: 'neutral',
+                    icon: UserCheck,
                   },
                   {
                     id: 'groups-conv',
                     label: 'Convocatorias',
                     value: groupConvocatorias.length,
-                    tone: 'accent',
+                    icon: Megaphone,
+                    accent: true,
                   },
                   {
                     id: 'groups-fill',
                     label: 'Cierre de plaza',
                     value: '~14 min',
-                    tone: 'neutral',
+                    icon: Clock,
                     hint: '88% cobertura',
                   },
                 ]}

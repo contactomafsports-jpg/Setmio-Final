@@ -1565,7 +1565,7 @@ export const AdminTournaments: React.FC = () => {
             mobileColumns={3}
             items={[
               {
-                label: 'Competiciones',
+                label: 'Total',
                 value: venueScopedTournaments.length,
                 hint: isAllVenues
                   ? 'Todas las sedes'
@@ -1573,19 +1573,19 @@ export const AdminTournaments: React.FC = () => {
                 icon: Trophy,
               },
               {
-                label: 'Inscripción abierta',
+                label: 'Abiertas',
                 value: statusCounts.registration_open,
-                hint: 'Plazas activas',
+                hint: 'Inscripción abierta',
                 icon: Activity,
                 accent: true,
               },
               {
-                label: 'Parejas inscritas',
+                label: 'Parejas',
                 value: venueScopedTournaments.reduce(
                   (acc, item) => acc + (item.registeredPairs?.length ?? item.categories.reduce((s, c) => s + c.teamsCount, 0)),
                   0
                 ),
-                hint: 'Registros confirmados',
+                hint: 'Confirmadas',
                 icon: Users,
               },
             ]}

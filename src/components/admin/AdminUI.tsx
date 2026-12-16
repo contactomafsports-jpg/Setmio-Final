@@ -939,6 +939,8 @@ export interface AdminKPICardProps {
   hint?: string;
   icon?: LucideIcon;
   accent?: boolean;
+  progressPercent?: number;
+  size?: 'compact' | 'standard';
   onClick?: () => void;
   className?: string;
 }
@@ -949,12 +951,17 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
   hint,
   icon: Icon,
   accent = false,
+  progressPercent,
+  size = 'compact',
   onClick,
   className = '',
 }) => {
+  const isStandard = size === 'standard';
   const cardClass = [
     'w-full h-full min-w-0 text-left flex flex-col justify-start transition',
-    'rounded-[18px] sm:rounded-[20px] px-2 py-2 sm:px-4 sm:py-3.5',
+    isStandard
+      ? 'rounded-[18px] sm:rounded-[20px] px-3.5 py-3 sm:p-4'
+      : 'rounded-[18px] sm:rounded-[20px] px-2 py-2 sm:px-4 sm:py-3.5',
     'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs',
     onClick
       ? 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 active:scale-[0.99]'
@@ -979,22 +986,49 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
         </div>
       )}
 
-      <div className={`${Icon ? 'mt-1.5 sm:mt-2' : ''} min-w-0`}>
-        <span className="block text-[clamp(14px,3.8vw,19px)] sm:text-[21px] leading-[1.15] font-extrabold tabular-nums whitespace-nowrap text-[#0B1A2D] dark:text-white">
+      <div className={`${Icon ? (isStandard ? 'mt-2' : 'mt-1.5 sm:mt-2') : ''} min-w-0`}>
+        <span
+          className={`block leading-[1.15] font-extrabold tabular-nums whitespace-nowrap text-[#0B1A2D] dark:text-white ${
+            isStandard
+              ? 'text-[clamp(18px,4.6vw,22px)] sm:text-[23px]'
+              : 'text-[clamp(14px,3.8vw,19px)] sm:text-[21px]'
+          }`}
+        >
           {value}
         </span>
       </div>
 
       <div className="mt-1 flex-1 flex flex-col justify-between gap-0.5 min-w-0">
-        <span className="text-[9.5px] sm:text-[10.5px] font-bold uppercase tracking-[0.015em] sm:tracking-wider text-[#64748B] dark:text-white/70 leading-[1.2] break-normal">
+        <span
+          className={`font-bold uppercase text-[#64748B] dark:text-white/70 leading-[1.2] break-normal ${
+            isStandard
+              ? 'text-[10px] sm:text-[10.5px] tracking-[0.03em] sm:tracking-wider'
+              : 'text-[9.5px] sm:text-[10.5px] tracking-[0.015em] sm:tracking-wider'
+          }`}
+        >
           {label}
         </span>
         {hint && (
-          <p className="text-[10.5px] sm:text-[11.5px] leading-[1.2] font-medium text-[#64748B] dark:text-white/60 break-normal">
+          <p
+            className={`leading-[1.2] font-medium text-[#64748B] dark:text-white/60 break-normal ${
+              isStandard ? 'text-[11px] sm:text-[11.5px]' : 'text-[10.5px] sm:text-[11.5px]'
+            }`}
+          >
             {hint}
           </p>
         )}
       </div>
+
+      {typeof progressPercent === 'number' && (
+        <div className="mt-auto pt-2.5">
+          <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#64748B]/20 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+              style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 
@@ -1033,6 +1067,7 @@ export const AdminKPIStrip: React.FC<{
   const isCompact = density === 'compact';
   const count = items.length;
   const isBalancedThreeRow = mobileColumns === 3 && count === 3;
+  const useUnifiedCard = isBalancedThreeRow || items.some((item) => Boolean(item.icon));
 
   const colClass = isBalancedThreeRow
     ? 'grid-cols-3 items-stretch'
@@ -1055,7 +1090,13 @@ export const AdminKPIStrip: React.FC<{
   return (
     <div className={`grid ${colClass} ${gapClass} ${className}`} data-purpose="kpi-strip">
       {items.map((item, idx) => {
-        if (isBalancedThreeRow) {
+        const spanClass = isBalancedThreeRow
+          ? 'col-span-1'
+          : (count === 3 || count === 5) && idx === 0
+            ? 'col-span-2 sm:col-span-1'
+            : 'col-span-1';
+
+        if (useUnifiedCard) {
           return (
             <AdminKPICard
               key={item.id || item.label}
@@ -1064,8 +1105,10 @@ export const AdminKPIStrip: React.FC<{
               hint={item.hint}
               icon={item.icon}
               accent={Boolean(item.accent ?? (item.tone === 'accent' || item.tone === 'highlight'))}
+              progressPercent={item.progressPercent}
+              size={isBalancedThreeRow ? 'compact' : 'standard'}
               onClick={item.onClick}
-              className="col-span-1"
+              className={spanClass}
             />
           );
         }
@@ -1073,13 +1116,6 @@ export const AdminKPIStrip: React.FC<{
         const isAlert = !isBalancedThreeRow && tone === 'alert';
         const isDelta = tone === 'delta';
         const isAccent = tone === 'accent' || tone === 'highlight' || (isBalancedThreeRow && tone === 'alert');
-
-        // Evitar fila huérfana 2+1 en móvil cuando hay 3 o 5 KPIs en modo auto; en 3-en-fila todas miden igual
-        const spanClass = isBalancedThreeRow
-          ? 'col-span-1'
-          : (count === 3 || count === 5) && idx === 0
-            ? 'col-span-2 sm:col-span-1'
-            : 'col-span-1';
 
         const valueColorClass = isAlert
           ? 'text-rose-600 dark:text-rose-400'

@@ -39,6 +39,7 @@ import {
   Sliders,
   Share2,
   Euro,
+  Layers,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -1777,23 +1778,26 @@ export const AdminCafePOS: React.FC<{
                   label: 'Total artículos',
                   value: String(filteredCatalogProducts.length),
                   hint: isAllPosVenues ? 'Todas las sedes' : 'En sede',
+                  icon: Package,
                 },
                 {
                   label: 'Destacados TPV',
                   value: String(filteredCatalogProducts.filter((p) => p.isFeatured !== false).length),
                   hint: 'En mostrador',
-                  tone: 'accent',
+                  icon: Tag,
+                  accent: true,
                 },
                 {
                   label: 'Existencias',
                   value: `${filteredCatalogProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
                   hint: 'Stock consultado',
+                  icon: Layers,
                 },
                 {
                   label: 'Valor inventario',
                   value: formatEuro(filteredCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
                   hint: 'PVP acumulado',
-                  tone: 'delta',
+                  icon: Euro,
                 },
               ]}
             />
@@ -2452,7 +2456,8 @@ export const AdminCafePOS: React.FC<{
                   label: 'Total cobrado',
                   value: formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
                   hint: 'Todos los turnos',
-                  tone: 'delta',
+                  icon: Euro,
+                  accent: true,
                 },
                 {
                   label: 'Datáfono',
@@ -2465,7 +2470,7 @@ export const AdminCafePOS: React.FC<{
                       .reduce((a, b) => a + b.amount, 0)
                   ),
                   hint: 'Tarjeta y TPV',
-                  tone: 'accent',
+                  icon: CreditCard,
                 },
                 {
                   label: 'Efectivo',
@@ -2475,6 +2480,7 @@ export const AdminCafePOS: React.FC<{
                       .reduce((a, b) => a + b.amount, 0)
                   ),
                   hint: 'Caja',
+                  icon: Banknote,
                 },
                 {
                   label: 'Monedero / App',
@@ -2487,6 +2493,7 @@ export const AdminCafePOS: React.FC<{
                       .reduce((a, b) => a + b.amount, 0)
                   ),
                   hint: 'Saldo y Bizum',
+                  icon: Wallet,
                 },
               ]}
             />
