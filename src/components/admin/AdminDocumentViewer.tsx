@@ -287,7 +287,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
     documentData.statusTone === 'paid'
       ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
       : documentData.statusTone === 'pending'
-      ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+      ? 'bg-[#E5E7EB]/80 dark:bg-[#64748B]/20 text-[#0B1A2D] dark:text-slate-200 border border-[#64748B]/30'
       : documentData.statusTone === 'danger'
       ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
       : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]';
@@ -567,7 +567,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 </div>
                 <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                   <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">Pendiente</span>
-                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-amber-700 dark:text-amber-300">
+                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-slate-200">
                     {formatEuro(documentData.walletSummary.pendingTotal)}
                   </span>
                 </div>
@@ -716,7 +716,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                               item.statusTone === 'paid'
                                 ? 'text-[#0B1A2D] dark:text-[#B7F229]'
                                 : item.statusTone === 'pending'
-                                ? 'text-amber-700 dark:text-amber-300'
+                                ? 'text-[#64748B] dark:text-slate-300'
                                 : 'text-[#64748B] dark:text-slate-400'
                             }`}
                           >
@@ -768,7 +768,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                     item.statusTone === 'paid'
                                       ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                      : 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                                      : 'bg-[#E5E7EB]/80 dark:bg-[#64748B]/20 text-[#0B1A2D] dark:text-slate-200 border border-[#64748B]/25'
                                   }`}
                                 >
                                   {item.badge || 'Registrado'}

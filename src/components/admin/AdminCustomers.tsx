@@ -56,6 +56,7 @@ import {
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
+  AdminPlayerLevelSelector,
   AdminTaskSheet,
 } from './AdminUI';
 
@@ -293,50 +294,46 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
             Perfil deportivo
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="space-y-3.5">
             <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nivel FEP (1.0 - 7.0)
-              </label>
-              <input
-                type="number"
-                step="0.05"
-                min="1.0"
-                max="7.0"
+              <AdminPlayerLevelSelector
+                id="new-customer-level"
+                label="Nivel oficial (1,00 - 7,00)"
                 value={newPlayerForm.level}
-                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: parseFloat(e.target.value) || 3.5 })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                onChange={(next) => setNewPlayerForm({ ...newPlayerForm, level: next })}
               />
-              {errors.level && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{errors.level}</span>}
+              {errors.level && <span className={`${ADMIN_FORM_ERROR_CLASS} block mt-1`}>{errors.level}</span>}
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                Posición
-              </label>
-              <select
-                value={newPlayerForm.position}
-                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="Revés">Revés</option>
-                <option value="Drive">Drive</option>
-                <option value="Ambas">Ambas</option>
-              </select>
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  Posición
+                </label>
+                <select
+                  value={newPlayerForm.position}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Revés">Revés</option>
+                  <option value="Drive">Drive</option>
+                  <option value="Ambas">Ambas</option>
+                </select>
+              </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                Mano hábil
-              </label>
-              <select
-                value={newPlayerForm.hand}
-                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, hand: e.target.value as 'Diestro' | 'Zurdo' })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="Diestro">Diestro</option>
-                <option value="Zurdo">Zurdo</option>
-              </select>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  Mano hábil
+                </label>
+                <select
+                  value={newPlayerForm.hand}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, hand: e.target.value as 'Diestro' | 'Zurdo' })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Diestro">Diestro</option>
+                  <option value="Zurdo">Zurdo</option>
+                </select>
+              </div>
             </div>
           </div>
         </section>
@@ -2393,21 +2390,13 @@ export const AdminCustomers: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Nivel Play! (1.00 - 7.00)
-                </label>
-                <input
-                  type="number"
-                  step="0.05"
-                  min="1"
-                  max="7"
-                  value={editCustomerForm.level}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, level: parseFloat(e.target.value) || 3.5 })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
+            <div className="space-y-3.5">
+              <AdminPlayerLevelSelector
+                id="edit-customer-level"
+                label="Nivel oficial (1,00 - 7,00)"
+                value={editCustomerForm.level}
+                onChange={(next) => setEditCustomerForm({ ...editCustomerForm, level: next })}
+              />
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>

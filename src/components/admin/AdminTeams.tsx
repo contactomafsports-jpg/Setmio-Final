@@ -41,6 +41,7 @@ import {
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
+  AdminPlayerLevelSelector,
   AdminTaskSheet,
   useScrollResetOnOpen,
 } from './AdminUI';
@@ -1756,21 +1757,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Nivel de juego (1.0 - 7.0)
-                </label>
-                <input
-                  type="number"
-                  step="0.05"
-                  min="1.0"
-                  max="7.0"
-                  value={newPlayerForm.level}
-                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
+            <div className="space-y-3.5">
+              <AdminPlayerLevelSelector
+                id="team-new-player-level"
+                label="Nivel de juego (1,00 - 7,00)"
+                value={newPlayerForm.level}
+                onChange={(next) => setNewPlayerForm({ ...newPlayerForm, level: next })}
+              />
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>

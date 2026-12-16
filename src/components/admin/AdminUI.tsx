@@ -1852,3 +1852,135 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
 
   return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
 };
+
+/* ============================================================================
+   SELECTOR GLOBAL DE NIVEL DE JUGADOR (Sin escritura libre a mano)
+   Rango 1,00 – 7,00 en pasos de 0,05 con barra deslizante, botones ± y presets
+   ============================================================================ */
+
+export interface AdminPlayerLevelSelectorProps {
+  value: number;
+  onChange: (nextLevel: number) => void;
+  label?: string;
+  helperText?: string;
+  id?: string;
+  className?: string;
+}
+
+const PLAYER_LEVEL_PRESETS = [1.0, 2.5, 3.5, 4.0, 5.0, 6.0, 7.0];
+
+function getPlayerLevelTierLabel(level: number): string {
+  if (level < 2.0) return 'Iniciación';
+  if (level < 3.25) return 'Medio-bajo';
+  if (level < 4.25) return 'Intermedio';
+  if (level < 5.25) return 'Avanzado';
+  return 'Competición';
+}
+
+function formatCommaLevel(level: number): string {
+  return level.toFixed(2).replace('.', ',');
+}
+
+export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> = ({
+  value,
+  onChange,
+  label = 'Nivel oficial',
+  helperText,
+  id,
+  className = '',
+}) => {
+  const safeValue = Math.min(7.0, Math.max(1.0, Math.round((Number(value) || 3.5) * 20) / 20));
+  const inputId = id || 'admin-player-level-range';
+  const progressPct = ((safeValue - 1.0) / 6.0) * 100;
+
+  const adjustLevel = (delta: number) => {
+    const next = Math.min(7.0, Math.max(1.0, Math.round((safeValue + delta) * 20) / 20));
+    onChange(next);
+  };
+
+  return (
+    <div className={`space-y-2 ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={inputId} className="text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200">
+          {label}
+        </label>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+            {getPlayerLevelTierLabel(safeValue)}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-extrabold tabular-nums">
+            {formatCommaLevel(safeValue)}
+          </span>
+        </div>
+      </div>
+
+      <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => adjustLevel(-0.05)}
+            disabled={safeValue <= 1.0}
+            aria-label="Reducir nivel en 0,05"
+            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-extrabold text-sm flex items-center justify-center transition hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229] disabled:opacity-40 cursor-pointer shrink-0 active:scale-95"
+          >
+            −
+          </button>
+
+          <div className="relative flex-1 flex items-center">
+            <input
+              id={inputId}
+              type="range"
+              min={1.0}
+              max={7.0}
+              step={0.05}
+              value={safeValue}
+              onChange={(e) => onChange(parseFloat(e.target.value))}
+              aria-valuetext={`Nivel ${formatCommaLevel(safeValue)}`}
+              style={{
+                background: `linear-gradient(to right, #8B5CF6 0%, #8B5CF6 ${progressPct}%, rgba(100,116,139,0.22) ${progressPct}%, rgba(100,116,139,0.22) 100%)`,
+              }}
+              className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#0B1A2D] dark:accent-[#B7F229]"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => adjustLevel(0.05)}
+            disabled={safeValue >= 7.0}
+            aria-label="Aumentar nivel en 0,05"
+            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-extrabold text-sm flex items-center justify-center transition hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229] disabled:opacity-40 cursor-pointer shrink-0 active:scale-95"
+          >
+            +
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-1 pt-0.5">
+          {PLAYER_LEVEL_PRESETS.map((preset) => {
+            const isClose = Math.abs(safeValue - preset) < 0.01;
+            return (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => onChange(preset)}
+                className={`px-2 py-1 rounded-full text-[11px] font-bold tabular-nums transition cursor-pointer ${
+                  isClose
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                    : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-white dark:hover:bg-[#0E2239]'
+                }`}
+              >
+                {formatCommaLevel(preset)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {helperText && (
+        <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
+          {helperText}
+        </p>
+      )}
+    </div>
+  );
+};
+

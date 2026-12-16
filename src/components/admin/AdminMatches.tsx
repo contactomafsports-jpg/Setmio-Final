@@ -38,6 +38,7 @@ import {
   AdminConfirmModal,
   AdminHorizontalScroll,
   AdminKPIStrip,
+  AdminPlayerLevelSelector,
   AdminTaskSheet,
   useAdminShell,
   useScrollResetOnOpen,
@@ -247,7 +248,12 @@ export const AdminMatches: React.FC = () => {
     if (returnTab && returnTab !== 'matches') {
       setAdminTab(returnTab);
       if (typeof window !== 'undefined') {
-        const subPath = returnTab === 'dashboard' ? '/gestion' : '/gestion/partidas';
+        const subPath =
+          returnTab === 'dashboard'
+            ? '/gestion'
+            : returnTab === 'customers'
+            ? '/gestion/clientes'
+            : '/gestion/partidas';
         window.history.pushState(null, '', buildClubAdminPath(subPath, currentTenant.slug));
       }
       return;
@@ -2499,20 +2505,13 @@ export const AdminMatches: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nivel ELO Actual</label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="1.0"
-                    max="7.0"
-                    required
-                    value={reqPlayerLevel}
-                    onChange={(e) => setReqPlayerLevel(parseFloat(e.target.value))}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums"
-                  />
-                </div>
+              <div className="space-y-3.5">
+                <AdminPlayerLevelSelector
+                  id="match-req-player-level"
+                  label="Nivel ELO actual"
+                  value={reqPlayerLevel}
+                  onChange={(next) => setReqPlayerLevel(next)}
+                />
 
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Posición</label>

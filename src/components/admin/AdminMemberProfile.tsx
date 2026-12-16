@@ -1,31 +1,40 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { CustomerItem } from '../../types/database';
-import { formatDateEsShort, formatEuro, getTodayIso } from '../../lib/format';
+import { Booking, CustomerItem, Invoice } from '../../types/database';
+import { formatDateEsShort, formatEuro, formatNumberEs, getTodayIso } from '../../lib/format';
+import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import { extractTimeHmSafe, getInitials, resolvePlayerAvatarUrl } from './modalShared';
 import {
+  ArrowUpRight,
   Calendar,
-  Check,
+  ChevronRight,
   CreditCard,
+  Edit3,
+  FileText,
   Mail,
   MessageCircle,
   Phone,
   Plus,
+  Receipt,
   Shield,
   Tag,
   Trophy,
   X,
-  FileText,
-  Receipt,
+  Check,
 } from 'lucide-react';
 import {
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
+  ADMIN_INPUT_CLASS,
   AdminCollapsibleTitle,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
-  useScrollResetOnOpen,
+  AdminPlayerLevelSelector,
 } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -40,6 +49,7 @@ export interface AdminMemberData {
   isMember: boolean;
   matches: number;
   avatarUrl?: string;
+  venueId?: string;
   hand?: string;
   position?: string;
   status?: string;
@@ -59,7 +69,59 @@ interface AdminMemberProfileProps {
 
 type ProfileTab = 'actividad' | 'pagos' | 'notas' | 'datos';
 
+interface WalletTopUpEntry {
+  id: string;
+  amount: number;
+  dateIso: string;
+  timestamp: string;
+}
+
+interface CustomerMovementRow {
+  id: string;
+  kind: 'booking' | 'invoice' | 'topup';
+  concept: string;
+  dateIso: string;
+  dateLabel: string;
+  sortKey: string;
+  paymentMethodLabel: string;
+  signedDirection: 'charge' | 'credit' | 'neutral';
+  amountAbs: number;
+  status: 'paid' | 'pending' | 'canceled' | 'rectified' | 'topup';
+  statusLabel: string;
+  booking?: Booking;
+  invoice?: Invoice;
+}
+
+// Preserva pestaña y scroll al navegar a detalle de reserva o partida y volver a este cliente
+let pendingMemberProfileRestore: {
+  customerId: string;
+  tab: ProfileTab;
+  scrollY: number;
+} | null = null;
+
 const PRESET_TAGS = ['VIP', 'Frecuente', 'Torneos', 'Escuela'];
+
+const PAYMENT_METHOD_LABELS: Record<Invoice['paymentMethod'], string> = {
+  online: 'Pago online',
+  pos_terminal: 'TPV mostrador',
+  cash: 'Efectivo en club',
+  wallet: 'Monedero club',
+  bank_transfer: 'Transferencia bancaria',
+  sepa: 'Domiciliación SEPA',
+};
+
+const CARD_ROW_INTERACTIVE_CLASS =
+  'w-full min-h-[78px] px-3.5 py-3 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer group active:scale-[0.99]';
+
+const CARD_ROW_STATIC_CLASS =
+  'w-full min-h-[78px] px-3.5 py-3 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center justify-between gap-3 text-left';
+
+const STATUS_CHIP_PAID =
+  'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55';
+const STATUS_CHIP_PENDING =
+  'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30 dark:border-[#8B5CF6]/40';
+const STATUS_CHIP_NEUTRAL =
+  'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]';
 
 export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, onBack }) => {
   const {
@@ -68,15 +130,18 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     updateCustomer,
     bookings,
     openMatches,
+    invoices,
+    venues,
+    courts,
     selectedVenueId,
     setAdminTab,
     openNewBookingSheet,
+    openBookingDetail,
+    openMatchDetail,
     triggerDemoToast,
   } = useApp();
 
-  useScrollResetOnOpen(true);
-
-  // Always resolve against the freshest customer record in AppContext when available
+  // Resolver registro actualizado del cliente
   const liveMember: CustomerItem = useMemo(() => {
     const matched =
       customers.find((c) => c.id === member.id) ||
@@ -90,10 +155,42 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     };
   }, [customers, member]);
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('actividad');
+  const [activeTab, setActiveTab] = useState<ProfileTab>(() => {
+    if (
+      pendingMemberProfileRestore &&
+      (pendingMemberProfileRestore.customerId === member.id ||
+        pendingMemberProfileRestore.customerId === liveMember.id)
+    ) {
+      return pendingMemberProfileRestore.tab;
+    }
+    return 'actividad';
+  });
+
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (
+      pendingMemberProfileRestore &&
+      (pendingMemberProfileRestore.customerId === member.id ||
+        pendingMemberProfileRestore.customerId === liveMember.id)
+    ) {
+      const { scrollY, tab } = pendingMemberProfileRestore;
+      pendingMemberProfileRestore = null;
+      setActiveTab(tab);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' as ScrollBehavior });
+        });
+      });
+      return;
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [member.id, liveMember.id]);
+
   const [memberViewerDoc, setMemberViewerDoc] = useState<AdminDocumentPayload | null>(null);
   const [isPhotoViewerOpen, setIsPhotoViewerOpen] = useState(false);
   const [avatarImgError, setAvatarImgError] = useState(false);
+  const [isEditDatosOpen, setIsEditDatosOpen] = useState(false);
+  const [walletTopUps, setWalletTopUps] = useState<WalletTopUpEntry[]>([]);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const resolvedAvatarUrl = useMemo(
@@ -139,19 +236,27 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   const [tagsDraft, setTagsDraft] = useState<string[]>(liveMember.tags || []);
   const [customTagInput, setCustomTagInput] = useState('');
 
-  // Editable Datos form state
-  const [formData, setFormData] = useState({
-    name: liveMember.name,
-    phone: liveMember.phone,
-    email: liveMember.email,
-    level: Number(liveMember.level || 3.5),
-    position: liveMember.position || 'Revés',
-    hand: liveMember.hand || 'Diestro',
-    isMember: Boolean(liveMember.isMember),
-    memberNum: liveMember.memberNum || 'No socio',
-    rgpdEmailConsent: liveMember.rgpdEmailConsent ?? true,
-    rgpdWhatsappConsent: liveMember.rgpdWhatsappConsent ?? true,
+  const realVenues = useMemo(
+    () => (venues || []).filter((v) => v.id !== 'all'),
+    [venues]
+  );
+
+  // Editable Datos sheet draft state
+  const buildDraftFromMember = (c: CustomerItem) => ({
+    name: c.name,
+    phone: c.phone,
+    email: c.email,
+    venueId: c.venueId || realVenues[0]?.id || '',
+    level: Number(c.level || 3.5),
+    position: c.position || 'Revés',
+    hand: c.hand || 'Diestro',
+    isMember: Boolean(c.isMember),
+    memberNum: c.memberNum || 'No socio',
+    rgpdEmailConsent: c.rgpdEmailConsent ?? true,
+    rgpdWhatsappConsent: c.rgpdWhatsappConsent ?? true,
   });
+
+  const [formData, setFormData] = useState(() => buildDraftFromMember(liveMember));
 
   const [paymentPermission, setPaymentPermission] = useState<
     'default' | 'all' | 'online_only' | 'counter_allowed'
@@ -161,19 +266,20 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     setNotesDraft(liveMember.internalNotes || '');
     setTagsDraft(liveMember.tags || []);
     setPaymentPermission(liveMember.paymentMethodPermission || 'default');
-    setFormData({
-      name: liveMember.name,
-      phone: liveMember.phone,
-      email: liveMember.email,
-      level: Number(liveMember.level || 3.5),
-      position: liveMember.position || 'Revés',
-      hand: liveMember.hand || 'Diestro',
-      isMember: Boolean(liveMember.isMember),
-      memberNum: liveMember.memberNum || 'No socio',
-      rgpdEmailConsent: liveMember.rgpdEmailConsent ?? true,
-      rgpdWhatsappConsent: liveMember.rgpdWhatsappConsent ?? true,
-    });
-  }, [liveMember]);
+    setFormData(buildDraftFromMember(liveMember));
+  }, [liveMember, realVenues]);
+
+  // Helper para resolver sede de reserva / partida / cliente
+  const resolveVenueLabel = (venueId?: string, venueShortName?: string, venueName?: string, courtId?: string) => {
+    const matchedCourt = courtId ? courts.find((c) => c.id === courtId) : undefined;
+    const resolvedVenueId = venueId || matchedCourt?.venueId;
+    const matchedVenue = resolvedVenueId
+      ? realVenues.find((v) => v.id === resolvedVenueId)
+      : undefined;
+    const rawName = venueShortName || matchedVenue?.shortName || matchedVenue?.name || venueName;
+    if (!rawName && !resolvedVenueId) return '';
+    return cleanVenueShortName(rawName, resolvedVenueId);
+  };
 
   // Live player bookings and open matches
   const normalizedMemberName = liveMember.name.trim().toLowerCase();
@@ -202,28 +308,121 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       .sort((a, b) => b.startTime.localeCompare(a.startTime));
   }, [openMatches, normalizedMemberName]);
 
-  // 4-Metric Bar Calculations
   const todayIso = getTodayIso();
   const currentMonthPrefix = todayIso.slice(0, 7);
 
+  // Facturas del cliente (excluyendo alquiler de pistas ordinario ya reflejado en playerBookings para no duplicar)
+  const customerExtraInvoices = useMemo(() => {
+    return invoices.filter((inv) => {
+      const belongsToCustomer =
+        inv.customerId === liveMember.id ||
+        inv.customerName.trim().toLowerCase() === normalizedMemberName;
+      if (!belongsToCustomer) return false;
+      if (inv.category === 'courts' && inv.status !== 'rectified') return false;
+      return inv.status !== 'canceled';
+    });
+  }, [invoices, liveMember.id, normalizedMemberName]);
+
+  // Movimientos unificados para Pagos, Gasto total y Extracto (reconciliados 100%)
+  const customerMovements = useMemo<CustomerMovementRow[]>(() => {
+    const rows: CustomerMovementRow[] = [];
+
+    playerBookings.forEach((b) => {
+      const dateIso = b.startTime.split('T')[0] || todayIso;
+      const startHm = extractTimeHmSafe(b.startTime, '18:00');
+      const venueLabel = resolveVenueLabel(b.venueId, b.venueShortName, b.venueName, b.courtId);
+      const participant = (b.participants || []).find(
+        (p) => p.name.trim().toLowerCase() === normalizedMemberName
+      );
+      const rawAmount = participant ? participant.amount : b.totalPrice;
+      const isCanceled = b.status === 'canceled';
+      const isPaid = !isCanceled && (participant ? participant.paid : b.paymentStatus === 'paid');
+
+      rows.push({
+        id: `mov-booking-${b.id}`,
+        kind: 'booking',
+        concept: `Reserva ${cleanCourtDisplayName(b.courtName)}`,
+        dateIso,
+        dateLabel: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
+        sortKey: b.startTime,
+        paymentMethodLabel: isCanceled
+          ? `Reserva anulada${venueLabel ? ` · ${venueLabel}` : ''}`
+          : isPaid
+          ? `Pago en club / online · ${startHm}${venueLabel ? ` · ${venueLabel}` : ''}`
+          : `Pendiente de cobro · ${startHm}${venueLabel ? ` · ${venueLabel}` : ''}`,
+        signedDirection: isCanceled ? 'neutral' : 'charge',
+        amountAbs: isCanceled ? 0 : Number(rawAmount || 0),
+        status: isCanceled ? 'canceled' : isPaid ? 'paid' : 'pending',
+        statusLabel: isCanceled ? 'Cancelada' : isPaid ? 'Cobrado' : 'Pendiente',
+        booking: b,
+      });
+    });
+
+    customerExtraInvoices.forEach((inv) => {
+      const dateIso = inv.issueDate || todayIso;
+      const isRectified = inv.status === 'rectified' || inv.type === 'rectificative' || inv.total < 0;
+      const isPending = inv.status === 'pending';
+      const absAmount = Math.abs(Number(inv.total || 0));
+
+      rows.push({
+        id: `mov-inv-${inv.id}`,
+        kind: 'invoice',
+        concept: inv.concept,
+        dateIso,
+        dateLabel: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
+        sortKey: inv.paymentDate || `${dateIso}T12:00:00`,
+        paymentMethodLabel: PAYMENT_METHOD_LABELS[inv.paymentMethod] || 'Pago en club',
+        signedDirection: isRectified ? 'credit' : 'charge',
+        amountAbs: absAmount,
+        status: isRectified ? 'rectified' : isPending ? 'pending' : 'paid',
+        statusLabel: isRectified ? 'Abonado' : isPending ? 'Pendiente' : 'Cobrado',
+        invoice: inv,
+      });
+    });
+
+    walletTopUps.forEach((top) => {
+      rows.push({
+        id: top.id,
+        kind: 'topup',
+        concept: 'Recarga de monedero',
+        dateIso: top.dateIso,
+        dateLabel: top.dateIso === todayIso ? 'Hoy' : formatDateEsShort(top.dateIso),
+        sortKey: top.timestamp,
+        paymentMethodLabel: 'Recarga en recepción',
+        signedDirection: 'credit',
+        amountAbs: top.amount,
+        status: 'topup',
+        statusLabel: 'Recarga',
+      });
+    });
+
+    return rows.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+  }, [playerBookings, customerExtraInvoices, walletTopUps, normalizedMemberName, todayIso, realVenues, courts]);
+
+  const financialTotals = useMemo(() => {
+    const paidCharges = customerMovements.reduce((sum, mov) => {
+      if (mov.status === 'paid') return sum + mov.amountAbs;
+      if (mov.status === 'rectified') return sum - mov.amountAbs;
+      return sum;
+    }, 0);
+    const pendingCharges = customerMovements.reduce((sum, mov) => {
+      if (mov.status === 'pending') return sum + mov.amountAbs;
+      return sum;
+    }, 0);
+    return {
+      paidTotal: Math.max(0, Number(paidCharges.toFixed(2))),
+      pendingTotal: Math.max(0, Number(pendingCharges.toFixed(2))),
+    };
+  }, [customerMovements]);
+
+  // 4-Metric Bar Calculations
   const bookingsThisMonth = useMemo(() => {
     return playerBookings.filter(
       (b) => b.status !== 'canceled' && b.startTime.slice(0, 7) === currentMonthPrefix
     ).length;
   }, [playerBookings, currentMonthPrefix]);
 
-  const totalSpent = useMemo(() => {
-    return playerBookings.reduce((sum, b) => {
-      if (b.status === 'canceled') return sum;
-      const participant = (b.participants || []).find(
-        (p) => p.name.trim().toLowerCase() === normalizedMemberName
-      );
-      if (participant) {
-        return sum + (participant.paid ? participant.amount : 0);
-      }
-      return sum + (b.paymentStatus === 'paid' ? b.totalPrice : 0);
-    }, 0);
-  }, [playerBookings, normalizedMemberName]);
+  const totalSpent = financialTotals.paidTotal;
 
   const lastVisitLabel = useMemo(() => {
     const valid = playerBookings.filter((b) => b.status !== 'canceled');
@@ -238,13 +437,186 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   const cleanWhatsappDigits = liveMember.phone.replace(/\D/g, '');
   const whatsappUrl = `https://wa.me/${cleanWhatsappDigits.startsWith('34') ? cleanWhatsappDigits : `34${cleanWhatsappDigits}`}`;
 
+  const handleOpenBookingFromProfile = (bookingId: string) => {
+    pendingMemberProfileRestore = {
+      customerId: liveMember.id,
+      tab: activeTab,
+      scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+    };
+    openBookingDetail(bookingId, 'customers');
+  };
+
+  const handleOpenMatchFromProfile = (matchId: string) => {
+    pendingMemberProfileRestore = {
+      customerId: liveMember.id,
+      tab: activeTab,
+      scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+    };
+    openMatchDetail(matchId, 'customers');
+  };
+
+  const handleOpenMovementDocument = (mov: CustomerMovementRow) => {
+    if (mov.kind === 'booking' && mov.booking) {
+      const b = mov.booking;
+      const participant = (b.participants || []).find(
+        (p) => p.name.trim().toLowerCase() === normalizedMemberName
+      );
+      const isCanceled = b.status === 'canceled';
+      const isPaid = !isCanceled && (participant ? participant.paid : b.paymentStatus === 'paid');
+      const amount = mov.amountAbs;
+      setMemberViewerDoc({
+        kind: 'recibo',
+        id: `rec-${b.id}`,
+        number: `REC-${b.id.slice(-5).toUpperCase()}`,
+        title: `Recibo · Reserva ${cleanCourtDisplayName(b.courtName)}`,
+        subtitle: `${currentTenant.name} · Comprobante de cliente`,
+        issueDate: mov.dateLabel,
+        statusLabel: isCanceled ? 'Cancelada' : isPaid ? 'Cobrado' : 'Pendiente de cobro',
+        statusTone: isCanceled ? 'neutral' : isPaid ? 'paid' : 'pending',
+        venueName: resolveVenueLabel(b.venueId, b.venueShortName, b.venueName, b.courtId) || currentTenant.name,
+        paymentMethodLabel: isCanceled
+          ? 'Reserva anulada'
+          : isPaid
+          ? 'Pago confirmado en club'
+          : 'Pendiente de cobro',
+        recipient: {
+          label: 'Cliente / Socio',
+          name: liveMember.name,
+          taxId: liveMember.isMember && liveMember.memberNum ? `Socio #${liveMember.memberNum}` : undefined,
+          email: liveMember.email,
+          phone: liveMember.phone,
+        },
+        items: [
+          {
+            id: b.id,
+            description: `Reserva ${cleanCourtDisplayName(b.courtName)} (${extractTimeHmSafe(b.startTime)})`,
+            subtitle: participant ? 'Cuota jugador' : 'Reserva completa',
+            quantity: 1,
+            unitPrice: amount,
+            taxPercent: 21,
+            total: amount,
+          },
+        ],
+        subtotal: Number((amount / 1.21).toFixed(2)),
+        taxLabel: 'IVA incluido (21%)',
+        taxAmount: Number((amount - amount / 1.21).toFixed(2)),
+        total: amount,
+        shareRecipientHint: liveMember.email || liveMember.name,
+      });
+      return;
+    }
+
+    if (mov.kind === 'invoice' && mov.invoice) {
+      const inv = mov.invoice;
+      setMemberViewerDoc({
+        kind: 'factura',
+        id: inv.id,
+        number: inv.number,
+        title: inv.concept,
+        subtitle: `${currentTenant.name} · ${inv.venueName || 'Club'}`,
+        issueDate: formatDateEsShort(inv.issueDate),
+        statusLabel:
+          inv.status === 'rectified'
+            ? 'Rectificativa (Abono)'
+            : inv.status === 'pending'
+            ? 'Pendiente de cobro'
+            : 'Pagada',
+        statusTone: inv.status === 'pending' ? 'pending' : inv.status === 'rectified' ? 'neutral' : 'paid',
+        venueName: inv.venueName || currentTenant.name,
+        paymentMethodLabel: PAYMENT_METHOD_LABELS[inv.paymentMethod],
+        recipient: {
+          label: 'Cliente / Socio',
+          name: inv.customerName,
+          taxId: inv.customerNif || (liveMember.isMember ? `Socio #${liveMember.memberNum}` : undefined),
+          address: inv.customerAddress,
+          email: inv.customerEmail || liveMember.email,
+          phone: inv.customerPhone || liveMember.phone,
+        },
+        items: inv.items.map((item) => ({
+          id: item.id,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          taxPercent: item.taxPercent,
+          total: item.total,
+        })),
+        subtotal: inv.subtotal,
+        taxLabel: 'IVA incluido',
+        taxAmount: inv.taxAmount,
+        total: inv.total,
+        notes: inv.notes,
+        verifactu: {
+          enabled: true,
+          synced: inv.verifactu_status === 'synced',
+          hash: inv.verifactu_hash,
+          syncedAt: inv.verifactu_synced_at,
+        },
+        shareRecipientHint: inv.customerEmail || liveMember.email || liveMember.name,
+      });
+    }
+  };
+
+  const handleOpenExtracto = () => {
+    setMemberViewerDoc({
+      kind: 'movimientos',
+      id: `mov-${liveMember.id}`,
+      number: `EXT-${liveMember.memberNum && liveMember.isMember ? liveMember.memberNum : liveMember.id.slice(-4).toUpperCase()}`,
+      title: `Extracto de movimientos · ${liveMember.name}`,
+      subtitle: `${currentTenant.name} · Cuenta cliente y monedero`,
+      issueDate: formatDateEsShort(todayIso),
+      statusLabel: liveMember.status || 'Activo',
+      statusTone: 'paid',
+      recipient: {
+        label: 'Cliente / Socio',
+        name: liveMember.name,
+        taxId: liveMember.isMember && liveMember.memberNum ? `Socio #${liveMember.memberNum}` : 'Jugador registrado',
+        email: liveMember.email,
+        phone: liveMember.phone,
+      },
+      walletSummary: {
+        balance: liveMember.balance,
+        paidTotal: financialTotals.paidTotal,
+        pendingTotal: financialTotals.pendingTotal,
+        movementsCount: customerMovements.length,
+      },
+      items:
+        customerMovements.length > 0
+          ? customerMovements.map((mov) => ({
+              id: mov.id,
+              description: mov.concept,
+              subtitle: mov.paymentMethodLabel,
+              date: mov.dateLabel,
+              total: mov.signedDirection === 'credit' ? mov.amountAbs : mov.amountAbs,
+              badge: mov.statusLabel,
+              statusTone:
+                mov.status === 'pending'
+                  ? 'pending'
+                  : mov.status === 'canceled' || mov.status === 'rectified'
+                  ? 'neutral'
+                  : 'paid',
+            }))
+          : [
+              {
+                id: 'saldo-actual',
+                description: 'Saldo disponible en monedero del club',
+                date: 'Hoy',
+                total: liveMember.balance,
+                badge: 'Disponible',
+                statusTone: 'paid',
+              },
+            ],
+      total: Number((financialTotals.paidTotal + financialTotals.pendingTotal).toFixed(2)),
+      shareRecipientHint: liveMember.email || liveMember.name,
+    });
+  };
+
   const handleCreateBookingForMember = () => {
     openNewBookingSheet(
       {
         customerId: liveMember.id,
         customerName: liveMember.name,
         date: todayIso,
-        venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+        venueId: selectedVenueId !== 'all' ? selectedVenueId : liveMember.venueId,
       },
       { syncAgendaDate: false }
     );
@@ -253,6 +625,15 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   const handleWalletTopUp = (amount: number) => {
     const nextBalance = Number((liveMember.balance + amount).toFixed(2));
     updateCustomer(liveMember.id, { balance: nextBalance });
+    setWalletTopUps((prev) => [
+      {
+        id: `topup-${Date.now()}-${amount}`,
+        amount,
+        dateIso: todayIso,
+        timestamp: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
     triggerDemoToast(
       'Saldo actualizado',
       `Recarga de ${formatEuro(amount)} aplicada a ${liveMember.name}. Nuevo saldo: ${formatEuro(nextBalance)}.`,
@@ -287,22 +668,35 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     setCustomTagInput('');
   };
 
+  const handleOpenEditDatos = () => {
+    setFormData(buildDraftFromMember(liveMember));
+    setIsEditDatosOpen(true);
+  };
+
+  const handleCancelEditDatos = () => {
+    setFormData(buildDraftFromMember(liveMember));
+    setIsEditDatosOpen(false);
+  };
+
   const handleSaveDatos = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanedName = formData.name.trim() || liveMember.name;
     updateCustomer(liveMember.id, {
-      name: formData.name.trim() || liveMember.name,
+      name: cleanedName,
       phone: formData.phone.trim(),
       email: formData.email.trim().toLowerCase(),
+      venueId: formData.venueId || liveMember.venueId,
       level: Number(formData.level) || liveMember.level,
       position: formData.position,
       hand: formData.hand,
       isMember: formData.isMember,
-      memberNum: formData.isMember ? (formData.memberNum.trim() || 'SM-000') : 'No socio',
+      memberNum: formData.isMember ? formData.memberNum.trim() || 'SM-000' : 'No socio',
       status: formData.isMember ? 'Activo (Al día)' : 'No socio',
       rgpdEmailConsent: formData.rgpdEmailConsent,
       rgpdWhatsappConsent: formData.rgpdWhatsappConsent,
     });
-    triggerDemoToast('Ficha guardada', `Los datos de ${formData.name} se han actualizado.`, 'success');
+    setIsEditDatosOpen(false);
+    triggerDemoToast('Ficha guardada', `Los datos de ${cleanedName} se han actualizado.`, 'success');
   };
 
   const handleUpdatePaymentPermission = (
@@ -312,6 +706,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     updateCustomer(liveMember.id, { paymentMethodPermission: next });
     triggerDemoToast('Regla de cobro actualizada', 'Preferencia de método de pago guardada.', 'success');
   };
+
+  const memberVenueLabel = resolveVenueLabel(liveMember.venueId);
 
   return (
     <div className="max-w-4xl mx-auto pt-1 pb-20 sm:pb-16 space-y-6 sm:space-y-7 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
@@ -367,10 +763,13 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               variant="detalle"
               eyebrow={liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'}
               title={liveMember.name}
-              onBack={onBack}
+              onBack={() => {
+                pendingMemberProfileRestore = null;
+                onBack();
+              }}
               badge={
                 <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
-                  Nivel {liveMember.level.toFixed(2)}
+                  Nivel {formatNumberEs(liveMember.level, 2)}
                 </span>
               }
             />
@@ -491,11 +890,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       <div className="space-y-8">
         {/* TAB 1: ACTIVIDAD */}
         {activeTab === 'actividad' && (
-          <div className="space-y-8">
+          <div className="space-y-7">
             {/* Reservas del jugador */}
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Reservas ({playerBookings.length})
                 </h2>
                 <button
@@ -508,71 +907,93 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               </div>
 
               {playerBookings.length === 0 ? (
-                <div className="py-8 text-center border-y border-slate-200/70 dark:border-white/10 space-y-3">
-                  <Calendar className="w-6 h-6 text-slate-400 mx-auto" />
-                  <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Sin reservas registradas para {liveMember.name}.
+                <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center shadow-2xs space-y-2.5">
+                  <Calendar className="w-6 h-6 text-[#64748B] dark:text-slate-400 mx-auto" />
+                  <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Sin reservas registradas
+                  </p>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    {liveMember.name} todavía no tiene reservas asociadas en el club.
                   </p>
                   <button
                     type="button"
                     onClick={handleCreateBookingForMember}
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
+                    className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    Crear primera reserva
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Crear primera reserva</span>
                   </button>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-200/70 dark:divide-white/10 border-y border-slate-200/70 dark:border-white/10">
+                <div className="space-y-2.5">
                   {playerBookings.map((b) => {
                     const dateIso = b.startTime.split('T')[0] || todayIso;
                     const startHm = extractTimeHmSafe(b.startTime, '18:00');
                     const endHm = extractTimeHmSafe(b.endTime, '19:30');
+                    const venueLabel = resolveVenueLabel(
+                      b.venueId,
+                      b.venueShortName,
+                      b.venueName,
+                      b.courtId
+                    );
                     const participant = (b.participants || []).find(
                       (p) => p.name.trim().toLowerCase() === normalizedMemberName
                     );
-                    const amount = participant ? participant.amount : b.totalPrice;
-                    const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
+                    const isCanceled = b.status === 'canceled';
+                    const amount = isCanceled
+                      ? 0
+                      : participant
+                      ? participant.amount
+                      : b.totalPrice;
+                    const isPaid = !isCanceled && (participant ? participant.paid : b.paymentStatus === 'paid');
+                    const statusLabel = isCanceled
+                      ? 'Cancelada'
+                      : isPaid
+                      ? 'Pagada'
+                      : 'Pendiente';
+                    const statusChipClass = isCanceled
+                      ? STATUS_CHIP_NEUTRAL
+                      : isPaid
+                      ? STATUS_CHIP_PAID
+                      : STATUS_CHIP_PENDING;
 
                     return (
-                      <div
+                      <button
                         key={b.id}
-                        className="py-3.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                        type="button"
+                        onClick={() => handleOpenBookingFromProfile(b.id)}
+                        className={CARD_ROW_INTERACTIVE_CLASS}
                       >
-                        <div className="min-w-0">
-                          <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {b.courtName}
-                            {b.venueName ? (
-                              <span className="font-normal text-slate-500 dark:text-slate-400">
-                                {' '}· {b.venueName}
-                              </span>
-                            ) : null}
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center bg-[#0B1A2D]/[0.05] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229]">
+                            <Calendar className="w-5 h-5" />
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                            {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}–{endHm}
+
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words">
+                              {cleanCourtDisplayName(b.courtName)}
+                            </div>
+                            <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
+                              {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}–{endHm}
+                              {venueLabel ? ` · ${venueLabel}` : ''}
+                            </div>
                           </div>
                         </div>
 
-                        <div className="text-right shrink-0">
-                          <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                            {formatEuro(amount)}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right space-y-1">
+                            <div className="tabular-nums font-extrabold text-[14px] text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                              {formatEuro(amount)}
+                            </div>
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${statusChipClass}`}
+                            >
+                              {statusLabel}
+                            </span>
                           </div>
-                          <div
-                            className={`text-[11px] font-bold ${
-                              b.status === 'canceled'
-                                ? 'text-rose-500'
-                                : isPaid
-                                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'text-amber-700 dark:text-amber-300'
-                            }`}
-                          >
-                            {b.status === 'canceled'
-                              ? 'Cancelada'
-                              : isPaid
-                              ? 'Pagada'
-                              : 'Pendiente'}
-                          </div>
+                          <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -581,8 +1002,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             {/* Partidas abiertas del jugador */}
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Partidas abiertas ({playerMatches.length})
                 </h2>
                 <button
@@ -595,34 +1016,80 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               </div>
 
               {playerMatches.length === 0 ? (
-                <div className="py-6 text-center border-y border-slate-200/70 dark:border-white/10">
-                  <Trophy className="w-5 h-5 text-slate-400 mx-auto mb-1.5" />
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    No participa en partidas abiertas activas.
+                <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center shadow-2xs space-y-1.5">
+                  <Trophy className="w-6 h-6 text-[#8B5CF6] mx-auto" />
+                  <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Sin partidas abiertas activas
+                  </p>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Este jugador no figura inscrito en partidas abiertas actualmente.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-200/70 dark:divide-white/10 border-y border-slate-200/70 dark:border-white/10">
+                <div className="space-y-2.5">
                   {playerMatches.map((m) => {
                     const dateIso = m.startTime.split('T')[0] || todayIso;
                     const startHm = extractTimeHmSafe(m.startTime, '19:30');
+                    const venueLabel = resolveVenueLabel(
+                      m.venueId,
+                      m.venueShortName,
+                      m.venueName,
+                      m.courtId
+                    );
+                    const matchTitle = `${
+                      m.mode === 'competitive' ? 'Partida competitiva' : 'Partida amistosa'
+                    } · ${cleanCourtDisplayName(m.courtName)}`;
+                    const isFull = m.players.length >= 4;
+                    const matchStatusLabel =
+                      m.status === 'canceled'
+                        ? 'Cancelada'
+                        : isFull
+                        ? 'Completa'
+                        : 'Abierta';
+                    const matchChipClass =
+                      m.status === 'canceled'
+                        ? STATUS_CHIP_NEUTRAL
+                        : isFull
+                        ? STATUS_CHIP_PAID
+                        : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30 dark:border-[#8B5CF6]/40';
+
                     return (
-                      <div
+                      <button
                         key={m.id}
-                        className="py-3.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                        type="button"
+                        onClick={() => handleOpenMatchFromProfile(m.id)}
+                        className={CARD_ROW_INTERACTIVE_CLASS}
                       >
-                        <div className="min-w-0">
-                          <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {m.courtName}
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/25 text-[#8B5CF6]">
+                            <Trophy className="w-5 h-5" />
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                            {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm} · Nivel {m.minLevel.toFixed(2)}–{m.maxLevel.toFixed(2)}
+
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words">
+                              {matchTitle}
+                            </div>
+                            <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
+                              {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}
+                              {venueLabel ? ` · ${venueLabel}` : ''} · Nivel {formatNumberEs(m.minLevel, 2)}–{formatNumberEs(m.maxLevel, 2)}
+                            </div>
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0E2239] text-xs font-bold tabular-nums shrink-0">
-                          {m.players.length}/4
-                        </span>
-                      </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right space-y-1">
+                            <div className="tabular-nums font-extrabold text-[13.5px] text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                              {m.players.length}/4 plazas
+                            </div>
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${matchChipClass}`}
+                            >
+                              {matchStatusLabel}
+                            </span>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -634,17 +1101,15 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         {/* TAB 2: PAGOS Y MONEDERO */}
         {activeTab === 'pagos' && (
           <div className="space-y-8">
-            {/* Recarga rápida de monedero */}
-            <section className="space-y-3 pb-6 border-b border-slate-200/80 dark:border-white/10">
-              <div className="flex items-baseline justify-between gap-4">
-                <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Saldo en monedero
-                  </h2>
-                  <p className="text-3xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-1">
-                    {formatEuro(liveMember.balance)}
-                  </p>
-                </div>
+            {/* Recarga rápida de monedero (sin duplicar cifra de saldo) */}
+            <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="space-y-0.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Recarga rápida de monedero
+                </h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
+                  Añade saldo directo al monedero del cliente mostrado en la cabecera.
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -653,7 +1118,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     key={amt}
                     type="button"
                     onClick={() => handleWalletTopUp(amt)}
-                    className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95"
+                    className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95 shadow-2xs"
                   >
                     +{amt} €
                   </button>
@@ -662,10 +1127,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             </section>
 
             {/* Regla de método de pago autorizado */}
-            <section className="space-y-3 pb-6 border-b border-slate-200/80 dark:border-white/10">
+            <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-slate-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <CreditCard className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Método de pago autorizado
                 </h2>
               </div>
@@ -686,7 +1151,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
                       paymentPermission === opt.id
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-white dark:bg-[#0E2239] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                        : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                     }`}
                   >
                     {opt.label}
@@ -695,180 +1160,119 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               </div>
             </section>
 
-            {/* Historial de cobros en reservas */}
+            {/* Movimientos del cliente en formato tarjeta-fila */}
             <section className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Movimientos de reservas ({playerBookings.length})
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Movimientos ({customerMovements.length})
                 </h2>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    const paidTotal = playerBookings.reduce((sum, b) => {
-                      if (b.status === 'canceled') return sum;
-                      const participant = (b.participants || []).find(
-                        (p) => p.name.trim().toLowerCase() === normalizedMemberName
-                      );
-                      const amount = participant ? participant.amount : b.totalPrice;
-                      const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
-                      return sum + (isPaid ? amount : 0);
-                    }, 0);
-
-                    const pendingTotal = playerBookings.reduce((sum, b) => {
-                      if (b.status === 'canceled') return sum;
-                      const participant = (b.participants || []).find(
-                        (p) => p.name.trim().toLowerCase() === normalizedMemberName
-                      );
-                      const amount = participant ? participant.amount : b.totalPrice;
-                      const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
-                      return sum + (!isPaid ? amount : 0);
-                    }, 0);
-
-                    setMemberViewerDoc({
-                      kind: 'movimientos',
-                      id: `mov-${liveMember.id}`,
-                      number: `EXT-${liveMember.memberNum || liveMember.id.slice(-4).toUpperCase()}`,
-                      title: `Extracto de movimientos · ${liveMember.name}`,
-                      subtitle: `${currentTenant.name} · Cuenta cliente y monedero`,
-                      issueDate: formatDateEsShort(todayIso),
-                      statusLabel: liveMember.status || 'Activo',
-                      statusTone: 'paid',
-                      recipient: {
-                        label: 'Cliente / Socio',
-                        name: liveMember.name,
-                        taxId: liveMember.memberNum ? `Socio #${liveMember.memberNum}` : 'Jugador registrado',
-                        email: liveMember.email,
-                        phone: liveMember.phone,
-                      },
-                      walletSummary: {
-                        balance: liveMember.balance,
-                        paidTotal,
-                        pendingTotal,
-                        movementsCount: playerBookings.length,
-                      },
-                      items:
-                        playerBookings.length > 0
-                          ? playerBookings.map((b) => {
-                              const dateIso = b.startTime.split('T')[0] || todayIso;
-                              const participant = (b.participants || []).find(
-                                (p) => p.name.trim().toLowerCase() === normalizedMemberName
-                              );
-                              const amount = participant ? participant.amount : b.totalPrice;
-                              const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
-                              return {
-                                id: b.id,
-                                description: `Reserva ${b.courtName}`,
-                                subtitle: `${extractTimeHmSafe(b.startTime)} · ${b.venueName || currentTenant.name}`,
-                                date: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
-                                total: amount,
-                                badge: isPaid ? 'Cobrado' : 'Pendiente',
-                                statusTone: isPaid ? 'paid' : 'pending',
-                              };
-                            })
-                          : [
-                              {
-                                id: 'saldo-actual',
-                                description: 'Saldo disponible en monedero del club',
-                                date: 'Hoy',
-                                total: liveMember.balance,
-                                badge: 'Disponible',
-                                statusTone: 'paid',
-                              },
-                            ],
-                      total: paidTotal + pendingTotal,
-                      shareRecipientHint: liveMember.email || liveMember.name,
-                    });
-                  }}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90"
+                  onClick={handleOpenExtracto}
+                  className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90"
                 >
                   <FileText className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
                   <span>Ver extracto</span>
                 </button>
               </div>
 
-              {playerBookings.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
-                  No existen cobros ni cargos asociados todavía.
-                </p>
+              {customerMovements.length === 0 ? (
+                <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center shadow-2xs space-y-1.5">
+                  <Receipt className="w-6 h-6 text-[#64748B] dark:text-slate-400 mx-auto" />
+                  <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Sin movimientos registrados
+                  </p>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Todavía no existen cobros, facturas ni recargas para {liveMember.name}.
+                  </p>
+                </div>
               ) : (
-                <div className="divide-y divide-slate-200/70 dark:divide-white/10 border-y border-slate-200/70 dark:border-white/10">
-                  {playerBookings.map((b) => {
-                    const dateIso = b.startTime.split('T')[0] || todayIso;
-                    const participant = (b.participants || []).find(
-                      (p) => p.name.trim().toLowerCase() === normalizedMemberName
-                    );
-                    const amount = participant ? participant.amount : b.totalPrice;
-                    const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
-                    return (
-                      <div key={b.id} className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#0B1A2D] dark:text-white truncate">
-                            Reserva {b.courtName}
-                          </div>
-                          <div className="text-xs text-slate-400 tabular-nums mt-0.5">
-                            {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)}
+                <div className="space-y-2.5">
+                  {customerMovements.map((mov) => {
+                    const isClickable = mov.kind === 'booking' || mov.kind === 'invoice';
+                    const formattedSignedAmount =
+                      mov.status === 'canceled'
+                        ? formatEuro(0)
+                        : mov.signedDirection === 'credit'
+                        ? `+${formatEuro(mov.amountAbs)}`
+                        : `−${formatEuro(mov.amountAbs)}`;
+
+                    const chipClass =
+                      mov.status === 'paid' || mov.status === 'topup'
+                        ? STATUS_CHIP_PAID
+                        : mov.status === 'pending'
+                        ? STATUS_CHIP_PENDING
+                        : STATUS_CHIP_NEUTRAL;
+
+                    const amountColorClass =
+                      mov.signedDirection === 'credit'
+                        ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'text-[#0B1A2D] dark:text-white';
+
+                    const leftIcon =
+                      mov.kind === 'topup' || mov.status === 'rectified' ? (
+                        <div className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229]">
+                          <ArrowUpRight className="w-5 h-5" />
+                        </div>
+                      ) : mov.kind === 'invoice' ? (
+                        <div className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/25 text-[#8B5CF6]">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                      ) : (
+                        <div className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center bg-[#0B1A2D]/[0.05] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229]">
+                          <Receipt className="w-5 h-5" />
+                        </div>
+                      );
+
+                    const cardContent = (
+                      <>
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {leftIcon}
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words">
+                              {mov.concept}
+                            </div>
+                            <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
+                              {mov.dateLabel} · {mov.paymentMethodLabel}
+                            </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <div className="text-right">
-                            <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                              {formatEuro(amount)}
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right space-y-1">
+                            <div className={`tabular-nums font-extrabold text-[14px] whitespace-nowrap ${amountColorClass}`}>
+                              {formattedSignedAmount}
                             </div>
                             <span
-                              className={`text-[11px] font-bold ${
-                                isPaid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-amber-700 dark:text-amber-300'
-                              }`}
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${chipClass}`}
                             >
-                              {isPaid ? 'Cobrado' : 'Pendiente'}
+                              {mov.statusLabel}
                             </span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMemberViewerDoc({
-                                kind: 'recibo',
-                                id: `rec-${b.id}`,
-                                number: `REC-${b.id.slice(-5).toUpperCase()}`,
-                                title: `Recibo · Reserva ${b.courtName}`,
-                                subtitle: `${currentTenant.name} · Comprobante de cliente`,
-                                issueDate: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
-                                statusLabel: isPaid ? 'Cobrado' : 'Pendiente de cobro',
-                                statusTone: isPaid ? 'paid' : 'pending',
-                                venueName: b.venueName || currentTenant.name,
-                                paymentMethodLabel: isPaid ? 'Pago confirmado en club' : 'Pendiente de cobro',
-                                recipient: {
-                                  label: 'Cliente / Socio',
-                                  name: liveMember.name,
-                                  taxId: liveMember.memberNum ? `Socio #${liveMember.memberNum}` : undefined,
-                                  email: liveMember.email,
-                                  phone: liveMember.phone,
-                                },
-                                items: [
-                                  {
-                                    id: b.id,
-                                    description: `Reserva ${b.courtName} (${extractTimeHmSafe(b.startTime)})`,
-                                    subtitle: participant ? 'Cuota jugador' : 'Reserva completa',
-                                    quantity: 1,
-                                    unitPrice: amount,
-                                    taxPercent: 21,
-                                    total: amount,
-                                  },
-                                ],
-                                subtotal: Number((amount / 1.21).toFixed(2)),
-                                taxLabel: 'IVA incluido (21%)',
-                                taxAmount: Number((amount - amount / 1.21).toFixed(2)),
-                                total: amount,
-                                shareRecipientHint: liveMember.email || liveMember.name,
-                              })
-                            }
-                            className="min-h-[36px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer hover:border-[#0B1A2D] dark:hover:border-[#B7F229]"
-                            title="Abrir recibo en visor"
-                          >
-                            <Receipt className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                            <span>Recibo</span>
-                          </button>
+                          {isClickable && (
+                            <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
+                          )}
                         </div>
+                      </>
+                    );
+
+                    if (isClickable) {
+                      return (
+                        <button
+                          key={mov.id}
+                          type="button"
+                          onClick={() => handleOpenMovementDocument(mov)}
+                          className={CARD_ROW_INTERACTIVE_CLASS}
+                        >
+                          {cardContent}
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <div key={mov.id} className={CARD_ROW_STATIC_CLASS}>
+                        {cardContent}
                       </div>
                     );
                   })}
@@ -882,10 +1286,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         {activeTab === 'notas' && (
           <div className="space-y-8">
             {/* Etiquetas */}
-            <section className="space-y-3 pb-6 border-b border-slate-200/80 dark:border-white/10">
+            <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex items-center gap-2">
-                <Tag className="w-4 h-4 text-slate-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <Tag className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Etiquetas del jugador
                 </h2>
               </div>
@@ -901,7 +1305,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                       className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${
                         active
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                          : 'bg-white dark:bg-[#0E2239] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                       }`}
                     >
                       <span>{tag}</span>
@@ -917,11 +1321,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   value={customTagInput}
                   onChange={(e) => setCustomTagInput(e.target.value)}
                   placeholder="Añadir etiqueta personalizada..."
-                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
                 <button
                   type="submit"
-                  className="min-h-[44px] px-5 rounded-full bg-slate-100 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+                  className="min-h-[44px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
                 >
                   Añadir
                 </button>
@@ -932,7 +1336,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="space-y-3">
               <label
                 htmlFor="member-internal-notes"
-                className="text-xs font-bold uppercase tracking-wider text-slate-400 block"
+                className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block"
               >
                 Notas internas del club
               </label>
@@ -942,7 +1346,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 placeholder="Preferencias de horario, pista habitual, incidencias o comentarios de recepción..."
-                className="w-full p-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] leading-relaxed"
+                className="w-full p-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] leading-relaxed"
               />
               <button
                 type="button"
@@ -956,74 +1360,267 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           </div>
         )}
 
-        {/* TAB 4: DATOS Y RGPD */}
+        {/* TAB 4: DATOS Y RGPD (MODO INFORMATIVO + BOTÓN EDITAR DATOS EN SHEET) */}
         {activeTab === 'datos' && (
-          <form onSubmit={handleSaveDatos} className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Nombre completo
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3 px-0.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                Ficha informativa
+              </h2>
+              <button
+                type="button"
+                onClick={handleOpenEditDatos}
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90 active:scale-[0.98] shadow-2xs"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Editar datos</span>
+              </button>
+            </div>
 
+            {/* Datos personales */}
+            <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Datos personales y de club
+                </h3>
+              </div>
+              <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Nombre completo</dt>
+                  <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right break-words">
+                    {liveMember.name}
+                  </dd>
+                </div>
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Teléfono</dt>
+                  <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right tabular-nums">
+                    {liveMember.phone || '—'}
+                  </dd>
+                </div>
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Email</dt>
+                  <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right break-all">
+                    {liveMember.email || '—'}
+                  </dd>
+                </div>
+                {realVenues.length > 1 && (
+                  <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                    <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Sede habitual</dt>
+                    <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
+                      {memberVenueLabel || 'Sin asignar'}
+                    </dd>
+                  </div>
+                )}
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Tipo de cliente</dt>
+                  <dd className="text-right">
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                        liveMember.isMember ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
+                      }`}
+                    >
+                      {liveMember.isMember ? 'Socio del club' : 'No socio'}
+                    </span>
+                  </dd>
+                </div>
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Nº de socio</dt>
+                  <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right tabular-nums">
+                    {liveMember.isMember ? liveMember.memberNum || '—' : 'No socio'}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {/* Perfil deportivo */}
+            <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Perfil deportivo
+                </h3>
+              </div>
+              <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Nivel oficial</dt>
+                  <dd className="text-right">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-extrabold tabular-nums">
+                      {formatNumberEs(liveMember.level, 2)}
+                    </span>
+                  </dd>
+                </div>
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Posición en pista</dt>
+                  <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
+                    {liveMember.position || 'Revés'}
+                  </dd>
+                </div>
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Mano hábil</dt>
+                  <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
+                    {liveMember.hand || 'Diestro'}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {/* Consentimientos RGPD */}
+            <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
+                <Shield className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Consentimientos RGPD
+                </h3>
+              </div>
+              <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200">
+                    <Mail className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                    <span>Comunicaciones y convocatorias por email</span>
+                  </dt>
+                  <dd className="shrink-0">
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        liveMember.rgpdEmailConsent ?? true ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
+                      }`}
+                    >
+                      {liveMember.rgpdEmailConsent ?? true ? 'Activado' : 'Desactivado'}
+                    </span>
+                  </dd>
+                </div>
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <dt className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200">
+                    <MessageCircle className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                    <span>Avisos de reservas y partidas por WhatsApp</span>
+                  </dt>
+                  <dd className="shrink-0">
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        liveMember.rgpdWhatsappConsent ?? true ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
+                      }`}
+                    >
+                      {liveMember.rgpdWhatsappConsent ?? true ? 'Activado' : 'Desactivado'}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        )}
+      </div>
+
+      {/* SHEET DE EDICIÓN DE DATOS DEL CLIENTE */}
+      <AdminFormSheet
+        isOpen={isEditDatosOpen}
+        onClose={handleCancelEditDatos}
+        eyebrow={liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'}
+        title="Editar datos"
+        formId="member-edit-datos-form"
+        cancelLabel="Cancelar"
+        submitLabel="Guardar"
+        summaryLeft={formData.name || liveMember.name}
+        summaryRight={`Nivel ${formatNumberEs(formData.level, 2)}`}
+      >
+        <form id="member-edit-datos-form" onSubmit={handleSaveDatos} className="space-y-5">
+          <section className={ADMIN_FORM_SECTION_CLASS}>
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos personales y de club</h2>
+
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Nombre completo *</label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Teléfono
-                </label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Teléfono *</label>
                 <input
                   type="tel"
                   required
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Email
-                </label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Email *</label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 />
               </div>
+            </div>
 
+            {realVenues.length > 1 && (
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Nivel oficial (1.00 - 7.00)
-                </label>
-                <input
-                  type="number"
-                  step="0.05"
-                  min="1"
-                  max="7"
-                  value={formData.level}
+                <label className={ADMIN_FORM_LABEL_CLASS}>Sede habitual</label>
+                <select
+                  value={formData.venueId}
+                  onChange={(e) => setFormData({ ...formData, venueId: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {cleanVenueShortName(v.shortName || v.name, v.id)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Tipo de cliente</label>
+                <select
+                  value={formData.isMember ? 'member' : 'non_member'}
                   onChange={(e) =>
-                    setFormData({ ...formData, level: parseFloat(e.target.value) || 3.5 })
+                    setFormData({ ...formData, isMember: e.target.value === 'member' })
                   }
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="member">Socio</option>
+                  <option value="non_member">No socio</option>
+                </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Posición en pista
-                </label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Nº de socio</label>
+                <input
+                  type="text"
+                  disabled={!formData.isMember}
+                  value={formData.isMember ? formData.memberNum : 'No socio'}
+                  onChange={(e) => setFormData({ ...formData, memberNum: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} disabled:opacity-50 tabular-nums`}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className={ADMIN_FORM_SECTION_CLASS}>
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Perfil deportivo</h2>
+
+            <AdminPlayerLevelSelector
+              id="member-profile-edit-level"
+              label="Nivel oficial (1,00 - 7,00)"
+              value={formData.level}
+              onChange={(next) => setFormData({ ...formData, level: next })}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Posición en pista</label>
                 <select
                   value={formData.position}
                   onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   <option value="Drive">Drive</option>
                   <option value="Revés">Revés</option>
@@ -1032,99 +1629,55 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Mano hábil
-                </label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Mano hábil</label>
                 <select
                   value={formData.hand}
                   onChange={(e) => setFormData({ ...formData, hand: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   <option value="Diestro">Diestro</option>
                   <option value="Zurdo">Zurdo</option>
                 </select>
               </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Tipo de cliente
-                </label>
-                <select
-                  value={formData.isMember ? 'member' : 'non_member'}
-                  onChange={(e) =>
-                    setFormData({ ...formData, isMember: e.target.value === 'member' })
-                  }
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                >
-                  <option value="member">Socio</option>
-                  <option value="non_member">No socio</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Nº de socio
-                </label>
-                <input
-                  type="text"
-                  disabled={!formData.isMember}
-                  value={formData.isMember ? formData.memberNum : 'No socio'}
-                  onChange={(e) => setFormData({ ...formData, memberNum: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm tabular-nums text-[#0B1A2D] dark:text-white disabled:opacity-50 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
             </div>
+          </section>
 
-            {/* Consentimientos RGPD */}
-            <section className="pt-5 border-t border-slate-200/80 dark:border-white/10 space-y-3">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-slate-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Consentimientos RGPD
-                </h2>
-              </div>
+          <section className={ADMIN_FORM_SECTION_CLASS}>
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Consentimientos RGPD</h2>
 
-              <label className="flex items-center justify-between gap-3 py-2 cursor-pointer">
-                <span className="flex items-center gap-2 text-sm text-[#0B1A2D] dark:text-slate-200">
-                  <Mail className="w-4 h-4 text-slate-400" />
-                  <span>Acepta comunicaciones y convocatorias por email</span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={formData.rgpdEmailConsent}
-                  onChange={(e) =>
-                    setFormData({ ...formData, rgpdEmailConsent: e.target.checked })
-                  }
-                  className="w-5 h-5 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
-                />
-              </label>
+            <label className="flex items-center justify-between gap-3 py-1.5 cursor-pointer">
+              <span className="flex items-center gap-2 text-sm text-[#0B1A2D] dark:text-slate-200">
+                <Mail className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                <span>Acepta comunicaciones y convocatorias por email</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={formData.rgpdEmailConsent}
+                onChange={(e) =>
+                  setFormData({ ...formData, rgpdEmailConsent: e.target.checked })
+                }
+                className="w-5 h-5 rounded accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229] cursor-pointer shrink-0"
+              />
+            </label>
 
-              <label className="flex items-center justify-between gap-3 py-2 cursor-pointer">
-                <span className="flex items-center gap-2 text-sm text-[#0B1A2D] dark:text-slate-200">
-                  <MessageCircle className="w-4 h-4 text-slate-400" />
-                  <span>Acepta avisos de reservas y partidas por WhatsApp</span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={formData.rgpdWhatsappConsent}
-                  onChange={(e) =>
-                    setFormData({ ...formData, rgpdWhatsappConsent: e.target.checked })
-                  }
-                  className="w-5 h-5 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
-                />
-              </label>
-            </section>
+            <label className="flex items-center justify-between gap-3 py-1.5 cursor-pointer">
+              <span className="flex items-center gap-2 text-sm text-[#0B1A2D] dark:text-slate-200">
+                <MessageCircle className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                <span>Acepta avisos de reservas y partidas por WhatsApp</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={formData.rgpdWhatsappConsent}
+                onChange={(e) =>
+                  setFormData({ ...formData, rgpdWhatsappConsent: e.target.checked })
+                }
+                className="w-5 h-5 rounded accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229] cursor-pointer shrink-0"
+              />
+            </label>
+          </section>
+        </form>
+      </AdminFormSheet>
 
-            <button
-              type="submit"
-              className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
-            >
-              <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>Guardar datos</span>
-            </button>
-          </form>
-        )}
-      </div>
       <AdminDocumentViewer
         isOpen={Boolean(memberViewerDoc)}
         onClose={() => setMemberViewerDoc(null)}
@@ -1161,7 +1714,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <div className="text-center">
               <p className="text-base font-extrabold text-white">{liveMember.name}</p>
               <p className="text-xs font-semibold text-white/70 tabular-nums mt-0.5">
-                {liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'} · Nivel {liveMember.level.toFixed(2)}
+                {liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'} · Nivel {formatNumberEs(liveMember.level, 2)}
               </p>
             </div>
           </div>

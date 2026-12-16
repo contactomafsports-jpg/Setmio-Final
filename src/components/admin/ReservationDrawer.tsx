@@ -1687,8 +1687,8 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
 
   const handleBack = () => {
     setSelectedBookingId(null);
-    setShouldRestoreAgendaScroll(true);
     if (onBack) {
+      setShouldRestoreAgendaScroll(true);
       onBack();
       return;
     }
@@ -1697,7 +1697,12 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
         ? 'all_bookings'
         : bookingReturnTab === 'dashboard'
         ? 'dashboard'
+        : bookingReturnTab === 'customers'
+        ? 'customers'
         : 'agenda';
+    if (returnTab !== 'customers') {
+      setShouldRestoreAgendaScroll(true);
+    }
     setAdminTab(returnTab);
     if (typeof window !== 'undefined') {
       const subPath =
@@ -1705,6 +1710,8 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
           ? '/gestion/reservas/todas'
           : returnTab === 'dashboard'
           ? '/gestion'
+          : returnTab === 'customers'
+          ? '/gestion/clientes'
           : '/gestion/reservas';
       window.history.pushState({}, '', buildClubAdminPath(subPath, currentTenant.slug));
     }
