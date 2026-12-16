@@ -7,6 +7,7 @@ import {
   TournamentBracketMatch,
 } from '../../types/database';
 import {
+  Activity,
   ArrowRight,
   Award,
   Building2,
@@ -1569,13 +1570,14 @@ export const AdminTournaments: React.FC = () => {
                 hint: isAllVenues
                   ? 'Todas las sedes'
                   : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
-                tone: 'neutral',
+                icon: Trophy,
               },
               {
                 label: 'Inscripción abierta',
                 value: statusCounts.registration_open,
                 hint: 'Plazas activas',
-                tone: 'delta',
+                icon: Activity,
+                accent: true,
               },
               {
                 label: 'Parejas inscritas',
@@ -1584,7 +1586,7 @@ export const AdminTournaments: React.FC = () => {
                   0
                 ),
                 hint: 'Registros confirmados',
-                tone: 'accent',
+                icon: Users,
               },
             ]}
           />

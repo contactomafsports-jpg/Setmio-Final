@@ -4,10 +4,13 @@ import { Booking } from '../../types/database';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import {
   Calendar,
+  CalendarCheck,
+  Clock,
   Search,
   Plus,
   ChevronDown,
   SlidersHorizontal,
+  Wallet,
   X,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -471,18 +474,20 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             label: 'Reservas',
             value: metrics.totalCount,
             hint: `${metrics.activeCount} activas`,
+            icon: CalendarCheck,
           },
           {
             label: 'Cobrado',
             value: formatEuro(metrics.collectedSum),
             hint: `${metrics.paidCount} pagadas`,
-            tone: 'delta',
+            icon: Wallet,
           },
           {
             label: 'Pendiente',
             value: formatEuro(metrics.pendingSum),
             hint: metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día',
-            tone: metrics.pendingCount > 0 ? 'accent' : 'neutral',
+            icon: Clock,
+            accent: true,
           },
         ]}
       />

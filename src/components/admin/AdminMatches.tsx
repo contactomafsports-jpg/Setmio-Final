@@ -26,6 +26,7 @@ import {
   Send,
   Smartphone,
   MoreVertical,
+  ClipboardCheck,
 } from 'lucide-react';
 import { NewMatchModal } from './NewMatchModal';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -1614,19 +1615,20 @@ export const AdminMatches: React.FC = () => {
             label: 'Partidas',
             value: venueFilteredMatches.length,
             hint: `${fullMatchesCount} completas`,
-            tone: 'neutral',
+            icon: Calendar,
           },
           {
             label: 'Plazas libres',
             value: totalOpenSlots,
             hint: `${activePlayersCount} jugadores`,
-            tone: 'delta',
+            icon: UserPlus,
           },
           {
             label: 'Solicitudes',
             value: pendingRequestsTotal,
             hint: pendingRequestsTotal > 0 ? 'Por aprobar' : 'Al día',
-            tone: pendingRequestsTotal > 0 ? 'accent' : 'neutral',
+            icon: ClipboardCheck,
+            accent: true,
             onClick: matchWithPendingRequest ? () => openMatchDetail(matchWithPendingRequest) : undefined,
           },
         ]}

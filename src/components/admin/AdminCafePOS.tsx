@@ -38,6 +38,7 @@ import {
   ChevronDown,
   Sliders,
   Share2,
+  Euro,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -1649,13 +1650,14 @@ export const AdminCafePOS: React.FC<{
                 hint: isAllPosVenues
                   ? 'Todas las sedes'
                   : formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
-                tone: 'delta',
+                icon: Euro,
+                accent: true,
               },
               {
                 label: 'Cobros',
                 value: `${activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length} tickets`,
                 hint: 'Caja abierta',
-                tone: 'delta',
+                icon: ShoppingBag,
               },
               {
                 label: 'Ticket medio',
@@ -1665,6 +1667,7 @@ export const AdminCafePOS: React.FC<{
                     : 0
                 ),
                 hint: 'Promedio turno',
+                icon: Receipt,
               },
             ]}
           />

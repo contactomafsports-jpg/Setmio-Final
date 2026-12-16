@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, X, type LucideIcon } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
@@ -933,6 +933,82 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
 
 export type AdminKPITone = 'neutral' | 'delta' | 'accent' | 'highlight' | 'alert';
 
+export interface AdminKPICardProps {
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon?: LucideIcon;
+  accent?: boolean;
+  onClick?: () => void;
+  className?: string;
+}
+
+export const AdminKPICard: React.FC<AdminKPICardProps> = ({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  accent = false,
+  onClick,
+  className = '',
+}) => {
+  const cardClass = [
+    'w-full h-full min-w-0 text-left flex flex-col justify-start transition',
+    'rounded-[18px] sm:rounded-[20px] px-2 py-2 sm:px-4 sm:py-3.5',
+    'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs',
+    onClick
+      ? 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 active:scale-[0.99]'
+      : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const content = (
+    <>
+      {Icon && (
+        <div
+          aria-hidden="true"
+          className={`w-7 h-7 rounded-[9px] flex items-center justify-center shrink-0 ${
+            accent
+              ? 'bg-[#B7F229] text-[#0B1A2D]'
+              : 'bg-[#E5E7EB] text-[#0B1A2D] dark:bg-[#64748B]/25 dark:text-white'
+          }`}
+        >
+          <Icon className="w-[15px] h-[15px]" strokeWidth={2} />
+        </div>
+      )}
+
+      <div className={`${Icon ? 'mt-1.5 sm:mt-2' : ''} min-w-0`}>
+        <span className="block text-[clamp(14px,3.8vw,19px)] sm:text-[21px] leading-[1.15] font-extrabold tabular-nums whitespace-nowrap text-[#0B1A2D] dark:text-white">
+          {value}
+        </span>
+      </div>
+
+      <div className="mt-1 flex-1 flex flex-col justify-between gap-0.5 min-w-0">
+        <span className="text-[9.5px] sm:text-[10.5px] font-bold uppercase tracking-[0.015em] sm:tracking-wider text-[#64748B] dark:text-white/70 leading-[1.2] break-normal">
+          {label}
+        </span>
+        {hint && (
+          <p className="text-[10.5px] sm:text-[11.5px] leading-[1.2] font-medium text-[#64748B] dark:text-white/60 break-normal">
+            {hint}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cardClass}>
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={cardClass}>{content}</div>;
+};
+
 export interface AdminKPIStripItem {
   id?: string;
   label: string;
@@ -940,6 +1016,8 @@ export interface AdminKPIStripItem {
   hint?: string;
   badge?: string;
   tone?: AdminKPITone;
+  icon?: LucideIcon;
+  accent?: boolean;
   progressPercent?: number;
   onClick?: () => void;
 }
@@ -957,7 +1035,7 @@ export const AdminKPIStrip: React.FC<{
   const isBalancedThreeRow = mobileColumns === 3 && count === 3;
 
   const colClass = isBalancedThreeRow
-    ? 'grid-cols-3'
+    ? 'grid-cols-3 items-stretch'
     : count === 1
       ? 'grid-cols-1'
       : count === 2
@@ -977,6 +1055,20 @@ export const AdminKPIStrip: React.FC<{
   return (
     <div className={`grid ${colClass} ${gapClass} ${className}`} data-purpose="kpi-strip">
       {items.map((item, idx) => {
+        if (isBalancedThreeRow) {
+          return (
+            <AdminKPICard
+              key={item.id || item.label}
+              label={item.label}
+              value={item.value}
+              hint={item.hint}
+              icon={item.icon}
+              accent={Boolean(item.accent ?? (item.tone === 'accent' || item.tone === 'highlight'))}
+              onClick={item.onClick}
+              className="col-span-1"
+            />
+          );
+        }
         const tone = item.tone || 'neutral';
         const isAlert = !isBalancedThreeRow && tone === 'alert';
         const isDelta = tone === 'delta';
