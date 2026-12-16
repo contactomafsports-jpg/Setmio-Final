@@ -57,6 +57,17 @@ export const ClubDashboard: React.FC = () => {
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
   const matchesCarouselRef = React.useRef<HTMLDivElement | null>(null);
+  const venueFilterKey = isConsolidatedView ? 'all' : selectedVenueId;
+  const prevVenueFilterKeyRef = React.useRef(venueFilterKey);
+
+  React.useEffect(() => {
+    if (prevVenueFilterKeyRef.current !== venueFilterKey) {
+      prevVenueFilterKeyRef.current = venueFilterKey;
+      if (matchesCarouselRef.current) {
+        matchesCarouselRef.current.scrollLeft = 0;
+      }
+    }
+  }, [venueFilterKey]);
 
   React.useEffect(() => {
     const savedX = consumeScrollSnapshot('origin:dashboard_matches_x');
@@ -185,6 +196,8 @@ export const ClubDashboard: React.FC = () => {
   const totalTodayBookingsAmount = Math.round((paidTodaySum + pendingTodaySum) * 100) / 100;
 
   const incompleteOpenMatches = React.useMemo(() => {
+    const now = new Date();
+    const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     return openMatches
       .filter((m) => {
         if (m.status === 'canceled' || m.status === 'full' || m.players.length >= 4) return false;
@@ -192,6 +205,10 @@ export const ClubDashboard: React.FC = () => {
           ? m.startTime.split('T')[0]
           : m.startTime.slice(0, 10);
         if (mDate < todayIso) return false;
+        if (mDate === todayIso && m.startTime.includes('T')) {
+          const mHm = m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '23:59';
+          if (mHm < nowHm) return false;
+        }
         if (!isConsolidatedView) {
           const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
           const vId = m.venueId || court?.venueId || 'venue-san-mateo';
