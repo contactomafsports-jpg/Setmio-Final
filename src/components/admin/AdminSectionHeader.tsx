@@ -78,15 +78,12 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     currentUser.role === 'TENANT_OWNER' ||
     currentUser.role === 'TENANT_ADMIN';
 
-  const { pageArchetype, setHeaderSync, clearHeaderSync } = useAdminShell();
+  const { setHeaderSync, clearHeaderSync } = useAdminShell();
   const secondaryOwnerRef = useRef<symbol | null>(null);
   if (!secondaryOwnerRef.current) secondaryOwnerRef.current = Symbol('AdminSectionHeaderSecondary');
   const secondaryOwner = secondaryOwnerRef.current;
 
-  const isPrincipal =
-    variant === 'principal' ||
-    variant === 'greeting' ||
-    (variant !== 'secondary' && pageArchetype === 'principal');
+  const isPrincipal = variant !== 'secondary';
 
   const defaultSecondaryBack = () => {
     setAdminTab('dashboard');

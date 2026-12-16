@@ -296,6 +296,22 @@ export function useHeaderCollapseObserver(
   }, [targetRef, enabled, syncKey]);
 }
 
+interface InternalAdminShellState extends AdminShellState {
+  routeKey: string;
+}
+
+function createFreshShellState(
+  adminTab: AdminTab,
+  primaryTabIds: AdminTab[] | undefined,
+  routeKey: string
+): InternalAdminShellState {
+  return {
+    ...DEFAULT_SHELL_STATE,
+    pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
+    routeKey,
+  };
+}
+
 export const AdminShellProvider: React.FC<{
   adminTab: AdminTab;
   primaryTabIds?: AdminTab[];
@@ -306,17 +322,16 @@ export const AdminShellProvider: React.FC<{
   primaryTabIdsRef.current = primaryTabIds;
 
   const activeOwnerRef = useRef<symbol | null>(null);
-  const lastRouteKeyRef = useRef<string>(`${adminTab}:${primaryKey}`);
   const currentRouteKey = `${adminTab}:${primaryKey}`;
+  const lastRouteKeyRef = useRef<string>(currentRouteKey);
   if (lastRouteKeyRef.current !== currentRouteKey) {
     lastRouteKeyRef.current = currentRouteKey;
     activeOwnerRef.current = null;
   }
 
-  const [state, setState] = useState<AdminShellState>(() => ({
-    ...DEFAULT_SHELL_STATE,
-    pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
-  }));
+  const [state, setState] = useState<InternalAdminShellState>(() =>
+    createFreshShellState(adminTab, primaryTabIds, currentRouteKey)
+  );
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -345,6 +360,7 @@ export const AdminShellProvider: React.FC<{
     setState((prev) => {
       const nextArchetype = getAdminPageArchetype(adminTab, false, null, primaryTabIdsRef.current);
       if (
+        prev.routeKey === currentRouteKey &&
         prev.stickyTitle === '' &&
         !prev.isTitleCollapsed &&
         !prev.hasEmbeddedDetail &&
@@ -356,19 +372,9 @@ export const AdminShellProvider: React.FC<{
       ) {
         return prev;
       }
-      return {
-        ...prev,
-        stickyTitle: '',
-        isTitleCollapsed: false,
-        hasEmbeddedDetail: false,
-        heroOverlayHeader: false,
-        pageArchetypeOverride: null,
-        backAction: null,
-        statusBadge: null,
-        pageArchetype: nextArchetype,
-      };
+      return createFreshShellState(adminTab, primaryTabIdsRef.current, currentRouteKey);
     });
-  }, [adminTab, primaryKey]);
+  }, [adminTab, primaryKey, currentRouteKey]);
 
   const setHeaderSync = useCallback(
     (patch: Partial<AdminShellState>, owner?: symbol) => {
@@ -383,7 +389,11 @@ export const AdminShellProvider: React.FC<{
         }
       }
       setState((prev) => {
-        const next: AdminShellState = { ...prev, ...patch };
+        const base =
+          prev.routeKey === currentRouteKey
+            ? prev
+            : createFreshShellState(adminTab, primaryTabIdsRef.current, currentRouteKey);
+        const next: InternalAdminShellState = { ...base, ...patch, routeKey: currentRouteKey };
         next.pageArchetype = getAdminPageArchetype(
           adminTab,
           next.hasEmbeddedDetail,
@@ -391,27 +401,28 @@ export const AdminShellProvider: React.FC<{
           primaryTabIdsRef.current
         );
         const badgeUnchanged =
-          prev.statusBadge === next.statusBadge ||
-          getReactNodeSignature(prev.statusBadge) === getReactNodeSignature(next.statusBadge);
+          base.statusBadge === next.statusBadge ||
+          getReactNodeSignature(base.statusBadge) === getReactNodeSignature(next.statusBadge);
         if (
-          prev.stickyTitle === next.stickyTitle &&
-          prev.isTitleCollapsed === next.isTitleCollapsed &&
-          prev.pageArchetype === next.pageArchetype &&
-          prev.pageArchetypeOverride === next.pageArchetypeOverride &&
-          prev.hasEmbeddedDetail === next.hasEmbeddedDetail &&
-          prev.heroOverlayHeader === next.heroOverlayHeader &&
-          (prev.backAction === null) === (next.backAction === null) &&
+          prev.routeKey === currentRouteKey &&
+          base.stickyTitle === next.stickyTitle &&
+          base.isTitleCollapsed === next.isTitleCollapsed &&
+          base.pageArchetype === next.pageArchetype &&
+          base.pageArchetypeOverride === next.pageArchetypeOverride &&
+          base.hasEmbeddedDetail === next.hasEmbeddedDetail &&
+          base.heroOverlayHeader === next.heroOverlayHeader &&
+          (base.backAction === null) === (next.backAction === null) &&
           badgeUnchanged
         ) {
           return prev;
         }
-        if (badgeUnchanged && prev.statusBadge !== null && next.statusBadge !== null) {
-          next.statusBadge = prev.statusBadge;
+        if (badgeUnchanged && base.statusBadge !== null && next.statusBadge !== null) {
+          next.statusBadge = base.statusBadge;
         }
         return next;
       });
     },
-    [adminTab, primaryKey]
+    [adminTab, currentRouteKey]
   );
 
   const clearHeaderSync = useCallback(
@@ -421,6 +432,7 @@ export const AdminShellProvider: React.FC<{
       setState((prev) => {
         const nextArchetype = getAdminPageArchetype(adminTab, false, null, primaryTabIdsRef.current);
         if (
+          prev.routeKey === currentRouteKey &&
           prev.stickyTitle === '' &&
           !prev.isTitleCollapsed &&
           !prev.hasEmbeddedDetail &&
@@ -432,44 +444,50 @@ export const AdminShellProvider: React.FC<{
         ) {
           return prev;
         }
-        return {
-          ...prev,
-          stickyTitle: '',
-          isTitleCollapsed: false,
-          hasEmbeddedDetail: false,
-          heroOverlayHeader: false,
-          pageArchetypeOverride: null,
-          backAction: null,
-          statusBadge: null,
-          pageArchetype: nextArchetype,
-        };
+        return createFreshShellState(adminTab, primaryTabIdsRef.current, currentRouteKey);
       });
     },
-    [adminTab, primaryKey]
+    [adminTab, currentRouteKey]
   );
 
   const setHasEmbeddedDetail = useCallback(
     (active: boolean) => {
       setState((prev) => {
-        if (prev.hasEmbeddedDetail === active) return prev;
+        const base =
+          prev.routeKey === currentRouteKey
+            ? prev
+            : createFreshShellState(adminTab, primaryTabIdsRef.current, currentRouteKey);
+        if (prev.routeKey === currentRouteKey && base.hasEmbeddedDetail === active) return prev;
         return {
-          ...prev,
+          ...base,
           hasEmbeddedDetail: active,
           pageArchetype: getAdminPageArchetype(
             adminTab,
             active,
-            prev.pageArchetypeOverride,
+            base.pageArchetypeOverride,
             primaryTabIdsRef.current
           ),
         };
       });
     },
-    [adminTab, primaryKey]
+    [adminTab, currentRouteKey]
   );
+
+  const effectiveState: AdminShellState =
+    state.routeKey === currentRouteKey
+      ? state
+      : createFreshShellState(adminTab, primaryTabIds, currentRouteKey);
 
   const contextValue = useMemo<AdminShellContextValue>(
     () => ({
-      ...state,
+      stickyTitle: effectiveState.stickyTitle,
+      isTitleCollapsed: effectiveState.isTitleCollapsed,
+      pageArchetype: effectiveState.pageArchetype,
+      pageArchetypeOverride: effectiveState.pageArchetypeOverride,
+      hasEmbeddedDetail: effectiveState.hasEmbeddedDetail,
+      heroOverlayHeader: effectiveState.heroOverlayHeader,
+      backAction: effectiveState.backAction,
+      statusBadge: effectiveState.statusBadge,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -477,7 +495,14 @@ export const AdminShellProvider: React.FC<{
       toggleSidebarCollapsed,
     }),
     [
-      state,
+      effectiveState.stickyTitle,
+      effectiveState.isTitleCollapsed,
+      effectiveState.pageArchetype,
+      effectiveState.pageArchetypeOverride,
+      effectiveState.hasEmbeddedDetail,
+      effectiveState.heroOverlayHeader,
+      effectiveState.backAction,
+      effectiveState.statusBadge,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
