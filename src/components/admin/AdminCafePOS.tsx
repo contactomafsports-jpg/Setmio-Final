@@ -1626,11 +1626,6 @@ export const AdminCafePOS: React.FC<{
           <AdminSectionHeader
             title="TPV"
             allowAllVenues={true}
-            rightDatum={
-              <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                {formatEuro(sessionSalesTotal)} · {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length} tickets
-              </span>
-            }
             rightSlot={
               <button
                 type="button"
@@ -1645,6 +1640,7 @@ export const AdminCafePOS: React.FC<{
           />
 
           <AdminKPIStrip
+            mobileColumns={3}
             density="compact"
             items={[
               {

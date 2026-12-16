@@ -1569,11 +1569,6 @@ export const AdminMatches: React.FC = () => {
           <AdminSectionHeader
             title="Partidas"
             allowAllVenues={true}
-            rightDatum={
-              <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                {venueFilteredMatches.length} partidas · {totalOpenSlots} libres
-              </span>
-            }
             rightSlot={
               <button
                 type="button"
@@ -1592,6 +1587,7 @@ export const AdminMatches: React.FC = () => {
           />
 
       <AdminKPIStrip
+        mobileColumns={3}
         items={[
           {
             label: 'Partidas',

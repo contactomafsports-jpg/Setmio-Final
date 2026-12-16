@@ -922,14 +922,18 @@ export interface AdminKPIStripItem {
 export const AdminKPIStrip: React.FC<{
   items: AdminKPIStripItem[];
   density?: 'default' | 'compact';
+  mobileColumns?: 'auto' | 3;
   className?: string;
-}> = ({ items, density = 'default', className = '' }) => {
+}> = ({ items, density = 'default', mobileColumns = 'auto', className = '' }) => {
   if (!items || items.length === 0) return null;
 
   const isCompact = density === 'compact';
   const count = items.length;
-  const colClass =
-    count === 1
+  const isBalancedThreeRow = mobileColumns === 3 && count === 3;
+
+  const colClass = isBalancedThreeRow
+    ? 'grid-cols-3'
+    : count === 1
       ? 'grid-cols-1'
       : count === 2
         ? 'grid-cols-2'
@@ -939,19 +943,26 @@ export const AdminKPIStrip: React.FC<{
             ? 'grid-cols-2 lg:grid-cols-4'
             : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
 
-  const gapClass = isCompact ? 'gap-2.5 sm:gap-3' : 'gap-3 sm:gap-3.5';
+  const gapClass = isBalancedThreeRow
+    ? 'gap-2 sm:gap-3.5'
+    : isCompact
+      ? 'gap-2.5 sm:gap-3'
+      : 'gap-3 sm:gap-3.5';
 
   return (
     <div className={`grid ${colClass} ${gapClass} ${className}`} data-purpose="kpi-strip">
       {items.map((item, idx) => {
         const tone = item.tone || 'neutral';
-        const isAlert = tone === 'alert';
+        const isAlert = !isBalancedThreeRow && tone === 'alert';
         const isDelta = tone === 'delta';
-        const isAccent = tone === 'accent' || tone === 'highlight';
+        const isAccent = tone === 'accent' || tone === 'highlight' || (isBalancedThreeRow && tone === 'alert');
 
-        // Evitar fila huérfana 2+1 en móvil cuando hay 3 o 5 KPIs: el primero lidera a ancho completo
-        const spanClass =
-          (count === 3 || count === 5) && idx === 0 ? 'col-span-2 sm:col-span-1' : 'col-span-1';
+        // Evitar fila huérfana 2+1 en móvil cuando hay 3 o 5 KPIs en modo auto; en 3-en-fila todas miden igual
+        const spanClass = isBalancedThreeRow
+          ? 'col-span-1'
+          : (count === 3 || count === 5) && idx === 0
+            ? 'col-span-2 sm:col-span-1'
+            : 'col-span-1';
 
         const valueColorClass = isAlert
           ? 'text-rose-600 dark:text-rose-400'
@@ -961,9 +972,11 @@ export const AdminKPIStrip: React.FC<{
 
         const cardShellClass = [
           'w-full h-full min-w-0 text-left flex flex-col justify-between transition',
-          isCompact
-            ? 'rounded-[18px] p-3 sm:p-3.5 min-h-[82px] gap-2'
-            : 'rounded-[20px] p-3.5 sm:p-4 min-h-[98px] sm:min-h-[106px] gap-2.5',
+          isBalancedThreeRow
+            ? 'rounded-[18px] sm:rounded-[20px] px-2 py-2.5 sm:p-4 min-h-[92px] sm:min-h-[106px] gap-2 sm:gap-2.5'
+            : isCompact
+              ? 'rounded-[18px] p-3 sm:p-3.5 min-h-[82px] gap-2'
+              : 'rounded-[20px] p-3.5 sm:p-4 min-h-[98px] sm:min-h-[106px] gap-2.5',
           'bg-white dark:bg-[#0E2239] border shadow-2xs',
           isAlert
             ? 'border-rose-300 dark:border-rose-500/45'
@@ -982,8 +995,14 @@ export const AdminKPIStrip: React.FC<{
 
         const inner = (
           <>
-            <div className="flex items-start justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug break-words">
+            <div className="flex items-start justify-between gap-1.5 sm:gap-2 min-w-0">
+              <span
+                className={
+                  isBalancedThreeRow
+                    ? 'text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.01em] sm:tracking-wider text-[#64748B] dark:text-slate-400 leading-[1.25] line-clamp-2 break-normal'
+                    : 'text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug break-words'
+                }
+              >
                 {item.label}
               </span>
               {badgeText ? (
@@ -998,7 +1017,7 @@ export const AdminKPIStrip: React.FC<{
                 >
                   {badgeText}
                 </span>
-              ) : isAccent ? (
+              ) : isAccent && !isBalancedThreeRow ? (
                 <span
                   aria-hidden="true"
                   className="w-2 h-2 rounded-full bg-[#B7F229] ring-2 ring-[#B7F229]/30 shrink-0 mt-1"
@@ -1010,26 +1029,34 @@ export const AdminKPIStrip: React.FC<{
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span
                   className={`${
-                    isCompact
-                      ? 'text-[18px] sm:text-[20px]'
-                      : 'text-[20px] sm:text-[23px]'
+                    isBalancedThreeRow
+                      ? 'text-[clamp(14px,3.85vw,19px)] sm:text-[21px] whitespace-nowrap'
+                      : isCompact
+                        ? 'text-[18px] sm:text-[20px]'
+                        : 'text-[20px] sm:text-[23px]'
                   } leading-tight font-extrabold tabular-nums ${valueColorClass}`}
                 >
                   {item.value}
                 </span>
-                {isDelta && item.hint && (
+                {!isBalancedThreeRow && isDelta && item.hint && (
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums leading-tight">
                     {item.hint}
                   </span>
                 )}
               </div>
 
-              {!isDelta && item.hint && (
+              {(isBalancedThreeRow || !isDelta) && item.hint && (
                 <p
-                  className={`text-[12px] font-medium leading-snug break-words ${
+                  className={`${
+                    isBalancedThreeRow
+                      ? 'text-[11px] sm:text-[12px] leading-snug break-normal'
+                      : 'text-[12px] leading-snug break-words'
+                  } font-medium ${
                     isAlert
                       ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                      : 'text-[#64748B] dark:text-slate-400'
+                      : isBalancedThreeRow && isAccent
+                        ? 'text-[#0B1A2D] dark:text-[#B7F229] font-semibold'
+                        : 'text-[#64748B] dark:text-slate-400'
                   }`}
                 >
                   {item.hint}

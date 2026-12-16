@@ -465,6 +465,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       />
 
       <AdminKPIStrip
+        mobileColumns={3}
         items={[
           {
             label: 'Reservas',
@@ -481,7 +482,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             label: 'Pendiente',
             value: formatEuro(metrics.pendingSum),
             hint: metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día',
-            tone: metrics.pendingCount > 0 ? 'alert' : 'neutral',
+            tone: metrics.pendingCount > 0 ? 'accent' : 'neutral',
           },
         ]}
       />

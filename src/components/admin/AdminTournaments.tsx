@@ -1561,6 +1561,7 @@ export const AdminTournaments: React.FC = () => {
           />
 
           <AdminKPIStrip
+            mobileColumns={3}
             items={[
               {
                 label: 'Competiciones',
