@@ -16,6 +16,7 @@ import {
   AiPeriodFilter,
 } from '../../../types/aiAgent';
 import { AI_CHANNEL_ORDER } from '../../../services/aiChannelsConnector';
+import { AdminKPICard } from '../AdminUI';
 import { CHANNEL_META } from './ChannelBadge';
 
 export interface AiLiveClubContext {
@@ -112,9 +113,9 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
     <div className="space-y-5">
       {/* Aviso superior si hay conversaciones esperando a una persona */}
       {waitingCount > 0 && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-4 sm:p-5 border border-amber-300 dark:border-amber-500/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-4 sm:p-5 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/12 border border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] flex items-center justify-center text-white dark:text-[#0B1A2D] shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -174,134 +175,61 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         )}
       </div>
 
-      {/* Rejilla coherente con Inicio · medidas proporcionadas a subpágina (2x3 móvil / 3x2 desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 tabular-nums">
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3.5 sm:p-4 min-h-[102px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
-              Conversaciones
-            </span>
-            <MessageSquare className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-          </div>
-          <div>
-            <div className="text-[20px] sm:text-[23px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white">
-              {totalCount}
-            </div>
-            <div className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-              Actividad multicanal
-            </div>
-          </div>
-        </div>
+      {/* Rejilla KPI unificada (2x3 móvil / 3x2 desktop · 5 chips neutros + 1 chip violeta #8B5CF6) */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 items-stretch tabular-nums">
+        <AdminKPICard
+          size="standard"
+          icon={MessageSquare}
+          label="Conversaciones"
+          value={totalCount}
+          hint="Actividad multicanal"
+        />
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3.5 sm:p-4 min-h-[102px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
-              Resueltas por la IA
-            </span>
-            <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-          </div>
-          <div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-[20px] sm:text-[23px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white">
-                {resolvedByAiCount}
-              </span>
-              {totalCount > 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold">
-                  {Math.round((resolvedByAiCount / totalCount) * 100)}%
-                </span>
-              )}
-            </div>
-            <div className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-              {totalCount > 0 ? 'Resolución autónoma' : 'Sin actividad'}
-            </div>
-          </div>
-        </div>
+        <AdminKPICard
+          size="standard"
+          icon={Bot}
+          label="Resueltas IA"
+          value={resolvedByAiCount}
+          hint={
+            totalCount > 0
+              ? `${Math.round((resolvedByAiCount / totalCount) * 100)}% del total`
+              : 'Sin actividad'
+          }
+        />
 
-        <div
-          className={`bg-white dark:bg-[#0E2239] rounded-[20px] p-3.5 sm:p-4 min-h-[102px] border shadow-2xs flex flex-col justify-between gap-2 ${
-            escalatedCount > 0
-              ? 'border-amber-300 dark:border-amber-500/45'
-              : 'border-[#E5E7EB] dark:border-[#1A314D]'
-          }`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
-              Pasadas a persona
-            </span>
-            <UserCheck
-              className={`w-4 h-4 shrink-0 ${
-                escalatedCount > 0
-                  ? 'text-amber-600 dark:text-amber-300'
-                  : 'text-[#64748B] dark:text-slate-400'
-              }`}
-            />
-          </div>
-          <div>
-            <div
-              className={`text-[20px] sm:text-[23px] leading-tight font-extrabold ${
-                escalatedCount > 0
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : 'text-[#0B1A2D] dark:text-white'
-              }`}
-            >
-              {escalatedCount}
-            </div>
-            <div className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-              Atención humana o en espera
-            </div>
-          </div>
-        </div>
+        <AdminKPICard
+          size="standard"
+          icon={UserCheck}
+          label="A persona"
+          value={escalatedCount}
+          hint={escalatedCount > 0 ? 'Requiere atención' : 'Todo atendido'}
+        />
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3.5 sm:p-4 min-h-[102px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
-              Reservas conseguidas
-            </span>
-            <CalendarCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-          </div>
-          <div>
-            <div className="text-[20px] sm:text-[23px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white">
-              {bookingsCount}
-            </div>
-            <div className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-              Confirmadas por el cliente
-            </div>
-          </div>
-        </div>
+        <AdminKPICard
+          size="standard"
+          icon={CalendarCheck}
+          accent
+          accentColor="violet"
+          label="Reservas IA"
+          value={bookingsCount}
+          hint="Confirmadas por chat"
+        />
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3.5 sm:p-4 min-h-[102px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
-              Respuesta media
-            </span>
-            <Clock className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-          </div>
-          <div>
-            <div className="text-[20px] sm:text-[23px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white">
-              {totalCount > 0 ? `${avgResponseSec} s` : '—'}
-            </div>
-            <div className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-              Primera respuesta automática
-            </div>
-          </div>
-        </div>
+        <AdminKPICard
+          size="standard"
+          icon={Clock}
+          label="Resp. media"
+          value={totalCount > 0 ? `${avgResponseSec} s` : '—'}
+          hint="Primera respuesta"
+        />
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3.5 sm:p-4 min-h-[102px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
-              Valoración
-            </span>
-            <Star className="w-4 h-4 text-amber-500 dark:text-amber-300 shrink-0" />
-          </div>
-          <div>
-            <div className="text-[20px] sm:text-[23px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white">
-              {avgRating === '—' ? '—' : `${avgRating} / 5`}
-            </div>
-            <div className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-              {rated.length} valoraciones
-            </div>
-          </div>
-        </div>
+        <AdminKPICard
+          size="standard"
+          icon={Star}
+          label="Valoración"
+          value={avgRating === '—' ? '—' : `${avgRating} / 5`}
+          hint={`${rated.length} valoraciones`}
+        />
       </div>
 
       {/* Lectura de datos reales del club desde la web de gestión */}

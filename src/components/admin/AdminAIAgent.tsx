@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -49,9 +50,20 @@ export function AdminAIAgent() {
     openNewBookingSheet,
     navigateToPlayerProfile,
     triggerDemoToast,
+    aiAgentSubTabTarget,
+    clearAiAgentSubTabTarget,
+    aiSettingsFromChat,
+    returnFromAdminAiSettingsToChat,
   } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState<AgentSectionTab>('resumen');
+
+  useEffect(() => {
+    if (aiAgentSubTabTarget) {
+      setActiveSubTab(aiAgentSubTabTarget);
+      clearAiAgentSubTabTarget();
+    }
+  }, [aiAgentSubTabTarget, clearAiAgentSubTabTarget]);
   const [period, setPeriod] = useState<AiPeriodFilter>('today');
   const [channelFilter, setChannelFilter] = useState<AiChannelId | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<AiConversationStatus | 'all'>('all');
@@ -876,19 +888,33 @@ export function AdminAIAgent() {
       )}
 
       {activeSubTab === 'ajustes' && (
-        <AiSettingsTab
-          canManageSettings={canManageSettings}
-          canales={currentDataset.canales.filter((c) => c.club_id === clubId)}
-          ajustes={currentDataset.ajustes_del_agente}
-          conocimiento={currentDataset.conocimiento.filter(
-            (k) => k.club_id === clubId
+        <div className="space-y-4">
+          {aiSettingsFromChat && (
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={returnFromAdminAiSettingsToChat}
+                className="min-h-[40px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold inline-flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                <span>Volver al chat</span>
+              </button>
+            </div>
           )}
-          onToggleChannelActive={handleToggleChannelActive}
-          onUpdateAjustes={handleUpdateAjustes}
-          onAddKnowledge={handleAddKnowledge}
-          onUpdateKnowledge={handleUpdateKnowledge}
-          onDeleteKnowledge={handleDeleteKnowledge}
-        />
+          <AiSettingsTab
+            canManageSettings={canManageSettings}
+            canales={currentDataset.canales.filter((c) => c.club_id === clubId)}
+            ajustes={currentDataset.ajustes_del_agente}
+            conocimiento={currentDataset.conocimiento.filter(
+              (k) => k.club_id === clubId
+            )}
+            onToggleChannelActive={handleToggleChannelActive}
+            onUpdateAjustes={handleUpdateAjustes}
+            onAddKnowledge={handleAddKnowledge}
+            onUpdateKnowledge={handleUpdateKnowledge}
+            onDeleteKnowledge={handleDeleteKnowledge}
+          />
+        </div>
       )}
 
       {activeSubTab === 'calidad' && (

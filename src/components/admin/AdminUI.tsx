@@ -939,6 +939,7 @@ export interface AdminKPICardProps {
   hint?: string;
   icon?: LucideIcon;
   accent?: boolean;
+  accentColor?: 'lime' | 'violet';
   alert?: boolean;
   darkFeatured?: boolean;
   progressPercent?: number;
@@ -953,6 +954,7 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
   hint,
   icon: Icon,
   accent = false,
+  accentColor = 'lime',
   alert = false,
   darkFeatured = false,
   progressPercent,
@@ -980,7 +982,9 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
     .join(' ');
 
   const chipColorClass = accent
-    ? 'bg-[#B7F229] text-[#0B1A2D]'
+    ? accentColor === 'violet'
+      ? 'bg-[#8B5CF6] text-white'
+      : 'bg-[#B7F229] text-[#0B1A2D]'
     : alert
       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
       : darkFeatured
@@ -1072,6 +1076,7 @@ export interface AdminKPIStripItem {
   tone?: AdminKPITone;
   icon?: LucideIcon;
   accent?: boolean;
+  accentColor?: 'lime' | 'violet';
   alert?: boolean;
   progressPercent?: number;
   onClick?: () => void;
@@ -1126,6 +1131,7 @@ export const AdminKPIStrip: React.FC<{
               hint={item.hint}
               icon={item.icon}
               accent={Boolean(item.accent ?? (item.tone === 'accent' || item.tone === 'highlight'))}
+              accentColor={item.accentColor}
               alert={Boolean(item.alert)}
               progressPercent={item.progressPercent}
               size={isBalancedThreeRow ? 'compact' : 'standard'}

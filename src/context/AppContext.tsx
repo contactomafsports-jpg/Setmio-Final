@@ -1179,6 +1179,14 @@ interface AppContextType {
   clearMatchDetailReturnTab: () => void;
   isAdminPanelOpen: boolean;
   setIsAdminPanelOpen: (open: boolean) => void;
+  isAdminAiChatOpen: boolean;
+  openAdminAiChat: () => void;
+  closeAdminAiChat: () => void;
+  aiAgentSubTabTarget: 'resumen' | 'conversaciones' | 'ajustes' | 'calidad' | 'privacidad' | null;
+  clearAiAgentSubTabTarget: () => void;
+  aiSettingsFromChat: boolean;
+  openAdminAiSettingsFromChat: () => void;
+  returnFromAdminAiSettingsToChat: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1614,6 +1622,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(() => ('bookingId' in initialRoute && initialRoute.bookingId ? initialRoute.bookingId : null));
   const [bookingReturnTab, setBookingReturnTab] = useState<AdminTab>('agenda');
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState<boolean>(false);
+  const [isAdminAiChatOpen, setIsAdminAiChatOpen] = useState<boolean>(false);
+  const [aiAgentSubTabTarget, setAiAgentSubTabTarget] = useState<
+    'resumen' | 'conversaciones' | 'ajustes' | 'calidad' | 'privacidad' | null
+  >(null);
+  const [aiSettingsFromChat, setAiSettingsFromChat] = useState<boolean>(false);
+  const aiChatReturnRef = React.useRef<{ tab: AdminTab; scrollY: number } | null>(null);
 
   const setCurrentView = useCallback((view: MainView) => {
     if (view !== 'public') {
@@ -4292,6 +4306,61 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [bookingReturnTab, currentTenant.slug, saveScrollSnapshot]
   );
 
+  const openAdminAiChat = useCallback(() => {
+    setIsAdminPanelOpen(false);
+    setAiSettingsFromChat(false);
+    setAiAgentSubTabTarget(null);
+    setIsAdminAiChatOpen(true);
+  }, []);
+
+  const closeAdminAiChat = useCallback(() => {
+    setIsAdminAiChatOpen(false);
+  }, []);
+
+  const clearAiAgentSubTabTarget = useCallback(() => {
+    setAiAgentSubTabTarget(null);
+  }, []);
+
+  const openAdminAiSettingsFromChat = useCallback(() => {
+    if (adminTab !== 'ai_agent') {
+      aiChatReturnRef.current = {
+        tab: adminTab,
+        scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+      };
+    }
+    setIsAdminAiChatOpen(false);
+    setAiSettingsFromChat(true);
+    setAiAgentSubTabTarget('ajustes');
+    setCurrentViewState('admin');
+    setAdminTabState('ai_agent');
+    if (typeof window !== 'undefined') {
+      const isPRoute = window.location.pathname.startsWith('/p/');
+      const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+      window.history.pushState({}, '', `${prefix}/gestion/agente-ia`);
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [adminTab, currentTenant.slug]);
+
+  const returnFromAdminAiSettingsToChat = useCallback(() => {
+    const origin = aiChatReturnRef.current;
+    aiChatReturnRef.current = null;
+    setAiSettingsFromChat(false);
+    setAiAgentSubTabTarget(null);
+    if (origin && origin.tab !== 'ai_agent') {
+      setAdminTabState(origin.tab);
+      if (typeof window !== 'undefined') {
+        const isPRoute = window.location.pathname.startsWith('/p/');
+        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+        const slugPart = origin.tab === 'dashboard' ? '' : `/${origin.tab.replace(/_/g, '-')}`;
+        window.history.pushState({}, '', `${prefix}/gestion${slugPart}`);
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: origin.scrollY, left: 0, behavior: 'instant' });
+        });
+      }
+    }
+    setIsAdminAiChatOpen(true);
+  }, [currentTenant.slug]);
+
   // Floating AI Chat
   const [aiMessages, setAiMessages] = useState<AIMessage[]>([
     {
@@ -4818,6 +4887,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearMatchDetailReturnTab,
         isAdminPanelOpen,
         setIsAdminPanelOpen,
+        isAdminAiChatOpen,
+        openAdminAiChat,
+        closeAdminAiChat,
+        aiAgentSubTabTarget,
+        clearAiAgentSubTabTarget,
+        aiSettingsFromChat,
+        openAdminAiSettingsFromChat,
+        returnFromAdminAiSettingsToChat,
       }}
     >
       {children}

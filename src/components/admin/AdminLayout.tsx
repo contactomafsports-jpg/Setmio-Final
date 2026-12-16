@@ -19,6 +19,7 @@ import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { NewBookingModal } from './NewBookingModal';
 import { NewMatchModal } from './NewMatchModal';
+import { AdminAIChatModal } from './AdminAIChatModal';
 import {
   AdminShellProvider,
   AdminTaskSheet,
@@ -351,7 +352,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                             isActive
                               ? 'text-[#B7F229] dark:text-[#0B1A2D]'
                               : isAi
-                                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                                ? 'text-[#8B5CF6]'
                                 : 'text-[#64748B] dark:text-slate-300'
                           }`}
                           strokeWidth={isActive ? 2.3 : 1.9}
@@ -364,7 +365,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                                 isActive
                                   ? 'text-[#B7F229] dark:text-[#0B1A2D]'
                                   : isAi
-                                    ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                                    ? 'text-[#8B5CF6]'
                                     : 'text-[#64748B] dark:text-slate-400'
                               }`}
                               strokeWidth={isActive ? 2.3 : 1.8}
@@ -521,7 +522,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                       isActive
                         ? 'bg-[#B7F229] text-[#0B1A2D]'
                         : isAi
-                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                          ? 'bg-[#8B5CF6] text-white'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
@@ -841,6 +842,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           defaultVenueId={matchFormSheet.defaultVenueId}
         />
       )}
+
+      {/* Chat directo de gestión del Agente IA */}
+      <AdminAIChatModal />
     </div>
   );
 };

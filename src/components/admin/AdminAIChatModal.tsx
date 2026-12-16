@@ -1,0 +1,629 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  CalendarCheck,
+  Check,
+  CreditCard,
+  MessageSquare,
+  Send,
+  Settings,
+  Sparkles,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { buildDemoDatasetForClub } from '../../data/aiAgentDemoData';
+import { formatEuro, getTodayIso } from '../../lib/format';
+import { ADMIN_CHIP_BASE, ADMIN_CHIP_INACTIVE, AdminHorizontalScroll } from './AdminUI';
+
+interface ProposedAction {
+  id: string;
+  kind: 'reminder' | 'demo_booking' | 'mark_paid';
+  title: string;
+  detail: string;
+  bookingId?: string;
+  courtId?: string;
+  courtName?: string;
+  venueId?: string;
+  price?: number;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}
+
+interface ChatEntry {
+  id: string;
+  sender: 'assistant' | 'user';
+  text: string;
+  timestamp: string;
+  proposedAction?: ProposedAction;
+}
+
+const QUICK_ACTIONS = [
+  { id: 'resumen', label: 'Resumen del día', Icon: CalendarCheck },
+  { id: 'partidas', label: 'Partidas con plazas libres', Icon: Trophy },
+  { id: 'cobros', label: 'Cobros pendientes', Icon: CreditCard },
+  { id: 'conversaciones', label: 'Conversaciones sin leer', Icon: MessageSquare },
+] as const;
+
+export const AdminAIChatModal: React.FC = () => {
+  const {
+    isAdminAiChatOpen,
+    closeAdminAiChat,
+    openAdminAiSettingsFromChat,
+    currentTenant,
+    venues,
+    selectedVenueId,
+    isMultiVenue,
+    courts,
+    bookings,
+    openMatches,
+    createBooking,
+    markBookingPaid,
+    triggerDemoToast,
+  } = useApp();
+
+  const [inputValue, setInputValue] = useState('');
+  const [messages, setMessages] = useState<ChatEntry[]>([]);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const savedScrollYRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const activeVenue = useMemo(
+    () => venues.find((v) => v.id === selectedVenueId) || venues[0],
+    [venues, selectedVenueId]
+  );
+
+  const activeVenueLabel = useMemo(() => {
+    if (!isMultiVenue) return activeVenue?.shortName || currentTenant.city;
+    return selectedVenueId === 'all' ? 'Todas las sedes' : activeVenue?.shortName || 'Sede activa';
+  }, [isMultiVenue, selectedVenueId, activeVenue, currentTenant.city]);
+
+  const primaryVenueId = useMemo(
+    () => venues.find((v) => v.id !== 'all')?.id || 'venue-san-mateo',
+    [venues]
+  );
+
+  const venueMap = useMemo(() => {
+    const map = new Map<string, string>();
+    venues.forEach((v) => map.set(v.id, v.shortName));
+    return map;
+  }, [venues]);
+
+  const liveSnapshot = useMemo(() => {
+    const todayIso = getTodayIso();
+    const nowMs = Date.now();
+
+    const scopedCourts = courts.filter((c) => {
+      if (c.tenantId && c.tenantId !== currentTenant.id) return false;
+      if (selectedVenueId !== 'all' && c.venueId && c.venueId !== selectedVenueId) return false;
+      return true;
+    });
+
+    const courtIds = new Set(scopedCourts.map((c) => c.id));
+
+    const scopedBookings = bookings.filter((b) => {
+      if (b.status === 'canceled') return false;
+      if (selectedVenueId !== 'all') {
+        if (b.venueId) return b.venueId === selectedVenueId;
+        return courtIds.has(b.courtId);
+      }
+      return true;
+    });
+
+    const todayBookings = scopedBookings.filter((b) => b.startTime.startsWith(todayIso));
+    const pendingPayments = scopedBookings.filter((b) => b.paymentStatus !== 'paid');
+    const pendingTotal = pendingPayments.reduce((acc, b) => acc + (b.totalPrice || 0), 0);
+
+    const openFutureMatches = openMatches
+      .filter((m) => {
+        if (m.status !== 'open') return false;
+        if (m.players.length >= 4) return false;
+        if (selectedVenueId !== 'all' && m.venueId && m.venueId !== selectedVenueId) return false;
+        const startMs = new Date(m.startTime).getTime();
+        return Number.isFinite(startMs) && startMs >= nowMs;
+      })
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+
+    const aiDataset = buildDemoDatasetForClub(
+      currentTenant.id,
+      currentTenant.name,
+      currentTenant.shortName,
+      primaryVenueId
+    );
+    const waitingConversations = aiDataset.conversaciones.filter(
+      (c) =>
+        c.estado === 'esperando_persona' &&
+        (selectedVenueId === 'all' || !c.sede_id || c.sede_id === selectedVenueId)
+    );
+
+    return {
+      todayIso,
+      scopedCourts,
+      todayBookings,
+      pendingPayments,
+      pendingTotal,
+      openFutureMatches,
+      waitingConversations,
+      totalConversations: aiDataset.conversaciones.length,
+    };
+  }, [
+    courts,
+    bookings,
+    openMatches,
+    currentTenant.id,
+    currentTenant.name,
+    currentTenant.shortName,
+    selectedVenueId,
+    primaryVenueId,
+  ]);
+
+  // Seed initial concise welcome message per club/open if empty
+  useEffect(() => {
+    if (!isAdminAiChatOpen) return;
+    setMessages((prev) => {
+      if (prev.length > 0) return prev;
+      return [
+        {
+          id: 'admin-ai-welcome',
+          sender: 'assistant',
+          timestamp: 'Ahora',
+          text: `Hola, soy tu Agente IA de gestión para ${currentTenant.shortName} (${activeVenueLabel}). Puedo darte el resumen del día, localizar partidas con plazas libres, revisar cobros pendientes o preparar acciones con tu confirmación.`,
+        },
+      ];
+    });
+  }, [isAdminAiChatOpen, currentTenant.shortName, activeVenueLabel]);
+
+  // Preserve underlying page scroll position cleanly on open/close
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isAdminAiChatOpen && !wasOpenRef.current) {
+      savedScrollYRef.current = window.scrollY;
+      wasOpenRef.current = true;
+    } else if (!isAdminAiChatOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const targetY = savedScrollYRef.current;
+      savedScrollYRef.current = null;
+      if (targetY !== null) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    }
+  }, [isAdminAiChatOpen]);
+
+  useEffect(() => {
+    if (!isAdminAiChatOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAdminAiChat();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isAdminAiChatOpen, closeAdminAiChat]);
+
+  useEffect(() => {
+    if (!isAdminAiChatOpen) return;
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isAdminAiChatOpen]);
+
+  const nowTimeLabel = () =>
+    new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+  const buildReplyForPrompt = (rawText: string): ChatEntry => {
+    const q = rawText.toLowerCase();
+    const {
+      todayBookings,
+      scopedCourts,
+      pendingPayments,
+      pendingTotal,
+      openFutureMatches,
+      waitingConversations,
+      totalConversations,
+    } = liveSnapshot;
+
+    // 1. Cobros pendientes / recordatorio
+    if (q.includes('cobro') || q.includes('pendiente') || q.includes('pago') || q.includes('recordatorio')) {
+      if (pendingPayments.length === 0) {
+        return {
+          id: `ai-${Date.now()}`,
+          sender: 'assistant',
+          timestamp: nowTimeLabel(),
+          text: `No tienes cobros pendientes en ${activeVenueLabel}. Todas las reservas activas figuran pagadas.`,
+        };
+      }
+      const firstPending = pendingPayments[0];
+      const previewList = pendingPayments
+        .slice(0, 3)
+        .map((b) => `• ${b.creatorName} (${formatEuro(b.totalPrice)})`)
+        .join('\n');
+      return {
+        id: `ai-${Date.now()}`,
+        sender: 'assistant',
+        timestamp: nowTimeLabel(),
+        text: `En ${activeVenueLabel} hay ${pendingPayments.length} cobros pendientes por un total de ${formatEuro(pendingTotal)}:\n${previewList}`,
+        proposedAction: {
+          id: `act-${Date.now()}`,
+          kind: 'reminder',
+          title: 'Enviar recordatorio de pago',
+          detail: `Preparar aviso demo para ${firstPending.creatorName} (${formatEuro(firstPending.totalPrice)}) y el resto de cobros pendientes.`,
+          bookingId: firstPending.id,
+          price: firstPending.totalPrice,
+          status: 'pending',
+        },
+      };
+    }
+
+    // 2. Partidas con plazas libres
+    if (q.includes('partida') || q.includes('plaza')) {
+      if (openFutureMatches.length === 0) {
+        return {
+          id: `ai-${Date.now()}`,
+          sender: 'assistant',
+          timestamp: nowTimeLabel(),
+          text: `Ahora mismo no hay partidas futuras incompletas en ${activeVenueLabel}.`,
+        };
+      }
+      const lines = openFutureMatches.slice(0, 4).map((m) => {
+        const dt = new Date(m.startTime);
+        const dayStr = dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+        const timeStr = dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const freeSpots = Math.max(0, 4 - m.players.length);
+        const venueLabel =
+          selectedVenueId === 'all' && m.venueId && venueMap.has(m.venueId)
+            ? ` · ${venueMap.get(m.venueId)}`
+            : '';
+        return `• ${dayStr} ${timeStr} — ${m.courtName}${venueLabel} (${freeSpots} ${freeSpots === 1 ? 'plaza libre' : 'plazas libres'})`;
+      });
+      return {
+        id: `ai-${Date.now()}`,
+        sender: 'assistant',
+        timestamp: nowTimeLabel(),
+        text: `Hay ${openFutureMatches.length} partidas futuras con plazas libres en ${activeVenueLabel}:\n${lines.join('\n')}`,
+      };
+    }
+
+    // 3. Conversaciones sin leer / esperando persona
+    if (q.includes('conversacion') || q.includes('sin leer') || q.includes('persona') || q.includes('mensaje')) {
+      if (waitingConversations.length === 0) {
+        return {
+          id: `ai-${Date.now()}`,
+          sender: 'assistant',
+          timestamp: nowTimeLabel(),
+          text: `No hay conversaciones esperando a una persona ahora mismo (${totalConversations} conversaciones registradas en total).`,
+        };
+      }
+      const list = waitingConversations
+        .slice(0, 3)
+        .map((c) => `• ${c.cliente?.nombre || 'Cliente'} (${c.ultima_actividad_label}): «${c.ultimo_mensaje}»`)
+        .join('\n');
+      return {
+        id: `ai-${Date.now()}`,
+        sender: 'assistant',
+        timestamp: nowTimeLabel(),
+        text: `Tienes ${waitingConversations.length} ${waitingConversations.length === 1 ? 'conversación sin atender' : 'conversaciones sin atender'} esperando respuesta humana:\n${list}`,
+      };
+    }
+
+    // 4. Acciones de reserva rápida propuestas por texto
+    if (q.includes('reserva') || q.includes('reservar') || q.includes('bloquear') || q.includes('pista')) {
+      const targetCourt = scopedCourts[0];
+      if (q.includes('resumen')) {
+        // Fall through to summary below
+      } else if (targetCourt) {
+        return {
+          id: `ai-${Date.now()}`,
+          sender: 'assistant',
+          timestamp: nowTimeLabel(),
+          text: `Puedo preparar una reserva demo en ${targetCourt.name} para hoy a las 19:30 (${formatEuro(targetCourt.hourlyRate || 24)}). Confírmame si quieres guardarla.`,
+          proposedAction: {
+            id: `act-${Date.now()}`,
+            kind: 'demo_booking',
+            title: 'Crear reserva rápida (demo)',
+            detail: `${targetCourt.name} · Hoy 19:30–21:00 · Cliente mostrador (${formatEuro(targetCourt.hourlyRate || 24)})`,
+            courtId: targetCourt.id,
+            courtName: targetCourt.name,
+            venueId: targetCourt.venueId || primaryVenueId,
+            price: targetCourt.hourlyRate || 24,
+            status: 'pending',
+          },
+        };
+      }
+    }
+
+    // 5. Resumen del día (default inteligente)
+    const todayRevenue = todayBookings.reduce((acc, b) => acc + (b.totalPrice || 0), 0);
+    return {
+      id: `ai-${Date.now()}`,
+      sender: 'assistant',
+      timestamp: nowTimeLabel(),
+      text:
+        `Resumen de hoy en ${activeVenueLabel}:\n` +
+        `• Pistas operativas: ${scopedCourts.length}\n` +
+        `• Reservas activas hoy: ${todayBookings.length} (${formatEuro(todayRevenue)})\n` +
+        `• Partidas con plazas libres: ${openFutureMatches.length}\n` +
+        `• Cobros pendientes: ${pendingPayments.length} (${formatEuro(pendingTotal)})\n` +
+        `• Conversaciones esperando persona: ${waitingConversations.length}`,
+    };
+  };
+
+  const handleSendText = (raw: string) => {
+    const clean = raw.trim();
+    if (!clean) return;
+
+    const userMsg: ChatEntry = {
+      id: `u-${Date.now()}`,
+      sender: 'user',
+      text: clean,
+      timestamp: nowTimeLabel(),
+    };
+    const replyMsg = buildReplyForPrompt(clean);
+    setMessages((prev) => [...prev, userMsg, replyMsg]);
+    setInputValue('');
+  };
+
+  const handleActionDecision = (msgId: string, decision: 'confirmed' | 'cancelled') => {
+    let resolvedTitle = '';
+    let resolvedAction: ProposedAction | undefined;
+
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== msgId || !m.proposedAction || m.proposedAction.status !== 'pending') {
+          return m;
+        }
+        resolvedTitle = m.proposedAction.title;
+        resolvedAction = { ...m.proposedAction, status: decision };
+        return { ...m, proposedAction: resolvedAction };
+      })
+    );
+
+    if (!resolvedAction) return;
+
+    if (decision === 'confirmed') {
+      if (resolvedAction.kind === 'demo_booking' && resolvedAction.courtId) {
+        const today = getTodayIso();
+        const total = resolvedAction.price || 24;
+        createBooking({
+          courtId: resolvedAction.courtId,
+          courtName: resolvedAction.courtName || 'Pista 1',
+          venueId: resolvedAction.venueId,
+          category: 'private',
+          creatorId: 'admin-ai-demo',
+          creatorName: 'Reserva rápida · Agente IA',
+          startTime: `${today}T19:30:00`,
+          endTime: `${today}T21:00:00`,
+          totalPrice: total,
+          paymentStatus: 'pending',
+          isSplitPayment: false,
+          participants: [
+            {
+              name: 'Reserva rápida · Agente IA',
+              paid: false,
+              amount: total,
+            },
+          ],
+          status: 'confirmed',
+        });
+      } else if (resolvedAction.kind === 'mark_paid' && resolvedAction.bookingId) {
+        markBookingPaid(resolvedAction.bookingId);
+      } else {
+        triggerDemoToast(
+          'Acción confirmada (demo)',
+          `${resolvedTitle} ejecutada tras tu confirmación.`,
+          'success'
+        );
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-conf-${Date.now()}`,
+          sender: 'assistant',
+          timestamp: nowTimeLabel(),
+          text: `Listo: «${resolvedTitle}» confirmada en modo demo.`,
+        },
+      ]);
+    } else {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-canc-${Date.now()}`,
+          sender: 'assistant',
+          timestamp: nowTimeLabel(),
+          text: 'Acción cancelada. No se ha modificado ningún dato.',
+        },
+      ]);
+    }
+  };
+
+  if (!isAdminAiChatOpen) return null;
+
+  const modalNode = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Agente IA de gestión"
+      onClick={closeAdminAiChat}
+      className="fixed inset-0 z-[115] flex items-stretch sm:items-center justify-center sm:p-6 bg-[#071220]/70 sm:backdrop-blur-xs animate-in fade-in duration-150 motion-reduce:animate-none"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full h-[100dvh] sm:h-auto sm:min-h-[540px] sm:max-h-[85dvh] sm:max-w-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] sm:border sm:border-[#E5E7EB] sm:dark:border-[#1A314D] rounded-none sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)]"
+      >
+        {/* Cabecera compacta */}
+        <header className="px-4 sm:px-5 py-3 bg-white dark:bg-[#0E2239] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              aria-hidden="true"
+              className="w-9 h-9 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center shrink-0"
+            >
+              <Sparkles className="w-[18px] h-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-extrabold leading-tight tracking-tight text-[#0B1A2D] dark:text-white truncate">
+                Agente IA
+              </h2>
+              <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-300 truncate">
+                {currentTenant.shortName} · {activeVenueLabel}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={openAdminAiSettingsFromChat}
+              className="w-10 h-10 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
+              title="Ajustes del Agente IA"
+              aria-label="Ajustes del Agente IA"
+            >
+              <Settings className="w-[18px] h-[18px]" />
+            </button>
+            <button
+              type="button"
+              onClick={closeAdminAiChat}
+              className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
+              title="Cerrar"
+              aria-label="Cerrar chat"
+            >
+              <X className="w-[18px] h-[18px]" />
+            </button>
+          </div>
+        </header>
+
+        {/* Área de mensajes desplazable */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-3.5 text-[13.5px] tabular-nums bg-[#F5F7F8] dark:bg-[#0B1A2D]">
+          {messages.map((msg) => {
+            const isUser = msg.sender === 'user';
+            return (
+              <div
+                key={msg.id}
+                className={`flex items-start gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
+              >
+                {!isUser && (
+                  <span
+                    aria-hidden="true"
+                    className="w-7 h-7 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center shrink-0 mt-0.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                  </span>
+                )}
+
+                <div
+                  className={`max-w-[85%] rounded-2xl leading-relaxed ${
+                    isUser
+                      ? 'bg-[#0B1A2D] text-white font-medium px-4 py-2.5 rounded-br-sm shadow-2xs'
+                      : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 rounded-bl-sm shadow-2xs space-y-3'
+                  }`}
+                >
+                  <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+
+                  {msg.proposedAction && (
+                    <div className="rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3 space-y-2.5">
+                      <div className="space-y-0.5">
+                        <p className="text-[12px] font-bold text-[#0B1A2D] dark:text-white">
+                          {msg.proposedAction.title}
+                        </p>
+                        <p className="text-[11.5px] text-[#64748B] dark:text-slate-300 leading-snug">
+                          {msg.proposedAction.detail}
+                        </p>
+                        <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 pt-0.5">
+                          No se aplicará ningún cambio hasta que lo confirmes.
+                        </p>
+                      </div>
+
+                      {msg.proposedAction.status === 'pending' ? (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => handleActionDecision(msg.id, 'confirmed')}
+                            className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5 shrink-0" />
+                            <span>Confirmar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleActionDecision(msg.id, 'cancelled')}
+                            className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold transition active:scale-[0.98] cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200">
+                          {msg.proposedAction.status === 'confirmed'
+                            ? 'Confirmada en demo'
+                            : 'Cancelada sin cambios'}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Acciones rápidas + compositor fijo inferior */}
+        <footer className="bg-white dark:bg-[#0E2239] border-t border-[#E5E7EB] dark:border-[#1A314D] shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="pt-2.5 pb-1.5 px-3.5 sm:px-4">
+            <AdminHorizontalScroll fadeSurface="card" trackClassName="flex items-center gap-2">
+              {QUICK_ACTIONS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleSendText(label)}
+                  className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
+                >
+                  <Icon className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </AdminHorizontalScroll>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendText(inputValue);
+            }}
+            className="px-3.5 sm:px-4 pt-1"
+          >
+            <div className="flex items-center gap-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] focus-within:border-[#8B5CF6] ps-4 pe-1.5 py-1 transition-colors">
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder="Pregunta o pide una acción…"
+                className="flex-1 min-w-0 bg-transparent py-1.5 text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!inputValue.trim()}
+                aria-label="Enviar mensaje"
+                title="Enviar"
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition shrink-0 ${
+                  inputValue.trim()
+                    ? 'bg-[#8B5CF6] text-white hover:opacity-90 active:scale-95 cursor-pointer'
+                    : 'bg-[#E5E7EB] dark:bg-[#1A314D] text-[#64748B] dark:text-slate-400 cursor-not-allowed'
+                }`}
+              >
+                <Send className="w-4 h-4 rtl:rotate-180" />
+              </button>
+            </div>
+          </form>
+        </footer>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
+};
+
+export default AdminAIChatModal;

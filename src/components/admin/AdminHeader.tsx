@@ -34,10 +34,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     setLanguage,
     isMultiVenue,
     venues,
-    adminTab,
     setAdminTab,
     switchDemoAccount,
     activeDemoAccount,
+    openAdminAiChat,
   } = useApp();
 
   const {
@@ -293,27 +293,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* Notificaciones */}
         <NotificationsPopover variant="admin" />
 
-        {/* Acceso directo a Agente IA */}
+        {/* Acceso directo al chat de gestión del Agente IA */}
         <button
           type="button"
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              window.history.pushState({}, '', '/gestion/agente-ia');
-            }
-            if (onSelectTab) {
-              onSelectTab('ai_agent');
-            } else {
-              setAdminTab('ai_agent');
-            }
-          }}
-          className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer relative shrink-0 ${
-            adminTab === 'ai_agent'
-              ? 'bg-[#B7F229] text-[#0B1A2D] shadow-2xs'
-              : 'text-[#0B1A2D] dark:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
-          }`}
+          onClick={openAdminAiChat}
+          className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer relative shrink-0 text-[#8B5CF6] hover:bg-[#8B5CF6]/10 active:scale-95"
           title="Agente IA"
-          aria-label="Abrir Agente IA"
-          aria-current={adminTab === 'ai_agent' ? 'page' : undefined}
+          aria-label="Abrir agente IA"
         >
           <Sparkles className="w-[18px] h-[18px]" />
         </button>
