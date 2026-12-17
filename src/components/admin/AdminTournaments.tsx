@@ -2849,7 +2849,7 @@ export const AdminTournaments: React.FC = () => {
                   <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
-                    placeholder={t('tournaments.search_placeholder', 'Buscar competición o formato')}
+                    placeholder={t('tournaments.search_placeholder', 'Buscar torneo o categoría')}
                     value={tournamentSearch}
                     onChange={(e) => setTournamentSearch(e.target.value)}
                     className={ADMIN_SEARCH_INPUT_CLASS}

@@ -1928,7 +1928,7 @@ export const esLocale: Record<string, string> = {
   "tournaments.roundQuarter": "Cuartos de Final",
   "tournaments.roundSemi": "Semifinales",
   "tournaments.save_score": "Guardar Resultado",
-  "tournaments.search_placeholder": "Buscar torneo por título, formato o categoría...",
+  "tournaments.search_placeholder": "Buscar torneo o categoría",
   "tournaments.seed": "CS",
   "tournaments.select_tournament_category": "Seleccionar Torneo y Categoría",
   "tournaments.sync_agenda": "Bloquear Pistas en Agenda",

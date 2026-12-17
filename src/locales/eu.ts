@@ -1722,7 +1722,7 @@ export const euLocale: Record<string, string> = {
   "tournaments.rankingsEyebrow": "Clasificación Oficial & Circuito",
   "tournaments.rankingsSubtitle": "Clasificación general de socios, rankings independientes por categoría y puntuación acumulada.",
   "tournaments.rankingsTitle": "Sistema de Rankings del Club",
-  "tournaments.search_placeholder": "Buscar torneo por título, formato o categoría...",
+  "tournaments.search_placeholder": "Buscar torneo o categoría",
   "tournaments.sync_agenda": "Bloquear Pistas en Agenda",
   "tournaments.tabRankings": "Rankings del Club",
   "tournaments.tabTournaments": "Torneos y Ligas",

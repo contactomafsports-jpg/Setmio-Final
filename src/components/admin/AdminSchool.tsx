@@ -198,6 +198,9 @@ export const getSchoolConceptKind = (
   return 'course';
 };
 
+const normalizeSchoolLevelLabel = (raw?: string): string =>
+  (raw || '').replace(/\b(Nivel|Nivell)(?=\d)/gi, '$1 ');
+
 const getUpcomingWeekdayIso = (targetDayOfWeek: number): string => {
   const d = new Date();
   d.setHours(12, 0, 0, 0);
@@ -2097,8 +2100,8 @@ export const AdminSchool: React.FC = () => {
                     <span>{detailVenueLabel}</span>
                   </span>
                 )}
-                <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 text-[11px] font-semibold whitespace-nowrap">
-                  {selectedGroupDetail.levelCategory}
+                <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 text-[11px] font-semibold whitespace-nowrap [word-spacing:0.08em]">
+                  {normalizeSchoolLevelLabel(selectedGroupDetail.levelCategory)}
                 </span>
               </div>
 
@@ -2188,8 +2191,8 @@ export const AdminSchool: React.FC = () => {
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Nivel del grupo
                     </div>
-                    <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.levelCategory}
+                    <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white [word-spacing:0.08em]">
+                      {normalizeSchoolLevelLabel(selectedGroupDetail.levelCategory)}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400">
                       Grupo estable con seguimiento continuo
@@ -2419,8 +2422,8 @@ export const AdminSchool: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Nivel recomendado</div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                      {selectedGroupDetail.levelCategory}
+                    <div className="font-bold text-[#0B1A2D] dark:text-white break-words [word-spacing:0.08em]">
+                      {normalizeSchoolLevelLabel(selectedGroupDetail.levelCategory)}
                     </div>
                   </div>
                 </div>
@@ -3764,7 +3767,7 @@ export const AdminSchool: React.FC = () => {
                               {courseTypeLabel}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="truncate">{group.levelCategory}</span>
+                            <span className="whitespace-nowrap [word-spacing:0.08em]">{normalizeSchoolLevelLabel(group.levelCategory)}</span>
                             {isMultiVenueActive && isAllVenues && getVenueLabelByCourtName(group.courtName) && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                 <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />

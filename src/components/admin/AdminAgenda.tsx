@@ -578,7 +578,7 @@ export const AdminAgenda: React.FC = () => {
             className="overflow-auto max-h-[540px] sm:max-h-[620px] snap-x snap-mandatory scroll-pl-[56px] sm:scroll-pl-[68px] select-none"
           >
             <div className="relative inline-flex flex-col min-w-full">
-              {/* Cabecera Sticky de Pistas: 104px móvil / 132px tablet+, SIN precio, tocable -> Sheet */}
+              {/* Cabecera Sticky de Pistas: 116px móvil / 136px tablet+, SIN precio, tocable -> Sheet */}
               <div className="sticky top-0 z-30 flex bg-white dark:bg-[#0E2239] border-b border-slate-200/80 dark:border-[#1A314D]">
                 <div className="sticky left-0 z-40 w-[56px] sm:w-[68px] shrink-0 bg-white dark:bg-[#0E2239] border-r border-slate-100 dark:border-[#1A314D] px-1.5 py-3 flex items-center justify-center">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
@@ -596,29 +596,33 @@ export const AdminAgenda: React.FC = () => {
                       key={court.id}
                       type="button"
                       onClick={() => setSelectedCourtInfo(court)}
-                      className="w-[104px] sm:w-[132px] shrink-0 snap-start px-2.5 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-center gap-0.5 text-left hover:bg-slate-50/90 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                      className="w-[116px] sm:w-[136px] shrink-0 snap-start px-2.5 py-2 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-center gap-0.5 text-left hover:bg-slate-50/90 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
                       title={`Ver detalle de ${shortCourt}`}
                     >
                       <div className="flex items-center justify-between gap-1 w-full min-w-0">
-                        <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white leading-snug truncate">
+                        <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                           {shortCourt}
                         </span>
                         <Info className="w-3 h-3 text-slate-400 shrink-0" />
                       </div>
-                      <div className="flex items-center gap-1 text-[11px] font-medium text-[#64748B] dark:text-slate-400 min-w-0 w-full">
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
-                        {showAllAgendaVenues ? (
-                          <>
-                            <span className="truncate font-bold text-[#0B1A2D] dark:text-slate-200">
+                      {showAllAgendaVenues ? (
+                        <div className="flex flex-col gap-0.5 text-[10.5px] leading-tight min-w-0 w-full">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
+                            <span className="font-bold text-[#0B1A2D] dark:text-slate-200 leading-tight break-words">
                               {venueInfo.name}
                             </span>
-                            <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
-                            <span className="truncate">{surfaceShort}</span>
-                          </>
-                        ) : (
-                          <span className="truncate">{surfaceShort}</span>
-                        )}
-                      </div>
+                          </div>
+                          <span className="text-[10px] font-medium text-[#64748B] dark:text-slate-400 leading-tight pl-2.5">
+                            {surfaceShort}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 text-[11px] font-medium text-[#64748B] dark:text-slate-400 min-w-0 w-full">
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
+                          <span className="leading-tight break-words">{surfaceShort}</span>
+                        </div>
+                      )}
                     </button>
                   );
                 })}
@@ -661,7 +665,7 @@ export const AdminAgenda: React.FC = () => {
                   )}
                 </div>
 
-                {/* Columnas por Pista (104px móvil / 132px sm+) */}
+                {/* Columnas por Pista (116px móvil / 136px sm+) */}
                 {displayedCourts.map((court) => {
                   const courtBookings = bookingsByCourt.get(court.id) || [];
                   const courtOpenMatches = openMatchesByCourt.get(court.id) || [];
@@ -670,7 +674,7 @@ export const AdminAgenda: React.FC = () => {
                   return (
                     <div
                       key={court.id}
-                      className="relative w-[104px] sm:w-[132px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0"
+                      className="relative w-[116px] sm:w-[136px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0"
                     >
                       {TIME_SLOTS.map((slot) => {
                         const slotDisabled = isSlotPast(slot);
@@ -730,8 +734,11 @@ export const AdminAgenda: React.FC = () => {
                             const isFinished = bookingState.code === 'completed';
                             const isLive = bookingState.code === 'in_progress';
                             const isPaid = paymentState.code === 'paid';
-                            const nameParts = booking.creatorName.split(' ');
-                            const shortPlayer = `${nameParts[0]}${nameParts[1] ? ` ${nameParts[1][0]}.` : ''}`;
+                            const nameParts = booking.creatorName.trim().split(/\s+/).filter(Boolean);
+                            const shortPlayer =
+                              nameParts.length > 1
+                                ? `${nameParts[0]} ${nameParts[nameParts.length - 1][0]}.`
+                                : nameParts[0] || '';
 
                             return (
                               <button
@@ -739,7 +746,7 @@ export const AdminAgenda: React.FC = () => {
                                 type="button"
                                 onClick={() => handleOpenBooking(booking)}
                                 style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                                className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
+                                className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1 sm:py-1.5 text-left flex flex-col justify-between border border-l-4 ${
                                   isLive
                                     ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
                                     : `border-slate-200/90 dark:border-[#1A314D] ${venueInfo.accent} ${
@@ -751,7 +758,7 @@ export const AdminAgenda: React.FC = () => {
                               >
                                 <div className="min-w-0 space-y-0.5">
                                   <div className="flex items-center justify-between gap-1">
-                                    <span className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                                    <span className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-white leading-tight truncate">
                                       {shortPlayer}
                                     </span>
                                     {isPaid ? (
@@ -770,7 +777,7 @@ export const AdminAgenda: React.FC = () => {
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10.5px] tabular-nums text-slate-500 dark:text-slate-400 truncate">
+                                  <div className="text-[10.5px] tabular-nums text-slate-500 dark:text-slate-400 leading-tight whitespace-nowrap">
                                     {startHm}–{endHm}
                                   </div>
                                   {heightPx >= 112 && booking.title && (
@@ -780,16 +787,16 @@ export const AdminAgenda: React.FC = () => {
                                   )}
                                 </div>
 
-                                <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums">
-                                  <span className="font-bold text-[#0B1A2D] dark:text-white">
+                                <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 pt-1 border-t border-slate-100 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums leading-tight">
+                                  <span className="font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap shrink-0">
                                     {isPlayerRole
                                       ? formatEuro(booking.participants?.[0]?.amount ?? booking.totalPrice / 4)
                                       : formatEuro(booking.totalPrice)}
                                   </span>
                                   {(isLive || isFinished) && (
                                     <span
-                                      className={`text-[10px] font-bold truncate ${
-                                        isLive ? 'text-[#8B5CF6]' : 'text-slate-400'
+                                      className={`text-[10px] font-bold whitespace-nowrap leading-tight ${
+                                        isLive ? 'text-[#8B5CF6]' : 'text-slate-500 dark:text-slate-400'
                                       }`}
                                     >
                                       {bookingState.label}
@@ -827,7 +834,7 @@ export const AdminAgenda: React.FC = () => {
                                   openMatchDetail(match.id, 'agenda');
                                 }}
                                 style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                                className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
+                                className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1 sm:py-1.5 text-left flex flex-col justify-between border border-l-4 ${
                                   isLiveMatch
                                     ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
                                     : isFinishedMatch
@@ -836,27 +843,27 @@ export const AdminAgenda: React.FC = () => {
                                 } transition cursor-pointer overflow-hidden active:scale-[0.98]`}
                               >
                                 <div className="min-w-0 space-y-0.5">
-                                  <div className="flex items-center justify-between gap-1">
-                                    <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                                  <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
+                                    <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white leading-tight whitespace-nowrap">
                                       Partida {match.players.length}/4
                                     </span>
-                                    <span className="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                                    <span className="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 whitespace-nowrap">
                                       {freeSpots > 0 ? `${freeSpots} lib` : 'Completa'}
                                     </span>
                                   </div>
-                                  <div className="text-[10.5px] tabular-nums text-slate-600 dark:text-slate-300 truncate">
+                                  <div className="text-[10.5px] tabular-nums text-slate-600 dark:text-slate-300 leading-tight whitespace-nowrap">
                                     {startHm}–{endHm}
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums">
-                                  <span className="font-bold text-[#0B1A2D] dark:text-white">
+                                <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 pt-1 border-t border-slate-200/70 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums leading-tight">
+                                  <span className="font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap shrink-0">
                                     {formatEuro(match.pricePerPlayer)}/pl
                                   </span>
                                   {(isLiveMatch || isFinishedMatch) && (
                                     <span
-                                      className={`text-[10px] font-bold truncate ${
-                                        isLiveMatch ? 'text-[#8B5CF6]' : 'text-slate-400'
+                                      className={`text-[10px] font-bold whitespace-nowrap leading-tight ${
+                                        isLiveMatch ? 'text-[#8B5CF6]' : 'text-slate-500 dark:text-slate-400'
                                       }`}
                                     >
                                       {isLiveMatch ? 'En juego' : 'Finalizada'}

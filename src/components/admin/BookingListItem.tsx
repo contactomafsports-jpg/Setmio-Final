@@ -252,7 +252,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           </h4>
 
           {/* Línea 3: Pista · Sede */}
-          <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 truncate leading-snug">
+          <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 break-words leading-snug">
             {variant === 'detailed' && typeText
               ? `${sublineLocation} · ${typeText}`
               : sublineLocation}

@@ -1928,7 +1928,7 @@ export const enLocale: Record<string, string> = {
   "tournaments.roundQuarter": "Quarterfinals",
   "tournaments.roundSemi": "Semifinals",
   "tournaments.save_score": "Save Result",
-  "tournaments.search_placeholder": "Search tournament by title, format or category...",
+  "tournaments.search_placeholder": "Search tournament or category",
   "tournaments.seed": "Seed",
   "tournaments.select_tournament_category": "Select Tournament and Category",
   "tournaments.sync_agenda": "Block Courts in Schedule",

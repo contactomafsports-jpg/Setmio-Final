@@ -16,7 +16,7 @@ function formatSpanishGrouped(value: number, decimals = 2): string {
 
 export function formatEuro(amount: number | string | null | undefined, decimals = 2): string {
   const num = typeof amount === 'string' ? parseFloat(amount.replace(/[^\d.-]/g, '')) : Number(amount ?? 0);
-  return `${formatSpanishGrouped(num, decimals)} €`;
+  return `${formatSpanishGrouped(num, decimals)}\u00A0€`;
 }
 
 export function formatNumberEs(value: number | string | null | undefined, decimals = 2): string {
