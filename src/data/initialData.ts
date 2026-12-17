@@ -188,6 +188,7 @@ export const INITIAL_TENANT: Tenant = {
   custom_domain: 'padelsanmateo.com',
   name: 'Centro de Pádel San Mateo',
   shortName: 'Pádel San Mateo',
+  taxId: VERIFACTU_EMITTER_NIF,
   type: 'PADEL_CLUB',
   planId: 'elite',
   status: 'active',
@@ -5676,7 +5677,7 @@ export const INITIAL_SAAS_INVOICES: PlatformSaaSInvoice[] = [
     status: 'paid',
     paymentGateway: 'stripe',
     verifactu_status: 'synced',
-    customerNif: 'B15998875',
+    customerNif: VERIFACTU_EMITTER_NIF,
     customerAddress: 'Rúa San Mateo 12, Narón, A Coruña',
   },
   {

@@ -1689,6 +1689,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return {
         ...INITIAL_TENANT,
         ...item,
+        taxId: item.taxId || INITIAL_TENANT.taxId,
         branding: mergedBranding,
         settings: {
           ...INITIAL_TENANT.settings,

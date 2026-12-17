@@ -103,6 +103,7 @@ export interface Tenant {
   custom_domain?: string | null; // e.g. 'padelsanmateo.com'
   name: string;
   shortName: string;
+  taxId?: string;
   type: TenantType;
   planId: PlanTier;
   status: 'active' | 'suspended' | 'trial';

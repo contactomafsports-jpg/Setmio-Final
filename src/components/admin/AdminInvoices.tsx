@@ -368,6 +368,13 @@ export const AdminInvoices: React.FC = () => {
       statusLabel,
       statusTone,
       paymentMethodLabel: methodLabel,
+      issuer: {
+        label: 'Emisor',
+        name: currentTenant.name,
+        taxId: `CIF: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
+        address: currentTenant.address,
+        email: currentTenant.contactEmail,
+      },
       recipient: {
         label: 'Cliente / Receptor',
         name: selectedInvoice.customerName,
@@ -398,7 +405,15 @@ export const AdminInvoices: React.FC = () => {
         : undefined,
       shareRecipientHint: selectedInvoice.customerEmail || selectedInvoice.customerName,
     };
-  }, [selectedInvoice, viewerKind, currentTenant.name, isSpainClub]);
+  }, [
+    selectedInvoice,
+    viewerKind,
+    currentTenant.name,
+    currentTenant.taxId,
+    currentTenant.address,
+    currentTenant.contactEmail,
+    isSpainClub,
+  ]);
 
   const handleConfirmFiscalSync = () => {
     if (!syncConfirmTarget) return;
@@ -1233,12 +1248,13 @@ export const AdminInvoices: React.FC = () => {
         }
       >
         {showVerifactuModal && (() => {
+          const emitterNif = currentTenant.taxId || VERIFACTU_EMITTER_NIF;
           const modalHash =
             showVerifactuModal.verifactu_hash ||
-            buildVerifactuHash(showVerifactuModal, VERIFACTU_EMITTER_NIF);
+            buildVerifactuHash(showVerifactuModal, emitterNif);
           const modalQrData =
             showVerifactuModal.verifactu_qr_data ||
-            buildVerifactuQrUrl(showVerifactuModal, VERIFACTU_EMITTER_NIF, modalHash);
+            buildVerifactuQrUrl(showVerifactuModal, emitterNif, modalHash);
 
           return (
             <div className="space-y-4 text-center">
@@ -1249,7 +1265,7 @@ export const AdminInvoices: React.FC = () => {
                     QR Veri*factu · AEAT
                   </span>
                   <span className="text-[8px] text-slate-300 tabular-nums">
-                    {VERIFACTU_EMITTER_NIF} · {formatEuro(showVerifactuModal.total)}
+                    {emitterNif} · {formatEuro(showVerifactuModal.total)}
                   </span>
                 </div>
               </div>

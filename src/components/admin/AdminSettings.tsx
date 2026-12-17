@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ClubVenue, useApp } from '../../context/AppContext';
 import { DiscountCoupon, ClassVoucher, VenueSettingsOverride } from '../../types/database';
 import { formatEuro, formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
+import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   Save,
@@ -250,10 +251,28 @@ export const AdminSettings: React.FC = () => {
 
   // General Club Identity & Fiscal Fields
   const [clubName, setClubName] = useState(currentTenant.name || 'Centro de Pádel San Mateo');
+  const [taxId, setTaxId] = useState(currentTenant.taxId || VERIFACTU_EMITTER_NIF);
   const [address, setAddress] = useState(currentTenant.address || '');
   const [contactPhone, setContactPhone] = useState(currentTenant.contactPhone || '');
   const [contactEmail, setContactEmail] = useState(currentTenant.contactEmail || '');
   const [currency, setCurrency] = useState(currentTenant.currency || 'EUR');
+
+  useEffect(() => {
+    setClubName(currentTenant.name || 'Centro de Pádel San Mateo');
+    setTaxId(currentTenant.taxId || VERIFACTU_EMITTER_NIF);
+    setAddress(currentTenant.address || '');
+    setContactPhone(currentTenant.contactPhone || '');
+    setContactEmail(currentTenant.contactEmail || '');
+    setCurrency(currentTenant.currency || 'EUR');
+  }, [
+    currentTenant.id,
+    currentTenant.name,
+    currentTenant.taxId,
+    currentTenant.address,
+    currentTenant.contactPhone,
+    currentTenant.contactEmail,
+    currentTenant.currency,
+  ]);
   const [defaultVat, setDefaultVat] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('setmio_club_default_vat');
@@ -517,6 +536,7 @@ export const AdminSettings: React.FC = () => {
 
     updateCurrentTenant({
       name: clubName.trim() || currentTenant.name,
+      taxId: taxId.trim().toUpperCase() || VERIFACTU_EMITTER_NIF,
       address: address.trim(),
       contactPhone: contactPhone.trim(),
       contactEmail: contactEmail.trim(),
@@ -1189,7 +1209,7 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-              <div className="sm:col-span-2">
+              <div>
                 <label htmlFor="club-name" className={LABEL_CLASS}>
                   Nombre del Club
                 </label>
@@ -1200,6 +1220,20 @@ export const AdminSettings: React.FC = () => {
                   value={clubName}
                   onChange={(e) => setClubName(e.target.value)}
                   className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="club-tax-id" className={LABEL_CLASS}>
+                  NIF / CIF
+                </label>
+                <input
+                  id="club-tax-id"
+                  type="text"
+                  value={taxId}
+                  onChange={(e) => setTaxId(e.target.value)}
+                  placeholder={VERIFACTU_EMITTER_NIF}
+                  className={`${INPUT_CLASS} tabular-nums uppercase`}
                 />
               </div>
 

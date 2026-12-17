@@ -21,6 +21,7 @@ import {
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
+import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export const AdminSubscription: React.FC = () => {
@@ -192,7 +193,7 @@ export const AdminSubscription: React.FC = () => {
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                CIF: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">B-15900000</strong>
+                CIF: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{currentTenant.taxId || VERIFACTU_EMITTER_NIF}</strong>
               </span>
             </div>
           </div>
@@ -454,6 +455,7 @@ export const AdminSubscription: React.FC = () => {
                         recipient: {
                           label: 'Cliente / Club',
                           name: currentTenant.name,
+                          taxId: `CIF: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
                           address: currentTenant.address,
                           email: currentTenant.contactEmail,
                         },

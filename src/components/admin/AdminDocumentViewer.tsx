@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatEuro } from '../../lib/format';
+import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 
 export type AdminDocumentKind = 'factura' | 'recibo' | 'ticket' | 'acta' | 'movimientos';
 
@@ -275,10 +276,11 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
 
   if (!isOpen || !documentData) return null;
 
+  const resolvedIssuerTaxId = currentTenant.taxId || VERIFACTU_EMITTER_NIF;
   const issuer: AdminDocParty = documentData.issuer || {
     label: 'Emisor',
     name: currentTenant.name,
-    taxId: 'CIF: B15998875',
+    taxId: resolvedIssuerTaxId ? `CIF: ${resolvedIssuerTaxId}` : undefined,
     address: currentTenant.address,
     email: currentTenant.contactEmail,
   };
