@@ -115,7 +115,19 @@ export interface StaffShift {
 const TODAY_SHIFT_ISO = getRelativeIsoDate(0);
 const TOMORROW_SHIFT_ISO = getRelativeIsoDate(1);
 
-const INITIAL_STAFF_MEMBERS: StaffMember[] = [
+export const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v2';
+
+export function isCoachStaffRole(role?: string | null): boolean {
+  return role === 'COACH' || role === 'HEAD_COACH';
+}
+
+export function staffMatchesVenueIdFn(s: StaffMember, targetVenueId: string): boolean {
+  if (!targetVenueId || targetVenueId === 'all') return true;
+  const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
+  return assigned.includes('all') || assigned.includes(targetVenueId) || s.venueId === targetVenueId;
+}
+
+export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
   {
     id: 'staff-1',
     name: 'Mateo Varela',
@@ -327,9 +339,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
   },
 ];
 
-const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v2';
-
-function readStoredStaffList(): StaffMember[] {
+export function readStoredStaffList(): StaffMember[] {
   if (typeof window === 'undefined') return INITIAL_STAFF_MEMBERS;
   try {
     const raw = window.localStorage.getItem(STAFF_STORAGE_KEY);
@@ -399,6 +409,7 @@ export const AdminStaff: React.FC<{
   useEffect(() => {
     try {
       window.localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffList));
+      window.dispatchEvent(new CustomEvent('setmio:staff-updated'));
     } catch {
       // Ignore storage errors
     }
@@ -518,11 +529,7 @@ export const AdminStaff: React.FC<{
     [staffList, selectedStaffDetailId]
   );
 
-  const staffMatchesVenueId = (s: StaffMember, targetVenueId: string) => {
-    if (!targetVenueId || targetVenueId === 'all') return true;
-    const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
-    return assigned.includes('all') || assigned.includes(targetVenueId) || s.venueId === targetVenueId;
-  };
+  const staffMatchesVenueId = staffMatchesVenueIdFn;
 
   const staffMatchesActiveVenue = (s: StaffMember) => {
     if (isAllVenuesSelected) return true;

@@ -68,6 +68,12 @@ import {
 } from './AdminUI';
 import { formatEuro, formatLevelEs, formatNumberEs, formatTime24h } from '../../lib/format';
 import { areAllFemaleNames, getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
+import {
+  isCoachStaffRole,
+  readStoredStaffList,
+  STAFF_STORAGE_KEY,
+  StaffMember,
+} from './AdminStaff';
 
 const SchoolStudentAvatar: React.FC<{
   name: string;
@@ -112,6 +118,7 @@ export interface SchoolNoteEntry {
 
 export interface SchoolStudent {
   id: string;
+  venueId?: string;
   name: string;
   phone: string;
   email: string;
@@ -275,6 +282,8 @@ export interface CoachPaymentRecord {
 
 export interface SchoolCoachItem {
   id: string;
+  venueId?: string;
+  venueIds?: string[];
   name: string;
   roleTitle: string;
   certification: string;
@@ -488,8 +497,8 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     type: 'course_quarterly',
     durationLabel: 'Trimestral (3 meses · 36 clases)',
     levelCategory: 'Competición FEP',
-    coachName: 'Marcos Vello',
-    coachId: 'coach-3',
+    coachName: 'Gonzalo Barreiro',
+    coachId: 'staff-6',
     schedule: '17:00 - 18:30',
     days: ['Lunes', 'Miércoles', 'Viernes'],
     courtName: 'Pista 1 — Rías Baixas Pro',
@@ -504,7 +513,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 3,
     totalWeeks: 12,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 1 — Rías Baixas Pro', 'Marcos Vello', 3, 12, 4),
+    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 1 — Rías Baixas Pro', 'Gonzalo Barreiro', 3, 12, 4),
   },
   {
     id: 'grp-5',
@@ -514,7 +523,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     durationLabel: 'Clase Suelta (90 min)',
     levelCategory: 'Nivel Medio-Alto (4,00+)',
     coachName: 'Laura Senra',
-    coachId: 'coach-2',
+    coachId: 'staff-2',
     startDate: getUpcomingWeekdayIso(0),
     schedule: '10:30 - 12:00',
     days: ['Domingo'],
@@ -540,7 +549,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     durationLabel: 'Mensual (1 mes · 8 clases)',
     levelCategory: 'Nivel 2,50 - 3,50',
     coachName: 'Mateo Varela',
-    coachId: 'coach-1',
+    coachId: 'staff-1',
     schedule: '19:30 - 20:30',
     days: ['Martes', 'Jueves'],
     courtName: 'Pista 2 — Tambre Pro',
@@ -565,8 +574,8 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     type: 'single_class',
     durationLabel: 'Clase Suelta (90 min)',
     levelCategory: 'Nivel 3,00+',
-    coachName: 'Laura Senra',
-    coachId: 'coach-2',
+    coachName: 'David Freire',
+    coachId: 'staff-3',
     startDate: getUpcomingWeekdayIso(5),
     schedule: '18:00 - 19:30',
     days: ['Viernes'],
@@ -582,7 +591,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Táctica de Red y Volea en A Coruña', 'single_class', ['Viernes'], '18:00 - 19:30', 'Pista 2 — Cristal Matogrande', 'Laura Senra', 1, 1, 2, getUpcomingWeekdayIso(5)),
+    sessions: generateSessionsForGroup('Táctica de Red y Volea en A Coruña', 'single_class', ['Viernes'], '18:00 - 19:30', 'Pista 2 — Cristal Matogrande', 'David Freire', 1, 1, 2, getUpcomingWeekdayIso(5)),
   },
   {
     id: 'grp-8',
@@ -591,8 +600,8 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     type: 'single_class',
     durationLabel: 'Clase Suelta (90 min)',
     levelCategory: 'Nivel 2,75 - 4,00',
-    coachName: 'Marcos Vello',
-    coachId: 'coach-3',
+    coachName: 'Gonzalo Barreiro',
+    coachId: 'staff-6',
     startDate: getUpcomingWeekdayIso(6),
     schedule: '12:00 - 13:30',
     days: ['Sábado'],
@@ -603,119 +612,148 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     currentStudents: 3,
     maxStudents: 4,
     waitingList: [],
-    students: ['Lucas Piñeiro', 'Elena Permuy', 'Sara Fandiño'],
+    students: ['Lucas Piñeiro', 'Noelia Prado', 'Sara Fandiño'],
     publishedAsOpen: true,
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Defensa & Globo en Vigo', 'single_class', ['Sábado'], '12:00 - 13:30', 'Pista 2 — Indoor Samil', 'Marcos Vello', 1, 1, 3, getUpcomingWeekdayIso(6)),
+    sessions: generateSessionsForGroup('Defensa & Globo en Vigo', 'single_class', ['Sábado'], '12:00 - 13:30', 'Pista 2 — Indoor Samil', 'Gonzalo Barreiro', 1, 1, 3, getUpcomingWeekdayIso(6)),
   },
 ];
 
-const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
-  {
-    id: 'coach-1',
-    name: 'Mateo Varela',
-    roleTitle: 'Director Técnico de Escuela',
-    certification: 'Entrenador Nacional FEP Nivel 2 · Exjugador WPT Previa',
-    phone: '+34 600 11 22 33',
-    email: 'mateo.varela@padelsanmateo.es',
-    photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    hourlyRate: 35.0,
+const SCHOOL_COACH_META_BY_STAFF_ID: Record<
+  string,
+  Partial<Pick<SchoolCoachItem, 'rating' | 'reviewsCount' | 'bio' | 'assignedGroupIds' | 'paymentStatus' | 'accumulatedFees' | 'totalHoursTaught' | 'paymentHistory'>>
+> = {
+  'staff-1': {
     rating: 4.9,
     reviewsCount: 38,
     bio: 'Más de 12 años dedicados a la tecnificación de jugadores federados y dirección de escuelas base en Galicia. Especialista en biomecánica de remate y juego aéreo.',
-    weeklyHours: 24,
     assignedGroupIds: ['grp-1', 'grp-3', 'grp-6'],
     paymentStatus: 'pending',
-    accumulatedFees: 840.0,
+    accumulatedFees: 1008.0,
     totalHoursTaught: 24,
     paymentHistory: [
       {
         id: 'pay-c1-1',
         date: '30/11/2026',
-        amount: 840.0,
+        amount: 1008.0,
         concept: 'Honorarios Escuela noviembre 2026 (24h)',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-NOV-2026-04'
+        reference: 'TR-NOV-2026-04',
       },
       {
         id: 'pay-c1-2',
         date: '31/10/2026',
-        amount: 770.0,
+        amount: 924.0,
         concept: 'Honorarios Escuela octubre 2026 (22h)',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-OCT-2026-11'
-      }
-    ]
+        reference: 'TR-OCT-2026-11',
+      },
+    ],
   },
-  {
-    id: 'coach-2',
-    name: 'Laura Senra',
-    roleTitle: 'Coordinadora de Adultos e Iniciación',
-    certification: 'Monitora Titulada FGP · Licenciada en Ciencias de la Actividad Física',
-    phone: '+34 655 44 33 22',
-    email: 'laura.senra@padelsanmateo.es',
-    photoUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
-    hourlyRate: 30.0,
+  'staff-2': {
     rating: 4.8,
     reviewsCount: 29,
     bio: 'Enfoque centrado en la lectura táctica del juego de paredes y control defensivo. Gran dinamismo metodológico para grupos de adultos.',
-    weeklyHours: 18,
-    assignedGroupIds: ['grp-2', 'grp-5', 'grp-7'],
+    assignedGroupIds: ['grp-2', 'grp-5'],
     paymentStatus: 'paid',
-    accumulatedFees: 540.0,
+    accumulatedFees: 684.0,
     totalHoursTaught: 18,
     paymentHistory: [
       {
         id: 'pay-c2-1',
         date: '04/12/2026',
-        amount: 540.0,
+        amount: 684.0,
         concept: 'Liquidación Quincenal Docencia',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-DIC-2026-01'
-      }
-    ]
+        reference: 'TR-DIC-2026-01',
+      },
+    ],
   },
-  {
-    id: 'coach-3',
-    name: 'Marcos Vello',
-    roleTitle: 'Entrenador de Menores y Competición',
-    certification: 'Técnico Deportivo Nivel 1 · Campeón Gallego por Equipos 2024',
-    phone: '+34 644 88 99 00',
-    email: 'marcos.vello@padelsanmateo.es',
-    photoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-    hourlyRate: 32.0,
-    rating: 5.0,
-    reviewsCount: 21,
-    bio: 'Especializado en la preparación técnica y psicológica de menores en circuitos federados autonómicos y nacionales.',
-    weeklyHours: 16,
-    assignedGroupIds: ['grp-4', 'grp-8'],
-    paymentStatus: 'pending',
+  'staff-3': {
+    rating: 4.85,
+    reviewsCount: 19,
+    bio: 'Dinamizador de clases grupales, clínicas de volea y grupos de iniciación y perfeccionamiento en A Coruña.',
+    assignedGroupIds: ['grp-7'],
+    paymentStatus: 'paid',
     accumulatedFees: 512.0,
     totalHoursTaught: 16,
     paymentHistory: [
       {
         id: 'pay-c3-1',
-        date: '30/11/2026',
+        date: '02/12/2026',
         amount: 512.0,
+        concept: 'Honorarios Docencia noviembre 2026 (16h)',
+        method: 'Transferencia bancaria SEPA',
+        reference: 'TR-NOV-2026-06',
+      },
+    ],
+  },
+  'staff-6': {
+    rating: 4.9,
+    reviewsCount: 24,
+    bio: 'Especializado en preparación técnica de menores, defensa de pared y táctica por parejas en Arena Rías Baixas (Vigo).',
+    assignedGroupIds: ['grp-4', 'grp-8'],
+    paymentStatus: 'pending',
+    accumulatedFees: 560.0,
+    totalHoursTaught: 16,
+    paymentHistory: [
+      {
+        id: 'pay-c6-1',
+        date: '30/11/2026',
+        amount: 560.0,
         concept: 'Honorarios Competición noviembre 2026',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-NOV-2026-08'
-      }
-    ]
+        reference: 'TR-NOV-2026-08',
+      },
+    ],
   },
-];
+};
+
+function buildCoachesListFromStaff(
+  staffMembers: StaffMember[],
+  existingCoaches?: SchoolCoachItem[]
+): SchoolCoachItem[] {
+  return staffMembers
+    .filter((s) => isCoachStaffRole(s.role as string))
+    .map((s) => {
+      const existing = existingCoaches?.find((c) => c.id === s.id || c.name === s.name);
+      const meta = SCHOOL_COACH_META_BY_STAFF_ID[s.id];
+      return {
+        id: s.id,
+        venueId: s.venueId,
+        venueIds: s.venueIds,
+        name: s.name,
+        roleTitle: s.roleTitle,
+        certification: s.certifications || existing?.certification || 'Monitor Titulado FEP / FGP',
+        phone: s.phone,
+        email: s.email,
+        photoUrl: s.avatarUrl,
+        hourlyRate: s.hourlyRate ?? existing?.hourlyRate ?? 32.0,
+        rating: existing?.rating ?? meta?.rating ?? 4.9,
+        reviewsCount: existing?.reviewsCount ?? meta?.reviewsCount ?? 12,
+        bio: existing?.bio ?? meta?.bio ?? 'Entrenador oficial de la escuela del club.',
+        weeklyHours: s.weeklyHours,
+        assignedGroupIds: existing?.assignedGroupIds ?? meta?.assignedGroupIds ?? s.assignedGroupIds ?? [],
+        paymentStatus: existing?.paymentStatus ?? meta?.paymentStatus ?? 'pending',
+        accumulatedFees: existing?.accumulatedFees ?? meta?.accumulatedFees ?? 0,
+        totalHoursTaught: existing?.totalHoursTaught ?? meta?.totalHoursTaught ?? s.weeklyHours,
+        paymentHistory: existing?.paymentHistory ?? meta?.paymentHistory ?? [],
+      };
+    });
+}
 
 const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
   {
     id: 'st-1',
+    venueId: 'venue-san-mateo',
     name: 'Lucas Ramos',
     phone: '+34 611 11 22 33',
     email: 'lucas.ramos@email.es',
     level: '2.2',
     type: 'regular',
-    groupName: 'Iniciación Técnica Adultos',
+    groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves',
     paymentStatus: 'paid',
     attendancesCount: 12,
     joinDate: '15/11/2026',
@@ -728,11 +766,12 @@ const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
       },
     ],
   },
-  { id: 'st-2', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 11, joinDate: '15/11/2026' },
-  { id: 'st-3', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'pending', attendancesCount: 9, joinDate: '20/11/2026' },
-  { id: 'st-4', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
+  { id: 'st-2', venueId: 'venue-san-mateo', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'paid', attendancesCount: 11, joinDate: '15/11/2026' },
+  { id: 'st-3', venueId: 'venue-san-mateo', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'pending', attendancesCount: 9, joinDate: '20/11/2026' },
+  { id: 'st-4', venueId: 'venue-san-mateo', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
   {
     id: 'st-5',
+    venueId: 'venue-coruna',
     name: 'Carlos Méndez',
     phone: '+34 611 22 33 44',
     email: 'carlos.mendez@galiciapadel.com',
@@ -751,12 +790,22 @@ const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
       },
     ],
   },
-  { id: 'st-6', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: '01/11/2026' },
-  { id: 'st-7', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: '05/11/2026' },
-  { id: 'st-8', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 4, joinDate: '03/12/2026' },
-  { id: 'st-9', name: 'Ana Belén Vázquez', phone: '+34 677 77 88 99', email: 'anabelen.v@email.es', level: '3.60', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 2, joinDate: '04/12/2026' },
-  { id: 'st-10', name: 'Manuel Permuy Jr.', phone: '+34 688 88 99 00', email: 'm.permuy.jr@email.es', level: '4.80', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'scholarship', attendancesCount: 16, joinDate: '10/11/2026' },
-  { id: 'st-11', name: 'Sara Fandiño', phone: '+34 699 99 00 11', email: 'sara.fandino@email.es', level: '4.50', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 15, joinDate: '12/11/2026' },
+  { id: 'st-6', venueId: 'venue-coruna', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: '01/11/2026' },
+  { id: 'st-7', venueId: 'venue-coruna', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: '05/11/2026' },
+  { id: 'st-8', venueId: 'venue-santiago', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 10, joinDate: '03/11/2026' },
+  { id: 'st-9', venueId: 'venue-santiago', name: 'Ana Belén Vázquez', phone: '+34 677 77 88 99', email: 'anabelen.v@email.es', level: '3.60', type: 'single', groupName: 'Clase Suelta: Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 2, joinDate: '04/12/2026' },
+  { id: 'st-10', venueId: 'venue-vigo', name: 'Manuel Permuy Jr.', phone: '+34 688 88 99 00', email: 'm.permuy.jr@email.es', level: '4.80', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'scholarship', attendancesCount: 16, joinDate: '10/11/2026' },
+  { id: 'st-11', venueId: 'venue-vigo', name: 'Sara Fandiño', phone: '+34 699 99 00 11', email: 'sara.fandino@email.es', level: '4.50', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 15, joinDate: '12/11/2026' },
+  { id: 'st-12', venueId: 'venue-vigo', name: 'Lucas Dopico', phone: '+34 640 12 34 56', email: 'lucas.dopico@email.es', level: '4.40', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 14, joinDate: '12/11/2026' },
+  { id: 'st-13', venueId: 'venue-vigo', name: 'Alejandro Ramos', phone: '+34 641 23 45 67', email: 'alejandro.ramos@email.es', level: '4.25', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 13, joinDate: '14/11/2026' },
+  { id: 'st-14', venueId: 'venue-vigo', name: 'Lucas Piñeiro', phone: '+34 642 34 56 78', email: 'lucas.pineiro@email.es', level: '3.40', type: 'single', groupName: 'Clase Suelta: Defensa & Globo en Vigo', paymentStatus: 'paid', attendancesCount: 3, joinDate: '06/12/2026' },
+  { id: 'st-15', venueId: 'venue-vigo', name: 'Noelia Prado', phone: '+34 643 45 67 89', email: 'noelia.prado@email.es', level: '3.20', type: 'single', groupName: 'Clase Suelta: Defensa & Globo en Vigo', paymentStatus: 'pending', attendancesCount: 1, joinDate: '10/12/2026' },
+  { id: 'st-16', venueId: 'venue-san-mateo', name: 'Roberto Loureiro', phone: '+34 645 56 78 90', email: 'roberto.loureiro@email.es', level: '4.20', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 2, joinDate: '08/12/2026' },
+  { id: 'st-17', venueId: 'venue-san-mateo', name: 'Antón Ferreiro', phone: '+34 646 67 89 01', email: 'anton.ferreiro@email.es', level: '4.10', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 1, joinDate: '09/12/2026' },
+  { id: 'st-18', venueId: 'venue-san-mateo', name: 'Patricia Seoane', phone: '+34 647 78 90 12', email: 'patricia.seoane@email.es', level: '4.05', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 2, joinDate: '10/12/2026' },
+  { id: 'st-19', venueId: 'venue-santiago', name: 'Carla Noche', phone: '+34 648 89 01 23', email: 'carla.noche@email.es', level: '3.10', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 8, joinDate: '05/11/2026' },
+  { id: 'st-20', venueId: 'venue-santiago', name: 'Brais Quintana', phone: '+34 649 90 12 34', email: 'brais.quintana@email.es', level: '2.95', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 7, joinDate: '06/11/2026' },
+  { id: 'st-21', venueId: 'venue-santiago', name: 'Nuria Blanco', phone: '+34 650 01 23 45', email: 'nuria.blanco@email.es', level: '3.25', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'pending', attendancesCount: 6, joinDate: '08/11/2026' },
 ];
 
 export const AdminSchool: React.FC = () => {
@@ -822,8 +871,23 @@ export const AdminSchool: React.FC = () => {
   }, [isActionMenuOpen]);
 
   const [groups, setGroups] = useState<SchoolGroupItem[]>(INITIAL_GROUPS);
-  const [coachesList, setCoachesList] = useState<SchoolCoachItem[]>(INITIAL_COACHES_DATA);
+  const [coachesList, setCoachesList] = useState<SchoolCoachItem[]>(() =>
+    buildCoachesListFromStaff(readStoredStaffList())
+  );
   const [studentsList, setStudentsList] = useState<SchoolStudent[]>(INITIAL_STUDENTS_DATA);
+
+  useEffect(() => {
+    const syncCoachesFromStaff = () => {
+      const storedStaff = readStoredStaffList();
+      setCoachesList((prev) => buildCoachesListFromStaff(storedStaff, prev));
+    };
+    window.addEventListener('setmio:staff-updated', syncCoachesFromStaff);
+    window.addEventListener('storage', syncCoachesFromStaff);
+    return () => {
+      window.removeEventListener('setmio:staff-updated', syncCoachesFromStaff);
+      window.removeEventListener('storage', syncCoachesFromStaff);
+    };
+  }, []);
 
   // Main Tabs: Cursos | Clases | Alumnos | Profesores
   const [activeMainTab, setActiveMainTab] = useState<'courses' | 'classes' | 'students' | 'coaches'>('courses');
@@ -1103,8 +1167,13 @@ export const AdminSchool: React.FC = () => {
   const handleStudentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentFormData.name.trim()) return;
+    const assignedGroup = groups.find((g) => g.name === studentFormData.groupName);
+    const resolvedStudentVenueId =
+      assignedGroup?.venueId ||
+      (effectiveVenueId !== 'all' ? effectiveVenueId : realVenues[0]?.id || 'venue-san-mateo');
     const newStudent: SchoolStudent = {
       id: `st-${Date.now()}`,
+      venueId: resolvedStudentVenueId,
       name: studentFormData.name.trim(),
       phone: studentFormData.phone || '+34 600 00 00 00',
       email: studentFormData.email || `${studentFormData.name.toLowerCase().replace(/\s+/g, '.')}@email.es`,
@@ -1125,7 +1194,7 @@ export const AdminSchool: React.FC = () => {
           g.name === studentFormData.groupName
             ? {
                 ...g,
-                currentStudents: Math.min(g.maxStudents, g.currentStudents + 1),
+                currentStudents: Math.min(g.maxStudents, g.students.length + 1),
                 students: [...g.students, newStudent.name],
               }
             : g
@@ -1137,7 +1206,7 @@ export const AdminSchool: React.FC = () => {
           prev
             ? {
                 ...prev,
-                currentStudents: Math.min(prev.maxStudents, prev.currentStudents + 1),
+                currentStudents: Math.min(prev.maxStudents, prev.students.length + 1),
                 students: [...prev.students, newStudent.name],
               }
             : null
@@ -1156,7 +1225,7 @@ export const AdminSchool: React.FC = () => {
       email: '',
       level: '3.0',
       type: 'regular',
-      groupName: groups[0]?.name || 'Iniciación Técnica Adultos',
+      groupName: groups[0]?.name || 'Iniciación Técnica Adultos — Grupo Martes/Jueves',
       paymentStatus: 'paid',
     });
     setIsNewStudentModalOpen(false);
@@ -1165,14 +1234,27 @@ export const AdminSchool: React.FC = () => {
   const handleCoachSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!coachFormData.name.trim()) return;
+    const assignedVenueId =
+      effectiveVenueId && effectiveVenueId !== 'all'
+        ? effectiveVenueId
+        : realVenues[0]?.id || 'venue-san-mateo';
+    const assignedVenue = realVenues.find((v) => v.id === assignedVenueId);
+    const staffId = `staff-${Date.now()}`;
+    const email =
+      coachFormData.email ||
+      `${coachFormData.name.toLowerCase().replace(/\s+/g, '.')}@padelsanmateo.es`;
+    const photoUrl =
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
     const newCoach: SchoolCoachItem = {
-      id: `coach-${Date.now()}`,
+      id: staffId,
+      venueId: assignedVenueId,
+      venueIds: [assignedVenueId],
       name: coachFormData.name.trim(),
       roleTitle: coachFormData.roleTitle,
       certification: coachFormData.certification,
       phone: coachFormData.phone,
-      email: coachFormData.email || `${coachFormData.name.toLowerCase().replace(/\s+/g, '.')}@padelsanmateo.es`,
-      photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+      email,
+      photoUrl,
       hourlyRate: Number(coachFormData.hourlyRate) || 30.0,
       rating: 5.0,
       reviewsCount: 1,
@@ -1185,10 +1267,36 @@ export const AdminSchool: React.FC = () => {
       paymentHistory: [],
     };
 
+    try {
+      const currentStaff = readStoredStaffList();
+      const newStaffEntry: StaffMember = {
+        id: staffId,
+        name: newCoach.name,
+        email,
+        phone: coachFormData.phone,
+        role: 'COACH',
+        roleTitle: coachFormData.roleTitle,
+        venueId: assignedVenueId,
+        venueIds: [assignedVenueId],
+        venueName: assignedVenue?.shortName || assignedVenue?.name || 'Sede Narón',
+        status: 'active',
+        avatarUrl: photoUrl,
+        hourlyRate: newCoach.hourlyRate,
+        contractType: 'indefinido',
+        weeklyHours: newCoach.weeklyHours,
+        assignedGroupIds: [],
+        certifications: coachFormData.certification,
+      };
+      window.localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify([...currentStaff, newStaffEntry]));
+      window.dispatchEvent(new CustomEvent('setmio:staff-updated'));
+    } catch {
+      // Ignore storage error
+    }
+
     setCoachesList((prev) => [...prev, newCoach]);
     triggerDemoToast(
       'Profesor Dado de Alta',
-      `${newCoach.name} ha sido registrado como ${newCoach.roleTitle} en el club.`,
+      `${newCoach.name} ha sido registrado como ${newCoach.roleTitle} en el club y sincronizado con Personal.`,
       'success'
     );
     setCoachFormData({
@@ -2011,7 +2119,7 @@ export const AdminSchool: React.FC = () => {
     );
   };
 
-  // Venue-scoped groups, coaches & students
+  // Venue-scoped groups, courses, coaches & students
   const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
   const venueScopedGroups = groups.filter((g) => {
     if (isAllVenues) return true;
@@ -2022,19 +2130,44 @@ export const AdminSchool: React.FC = () => {
     return resolvedVenueId === effectiveVenueId;
   });
 
+  const venueScopedCourses = venueScopedGroups.filter((g) => g.type !== 'single_class');
+  const freeCourseSpotsCount = venueScopedCourses.reduce(
+    (acc, g) => acc + Math.max(0, g.maxStudents - g.students.length),
+    0
+  );
+
   const venueScopedCoaches = isAllVenues
     ? coachesList
-    : coachesList.filter((coach) =>
-        venueScopedGroups.some((g) => g.coachName === coach.name)
-      );
+    : coachesList.filter((coach) => {
+        const assigned = coach.venueIds?.length
+          ? coach.venueIds
+          : coach.venueId
+          ? [coach.venueId]
+          : [];
+        if (assigned.length > 0) {
+          return assigned.includes('all') || assigned.includes(effectiveVenueId);
+        }
+        return venueScopedGroups.some((g) => g.coachName === coach.name);
+      });
 
   const venueScopedStudents = isAllVenues
     ? studentsList
-    : studentsList.filter((st) =>
-        venueScopedGroups.some(
-          (g) => g.students.includes(st.name) || g.name.toLowerCase().includes(st.groupName.toLowerCase())
-        )
-      );
+    : studentsList.filter((st) => {
+        if (st.venueId) return st.venueId === effectiveVenueId;
+        const matchedGroup = groups.find(
+          (g) =>
+            g.name.toLowerCase() === st.groupName.toLowerCase() ||
+            g.name.toLowerCase().includes(st.groupName.toLowerCase())
+        );
+        if (matchedGroup) {
+          const gVenueId =
+            matchedGroup.venueId ||
+            courts.find((c) => c.name === matchedGroup.courtName)?.venueId ||
+            defaultVenueId;
+          return gVenueId === effectiveVenueId;
+        }
+        return venueScopedGroups.some((g) => g.students.includes(st.name));
+      });
 
   // Filter groups / classes
   const filteredGroups = venueScopedGroups.filter((g) => {
@@ -3742,14 +3875,14 @@ export const AdminSchool: React.FC = () => {
             items={[
               {
                 label: 'Cursos',
-                value: venueScopedGroups.length,
+                value: venueScopedCourses.length,
                 hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
                 icon: GraduationCap,
               },
               {
                 label: 'Alumnos',
                 value: venueScopedStudents.length,
-                hint: `${venueScopedGroups.reduce((acc, g) => acc + Math.max(0, g.maxStudents - g.currentStudents), 0)} plazas libres`,
+                hint: `${freeCourseSpotsCount} ${freeCourseSpotsCount === 1 ? 'plaza libre' : 'plazas libres'}`,
                 icon: Users,
                 accent: true,
               },
@@ -4379,8 +4512,26 @@ export const AdminSchool: React.FC = () => {
                               <span className="text-[#0B1A2D] dark:text-white">{formatNumberEs(coach.rating, 1)}</span>
                               <span>({coach.reviewsCount})</span>
                               {isMultiVenueActive && isAllVenues && (() => {
-                                const matchedGroup = venueScopedGroups.find((g) => g.coachName === coach.name);
-                                const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId);
+                                const assigned = coach.venueIds?.length
+                                  ? coach.venueIds
+                                  : coach.venueId
+                                  ? [coach.venueId]
+                                  : [];
+                                let vLabel = '';
+                                if (assigned.includes('all')) {
+                                  vLabel = 'Todas las sedes';
+                                } else if (assigned.length > 0) {
+                                  vLabel = assigned
+                                    .map((vId) => {
+                                      const v = realVenues.find((item) => item.id === vId);
+                                      return cleanVenueShortName(v?.shortName || v?.name, vId);
+                                    })
+                                    .filter(Boolean)
+                                    .join(' · ');
+                                } else {
+                                  const matchedGroup = venueScopedGroups.find((g) => g.coachName === coach.name);
+                                  vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId) || '';
+                                }
                                 return vLabel ? (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                     <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />

@@ -56,7 +56,7 @@ import {
   AdminTaskSheet,
   useAdminShell,
 } from './AdminUI';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, formatNumberEs } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -95,6 +95,26 @@ interface ShopCustomerOption {
   email: string;
 }
 
+const roundCurrency = (value: number): number => Math.round(value * 100) / 100;
+
+const parseShopOrderRecencyScore = (createdAt: string): number => {
+  const raw = (createdAt || '').trim();
+  const lower = raw.toLowerCase();
+  if (lower.includes('ahora')) return 900_000_000;
+  const timeMatch = raw.match(/(\d{1,2}):(\d{2})/);
+  const minutesOfDay = timeMatch ? Number(timeMatch[1]) * 60 + Number(timeMatch[2]) : 0;
+  if (lower.startsWith('hoy')) return 500_000_000 + minutesOfDay;
+  if (lower.startsWith('ayer')) return 400_000_000 + minutesOfDay;
+  const dateMatch = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dateMatch) {
+    const day = Number(dateMatch[1]);
+    const month = Number(dateMatch[2]);
+    const year = Number(dateMatch[3]);
+    return year * 10_000 + month * 100 + day;
+  }
+  return 0;
+};
+
 const INITIAL_ORDERS: ShopOrder[] = [
   {
     id: 'PED-2026-804',
@@ -102,10 +122,10 @@ const INITIAL_ORDERS: ShopOrder[] = [
     customerType: 'member',
     memberNum: 'SM-408',
     items: [
-      { productId: 'prod-1', productName: 'Bullpadel Vertex 04 2026', category: 'palas', quantity: 1, unitPrice: 285.0, subtotal: 285.0 },
-      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S', category: 'accesorios', quantity: 2, unitPrice: 7.0, subtotal: 14.0 },
+      { productId: 'prod-1', productName: 'Bullpadel Vertex 04 2026', category: 'palas', quantity: 1, unitPrice: 289.95, subtotal: 289.95 },
+      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S (3 botes)', category: 'accesorios', quantity: 2, unitPrice: 18.5, subtotal: 37.0 },
     ],
-    totalAmount: 299.0,
+    totalAmount: 326.95,
     paymentMethod: 'card',
     status: 'entregado',
     createdAt: 'Hoy, 12:45',
@@ -119,9 +139,9 @@ const INITIAL_ORDERS: ShopOrder[] = [
     customerType: 'member',
     memberNum: 'SM-410',
     items: [
-      { productId: 'prod-3', productName: 'Asics Gel-Resolution Padel Clay', category: 'zapatillas', quantity: 1, unitPrice: 145.0, subtotal: 145.0 },
+      { productId: 'prod-3', productName: 'Asics Gel-Resolution Padel Clay', category: 'zapatillas', quantity: 1, unitPrice: 139.95, subtotal: 139.95 },
     ],
-    totalAmount: 145.0,
+    totalAmount: 139.95,
     paymentMethod: 'wallet',
     status: 'preparado',
     createdAt: 'Hoy, 11:20',
@@ -130,15 +150,30 @@ const INITIAL_ORDERS: ShopOrder[] = [
     notes: 'Preparado en recepción para entrega antes de su partido.',
   },
   {
+    id: 'PED-2026-799',
+    customerName: 'Lucas Piñeiro',
+    customerType: 'member',
+    memberNum: 'SM-415',
+    items: [
+      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S (3 botes)', category: 'accesorios', quantity: 2, unitPrice: 18.5, subtotal: 37.0 },
+    ],
+    totalAmount: 37.0,
+    paymentMethod: 'card',
+    status: 'entregado',
+    createdAt: 'Hoy, 10:15',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
+    notes: 'Recogido en recepción de Arena Rías Baixas.',
+  },
+  {
     id: 'PED-2026-802',
     customerName: 'Diego Soto',
     customerType: 'member',
     memberNum: 'SM-409',
     items: [
-      { productId: 'prod-4', productName: 'Cajón 24 Botes Pelotas Head Padel Pro S', category: 'accesorios', quantity: 1, unitPrice: 120.0, subtotal: 120.0 },
-      { productId: 'prod-5', productName: 'Pack 3 Overgrips Wilson Pro Comfort', category: 'accesorios', quantity: 3, unitPrice: 6.0, subtotal: 18.0 },
+      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S (3 botes)', category: 'accesorios', quantity: 4, unitPrice: 18.5, subtotal: 74.0 },
     ],
-    totalAmount: 138.0,
+    totalAmount: 74.0,
     paymentMethod: 'direct_debit',
     status: 'entregado',
     createdAt: 'Ayer, 18:30',
@@ -150,10 +185,9 @@ const INITIAL_ORDERS: ShopOrder[] = [
     customerName: 'Cliente Mostrador (Venta Rápida)',
     customerType: 'walk_in',
     items: [
-      { productId: 'prod-5', productName: 'Pack 3 Overgrips Wilson Pro Comfort', category: 'accesorios', quantity: 2, unitPrice: 6.0, subtotal: 12.0 },
-      { productId: 'prod-4', productName: 'Bote Pelotas Head Padel Pro S', category: 'accesorios', quantity: 1, unitPrice: 7.0, subtotal: 7.0 },
+      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S (3 botes)', category: 'accesorios', quantity: 2, unitPrice: 18.5, subtotal: 37.0 },
     ],
-    totalAmount: 19.0,
+    totalAmount: 37.0,
     paymentMethod: 'cash',
     status: 'entregado',
     createdAt: 'Ayer, 16:15',
@@ -166,9 +200,9 @@ const INITIAL_ORDERS: ShopOrder[] = [
     customerType: 'member',
     memberNum: 'SM-411',
     items: [
-      { productId: 'prod-2', productName: 'Nox AT10 Genius 18K Agustín Tapia', category: 'palas', quantity: 1, unitPrice: 299.0, subtotal: 299.0 },
+      { productId: 'prod-2', productName: 'Nox AT10 Genius 18K Agustín Tapia', category: 'palas', quantity: 1, unitPrice: 279.0, subtotal: 279.0 },
     ],
-    totalAmount: 299.0,
+    totalAmount: 279.0,
     paymentMethod: 'card',
     status: 'pendiente',
     createdAt: '10/12/2026',
@@ -176,24 +210,157 @@ const INITIAL_ORDERS: ShopOrder[] = [
     venueName: 'Sede Narón',
     notes: 'Pendiente de llegada de almacén centralizado.',
   },
-  {
-    id: 'PED-2026-799',
-    customerName: 'Lucas Piñeiro',
-    customerType: 'member',
-    memberNum: 'SM-415',
-    items: [
-      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S', category: 'accesorios', quantity: 2, unitPrice: 7.0, subtotal: 14.0 },
-      { productId: 'prod-5', productName: 'Pack 3 Overgrips Wilson Pro Comfort', category: 'accesorios', quantity: 2, unitPrice: 6.0, subtotal: 12.0 },
-    ],
-    totalAmount: 26.0,
-    paymentMethod: 'card',
-    status: 'entregado',
-    createdAt: 'Hoy, 10:15',
-    venueId: 'venue-vigo',
-    venueName: 'Sede Vigo',
-    notes: 'Recogido en recepción de Arena Rías Baixas.',
-  },
 ];
+
+const MONTHS_META: { label: string; fullLabel: string }[] = [
+  { label: 'Ene', fullLabel: 'enero' },
+  { label: 'Feb', fullLabel: 'febrero' },
+  { label: 'Mar', fullLabel: 'marzo' },
+  { label: 'Abr', fullLabel: 'abril' },
+  { label: 'May', fullLabel: 'mayo' },
+  { label: 'Jun', fullLabel: 'junio' },
+  { label: 'Jul', fullLabel: 'julio' },
+  { label: 'Ago', fullLabel: 'agosto' },
+  { label: 'Sep', fullLabel: 'septiembre' },
+  { label: 'Oct', fullLabel: 'octubre' },
+  { label: 'Nov', fullLabel: 'noviembre' },
+  { label: 'Dic', fullLabel: 'diciembre' },
+];
+
+const MONTHLY_SERIES_BY_VENUE: Record<string, { sales: number; orders: number }[]> = {
+  'venue-san-mateo': [
+    { sales: 1620, orders: 18 },
+    { sales: 1450, orders: 16 },
+    { sales: 2140, orders: 24 },
+    { sales: 2320, orders: 27 },
+    { sales: 2820, orders: 32 },
+    { sales: 3390, orders: 37 },
+    { sales: 3500, orders: 40 },
+    { sales: 2970, orders: 33 },
+    { sales: 4260, orders: 49 },
+    { sales: 4740, orders: 54 },
+    { sales: 4980, orders: 57 },
+    { sales: 5620, orders: 64 },
+  ],
+  'venue-coruna': [
+    { sales: 1050, orders: 12 },
+    { sales: 950, orders: 10 },
+    { sales: 1400, orders: 15 },
+    { sales: 1525, orders: 18 },
+    { sales: 1850, orders: 21 },
+    { sales: 2225, orders: 25 },
+    { sales: 2300, orders: 26 },
+    { sales: 1950, orders: 22 },
+    { sales: 2800, orders: 32 },
+    { sales: 3110, orders: 36 },
+    { sales: 3275, orders: 37 },
+    { sales: 3700, orders: 42 },
+  ],
+  'venue-santiago': [
+    { sales: 840, orders: 10 },
+    { sales: 760, orders: 8 },
+    { sales: 1120, orders: 13 },
+    { sales: 1220, orders: 14 },
+    { sales: 1480, orders: 17 },
+    { sales: 1780, orders: 19 },
+    { sales: 1840, orders: 20 },
+    { sales: 1560, orders: 17 },
+    { sales: 2240, orders: 26 },
+    { sales: 2490, orders: 28 },
+    { sales: 2620, orders: 30 },
+    { sales: 2960, orders: 34 },
+  ],
+  'venue-vigo': [
+    { sales: 690, orders: 8 },
+    { sales: 640, orders: 7 },
+    { sales: 940, orders: 10 },
+    { sales: 1035, orders: 11 },
+    { sales: 1250, orders: 14 },
+    { sales: 1505, orders: 17 },
+    { sales: 1560, orders: 18 },
+    { sales: 1320, orders: 14 },
+    { sales: 1900, orders: 21 },
+    { sales: 2110, orders: 24 },
+    { sales: 2225, orders: 26 },
+    { sales: 2520, orders: 28 },
+  ],
+};
+
+const WEEKDAYS_META: { label: string; fullLabel: string }[] = [
+  { label: 'Lun', fullLabel: 'Lunes' },
+  { label: 'Mar', fullLabel: 'Martes' },
+  { label: 'Mié', fullLabel: 'Miércoles' },
+  { label: 'Jue', fullLabel: 'Jueves' },
+  { label: 'Vie', fullLabel: 'Viernes' },
+  { label: 'Sáb', fullLabel: 'Sábado' },
+  { label: 'Dom', fullLabel: 'Domingo' },
+];
+
+const DAILY_SERIES_BY_VENUE: Record<string, { sales: number; orders: number }[]> = {
+  'venue-san-mateo': [
+    { sales: 145, orders: 2 },
+    { sales: 195, orders: 2 },
+    { sales: 170, orders: 2 },
+    { sales: 326.95, orders: 1 },
+    { sales: 360, orders: 4 },
+    { sales: 550, orders: 7 },
+    { sales: 425, orders: 5 },
+  ],
+  'venue-coruna': [
+    { sales: 95, orders: 1 },
+    { sales: 130, orders: 2 },
+    { sales: 110, orders: 1 },
+    { sales: 139.95, orders: 1 },
+    { sales: 235, orders: 3 },
+    { sales: 365, orders: 5 },
+    { sales: 280, orders: 4 },
+  ],
+  'venue-santiago': [
+    { sales: 75, orders: 1 },
+    { sales: 105, orders: 1 },
+    { sales: 90, orders: 1 },
+    { sales: 0, orders: 0 },
+    { sales: 190, orders: 2 },
+    { sales: 290, orders: 3 },
+    { sales: 225, orders: 3 },
+  ],
+  'venue-vigo': [
+    { sales: 65, orders: 0 },
+    { sales: 90, orders: 1 },
+    { sales: 80, orders: 1 },
+    { sales: 37, orders: 1 },
+    { sales: 155, orders: 2 },
+    { sales: 245, orders: 3 },
+    { sales: 190, orders: 2 },
+  ],
+};
+
+const TOP_SELLER_MONTH_UNITS_BY_VENUE: Record<string, Record<string, number>> = {
+  'venue-san-mateo': {
+    'prod-1': 6,
+    'prod-2': 5,
+    'prod-3': 7,
+    'prod-4': 32,
+  },
+  'venue-coruna': {
+    'prod-1': 4,
+    'prod-2': 3,
+    'prod-3': 5,
+    'prod-4': 22,
+  },
+  'venue-santiago': {
+    'prod-1': 3,
+    'prod-2': 3,
+    'prod-3': 4,
+    'prod-4': 18,
+  },
+  'venue-vigo': {
+    'prod-1': 3,
+    'prod-2': 2,
+    'prod-3': 4,
+    'prod-4': 16,
+  },
+};
 
 const LOCAL_PRODUCT_IMAGE_MAP: Record<string, string> = {
   'prod-1': padelRacketVertexImg,
@@ -857,10 +1024,10 @@ export const AdminShopOrders: React.FC<{
     });
   }, [products, venueStockMap]);
 
-  // Pedidos
+  // Pedidos (persistidos en v4 tras limpiar referencias fuera de catálogo)
   const [orders, setOrders] = useState<ShopOrder[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_shop_orders_v3');
+      const saved = localStorage.getItem('setmio_demo_shop_orders_v4');
       return saved ? JSON.parse(saved) : INITIAL_ORDERS;
     } catch {
       return INITIAL_ORDERS;
@@ -869,11 +1036,44 @@ export const AdminShopOrders: React.FC<{
 
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_shop_orders_v3', JSON.stringify(orders));
+      localStorage.setItem('setmio_demo_shop_orders_v4', JSON.stringify(orders));
     } catch {
       // Ignore
     }
   }, [orders]);
+
+  // Recalcular siempre todos los pedidos usando únicamente los productos y precios del catálogo y ordenarlos del más reciente al más antiguo
+  const catalogSyncedOrders = useMemo<ShopOrder[]>(() => {
+    const productById = new Map(productList.map((p) => [p.id, p]));
+    return orders
+      .reduce<ShopOrder[]>((acc, order) => {
+        const validItems = order.items.reduce<ShopOrder['items']>((itemAcc, item) => {
+          const catalogProduct = productById.get(item.productId);
+          if (!catalogProduct) return itemAcc;
+          const unitPrice = roundCurrency(catalogProduct.price);
+          const subtotal = roundCurrency(unitPrice * item.quantity);
+          itemAcc.push({
+            ...item,
+            productName: catalogProduct.name,
+            category: String(catalogProduct.category),
+            unitPrice,
+            subtotal,
+          });
+          return itemAcc;
+        }, []);
+        if (validItems.length === 0) return acc;
+        const totalAmount = roundCurrency(
+          validItems.reduce((sum, item) => sum + item.subtotal, 0)
+        );
+        acc.push({
+          ...order,
+          items: validItems,
+          totalAmount,
+        });
+        return acc;
+      }, [])
+      .sort((a, b) => parseShopOrderRecencyScore(b.createdAt) - parseShopOrderRecencyScore(a.createdAt));
+  }, [orders, productList]);
 
   // Filtros y búsqueda
   const [search, setSearch] = useState('');
@@ -991,37 +1191,126 @@ export const AdminShopOrders: React.FC<{
     }
   };
 
-  // Datos de gráfico
-  const monthlySales = useMemo(
-    () => [
-      { label: 'Ene', fullLabel: 'enero', sales: 4200, orders: 48 },
-      { label: 'Feb', fullLabel: 'febrero', sales: 3800, orders: 41 },
-      { label: 'Mar', fullLabel: 'marzo', sales: 5600, orders: 62 },
-      { label: 'Abr', fullLabel: 'abril', sales: 6100, orders: 70 },
-      { label: 'May', fullLabel: 'mayo', sales: 7400, orders: 84 },
-      { label: 'Jun', fullLabel: 'junio', sales: 8900, orders: 98 },
-      { label: 'Jul', fullLabel: 'julio', sales: 9200, orders: 104 },
-      { label: 'Ago', fullLabel: 'agosto', sales: 7800, orders: 86 },
-      { label: 'Sep', fullLabel: 'septiembre', sales: 11200, orders: 128 },
-      { label: 'Oct', fullLabel: 'octubre', sales: 12450, orders: 142 },
-      { label: 'Nov', fullLabel: 'noviembre', sales: 13100, orders: 150 },
-      { label: 'Dic', fullLabel: 'diciembre', sales: 14800, orders: 168 },
-    ],
-    []
+  // Filtrado de pedidos (respeta "Todas las sedes" o la sede seleccionada + filtros locales de estado y fecha)
+  const venueScopedOrders = useMemo(() => {
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
+    if (isReception) {
+      return catalogSyncedOrders.filter((o) => (o.venueId || defaultVenueId) === effectiveVenueId);
+    }
+    if (!isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all') {
+      return catalogSyncedOrders;
+    }
+    return catalogSyncedOrders.filter((o) => (o.venueId || defaultVenueId) === selectedVenueId);
+  }, [catalogSyncedOrders, isReception, effectiveVenueId, isMultiVenueActive, selectedVenueId, realVenues]);
+
+  const liveTodayScopedOrders = useMemo(
+    () =>
+      venueScopedOrders.filter((o) => {
+        const c = (o.createdAt || '').toLowerCase();
+        return c.includes('hoy') || c.includes('ahora');
+      }),
+    [venueScopedOrders]
   );
 
-  const dailySales = useMemo(
-    () => [
-      { label: 'Lun', fullLabel: 'Lunes', sales: 380, orders: 4 },
-      { label: 'Mar', fullLabel: 'Martes', sales: 520, orders: 6 },
-      { label: 'Mié', fullLabel: 'Miércoles', sales: 450, orders: 5 },
-      { label: 'Jue', fullLabel: 'Jueves', sales: 680, orders: 8 },
-      { label: 'Vie', fullLabel: 'Viernes', sales: 940, orders: 11 },
-      { label: 'Sáb', fullLabel: 'Sábado', sales: 1450, orders: 18 },
-      { label: 'Dom', fullLabel: 'Domingo', sales: 1120, orders: 14 },
-    ],
-    []
+  const liveTodayRevenue = useMemo(
+    () => roundCurrency(liveTodayScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0)),
+    [liveTodayScopedOrders]
   );
+
+  const liveExtraPosOrders = useMemo(
+    () => venueScopedOrders.filter((o) => (o.createdAt || '').toLowerCase().includes('ahora')),
+    [venueScopedOrders]
+  );
+
+  const liveExtraPosRevenue = useMemo(
+    () => roundCurrency(liveExtraPosOrders.reduce((acc, o) => acc + o.totalAmount, 0)),
+    [liveExtraPosOrders]
+  );
+
+  // Datos de gráfico (derivados de las 4 sedes reales; al filtrar por sede se recalculan todas las barras y KPIs)
+  const activeSeriesVenues = useMemo(() => {
+    if (!isReception && isAllVenues) {
+      return realVenues.map((v) => v.id);
+    }
+    return [effectiveVenueId];
+  }, [isReception, isAllVenues, realVenues, effectiveVenueId]);
+
+  const monthlySales = useMemo(() => {
+    return MONTHS_META.map((meta, monthIdx) => {
+      const base = activeSeriesVenues.reduce(
+        (acc, vId) => {
+          const point = MONTHLY_SERIES_BY_VENUE[vId]?.[monthIdx];
+          if (point) {
+            acc.sales += point.sales;
+            acc.orders += point.orders;
+          }
+          return acc;
+        },
+        { sales: 0, orders: 0 }
+      );
+      const isCurrentMonth = monthIdx === MONTHS_META.length - 1;
+      return {
+        label: meta.label,
+        fullLabel: meta.fullLabel,
+        sales: roundCurrency(base.sales + (isCurrentMonth ? liveExtraPosRevenue : 0)),
+        orders: base.orders + (isCurrentMonth ? liveExtraPosOrders.length : 0),
+      };
+    });
+  }, [activeSeriesVenues, liveExtraPosRevenue, liveExtraPosOrders.length]);
+
+  const dailySales = useMemo(() => {
+    const todayWeekdayIdx = (new Date().getDay() + 6) % 7;
+    return WEEKDAYS_META.map((meta, dayIdx) => {
+      if (dayIdx === todayWeekdayIdx) {
+        return {
+          label: meta.label,
+          fullLabel: meta.fullLabel,
+          sales: liveTodayRevenue,
+          orders: liveTodayScopedOrders.length,
+        };
+      }
+      const base = activeSeriesVenues.reduce(
+        (acc, vId) => {
+          const point = DAILY_SERIES_BY_VENUE[vId]?.[dayIdx];
+          if (point) {
+            acc.sales += point.sales;
+            acc.orders += point.orders;
+          }
+          return acc;
+        },
+        { sales: 0, orders: 0 }
+      );
+      return {
+        label: meta.label,
+        fullLabel: meta.fullLabel,
+        sales: roundCurrency(base.sales),
+        orders: base.orders,
+      };
+    });
+  }, [activeSeriesVenues, liveTodayRevenue, liveTodayScopedOrders.length]);
+
+  const currentMonthSeriesPoint = monthlySales[monthlySales.length - 1] || {
+    label: 'Dic',
+    fullLabel: 'diciembre',
+    sales: 0,
+    orders: 0,
+  };
+  const previousMonthSeriesPoint = monthlySales[monthlySales.length - 2] || {
+    label: 'Nov',
+    fullLabel: 'noviembre',
+    sales: 0,
+    orders: 0,
+  };
+  const monthlyVariationPct =
+    previousMonthSeriesPoint.sales > 0
+      ? ((currentMonthSeriesPoint.sales - previousMonthSeriesPoint.sales) /
+          previousMonthSeriesPoint.sales) *
+        100
+      : 0;
+  const monthlyAvgTicket =
+    currentMonthSeriesPoint.orders > 0
+      ? roundCurrency(currentMonthSeriesPoint.sales / currentMonthSeriesPoint.orders)
+      : 0;
 
   const chartData = timeRange === 'month' ? monthlySales : dailySales;
   const maxSale = Math.max(...chartData.map((d) => d.sales), 1);
@@ -1033,56 +1322,56 @@ export const AdminShopOrders: React.FC<{
     setSelectedBarIndex(nextRange === 'month' ? monthlySales.length - 1 : dailySales.length - 1);
   };
 
-  // Top Ventas del Mes con miniaturas locales verificadas (sin iconos de imagen rota)
-  const topSellers = useMemo(
-    () => [
-      {
-        id: 'top-1',
-        productId: 'prod-1',
-        name: 'Bullpadel Vertex 04 2026',
-        brand: 'Bullpadel',
-        category: 'palas',
-        unitsSold: 34,
-        revenue: 8840,
-        stock: 7,
-        avatar: padelRacketVertexImg,
-      },
-      {
-        id: 'top-2',
-        productId: 'prod-4',
-        name: 'Cajón 24 Botes Head Padel Pro S',
-        brand: 'Head',
-        category: 'accesorios',
-        unitsSold: 62,
-        revenue: 7440,
-        stock: 35,
-        avatar: padelBallsHeadImg,
-      },
-      {
-        id: 'top-3',
-        productId: 'prod-2',
-        name: 'Nox AT10 Genius 18K Tapia',
-        brand: 'Nox',
-        category: 'palas',
-        unitsSold: 28,
-        revenue: 7280,
-        stock: 4,
-        avatar: padelRacketNoxImg,
-      },
-      {
-        id: 'top-4',
-        productId: 'prod-3',
-        name: 'Zapatillas Asics Gel-Resolution',
-        brand: 'Asics',
-        category: 'zapatillas',
-        unitsSold: 41,
-        revenue: 5330,
-        stock: 12,
-        avatar: padelShoesAsicsImg,
-      },
-    ],
-    []
-  );
+  // Top Ventas del Mes: estrictamente productos del catálogo a precio real de catálogo, sin superar jamás la facturación del mes
+  const topSellers = useMemo(() => {
+    const rawItems = productList
+      .map((p) => {
+        const baseUnits = activeSeriesVenues.reduce(
+          (sum, vId) => sum + (TOP_SELLER_MONTH_UNITS_BY_VENUE[vId]?.[p.id] ?? 0),
+          0
+        );
+        const extraUnits = liveExtraPosOrders.reduce(
+          (sum, o) =>
+            sum +
+            o.items
+              .filter((it) => it.productId === p.id)
+              .reduce((itemAcc, it) => itemAcc + it.quantity, 0),
+          0
+        );
+        const unitsSold = baseUnits + extraUnits;
+        const unitPrice = roundCurrency(p.price);
+        return {
+          id: `top-${p.id}`,
+          productId: p.id,
+          name: p.name,
+          brand: p.brand,
+          category: p.category,
+          unitPrice,
+          unitsSold,
+          revenue: roundCurrency(unitsSold * unitPrice),
+          stock: p.stock,
+          avatar: p.imageUrl || LOCAL_PRODUCT_IMAGE_MAP[p.id] || getFallbackProductImage(p.category),
+        };
+      })
+      .filter((item) => item.unitsSold > 0)
+      .sort((a, b) => b.revenue - a.revenue);
+
+    // Garantizar matemáticamente que la suma del Top nunca supera la facturación del mes de la gráfica
+    const monthlyCeiling = currentMonthSeriesPoint.sales;
+    let runningTotal = rawItems.reduce((sum, item) => sum + item.revenue, 0);
+    if (runningTotal > monthlyCeiling) {
+      const adjusted = rawItems.map((item) => ({ ...item }));
+      for (let idx = 0; idx < adjusted.length && runningTotal > monthlyCeiling; idx++) {
+        while (adjusted[idx].unitsSold > 1 && runningTotal > monthlyCeiling) {
+          adjusted[idx].unitsSold -= 1;
+          adjusted[idx].revenue = roundCurrency(adjusted[idx].unitsSold * adjusted[idx].unitPrice);
+          runningTotal = roundCurrency(adjusted.reduce((sum, it) => sum + it.revenue, 0));
+        }
+      }
+      return adjusted.filter((it) => it.revenue > 0 && it.unitsSold > 0).sort((a, b) => b.revenue - a.revenue);
+    }
+    return rawItems;
+  }, [productList, activeSeriesVenues, liveExtraPosOrders, currentMonthSeriesPoint.sales]);
 
   // Filtrado de catálogo
   const filteredProducts = useMemo(() => {
@@ -1094,18 +1383,6 @@ export const AdminShopOrders: React.FC<{
       return matchSearch && matchCategory;
     });
   }, [productList, search, selectedCategory]);
-
-  // Filtrado de pedidos (respeta "Todas las sedes" o la sede seleccionada + filtros locales de estado y fecha)
-  const venueScopedOrders = useMemo(() => {
-    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
-    if (isReception) {
-      return orders.filter((o) => (o.venueId || defaultVenueId) === effectiveVenueId);
-    }
-    if (!isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all') {
-      return orders;
-    }
-    return orders.filter((o) => (o.venueId || defaultVenueId) === selectedVenueId);
-  }, [orders, isReception, effectiveVenueId, isMultiVenueActive, selectedVenueId, realVenues]);
 
   const filteredOrders = useMemo(() => {
     return venueScopedOrders.filter((o) => {
@@ -1276,14 +1553,22 @@ export const AdminShopOrders: React.FC<{
   };
 
   const totalCatalogUnits = productList.reduce((acc, p) => acc + getVenueStockForProduct(p), 0);
-  const totalCatalogValue = productList.reduce((acc, p) => acc + p.price * getVenueStockForProduct(p), 0);
+  const totalCatalogValue = roundCurrency(
+    productList.reduce((acc, p) => acc + p.price * getVenueStockForProduct(p), 0)
+  );
+  const avgCatalogMarginPct =
+    productList.length > 0
+      ? Math.round(
+          productList.reduce((acc, p) => acc + getProductMarginPercent(p.price), 0) /
+            productList.length
+        )
+      : 0;
   const pendingOrdersCount = venueScopedOrders.filter((o) => o.status === 'pendiente' || o.status === 'preparado').length;
-  const venueOrdersRevenue = venueScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0);
-  const todayScopedOrders = venueScopedOrders.filter((o) => {
-    const c = (o.createdAt || '').toLowerCase();
-    return c.includes('hoy') || c.includes('ahora');
-  });
-  const todayOrdersRevenue = todayScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0);
+  const venueOrdersRevenue = roundCurrency(
+    venueScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0)
+  );
+  const todayScopedOrders = liveTodayScopedOrders;
+  const todayOrdersRevenue = liveTodayRevenue;
   const deliveredOrdersCount = venueScopedOrders.filter((o) => o.status === 'entregado').length;
   const activeShopProductsCount = productList.filter((p) => getVenueStockForProduct(p) > 0).length;
   const lowStockProductsCount = productList.filter((p) => getVenueStockForProduct(p) <= 5).length;
@@ -1577,7 +1862,7 @@ export const AdminShopOrders: React.FC<{
         rightDatum={
           activeView === 'pedidos' ? (
             <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-              {venueScopedOrders.length} pedidos
+              {venueScopedOrders.length} {venueScopedOrders.length === 1 ? 'pedido' : 'pedidos'}
             </span>
           ) : (
             <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
@@ -1677,7 +1962,7 @@ export const AdminShopOrders: React.FC<{
                     {
                       label: 'Ventas hoy',
                       value: formatEuro(todayOrdersRevenue),
-                      hint: `${todayScopedOrders.length} pedidos hoy`,
+                      hint: `${todayScopedOrders.length} ${todayScopedOrders.length === 1 ? 'pedido hoy' : 'pedidos hoy'}`,
                       icon: ShoppingBag,
                       accent: true,
                     },
@@ -1703,21 +1988,21 @@ export const AdminShopOrders: React.FC<{
                 : [
                     {
                       label: 'Facturación mes',
-                      value: formatEuro(12450),
-                      hint: '+18,4% vs anterior',
+                      value: formatEuro(currentMonthSeriesPoint.sales),
+                      hint: `${monthlyVariationPct >= 0 ? '+' : ''}${formatNumberEs(monthlyVariationPct, 1)}% vs ${previousMonthSeriesPoint.fullLabel}`,
                       icon: TrendingUp,
                     },
                     {
                       label: 'Ventas hoy',
-                      value: formatEuro(680),
-                      hint: '8 pedidos',
+                      value: formatEuro(todayOrdersRevenue),
+                      hint: `${todayScopedOrders.length} ${todayScopedOrders.length === 1 ? 'pedido' : 'pedidos'}`,
                       icon: ShoppingBag,
                       accent: true,
                     },
                     {
                       label: 'Ticket medio',
-                      value: formatEuro(87.6),
-                      hint: 'Margen 42%',
+                      value: formatEuro(monthlyAvgTicket),
+                      hint: `Margen ${avgCatalogMarginPct}%`,
                       icon: Percent,
                     },
                     {
@@ -1882,7 +2167,7 @@ export const AdminShopOrders: React.FC<{
                             {item.name}
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                            {item.unitsSold} uds · Stock: {matchedProduct ? getVenueStockForProduct(matchedProduct) : item.stock}
+                            {item.unitsSold} uds · {formatEuro(item.unitPrice)} · Stock: {matchedProduct ? getVenueStockForProduct(matchedProduct) : item.stock}
                           </div>
                         </div>
                       </div>
