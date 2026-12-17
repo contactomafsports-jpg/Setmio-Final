@@ -77,6 +77,7 @@ import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer
 import { PlayerAvatar } from './modalShared';
 import { formatEuro, formatIntegerEs, formatLevelEs, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { areAllFemaleNames, getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
 import padelCompetitionBannerImg from '../../assets/images/padel_competition_banner_1797432147237.jpg';
 
@@ -207,37 +208,6 @@ const getDefaultTournamentDatesRange = (): string => {
   return sy !== ey
     ? `${sd}/${sm}/${sy} - ${ed}/${em}/${ey}`
     : `${sd}/${sm} - ${ed}/${em}/${ey}`;
-};
-
-const inferPlayerGender = (name: string): 'female' | 'male' => {
-  const first = (name || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
-  const femaleFirsts = new Set([
-    'rosa',
-    'laura',
-    'elena',
-    'carla',
-    'ana',
-    'patricia',
-    'marta',
-    'sonia',
-    'beatriz',
-    'sara',
-    'sofia',
-    'sofía',
-    'lucia',
-    'lucía',
-    'maria',
-    'maría',
-    'carmen',
-    'paula',
-    'claudia',
-    'alba',
-    'noa',
-    'nuria',
-    'uxia',
-    'uxía',
-  ]);
-  return femaleFirsts.has(first) ? 'female' : 'male';
 };
 
 const getCategoryGenderRestriction = (
@@ -1752,11 +1722,11 @@ export const AdminTournaments: React.FC = () => {
 
   const player1Candidates = useMemo(() => {
     if (inscriptionCategoryGender === 'female') {
-      const fems = clubMembers.filter((m) => inferPlayerGender(m.name) === 'female');
+      const fems = clubMembers.filter((m) => isFemalePlayerName(m.name));
       return fems.length >= 2 ? fems : clubMembers;
     }
     if (inscriptionCategoryGender === 'male') {
-      const males = clubMembers.filter((m) => inferPlayerGender(m.name) === 'male');
+      const males = clubMembers.filter((m) => !isFemalePlayerName(m.name));
       return males.length >= 2 ? males : clubMembers;
     }
     return clubMembers;
@@ -1764,9 +1734,9 @@ export const AdminTournaments: React.FC = () => {
 
   const player2Candidates = useMemo(() => {
     if (inscriptionCategoryGender === 'mixed') {
-      const p1Gender = inferPlayerGender(player1Name);
+      const p1IsFemale = isFemalePlayerName(player1Name);
       const opposite = clubMembers.filter(
-        (m) => inferPlayerGender(m.name) !== p1Gender && m.name !== player1Name
+        (m) => isFemalePlayerName(m.name) !== p1IsFemale && m.name !== player1Name
       );
       return opposite.length > 0
         ? opposite
@@ -2801,6 +2771,15 @@ export const AdminTournaments: React.FC = () => {
               totalSolos > 0 ? `${totalSolos} ind.` : null,
               totalTeams > 0 ? `${totalTeams} eq.` : null,
             ].filter(Boolean);
+            const registeredParticipantNames = venueScopedTournaments.flatMap((item) =>
+              (item.registeredPairs || []).flatMap((p) => [
+                p.player1?.name,
+                p.player2?.name,
+                ...(p.rosterNames || []),
+              ]).filter((n): n is string => Boolean(n))
+            );
+            const allFemalePlayers =
+              registeredParticipantNames.length > 0 && areAllFemaleNames(registeredParticipantNames);
             return (
               <AdminKPIStrip
                 mobileColumns={3}
@@ -2821,7 +2800,7 @@ export const AdminTournaments: React.FC = () => {
                     accent: true,
                   },
                   {
-                    label: 'Jugadores',
+                    label: allFemalePlayers ? 'Jugadoras' : 'Jugadores',
                     value: totalPlayers,
                     hint: breakdownParts.length > 0 ? breakdownParts.join(' · ') : 'Sin inscritos',
                     icon: Users,
@@ -3090,7 +3069,7 @@ export const AdminTournaments: React.FC = () => {
                       type="text"
                       value={rankingSearch}
                       onChange={(e) => setRankingSearch(e.target.value)}
-                      placeholder="Buscar jugador en ranking..."
+                      placeholder="Buscar en el ranking"
                       className={ADMIN_SEARCH_INPUT_CLASS}
                     />
                   </div>
@@ -3141,7 +3120,13 @@ export const AdminTournaments: React.FC = () => {
                           <span>·</span>
                           <span className="tabular-nums text-[#64748B] dark:text-slate-400">
                             {ranking.leaderboard.length}{' '}
-                            {ranking.leaderboard.length === 1 ? 'jugador' : 'jugadores'}
+                            {areAllFemaleNames(ranking.leaderboard.map((r) => r.playerName))
+                              ? ranking.leaderboard.length === 1
+                                ? 'jugadora'
+                                : 'jugadoras'
+                              : ranking.leaderboard.length === 1
+                                ? 'jugador'
+                                : 'jugadores'}
                           </span>
                         </div>
                         <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -3193,7 +3178,13 @@ export const AdminTournaments: React.FC = () => {
                                 ) : (
                                   <TrendingDown className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                                 )}
-                                <span>{row.isMember ? 'Socio' : 'Externo'}</span>
+                                <span>
+                                  {row.isMember
+                                    ? getMemberRoleLabel(row.playerName)
+                                    : isFemalePlayerName(row.playerName)
+                                      ? 'Externa'
+                                      : 'Externo'}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -3231,13 +3222,20 @@ export const AdminTournaments: React.FC = () => {
                                 </td>
                                 <td className="py-4 px-4">
                                   <div className="flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold flex items-center justify-center text-xs shrink-0 border border-[#E5E7EB] dark:border-[#1A314D]">
-                                      {row.playerName.charAt(0)}
-                                    </div>
+                                    <PlayerAvatar
+                                      name={row.playerName}
+                                      customers={customers}
+                                      size="sm"
+                                      className="!rounded-full"
+                                    />
                                     <div>
                                       <span className="font-bold text-[#0B1A2D] dark:text-white">{row.playerName}</span>
                                       <span className="ml-2 text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-1.5 py-0.5 rounded">
-                                        {row.isMember ? 'Socio' : 'Externo'}
+                                        {row.isMember
+                                          ? getMemberRoleLabel(row.playerName)
+                                          : isFemalePlayerName(row.playerName)
+                                            ? 'Externa'
+                                            : 'Externo'}
                                       </span>
                                     </div>
                                   </div>
@@ -3333,7 +3331,7 @@ export const AdminTournaments: React.FC = () => {
                 >
                   {selectedTournament.title}
                 </h1>
-                <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap text-left truncate">
+                <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums leading-snug break-words text-left">
                   {formatTournamentDateRangeEs(selectedTournament.dates)} ·{' '}
                   {realVenues.find((v) => v.id === (selectedTournament as { venueId?: string }).venueId)?.shortName ||
                     selectedTournament.venueName ||
@@ -3344,11 +3342,16 @@ export const AdminTournaments: React.FC = () => {
               <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 min-w-0">
                 {selectedTournament.status === 'registration_open' && (() => {
                   const hdrUnit = getParticipantUnitInfo(selectedTournament.format, tournamentPairs);
+                  const isFemaleCompHdr =
+                    selectedTournament.categories.length > 0 &&
+                    selectedTournament.categories.every((c) => getCategoryGenderRestriction(c.name) === 'female');
                   const ctaText =
                     hdrUnit.mode === 'teams'
                       ? 'Inscribir equipo'
                       : hdrUnit.mode === 'players'
-                        ? 'Inscribir jugador'
+                        ? isFemaleCompHdr
+                          ? 'Inscribir jugadora'
+                          : 'Inscribir jugador'
                         : 'Inscribir pareja';
                   return (
                     <button
@@ -3453,11 +3456,16 @@ export const AdminTournaments: React.FC = () => {
             );
             const resolvedVenueFullName =
               matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
+            const isFemaleCompResumen =
+              selectedTournament.categories.length > 0 &&
+              selectedTournament.categories.every((c) => getCategoryGenderRestriction(c.name) === 'female');
             const resumenRegisteredTitle =
               resumenUnit.mode === 'teams'
                 ? 'Equipos inscritos'
                 : resumenUnit.mode === 'players'
-                  ? 'Jugadores inscritos'
+                  ? isFemaleCompResumen
+                    ? 'Jugadoras inscritas'
+                    : 'Jugadores inscritos'
                   : resumenUnit.mode === 'mixed'
                     ? 'Participación'
                     : 'Parejas inscritas';
@@ -3798,7 +3806,14 @@ export const AdminTournaments: React.FC = () => {
                                     : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                 }`}
                               >
-                                {hasChampion ? 'Campeón' : 'En juego'}
+                                {hasChampion
+                                  ? catDisplay.genderLabel === 'Femenino' ||
+                                    (mainFinalWinner ? areAllFemaleNames(splitPairPlayers(mainFinalWinner).players) : false)
+                                    ? mainFinalWinner && splitPairPlayers(mainFinalWinner).players.length === 1
+                                      ? 'Campeona'
+                                      : 'Campeonas'
+                                    : 'Campeón'
+                                  : 'En juego'}
                               </span>
                             </div>
                           );
@@ -3825,11 +3840,15 @@ export const AdminTournaments: React.FC = () => {
               : realTotalPairs;
             const filteredPlayersCount = filteredPairs.filter((p) => p.participantType === 'player').length;
             const filteredPairsCount = filteredPairs.filter((p) => !p.participantType || p.participantType === 'pair').length;
+            const isFemaleInscrCat = activeInscrCategory
+              ? getCategoryGenderRestriction(activeInscrCategory) === 'female'
+              : selectedTournament.categories.length > 0 &&
+                selectedTournament.categories.every((c) => getCategoryGenderRestriction(c.name) === 'female');
             const sectionTitle =
               inscrUnit.mode === 'teams'
                 ? `Equipos inscritos (${filteredPairs.length} de ${catTotal})`
                 : inscrUnit.mode === 'players'
-                  ? `Jugadores inscritos (${filteredPairs.length} de ${catTotal})`
+                  ? `${isFemaleInscrCat ? 'Jugadoras inscritas' : 'Jugadores inscritos'} (${filteredPairs.length} de ${catTotal})`
                   : inscrUnit.mode === 'mixed'
                     ? `Participación (${filteredPlayersCount} jug. · ${filteredPairsCount} par.)`
                     : `Parejas inscritas (${filteredPairs.length} de ${catTotal})`;
@@ -3837,7 +3856,9 @@ export const AdminTournaments: React.FC = () => {
               inscrUnit.mode === 'teams'
                 ? 'Añadir equipo'
                 : inscrUnit.mode === 'players'
-                  ? 'Añadir jugador'
+                  ? isFemaleInscrCat
+                    ? 'Añadir jugadora'
+                    : 'Añadir jugador'
                   : inscrUnit.mode === 'mixed'
                     ? 'Añadir inscripción'
                     : 'Añadir pareja';
@@ -3876,7 +3897,7 @@ export const AdminTournaments: React.FC = () => {
                     type="text"
                     value={inscriptionSearch}
                     onChange={(e) => setInscriptionSearch(e.target.value)}
-                    placeholder="Buscar jugador, pareja o equipo inscrito..."
+                    placeholder="Buscar pareja o participante"
                     className={ADMIN_SEARCH_INPUT_CLASS}
                   />
                 </div>
@@ -4586,10 +4607,10 @@ export const AdminTournaments: React.FC = () => {
                                               : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
                                           }`}
                                         >
-                                          <div className="flex items-center justify-between gap-2 text-[10.5px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
-                                            <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 truncate font-medium">
+                                          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10.5px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                            <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 font-medium whitespace-nowrap">
                                               <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                                              <span className="truncate">{matchDateLabel}</span>
+                                              <span>{matchDateLabel}</span>
                                             </span>
                                             <span
                                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
@@ -4776,10 +4797,10 @@ export const AdminTournaments: React.FC = () => {
                                               : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
                                           }`}
                                         >
-                                          <div className="flex items-center justify-between gap-2 text-[10.5px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
-                                            <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 truncate font-medium">
+                                          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10.5px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                            <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 font-medium whitespace-nowrap">
                                               <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                                              <span className="truncate">{matchDateLabel}</span>
+                                              <span>{matchDateLabel}</span>
                                             </span>
                                             <span
                                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
@@ -4986,10 +5007,10 @@ export const AdminTournaments: React.FC = () => {
                                           : 'border-[#0B1A2D]/30 dark:border-[#B7F229]/45 hover:border-[#0B1A2D] dark:hover:border-[#B7F229]'
                                       }`}
                                     >
-                                      <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
-                                        <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 truncate">
+                                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                        <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1 whitespace-nowrap">
                                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                                          <span className="truncate">{matchDateLabel}</span>
+                                          <span>{matchDateLabel}</span>
                                         </span>
                                         <span
                                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
@@ -5169,8 +5190,8 @@ export const AdminTournaments: React.FC = () => {
                                       st === 'live' ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20' : ''
                                     }`}
                                   >
-                                    <div className="flex items-center justify-between gap-2 text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
-                                      <span className="text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                      <span className="text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap">
                                         {matchDateLabel}
                                       </span>
                                       <span
@@ -5261,8 +5282,8 @@ export const AdminTournaments: React.FC = () => {
                                       st === 'live' ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20' : ''
                                     }`}
                                   >
-                                    <div className="flex items-center justify-between gap-2 text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
-                                      <span className="text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
+                                      <span className="text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap">
                                         {matchDateLabel}
                                       </span>
                                       <span
@@ -5356,8 +5377,8 @@ export const AdminTournaments: React.FC = () => {
                                   onClick={() => setSelectedBracketMatchForDetail(m)}
                                   className="p-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#0B1A2D]/30 dark:border-[#B7F229]/45 shadow-xs space-y-3 text-xs cursor-pointer hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition"
                                 >
-                                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2 tabular-nums">
-                                    <span className="text-[#0B1A2D] dark:text-[#B7F229] truncate">{matchDateLabel}</span>
+                                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2 tabular-nums">
+                                    <span className="text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">{matchDateLabel}</span>
                                     <span
                                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                                         st === 'live'
@@ -5996,8 +6017,21 @@ export const AdminTournaments: React.FC = () => {
                 selectedTournament?.registeredPairs || [],
                 editingScoreMatch.category || activeCategoryName
               );
+              const scoreCat = editingScoreMatch.category || activeCategoryName;
+              const isFemaleScoreCat =
+                getCategoryGenderRestriction(scoreCat) === 'female' ||
+                areAllFemaleNames([
+                  ...splitPairPlayers(editingScoreMatch.team1).players,
+                  ...splitPairPlayers(editingScoreMatch.team2).players,
+                ]);
               const unitPrefix =
-                scoreUnit.mode === 'teams' ? 'Equipo' : scoreUnit.mode === 'players' ? 'Jugador' : 'Pareja';
+                scoreUnit.mode === 'teams'
+                  ? 'Equipo'
+                  : scoreUnit.mode === 'players'
+                    ? isFemaleScoreCat
+                      ? 'Jugadora'
+                      : 'Jugador'
+                    : 'Pareja';
               return (
                 <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
                   <div className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
@@ -6103,11 +6137,20 @@ export const AdminTournaments: React.FC = () => {
                       selectedTournament?.registeredPairs || [],
                       editingScoreMatch.category || activeCategoryName
                     );
+                    const scoreCat = editingScoreMatch.category || activeCategoryName;
+                    const isFemaleScoreCat =
+                      getCategoryGenderRestriction(scoreCat) === 'female' ||
+                      areAllFemaleNames([
+                        ...splitPairPlayers(editingScoreMatch.team1).players,
+                        ...splitPairPlayers(editingScoreMatch.team2).players,
+                      ]);
                     return scoreUnit.mode === 'teams'
-                      ? 'Equipo Ganador'
+                      ? 'Equipo ganador'
                       : scoreUnit.mode === 'players'
-                        ? 'Jugador Ganador'
-                        : 'Pareja Ganadora';
+                        ? isFemaleScoreCat
+                          ? 'Jugadora ganadora'
+                          : 'Jugador ganador'
+                        : 'Pareja ganadora';
                   })()}
                 </label>
                 <select
@@ -6136,9 +6179,13 @@ export const AdminTournaments: React.FC = () => {
             inscriptionTournament?.registeredPairs || [],
             pairCategory
           );
-          if (modalUnit.mode === 'teams') return 'Inscribir Equipo en Competición';
-          if (modalUnit.mode === 'players') return 'Inscribir Jugador en Competición';
-          return 'Inscribir Pareja en Competición';
+          if (modalUnit.mode === 'teams') return 'Inscribir equipo en competición';
+          if (modalUnit.mode === 'players') {
+            return inscriptionCategoryGender === 'female'
+              ? 'Inscribir jugadora en competición'
+              : 'Inscribir jugador en competición';
+          }
+          return 'Inscribir pareja en competición';
         })()}
         subtitle="Asignación oficial en la competición"
         maxWidthClass="sm:max-w-lg"
@@ -6216,10 +6263,17 @@ export const AdminTournaments: React.FC = () => {
                 <div>
                   <label className={ADMIN_FORM_LABEL_CLASS}>
                     {modalUnit.mode === 'teams'
-                      ? 'Capitán del equipo'
+                      ? inscriptionCategoryGender === 'female'
+                        ? 'Capitana del equipo'
+                        : 'Capitán del equipo'
                       : modalUnit.mode === 'players'
-                        ? 'Jugador'
-                        : 'Jugador 1 (Capitán)'}
+                        ? inscriptionCategoryGender === 'female' || isFemalePlayerName(player1Name)
+                          ? 'Jugadora'
+                          : 'Jugador'
+                        : inscriptionCategoryGender === 'female' ||
+                            (inscriptionCategoryGender !== 'male' && isFemalePlayerName(player1Name))
+                          ? 'Jugadora 1 (Capitana)'
+                          : 'Jugador 1 (Capitán)'}
                   </label>
                   <select
                     value={player1Name}
@@ -6237,7 +6291,14 @@ export const AdminTournaments: React.FC = () => {
                 {modalUnit.mode !== 'players' && (
                   <div>
                     <label className={ADMIN_FORM_LABEL_CLASS}>
-                      {modalUnit.mode === 'teams' ? 'Segundo jugador base' : 'Jugador 2 (Compañero)'}
+                      {modalUnit.mode === 'teams'
+                        ? inscriptionCategoryGender === 'female'
+                          ? 'Segunda jugadora base'
+                          : 'Segundo jugador base'
+                        : inscriptionCategoryGender === 'female' ||
+                            (inscriptionCategoryGender !== 'male' && isFemalePlayerName(player2Name))
+                          ? 'Jugadora 2 (Compañera)'
+                          : 'Jugador 2 (Compañero)'}
                     </label>
                     <select
                       value={player2Name}
@@ -6481,8 +6542,15 @@ export const AdminTournaments: React.FC = () => {
             selectedTournament.registeredPairs || [],
             m.category || activeCategoryName
           );
+          const detailIsFemale = getCategoryGenderRestriction(m.category || activeCategoryName) === 'female';
           const detailSideLabel =
-            detailUnit.mode === 'teams' ? 'Equipo' : detailUnit.mode === 'players' ? 'Jugador' : 'Pareja';
+            detailUnit.mode === 'teams'
+              ? 'Equipo'
+              : detailUnit.mode === 'players'
+                ? detailIsFemale
+                  ? 'Jugadora'
+                  : 'Jugador'
+                : 'Pareja';
           const fullDateLabel = formatMatchDateTimeEs(
             m.scheduledTime,
             selectedTournament.dates,
@@ -6580,7 +6648,15 @@ export const AdminTournaments: React.FC = () => {
                         {pair.isWinner && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] font-extrabold">
                             <Trophy className="w-3 h-3" />
-                            <span>Ganadores</span>
+                            <span>
+                              {pair.info.players.length === 1
+                                ? detailIsFemale || areAllFemaleNames(pair.info.players)
+                                  ? 'Ganadora'
+                                  : 'Ganador'
+                                : detailIsFemale || areAllFemaleNames(pair.info.players)
+                                  ? 'Ganadoras'
+                                  : 'Ganadores'}
+                            </span>
                           </span>
                         )}
                       </div>

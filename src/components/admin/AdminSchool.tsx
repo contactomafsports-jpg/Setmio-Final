@@ -66,7 +66,8 @@ import {
   useHeaderCollapseObserver,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatLevelEs, formatTime24h } from '../../lib/format';
+import { formatEuro, formatLevelEs, formatNumberEs, formatTime24h } from '../../lib/format';
+import { areAllFemaleNames, getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
 
 const SchoolStudentAvatar: React.FC<{
   name: string;
@@ -2354,7 +2355,8 @@ export const AdminSchool: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents} apuntados
+                      {selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents}{' '}
+                      {areAllFemaleNames(selectedGroupDetail.students) ? 'apuntadas' : 'apuntados'}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400">
                       {selectedGroupDetail.publishedAsOpen ? 'Publicada en app para reservas' : 'Inscripción interna'}
@@ -2392,14 +2394,16 @@ export const AdminSchool: React.FC = () => {
                   }
                 }}
                 className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition group"
-                title="Ver perfil del profesor"
+                title={isFemalePlayerName(selectedGroupDetail.coachName) ? 'Ver perfil de la profesora' : 'Ver perfil del profesor'}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center justify-center shrink-0">
                     <GraduationCap className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Profesor</div>
+                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">
+                      {isFemalePlayerName(selectedGroupDetail.coachName) ? 'Profesora' : 'Profesor'}
+                    </div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition truncate">
                       {selectedGroupDetail.coachName}
                     </div>
@@ -3088,7 +3092,12 @@ export const AdminSchool: React.FC = () => {
                               )}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                              {customerMatch?.isMember ? 'Socio Oficial' : 'Alumno Regular'} · Nivel {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                              {customerMatch?.isMember
+                                ? `${getMemberRoleLabel(studentName)} oficial`
+                                : isFemalePlayerName(studentName)
+                                  ? 'Alumna regular'
+                                  : 'Alumno regular'}{' '}
+                              · Nivel {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
                               {!isSingleClass && studentRecord ? ` · ${studentRecord.attendancesCount} asistencias` : ''}
                             </div>
                           </div>
@@ -3285,7 +3294,7 @@ export const AdminSchool: React.FC = () => {
         <div className="space-y-5">
           <AdminCollapsibleTitle
             variant="detalle"
-            eyebrow="Profesores"
+            eyebrow={isFemalePlayerName(selectedCoachDetail.name) ? 'Profesoras' : 'Profesores'}
             title={selectedCoachDetail.name}
             compactTitle={selectedCoachDetail.name}
             onBack={closeCoachDetail}
@@ -3366,7 +3375,7 @@ export const AdminSchool: React.FC = () => {
                 },
                 {
                   label: 'Valoración',
-                  value: `${selectedCoachDetail.rating} ★`,
+                  value: `${formatNumberEs(selectedCoachDetail.rating, 1)} ★`,
                   hint: `${selectedCoachDetail.reviewsCount} reseñas`,
                   icon: Award,
                   accent: true,
@@ -3664,7 +3673,7 @@ export const AdminSchool: React.FC = () => {
               <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Buscar por nombre, profesor o pista"
+                placeholder="Buscar nombre, profe o pista"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={ADMIN_SEARCH_INPUT_CLASS}
@@ -3962,24 +3971,13 @@ export const AdminSchool: React.FC = () => {
               <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
                 {/* Móvil: Tarjetas de alumnos */}
                 <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                  {filteredStudents.map((st, sIdx) => {
+                  {filteredStudents.map((st) => {
                     const studentCustomer = customers.find(
                       (c) =>
                         c.name.toLowerCase() === st.name.toLowerCase() ||
                         c.email.toLowerCase() === st.email.toLowerCase()
                     );
-                    const fallbackAvatars = [
-                      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
-                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
-                      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
-                      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
-                      'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=120&q=80',
-                      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=120&q=80',
-                    ];
-                    const avatarUrl =
-                      st.avatarUrl ||
-                      studentCustomer?.avatarUrl ||
-                      fallbackAvatars[sIdx % fallbackAvatars.length];
+                    const avatarUrl = st.avatarUrl || studentCustomer?.avatarUrl;
 
                     return (
                       <div key={st.id} className="p-4 space-y-3 text-xs">
@@ -4011,7 +4009,7 @@ export const AdminSchool: React.FC = () => {
                             </span>
                           ) : (
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
-                              {t('school.studentScholarship', 'Becado')}
+                              {isFemalePlayerName(st.name) ? 'Becada' : 'Becado'}
                             </span>
                           )}
                         </div>
@@ -4087,24 +4085,13 @@ export const AdminSchool: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                      {filteredStudents.map((st, sIdx) => {
+                      {filteredStudents.map((st) => {
                         const studentCustomer = customers.find(
                           (c) =>
                             c.name.toLowerCase() === st.name.toLowerCase() ||
                             c.email.toLowerCase() === st.email.toLowerCase()
                         );
-                        const fallbackAvatars = [
-                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
-                          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
-                          'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
-                          'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
-                          'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=120&q=80',
-                          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=120&q=80',
-                        ];
-                        const avatarUrl =
-                          st.avatarUrl ||
-                          studentCustomer?.avatarUrl ||
-                          fallbackAvatars[sIdx % fallbackAvatars.length];
+                        const avatarUrl = st.avatarUrl || studentCustomer?.avatarUrl;
 
                         return (
                           <tr
@@ -4129,7 +4116,7 @@ export const AdminSchool: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                                {st.level}
+                                {formatLevelEs(st.level)}
                               </span>
                             </td>
                             <td className="py-3 px-4">
@@ -4161,7 +4148,7 @@ export const AdminSchool: React.FC = () => {
                                 </span>
                               ) : (
                                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
-                                  {t('school.studentScholarship', 'Becado')}
+                                  {isFemalePlayerName(st.name) ? 'Becada' : 'Becado'}
                                 </span>
                               )}
                             </td>
@@ -4294,7 +4281,7 @@ export const AdminSchool: React.FC = () => {
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
                               <Star className="w-3 h-3 fill-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]" />
-                              <span className="text-[#0B1A2D] dark:text-white">{coach.rating}</span>
+                              <span className="text-[#0B1A2D] dark:text-white">{formatNumberEs(coach.rating, 1)}</span>
                               <span>({coach.reviewsCount})</span>
                               {isMultiVenueActive && isAllVenues && (() => {
                                 const matchedGroup = venueScopedGroups.find((g) => g.coachName === coach.name);
@@ -4685,7 +4672,7 @@ export const AdminSchool: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="Ej: Clínica Intensiva de Víbora y Remate por 3"
+              placeholder="Ej: Clínica de víbora y remate"
               value={classFormData.name}
               onChange={(e) => setClassFormData({ ...classFormData, name: e.target.value })}
               className={`${ADMIN_INPUT_CLASS} font-bold`}

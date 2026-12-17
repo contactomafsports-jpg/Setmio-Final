@@ -4,7 +4,7 @@ import { AdminDashboard as ClubDashboard } from '../AdminDashboard';
 import { ProAthleteDashboard } from './ProAthleteDashboard';
 import { NewShopProductSheet } from '../AdminShopOrders';
 import { buildClubAdminPath } from '../../../lib/bookingStatus';
-import { formatEuro } from '../../../lib/format';
+import { formatEuro, formatNumberEs } from '../../../lib/format';
 import { AdminSectionHeader } from '../AdminSectionHeader';
 import {
   ADMIN_BTN_ICON,
@@ -356,7 +356,7 @@ export const ContextualDashboard: React.FC = () => {
               </div>
               <div>
                 <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                  {coachStats.rating} / 5.0
+                  {formatNumberEs(coachStats.rating, 2)} / 5,0
                 </div>
                 <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
                   Feedback alumnos verificados

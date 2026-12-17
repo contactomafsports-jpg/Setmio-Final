@@ -9,6 +9,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
+import { formatPlayersCountEs } from '../../lib/demoMetrics';
 
 export interface BookingListItemData {
   id: string;
@@ -311,9 +312,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                {displayedPlayers.length === 1
-                  ? '1 jugador'
-                  : `${displayedPlayers.length} jugadores`}
+                {formatPlayersCountEs(displayedPlayers.map((p) => p.name))}
                 {booking.category === 'match' && displayedPlayers.length < 4
                   ? ` (${displayedPlayers.length}/4)`
                   : ''}

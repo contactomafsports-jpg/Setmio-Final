@@ -855,6 +855,33 @@ const FEMININE_FIRST_NAMES = new Set([
   'alicia',
   'monica',
   'sandra',
+  'noelia',
+  'lidia',
+  'nerea',
+  'leire',
+  'aina',
+  'maite',
+  'amaia',
+  'estela',
+  'clara',
+  'carolina',
+  'angela',
+  'belen',
+  'teresa',
+  'pilar',
+  'isabel',
+  'marina',
+  'celia',
+  'bego',
+  'begona',
+  'paloma',
+  'remedios',
+  'lola',
+  'martina',
+  'daniela',
+  'claire',
+  'vanesa',
+  'eva',
 ]);
 
 export const inferSpanishGenderByName = (name?: string): 'f' | 'm' => {
@@ -871,6 +898,24 @@ export const inferSpanishGenderByName = (name?: string): 'f' | 'm' => {
 
 export const isFemalePlayerName = (name?: string): boolean =>
   inferSpanishGenderByName(name) === 'f';
+
+export const areAllFemaleNames = (names: Array<string | undefined>): boolean => {
+  const valid = names.filter((n): n is string => Boolean(n && n.trim()));
+  return valid.length > 0 && valid.every((n) => isFemalePlayerName(n));
+};
+
+export const formatPlayersCountEs = (
+  names: Array<string | undefined>,
+  explicitCount?: number
+): string => {
+  const valid = names.filter((n): n is string => Boolean(n && n.trim()));
+  const count = explicitCount ?? valid.length;
+  const allFemale = areAllFemaleNames(valid);
+  if (count === 1) {
+    return allFemale ? '1 jugadora' : '1 jugador';
+  }
+  return allFemale ? `${count} jugadoras` : `${count} jugadores`;
+};
 
 export const formatHandLabelByGender = (hand?: string, name?: string): string => {
   const raw = (hand || 'Diestro').trim();

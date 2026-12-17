@@ -41,7 +41,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
-import { findScheduleOverlaps, getMemberRoleLabel } from '../../lib/demoMetrics';
+import { areAllFemaleNames, findScheduleOverlaps, getMemberRoleLabel } from '../../lib/demoMetrics';
 import { AdminCollapsibleTitle, AdminConfirmModal, useAdminShell, useScrollResetOnOpen } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -728,7 +728,15 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Cliente y jugadores ({participants.length})
+            Cliente y{' '}
+            {areAllFemaleNames(
+              participants.length > 0
+                ? participants.map((p) => p.name)
+                : [reservation.creatorName]
+            )
+              ? 'jugadoras'
+              : 'jugadores'}{' '}
+            ({participants.length})
           </span>
         </div>
 

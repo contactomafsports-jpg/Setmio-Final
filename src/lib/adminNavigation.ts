@@ -340,8 +340,8 @@ export function getAdminNavConfig(
         id: 'dashboard',
         label: 'Valoraciones & Reseñas',
         icon: Trophy,
-        desc: 'Métricas de valoración 4.96 ★ y feedback de alumnos',
-        badge: '4.96 ★',
+        desc: 'Métricas de valoración 4,96 ★ y feedback de alumnos',
+        badge: '4,96 ★',
         isPrimary: false,
       },
       {

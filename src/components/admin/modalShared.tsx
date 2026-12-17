@@ -47,16 +47,26 @@ const normalizePlayerKey = (name: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ');
 
+const SPANISH_CONNECTOR_WORDS = new Set(['de', 'del', 'la', 'las', 'los', 'y']);
+
 export const getInitials = (name: string): string => {
   const clean = name.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
   if (!clean) return 'JG';
-  const parts = clean.split(/\s+/).filter(Boolean);
+  const rawTokens = clean
+    .split(/[\s/]+/)
+    .map((t) => t.replace(/^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9]+$/g, ''))
+    .filter(Boolean);
+  if (rawTokens.length === 0) return 'JG';
+  const meaningful = rawTokens.filter(
+    (t) => !SPANISH_CONNECTOR_WORDS.has(t.toLowerCase())
+  );
+  const parts = meaningful.length > 0 ? meaningful : rawTokens;
   if (parts.length >= 2) {
     const first = parts[0][0] || '';
     const last = parts[parts.length - 1][0] || '';
     return `${first}${last}`.toUpperCase();
   }
-  return clean.slice(0, 2).toUpperCase();
+  return parts[0].slice(0, 2).toUpperCase();
 };
 
 export const resolvePlayerAvatarUrl = (

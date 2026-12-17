@@ -78,6 +78,19 @@ const TeamBannerImage: React.FC<{
   );
 };
 
+const formatCalloutShortDate = (rawDate: string): string => {
+  const trimmed = (rawDate || '').trim();
+  if (!trimmed) return '';
+  const parts = trimmed.split(/\s+/);
+  if (parts.length >= 3) {
+    const dayPrefix = parts[0].slice(0, 3);
+    const dayNum = parts[1];
+    const monthShort = parts[2].slice(0, 3);
+    return `${dayPrefix} ${dayNum} ${monthShort}`;
+  }
+  return trimmed;
+};
+
 export interface TeamPlayer {
   id: string;
   name: string;
@@ -775,10 +788,11 @@ export const AdminTeams: React.FC = () => {
       };
     });
 
+    const isFemaleCaptain = isFemalePlayerName(player.name) || selectedTeam.gender === 'femenino';
     setTeams(updatedTeams);
     triggerDemoToast(
-      'Capitán Actualizado',
-      `${player.name} ha sido designado capitán oficial de "${selectedTeam.name}".`,
+      isFemaleCaptain ? 'Capitana actualizada' : 'Capitán actualizado',
+      `${player.name} ha sido ${isFemaleCaptain ? 'designada capitana oficial' : 'designado capitán oficial'} de "${selectedTeam.name}".`,
       'success'
     );
   };
@@ -891,7 +905,7 @@ export const AdminTeams: React.FC = () => {
 🗺️ *Ruta Google Maps:* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(call.address)}
 
 👑 *${isFemaleTeam ? 'Capitana' : 'Capitán'}:* ${team.captainName}
-📋 *Entrenador:* ${team.coachName}
+📋 *${isFemalePlayerName(team.coachName) ? 'Entrenadora' : 'Entrenador'}:* ${team.coachName}
 
 ✅ *${isFemaleTeam ? 'JUGADORAS CONFIRMADAS' : 'JUGADORES CONFIRMADOS'} (${confirmed.length}):*
 ${confirmed.map((p, i) => `${i + 1}. ${p.playerName}`).join('\n')}
@@ -983,7 +997,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 </span>
                 <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/20 text-white text-xs font-bold border border-[#8B5CF6]/45 flex items-center gap-1">
                   <Crown className="w-3.5 h-3.5 text-[#B7F229]" />
-                  <span>Capitán: {selectedTeam.captainName}</span>
+                  <span>{isFemalePlayerName(selectedTeam.captainName) || selectedTeam.gender === 'femenino' ? 'Capitana' : 'Capitán'}: {selectedTeam.captainName}</span>
                 </span>
               </div>
 
@@ -1705,7 +1719,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
 
                   <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>Entrenador: {selectedTeam.coachName}</span>
+                    <span>{isFemalePlayerName(selectedTeam.coachName) ? 'Entrenadora' : 'Entrenador'}: {selectedTeam.coachName}</span>
                     <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">Pista reservada en cuadrante</span>
                   </div>
                 </div>
@@ -1725,7 +1739,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <span>Cuerpo Técnico y Liderazgo Deportivo</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Entrenador jefe, capitanes y directrices metodológicas del equipo.
+                Dirección técnica, capitanía y directrices metodológicas del equipo.
               </p>
             </div>
 
@@ -1739,7 +1753,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div className="space-y-1">
                     <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
-                      Entrenador Jefe
+                      {isFemalePlayerName(selectedTeam.coachName) ? 'Entrenadora jefe' : 'Entrenador jefe'}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedTeam.coachName}
@@ -1778,7 +1792,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div className="space-y-1">
                     <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
-                      {selectedTeam.gender === 'femenino' ? 'Capitana oficial' : 'Capitán oficial'}
+                      {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
+                        ? 'Capitana oficial'
+                        : 'Capitán oficial'}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedTeam.captainName}
@@ -1796,7 +1812,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Federación:</span>
-                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Habilitado para firma digital</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                      {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
+                        ? 'Habilitada para firma digital'
+                        : 'Habilitado para firma digital'}
+                    </span>
                   </div>
                 </div>
 
@@ -1806,7 +1826,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
                 >
                   <UserCheck className="w-4 h-4" />
-                  <span>Ver Ficha del Capitán</span>
+                  <span>
+                    {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
+                      ? 'Ver ficha de la capitana'
+                      : 'Ver ficha del capitán'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1817,7 +1841,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <AdminTaskSheet
           isOpen={isAddPlayerModalOpen}
           onClose={() => setIsAddPlayerModalOpen(false)}
-          title={`Añadir jugador`}
+          title={selectedTeam.gender === 'femenino' ? 'Añadir jugadora' : 'Añadir jugador'}
           subtitle={selectedTeam.name}
           maxWidthClass="sm:max-w-md"
           footer={
@@ -1834,7 +1858,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 form="team-add-player-form"
                 className={`${ADMIN_BTN_PRIMARY} w-full`}
               >
-                Añadir jugador
+                {selectedTeam.gender === 'femenino' ? 'Añadir jugadora' : 'Añadir jugador'}
               </button>
             </div>
           }
@@ -1842,12 +1866,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <form id="team-add-player-form" onSubmit={handleAddPlayer} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nombre completo del jugador *
+                {selectedTeam.gender === 'femenino'
+                  ? 'Nombre completo de la jugadora *'
+                  : 'Nombre completo del jugador *'}
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ej: Rodrigo Valenzuela"
+                placeholder={selectedTeam.gender === 'femenino' ? 'Ej: Paula Loureiro' : 'Ej: Rodrigo Valenzuela'}
                 value={newPlayerForm.name}
                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -1913,7 +1939,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 size="sm"
               />
               <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                Designar directamente como capitán del equipo
+                {selectedTeam.gender === 'femenino'
+                  ? 'Designar directamente como capitana del equipo'
+                  : 'Designar directamente como capitán del equipo'}
               </span>
             </label>
           </form>
@@ -2280,9 +2308,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             icon: Shield,
           },
           {
-            label: 'Jugadores',
+            label:
+              venueScopedTeams.length > 0 && venueScopedTeams.every((t) => t.gender === 'femenino')
+                ? 'Jugadoras'
+                : 'Jugadores',
             value: totalVenuePlayers,
-            hint: 'Federados',
+            hint:
+              venueScopedTeams.length > 0 && venueScopedTeams.every((t) => t.gender === 'femenino')
+                ? 'Federadas'
+                : 'Federados',
             icon: Users,
           },
           {
@@ -2302,7 +2336,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Buscar equipo, categoría o capitán"
+              placeholder="Buscar equipo o categoría"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={ADMIN_SEARCH_INPUT_CLASS}
@@ -2441,7 +2475,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                         <Crown className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                        <span>Capitán</span>
+                        <span>
+                          {isFemalePlayerName(team.captainName) || team.gender === 'femenino'
+                            ? 'Capitana'
+                            : 'Capitán'}
+                        </span>
                       </span>
                       <strong className="text-[#0B1A2D] dark:text-slate-100 font-bold truncate">
                         {team.captainName}
@@ -2449,14 +2487,19 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span>Entrenador</span>
+                      <span>{isFemalePlayerName(team.coachName) ? 'Entrenadora' : 'Entrenador'}</span>
                       <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
                         {team.coachName}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span>Jugadores</span>
+                      <span>
+                        {team.gender === 'femenino' ||
+                        (team.players.length > 0 && team.players.every((p) => isFemalePlayerName(p.name)))
+                          ? 'Jugadoras'
+                          : 'Jugadores'}
+                      </span>
                       <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                         {team.players.length} fichas
                       </span>
@@ -2469,8 +2512,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         <Navigation className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                         <span className="truncate">Próximo encuentro</span>
                       </span>
-                      <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0">
-                        {team.callouts[0].date.split(' ')[0]}
+                      <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0 whitespace-nowrap tabular-nums">
+                        {formatCalloutShortDate(team.callouts[0].date)}
                       </span>
                     </div>
                   )}

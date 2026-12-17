@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem, PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
 import { formatEuro, formatLevelEs } from '../../lib/format';
-import { getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
+import { areAllFemaleNames, getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
 import { PlayerAvatar } from './modalShared';
 import {
   Users,
@@ -131,7 +131,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
       errs.phone = 'El teléfono debe contener al menos 8 dígitos.';
     }
     if (newPlayerForm.level < 1.0 || newPlayerForm.level > 7.0) {
-      errs.level = 'El nivel debe estar comprendido entre 1.00 y 7.00.';
+      errs.level = 'El nivel debe estar comprendido entre 1,00 y 7,00.';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -1316,7 +1316,7 @@ export const AdminCustomers: React.FC<{
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por nombre, email o teléfono"
+                  placeholder="Buscar nombre, email o móvil"
                   className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                 />
               </div>
@@ -1466,7 +1466,7 @@ export const AdminCustomers: React.FC<{
                     <CheckCircle2 className="w-4 h-4 text-[#B7F229] shrink-0 mt-0.5" />
                     <div>
                       <strong className="block text-white font-bold">Listas por Nivel Decimal</strong>
-                      <span className="text-slate-400 text-[11px]">Segmentación exacta (ej. 3.5 a 4.0) basada en ELO real.</span>
+                      <span className="text-slate-400 text-[11px]">Segmentación exacta (ej. 3,5 a 4,0) basada en ELO real.</span>
                     </div>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
@@ -1762,7 +1762,15 @@ export const AdminCustomers: React.FC<{
         eyebrow="Clientes y grupos"
         formId="new-group-form"
         submitLabel="Guardar grupo"
-        summaryLeft={`${selectedPlayerNamesForGroup.length} jugadores seleccionados`}
+        summaryLeft={`${selectedPlayerNamesForGroup.length} ${
+          areAllFemaleNames(selectedPlayerNamesForGroup)
+            ? selectedPlayerNamesForGroup.length === 1
+              ? 'jugadora seleccionada'
+              : 'jugadoras seleccionadas'
+            : selectedPlayerNamesForGroup.length === 1
+              ? 'jugador seleccionado'
+              : 'jugadores seleccionados'
+        }`}
         summaryRight={
           newGroupCategory === 'level'
             ? `Nivel ${formatLevelEs(newGroupMinLevel)} – ${formatLevelEs(newGroupMaxLevel)}`
@@ -1898,10 +1906,12 @@ export const AdminCustomers: React.FC<{
                         }}
                         size="sm"
                       />
-                      <img
-                        src={player.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
-                        alt={player.name}
-                        className="w-7 h-7 rounded-full object-cover shrink-0"
+                      <PlayerAvatar
+                        name={player.name}
+                        avatar={player.avatarUrl}
+                        customers={customerList}
+                        size="xs"
+                        className="!rounded-full"
                       />
                       <span className="font-bold text-[#0B1A2D] dark:text-white truncate">
                         {player.name}
@@ -2134,10 +2144,12 @@ export const AdminCustomers: React.FC<{
                     return (
                       <div key={idx} className="py-2.5 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                          <img
-                            src={customer?.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
-                            alt={name}
-                            className="w-8 h-8 rounded-full object-cover"
+                          <PlayerAvatar
+                            name={name}
+                            avatar={customer?.avatarUrl}
+                            customers={customerList}
+                            size="sm"
+                            className="!w-8 !h-8 !rounded-full"
                           />
                           <div>
                             <div className="font-bold text-[#0B1A2D] dark:text-white">{name}</div>

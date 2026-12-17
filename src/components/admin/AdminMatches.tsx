@@ -47,9 +47,11 @@ import {
 import { formatEuro, formatDateDdMmYyyy, formatLevelEs, formatTime24h, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
+  areAllFemaleNames,
   extractBookingDateIso,
   extractBookingTimeHm,
   findScheduleOverlaps,
+  formatPlayersCountEs,
   inferSpanishGenderByName,
 } from '../../lib/demoMetrics';
 import {
@@ -1789,7 +1791,10 @@ export const AdminMatches: React.FC = () => {
           {
             label: 'Plazas libres',
             value: totalOpenSlots,
-            hint: `${activePlayersCount} ${activePlayersCount === 1 ? 'jugador' : 'jugadores'}`,
+            hint: formatPlayersCountEs(
+              dateFilteredMatches.flatMap((m) => m.players.map((p) => p.name)),
+              activePlayersCount
+            ),
             icon: UserPlus,
           },
           {
@@ -2043,11 +2048,11 @@ export const AdminMatches: React.FC = () => {
                     : 'border-[#E5E7EB] dark:border-[#1A314D] hover:shadow-md'
                 }`}
               >
-                {/* 1. Fila Superior: Fecha y Hora Simplificada + Badges de Plazas y Género (Una sola línea) */}
-                <div className="flex items-center justify-between gap-2 min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 min-w-0 flex-1">
+                {/* 1. Fila Superior: Fecha y Hora Completa sin truncar + Badges de Plazas y Género */}
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 shrink-0">
                     <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
-                    <span className="text-[#0B1A2D] dark:text-white font-bold truncate whitespace-nowrap">
+                    <span className="text-[#0B1A2D] dark:text-white font-bold whitespace-nowrap tabular-nums">
                       {formatSimplifiedMatchDate(m.startTime)}
                     </span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[11px] font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0">
@@ -2055,7 +2060,7 @@ export const AdminMatches: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                     {isFinished ? (
                       <span className="inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap shrink-0">
                         <span>Finalizada</span>
@@ -2300,7 +2305,7 @@ export const AdminMatches: React.FC = () => {
                 type="text"
                 value={tempSearch}
                 onChange={(e) => setTempSearch(e.target.value)}
-                placeholder="Buscar por pista, grupo o jugador"
+                placeholder="Buscar pista, grupo o persona"
                 className="w-full h-11 pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {tempSearch && (
@@ -2918,13 +2923,19 @@ export const AdminMatches: React.FC = () => {
           closeMatchDetail();
         }}
         title="¿Eliminar Partida Abierta?"
-        description="Esta acción no se puede deshacer. Se liberará el hueco en el cuadrante y se notificará la cancelación a los jugadores convocados."
+        description={
+          matchToDelete &&
+          (matchToDelete.gender === 'female' ||
+            areAllFemaleNames(matchToDelete.players.map((p) => p.name)))
+            ? 'Esta acción no se puede deshacer. Se liberará el hueco en el cuadrante y se notificará la cancelación a las jugadoras convocadas.'
+            : 'Esta acción no se puede deshacer. Se liberará el hueco en el cuadrante y se notificará la cancelación a los jugadores convocados.'
+        }
         confirmLabel="Sí, Eliminar Partida"
         tone="danger"
         detailContent={
           matchToDelete ? (
             <div className="text-rose-700 dark:text-rose-300 tabular-nums">
-              <strong>{matchToDelete.courtName}</strong> · {formatTime24h(matchToDelete.startTime)} ({formatDateDdMmYyyy(matchToDelete.startTime)}) · {matchToDelete.players.length} jugadores
+              <strong>{matchToDelete.courtName}</strong> · {formatTime24h(matchToDelete.startTime)} ({formatDateDdMmYyyy(matchToDelete.startTime)}) · {formatPlayersCountEs(matchToDelete.players.map((p) => p.name))}
             </div>
           ) : undefined
         }
@@ -2956,7 +2967,11 @@ export const AdminMatches: React.FC = () => {
               <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
                 <span>Rango requerido: <strong className="tabular-nums">{formatLevelEs(notifyGroupMatch.minLevel)} - {formatLevelEs(notifyGroupMatch.maxLevel)}</strong></span>
                 <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                  {formatEuro(notifyGroupMatch.pricePerPlayer)}/jugador
+                  {formatEuro(notifyGroupMatch.pricePerPlayer)}/
+                  {notifyGroupMatch.gender === 'female' ||
+                  areAllFemaleNames(notifyGroupMatch.players.map((p) => p.name))
+                    ? 'jugadora'
+                    : 'jugador'}
                 </span>
               </div>
             </div>
@@ -3046,7 +3061,14 @@ export const AdminMatches: React.FC = () => {
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
                   <span>
-                    Convocatoria oficial con enlace directo para que los jugadores acepten plaza y paguen su 1/4 parte.
+                    Convocatoria oficial con enlace directo para que{' '}
+                    {notifyGroupMatch.gender === 'female' ||
+                    areAllFemaleNames(notifyGroupMatch.players.map((p) => p.name)) ||
+                    (convocatoriaAudienceCategory === 'teams' &&
+                      selectedGroupIdForNotification === 'team-fem-2')
+                      ? 'las jugadoras'
+                      : 'los jugadores'}{' '}
+                    acepten plaza y paguen su 1/4 parte.
                   </span>
                 </div>
               </div>
@@ -3066,7 +3088,12 @@ export const AdminMatches: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Mensaje para los Jugadores *
+                  {notifyGroupMatch.gender === 'female' ||
+                  areAllFemaleNames(notifyGroupMatch.players.map((p) => p.name)) ||
+                  (convocatoriaAudienceCategory === 'teams' &&
+                    selectedGroupIdForNotification === 'team-fem-2')
+                    ? 'Mensaje para las Jugadoras *'
+                    : 'Mensaje para los Jugadores *'}
                 </label>
                 <textarea
                   rows={3}
@@ -3207,7 +3234,11 @@ export const AdminMatches: React.FC = () => {
                     Nivel <strong className="text-[#0B1A2D] dark:text-white">{formatLevelEs(shareNotifyMatch.minLevel)} - {formatLevelEs(shareNotifyMatch.maxLevel)}</strong>
                   </span>
                   <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                    {formatEuro(shareNotifyMatch.pricePerPlayer)}/jugador
+                    {formatEuro(shareNotifyMatch.pricePerPlayer)}/
+                    {shareNotifyMatch.gender === 'female' ||
+                    areAllFemaleNames(shareNotifyMatch.players.map((p) => p.name))
+                      ? 'jugadora'
+                      : 'jugador'}
                   </span>
                 </div>
 
