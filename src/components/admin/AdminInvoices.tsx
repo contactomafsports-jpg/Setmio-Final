@@ -548,7 +548,7 @@ export const AdminInvoices: React.FC = () => {
 
           {isSpainClub && (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">Auto-envío Veri*factu:</span>
+              <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">Auto-envío Veri*factu:</span>{' '}
               <button
                 type="button"
                 onClick={() => setAutoSyncEnabled(!autoSyncEnabled)}
@@ -659,20 +659,23 @@ export const AdminInvoices: React.FC = () => {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
               <Landmark className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-              <span className="font-semibold">Transferencia pendiente:</span>
+              <span className="font-semibold">Transferencia pendiente:</span>{' '}
               <strong className="tabular-nums text-[#0B1A2D] dark:text-white">
                 {formatEuro(channelBreakdown.pendingTransfer)}
               </strong>
               {channelBreakdown.pendingOther > 0 && (
-                <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                  (+ {formatEuro(channelBreakdown.pendingOther)} otros)
-                </span>
+                <>
+                  {' '}
+                  <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                    (+ {formatEuro(channelBreakdown.pendingOther)} otros)
+                  </span>
+                </>
               )}
             </span>
 
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
               <RotateCcw className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-              <span className="font-semibold">Rectificativa:</span>
+              <span className="font-semibold">Rectificativa:</span>{' '}
               <strong className={`tabular-nums ${totalRectified < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'}`}>
                 {formatEuro(totalRectified)}
               </strong>

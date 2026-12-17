@@ -1024,7 +1024,7 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
         >
           {value}
         </span>
-      </div>
+      </div>{' '}
 
       <div className="mt-1 flex-1 flex flex-col justify-between gap-0.5 min-w-0">
         <span
@@ -1037,7 +1037,7 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
           }`}
         >
           {label}
-        </span>
+        </span>{' '}
         {hint && (
           <p
             className={`leading-[1.2] font-medium break-normal ${
@@ -1195,7 +1195,7 @@ export const AdminKPIStrip: React.FC<{
                 }
               >
                 {item.label}
-              </span>
+              </span>{' '}
               {badgeText ? (
                 <span
                   className={`shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums whitespace-nowrap ${
@@ -1214,7 +1214,7 @@ export const AdminKPIStrip: React.FC<{
                   className="w-2 h-2 rounded-full bg-[#B7F229] ring-2 ring-[#B7F229]/30 shrink-0 mt-1"
                 />
               ) : null}
-            </div>
+            </div>{' '}
 
             <div className="min-w-0 space-y-1">
               <div className="flex items-baseline gap-2 flex-wrap">
@@ -1228,13 +1228,13 @@ export const AdminKPIStrip: React.FC<{
                   } leading-tight font-extrabold tabular-nums ${valueColorClass}`}
                 >
                   {item.value}
-                </span>
+                </span>{' '}
                 {!isBalancedThreeRow && isDelta && item.hint && (
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums leading-tight">
                     {item.hint}
                   </span>
                 )}
-              </div>
+              </div>{' '}
 
               {(isBalancedThreeRow || !isDelta) && item.hint && (
                 <p

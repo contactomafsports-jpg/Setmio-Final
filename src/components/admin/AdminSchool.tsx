@@ -4337,7 +4337,7 @@ export const AdminSchool: React.FC = () => {
 
                 {coachCalendarView && (
                   <div className="flex items-center gap-2 pr-1">
-                    <span className="font-bold text-[#64748B] dark:text-slate-400">Profesor:</span>
+                    <span className="font-bold text-[#64748B] dark:text-slate-400">Profesor:</span>{' '}
                     <select
                       value={selectedCoachFilter}
                       onChange={(e) => setSelectedCoachFilter(e.target.value)}

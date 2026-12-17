@@ -260,11 +260,11 @@ export const AdminNotificationSettings: React.FC = () => {
             </div>
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 space-y-1 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex justify-between gap-2">
-                <span>Remitente:</span>
+                <span>Remitente:</span>{' '}
                 <span className="font-bold text-[#0B1A2D] dark:text-slate-200 truncate">{channelsConfig.push.senderName}</span>
               </div>
               <div className="flex justify-between items-center text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                <span>Estado:</span>
+                <span>Estado:</span>{' '}
                 <span className="flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> {channelsConfig.push.status}
                 </span>
@@ -312,11 +312,11 @@ export const AdminNotificationSettings: React.FC = () => {
             </div>
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 space-y-1 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex justify-between gap-2">
-                <span>Línea WABA:</span>
+                <span>Línea WABA:</span>{' '}
                 <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">{channelsConfig.whatsapp.phoneNumber}</span>
               </div>
               <div className="flex justify-between items-center text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                <span>Estado:</span>
+                <span>Estado:</span>{' '}
                 <span className="flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> {channelsConfig.whatsapp.status}
                 </span>
@@ -364,11 +364,11 @@ export const AdminNotificationSettings: React.FC = () => {
             </div>
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 space-y-1 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex justify-between gap-2">
-                <span>Remitente:</span>
+                <span>Remitente:</span>{' '}
                 <span className="font-bold text-[10px] text-[#0B1A2D] dark:text-slate-200 truncate">{channelsConfig.email.fromEmail}</span>
               </div>
               <div className="flex justify-between items-center text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                <span>Estado:</span>
+                <span>Estado:</span>{' '}
                 <span className="flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> {channelsConfig.email.status}
                 </span>

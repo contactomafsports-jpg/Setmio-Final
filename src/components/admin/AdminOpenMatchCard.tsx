@@ -121,13 +121,13 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
             <div className="flex items-baseline gap-1 whitespace-nowrap">
               <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                 Socio:
-              </span>
+              </span>{' '}
               <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                 {formatEuro(socioPrice)}
               </span>
             </div>
             <div className="flex items-baseline gap-1 text-[11px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-              <span className="font-medium">No socio:</span>
+              <span className="font-medium">No socio:</span>{' '}
               <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
                 {formatEuro(noSocioPrice)}
               </span>

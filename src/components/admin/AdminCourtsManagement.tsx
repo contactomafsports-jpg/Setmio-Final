@@ -490,7 +490,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     Acceso Autónomo
                   </span>
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-                    <span>PIN Activo:</span>
+                    <span>PIN Activo:</span>{' '}
                     <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {revealedCourtPinId === court.id ? (court.accessPin || '4821#') : '••••'}
                     </span>
@@ -833,7 +833,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       </p>
 
                       <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                        <span>Operador:</span>
+                        <span>Operador:</span>{' '}
                         <span className="font-semibold text-slate-600 dark:text-slate-400">
                           {log.actor || 'IoT Cloud Pro'}
                         </span>
@@ -1215,7 +1215,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 Sede asignada
               </label>
               <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[13px]">
-                <span className="text-slate-600 dark:text-slate-300 font-medium">Sede activa:</span>
+                <span className="text-slate-600 dark:text-slate-300 font-medium">Sede activa:</span>{' '}
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   {activeVenueObj?.name}
                 </span>

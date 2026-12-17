@@ -1864,7 +1864,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
                       {isFemalePlayerName(selectedTeam.coachName) ? 'Entrenadora jefe' : 'Entrenador jefe'}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
@@ -1878,11 +1878,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Contacto directo:</span>
+                    <span className="text-slate-400">Contacto directo:</span>{' '}
                     <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">{selectedTeam.coachPhone || '+34 600 11 22 33'}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Certificación:</span>
+                    <span className="text-slate-400">Certificación:</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Nivel 2 Federación Española</span>
                   </div>
                 </div>
@@ -1903,7 +1903,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
                       {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
                         ? 'Capitana oficial'
                         : 'Capitán oficial'}
@@ -1919,11 +1919,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Funciones:</span>
+                    <span className="text-slate-400">Funciones:</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-slate-200">Alineación, actas y pista</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Federación:</span>
+                    <span className="text-slate-400">Federación:</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
                         ? 'Habilitada para firma digital'

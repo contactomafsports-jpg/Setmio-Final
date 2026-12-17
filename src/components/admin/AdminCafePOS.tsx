@@ -2642,7 +2642,7 @@ export const AdminCafePOS: React.FC<{
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
               <span className="text-xs sm:text-[13px] font-semibold text-[#64748B] dark:text-slate-300 block">
                 Método de Cobro en Mostrador:
-              </span>
+              </span>{' '}
               <div className={`grid ${availablePaymentMethods.length <= 2 ? 'grid-cols-2' : availablePaymentMethods.length <= 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'} gap-2`}>
                 {availablePaymentMethods.map((m) => {
                   const IconComponent = m.icon;
@@ -2670,7 +2670,7 @@ export const AdminCafePOS: React.FC<{
             {/* Cart Total & Action */}
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
-                <span className="text-[#64748B] dark:text-slate-300 font-medium">{t('pos.selectedPaymentMethod', 'Método seleccionado:')}</span>
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{t('pos.selectedPaymentMethod', 'Método seleccionado:')}</span>{' '}
                 <span className="font-bold inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#0B1A2D]/15 dark:border-[#B7F229]/30 whitespace-nowrap shrink-0">
                   {activePaymentMethodObj && <activePaymentMethodObj.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />}
                   <span>{activePaymentMethodObj?.label}</span>
@@ -2678,7 +2678,7 @@ export const AdminCafePOS: React.FC<{
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap">Total a Cobrar:</span>
+                <span className="text-sm font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap">Total a Cobrar:</span>{' '}
                 <span className="text-2xl sm:text-3xl font-black text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap tabular-nums">
                   {formatEuro(cartTotal)}
                 </span>
@@ -3196,17 +3196,17 @@ export const AdminCafePOS: React.FC<{
             {/* Totales e Impuestos */}
             <div className="p-3.5 rounded-[16px] bg-slate-100/70 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-xs space-y-1.5">
               <div className="flex justify-between text-slate-500">
-                <span>Base Imponible:</span>
+                <span>Base Imponible:</span>{' '}
                 <span className="tabular-nums">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
               </div>
               <div className="flex justify-between text-slate-500">
-                <span>IVA Incluido (10% / 21%):</span>
+                <span>IVA Incluido (10% / 21%):</span>{' '}
                 <span className="tabular-nums">
                   {formatEuro(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
                 </span>
               </div>
               <div className="flex justify-between font-black text-[#0B1A2D] dark:text-white pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
-                <span>Total Cobrado:</span>
+                <span>Total Cobrado:</span>{' '}
                 <span className="text-sm tabular-nums">{formatEuro(selectedPaymentDetail.amount)}</span>
               </div>
             </div>
@@ -4137,7 +4137,7 @@ export const AdminCafePOS: React.FC<{
             ))}
             <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
-              <span>TOTAL PAGADO:</span>
+              <span>TOTAL PAGADO:</span>{' '}
               <span>{formatEuro(selectedPaymentDetail.amount)}</span>
             </div>
             <div>MÉTODO: {selectedPaymentDetail.paymentMethod}</div>
@@ -4145,20 +4145,20 @@ export const AdminCafePOS: React.FC<{
         ) : (
           <div style={{ fontSize: '11px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Ventas Datáfono:</span>
+              <span>Ventas Datáfono:</span>{' '}
               <span>{formatEuro(arqueoCardTotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Ventas Efectivo:</span>
+              <span>Ventas Efectivo:</span>{' '}
               <span>{formatEuro(arqueoCashTotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Cobros Monedero Club:</span>
+              <span>Cobros Monedero Club:</span>{' '}
               <span>{formatEuro(arqueoWalletTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
-              <span>TOTAL TURNO:</span>
+              <span>TOTAL TURNO:</span>{' '}
               <span>{formatEuro(arqueoSalesTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />

@@ -2120,7 +2120,7 @@ export const AdminMatches: React.FC = () => {
                 {/* 3. Nivel ELO & Desglose de Precios (Socio / No socio) */}
                 <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[#F5F7F8] dark:bg-[#071220] rounded-xl text-xs sm:text-sm border border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
                   <div className="font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">Nivel:</span>
+                    <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">Nivel:</span>{' '}
                     <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-xs sm:text-[13px] whitespace-nowrap tabular-nums">
                       {formatLevelEs(m.minLevel)} – {formatLevelEs(m.maxLevel)}
                     </span>
@@ -2128,13 +2128,13 @@ export const AdminMatches: React.FC = () => {
 
                   <div className="text-right flex flex-col items-end leading-tight space-y-0.5 shrink-0">
                     <div className="flex items-baseline gap-1 whitespace-nowrap">
-                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Socio:</span>
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Socio:</span>{' '}
                       <span className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                         {formatEuro(socioPrice)}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-1 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">No socio:</span>
+                      <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">No socio:</span>{' '}
                       <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {formatEuro(noSocioPrice)}
                       </span>

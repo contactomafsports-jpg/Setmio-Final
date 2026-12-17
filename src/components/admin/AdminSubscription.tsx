@@ -238,7 +238,7 @@ export const AdminSubscription: React.FC = () => {
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
               Límites de Uso
-            </h2>
+            </h2>{' '}
             <span className="text-xs tabular-nums text-[#64748B] dark:text-slate-400">
               {activeConcreteVenue
                 ? `${selectedVenueCourtsCount} ${selectedVenueCourtsCount === 1 ? 'pista' : 'pistas'} en ${activeVenueShortLabel}`
@@ -252,7 +252,7 @@ export const AdminSubscription: React.FC = () => {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-[#64748B] dark:text-slate-300">
                     {metric.label}
-                  </span>
+                  </span>{' '}
                   <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                     {metric.valueLabel}
                   </span>
@@ -306,7 +306,7 @@ export const AdminSubscription: React.FC = () => {
                 billingCycle === 'yearly' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              <span>Anual</span>
+              <span>Anual</span>{' '}
               <span
                 className={`text-[10px] tabular-nums ${
                   billingCycle === 'yearly'

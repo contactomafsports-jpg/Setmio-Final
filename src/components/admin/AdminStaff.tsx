@@ -518,10 +518,15 @@ export const AdminStaff: React.FC<{
     [staffList, selectedStaffDetailId]
   );
 
+  const staffMatchesVenueId = (s: StaffMember, targetVenueId: string) => {
+    if (!targetVenueId || targetVenueId === 'all') return true;
+    const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
+    return assigned.includes('all') || assigned.includes(targetVenueId) || s.venueId === targetVenueId;
+  };
+
   const staffMatchesActiveVenue = (s: StaffMember) => {
     if (isAllVenuesSelected) return true;
-    const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
-    return assigned.includes('all') || assigned.includes(selectedVenueId) || s.venueId === selectedVenueId;
+    return staffMatchesVenueId(s, selectedVenueId);
   };
 
   // Filtrado de Personal sincronizado con selector estándar de sede
@@ -597,13 +602,10 @@ export const AdminStaff: React.FC<{
   }, [selectedCoachForCalendar, venueScopedStaff]);
 
   const shiftModalStaffOptions = useMemo(() => {
-    if (isAllVenuesSelected) return staffList;
-    const currentSelected = editingShiftId ? staffList.find((s) => s.id === shiftStaffId) : undefined;
-    if (currentSelected && !venueScopedStaff.some((s) => s.id === currentSelected.id)) {
-      return [currentSelected, ...venueScopedStaff];
-    }
-    return venueScopedStaff;
-  }, [isAllVenuesSelected, staffList, venueScopedStaff, editingShiftId, shiftStaffId]);
+    const targetVenue = isMultiVenue ? shiftVenueId : isAllVenuesSelected ? 'all' : selectedVenueId;
+    if (!targetVenue || targetVenue === 'all') return staffList;
+    return staffList.filter((s) => staffMatchesVenueId(s, targetVenue));
+  }, [staffList, isMultiVenue, shiftVenueId, isAllVenuesSelected, selectedVenueId]);
 
   const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
@@ -613,17 +615,19 @@ export const AdminStaff: React.FC<{
   // Handlers
   const handleOpenCreateShiftModal = (preselectedStaffId?: string) => {
     setEditingShiftId(null);
-    const defaultStaffPool = venueScopedStaff.length > 0 ? venueScopedStaff : staffList;
-    const targetStaffId = preselectedStaffId || defaultStaffPool[0]?.id || 'staff-1';
-    const targetStaff = staffList.find((s) => s.id === targetStaffId);
-    setShiftStaffId(targetStaffId);
-    const defaultStaffVenue =
-      !isAllVenuesSelected
-        ? effectiveVenueId
-        : targetStaff?.venueId && targetStaff.venueId !== 'all'
-          ? targetStaff.venueId
-          : effectiveVenueId;
+    const preselectedStaff = preselectedStaffId ? staffList.find((s) => s.id === preselectedStaffId) : undefined;
+    const defaultStaffVenue = !isAllVenuesSelected
+      ? effectiveVenueId
+      : preselectedStaff?.venueId && preselectedStaff.venueId !== 'all'
+        ? preselectedStaff.venueId
+        : effectiveVenueId;
+    const defaultPool = staffList.filter((s) => staffMatchesVenueId(s, defaultStaffVenue));
+    const targetStaffId =
+      preselectedStaff && staffMatchesVenueId(preselectedStaff, defaultStaffVenue)
+        ? preselectedStaff.id
+        : defaultPool[0]?.id || '';
     setShiftVenueId(defaultStaffVenue);
+    setShiftStaffId(targetStaffId);
     setShiftDate(TODAY_SHIFT_ISO);
     setShiftStartTime('15:30');
     setShiftEndTime('22:00');
@@ -648,7 +652,15 @@ export const AdminStaff: React.FC<{
 
   const handleSaveShift = (e: React.FormEvent) => {
     e.preventDefault();
-    const staff = staffList.find((s) => s.id === shiftStaffId) || staffList[0];
+    const staff = staffList.find((s) => s.id === shiftStaffId);
+    if (!staff) {
+      triggerDemoToast(
+        'Selecciona un empleado',
+        'Elige un empleado asignado a la sede seleccionada para guardar el turno.',
+        'info'
+      );
+      return;
+    }
     const targetVenue = venues.find((v) => v.id === shiftVenueId) || realVenues[0] || venues[0];
 
     if (editingShiftId) {
@@ -2278,10 +2290,12 @@ export const AdminStaff: React.FC<{
               Empleado / Profesor Asignado
             </label>
             <select
+              required
               value={shiftStaffId}
               onChange={(e) => setShiftStaffId(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
+              <option value="">Selecciona empleado / profesor</option>
               {shiftModalStaffOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} — {s.roleTitle}
@@ -2297,7 +2311,14 @@ export const AdminStaff: React.FC<{
               </label>
               <select
                 value={shiftVenueId}
-                onChange={(e) => setShiftVenueId(e.target.value)}
+                onChange={(e) => {
+                  const nextVenueId = e.target.value;
+                  setShiftVenueId(nextVenueId);
+                  const currentStaff = staffList.find((s) => s.id === shiftStaffId);
+                  if (currentStaff && !staffMatchesVenueId(currentStaff, nextVenueId)) {
+                    setShiftStaffId('');
+                  }
+                }}
                 className={ADMIN_INPUT_CLASS}
               >
                 {realVenues.map((v) => (
@@ -2309,7 +2330,7 @@ export const AdminStaff: React.FC<{
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="space-y-3">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>Fecha</label>
               <input
@@ -2317,28 +2338,30 @@ export const AdminStaff: React.FC<{
                 required
                 value={shiftDate}
                 onChange={(e) => setShiftDate(e.target.value)}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                className={`${ADMIN_INPUT_CLASS} w-full tabular-nums`}
               />
             </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>Inicio</label>
-              <input
-                type="time"
-                required
-                value={shiftStartTime}
-                onChange={(e) => setShiftStartTime(e.target.value)}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
-            </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>Fin</label>
-              <input
-                type="time"
-                required
-                value={shiftEndTime}
-                onChange={(e) => setShiftEndTime(e.target.value)}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Inicio</label>
+                <input
+                  type="time"
+                  required
+                  value={shiftStartTime}
+                  onChange={(e) => setShiftStartTime(e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Fin</label>
+                <input
+                  type="time"
+                  required
+                  value={shiftEndTime}
+                  onChange={(e) => setShiftEndTime(e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
             </div>
           </div>
 

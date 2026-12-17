@@ -251,7 +251,7 @@ export const AdminSmartCourts: React.FC = () => {
 
                 {dev.deviceType === 'pin_pad_lock' && dev.currentAccessPin && (
                   <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-600 dark:text-slate-400 font-medium">PIN activo actual:</span>
+                    <span className="text-slate-600 dark:text-slate-400 font-medium">PIN activo actual:</span>{' '}
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="tabular-nums text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tracking-wider">
                         {revealedPinDeviceId === dev.id ? dev.currentAccessPin : '••••'}

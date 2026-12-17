@@ -195,11 +195,26 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 h1, h2, h3, h4 {
   font-family: 'Plus Jakarta Sans', 'Manrope', sans-serif;
   letter-spacing: -0.008em;
-  word-spacing: 0.035em;
+  word-spacing: 0.06em;
 }
 h1.tracking-tight, h2.tracking-tight, h3.tracking-tight, h4.tracking-tight {
   letter-spacing: -0.01em;
-  word-spacing: 0.035em;
+  word-spacing: 0.08em;
+}
+[data-admin-shell] {
+  word-spacing: 0.08em;
+}
+[data-admin-shell] h1,
+[data-admin-shell] h2,
+[data-admin-shell] h3,
+[data-admin-shell] h4 {
+  word-spacing: 0.08em;
+}
+[data-admin-shell] .tracking-tight {
+  word-spacing: 0.1em;
+}
+[data-admin-shell] .uppercase {
+  word-spacing: 0.15em;
 }
 
 @layer utilities {

@@ -2515,15 +2515,15 @@ export const AdminCustomers: React.FC<{
           customerToDelete ? (
             <div className="space-y-1 text-left">
               <div className="flex justify-between">
-                <span className="text-slate-500">{getMemberRoleLabel(customerToDelete.name)}:</span>
+                <span className="text-slate-500">{getMemberRoleLabel(customerToDelete.name)}:</span>{' '}
                 <span className="font-bold text-[#0B1A2D] dark:text-white">{customerToDelete.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Número:</span>
+                <span className="text-slate-500">Número:</span>{' '}
                 <span className="tabular-nums font-bold">{customerToDelete.memberNum}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Saldo pendiente:</span>
+                <span className="text-slate-500">Saldo pendiente:</span>{' '}
                 <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">{formatEuro(customerToDelete.balance)}</span>
               </div>
             </div>
