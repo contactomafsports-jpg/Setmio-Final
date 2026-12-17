@@ -35,6 +35,7 @@ import {
 } from '../../lib/bookingStatus';
 import {
   buildLocalEndHm,
+  classifyAgendaDayBooking,
   extractBookingDateIso,
   extractBookingTimeHm,
   getMemberRoleLabel,
@@ -138,10 +139,11 @@ export const AdminAgenda: React.FC = () => {
       // ignore storage error
     }
   }, [agendaStatusFilter]);
-  const [nowMinutes, setNowMinutes] = useState<number>(() => {
-    const now = new Date();
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const nowMinutes = useMemo(() => {
+    const now = new Date(nowMs);
     return now.getHours() * 60 + now.getMinutes();
-  });
+  }, [nowMs]);
 
   const dateInputRef = useRef<HTMLInputElement>(null);
   const gridScrollRef = useRef<HTMLDivElement>(null);
@@ -151,11 +153,19 @@ export const AdminAgenda: React.FC = () => {
 
   useEffect(() => {
     const updateNow = () => {
-      const now = new Date();
-      setNowMinutes(now.getHours() * 60 + now.getMinutes());
+      setNowMs(Date.now());
     };
-    const timer = window.setInterval(updateNow, 60_000);
-    return () => window.clearInterval(timer);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') updateNow();
+    };
+    const timer = window.setInterval(updateNow, 30_000);
+    window.addEventListener('focus', updateNow);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', updateNow);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -282,7 +292,12 @@ export const AdminAgenda: React.FC = () => {
         }
         return true;
       })
-      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+      .sort(
+        (a, b) =>
+          a.startTime.localeCompare(b.startTime) ||
+          (a.courtName || '').localeCompare(b.courtName || '') ||
+          a.id.localeCompare(b.id)
+      );
   }, [bookings, currentDate, concreteVenues.length, showAllAgendaVenues, effectiveAgendaVenueId, courts]);
 
   const bookingsByCourt = useMemo(() => {
@@ -436,37 +451,10 @@ export const AdminAgenda: React.FC = () => {
 
   const filteredDayBookings = useMemo(() => {
     if (agendaStatusFilter === 'all') return dayBookings;
-    return dayBookings.filter((b) => {
-      const bookingCode = resolveBookingStatus(b, Date.now()).code;
-      const paymentCode = resolvePaymentStatus(b).code;
-      if (agendaStatusFilter === 'confirmed') {
-        return bookingCode === 'confirmed' || bookingCode === 'in_progress';
-      }
-      if (agendaStatusFilter === 'pending') {
-        return paymentCode === 'pending' || paymentCode === 'partially_paid';
-      }
-      if (agendaStatusFilter === 'completed') {
-        return bookingCode === 'completed';
-      }
-      return true;
-    });
-  }, [dayBookings, agendaStatusFilter]);
+    return dayBookings.filter((b) => classifyAgendaDayBooking(b, nowMs) === agendaStatusFilter);
+  }, [dayBookings, agendaStatusFilter, nowMs]);
 
-  const previewBookings = useMemo(() => {
-    const tierForBooking = (b: Booking) => {
-      const code = resolveBookingStatus(b, Date.now()).code;
-      if (code === 'in_progress') return 0;
-      if (code === 'confirmed') return 1;
-      return 2;
-    };
-    return [...filteredDayBookings]
-      .sort((a, b) => {
-        const diff = tierForBooking(a) - tierForBooking(b);
-        if (diff !== 0) return diff;
-        return a.startTime.localeCompare(b.startTime);
-      })
-      .slice(0, 6);
-  }, [filteredDayBookings]);
+  const previewBookings = filteredDayBookings;
 
   const selectedCourtStats = useMemo(() => {
     if (!selectedCourtInfo) return null;
@@ -737,7 +725,7 @@ export const AdminAgenda: React.FC = () => {
                             );
                             const startHm = booking.startTime.split('T')[1]?.slice(0, 5) || '';
                             const endHm = booking.endTime?.split('T')[1]?.slice(0, 5) || '';
-                            const bookingState = resolveBookingStatus(booking, Date.now());
+                            const bookingState = resolveBookingStatus(booking, nowMs);
                             const paymentState = resolvePaymentStatus(booking);
                             const isFinished = bookingState.code === 'completed';
                             const isLive = bookingState.code === 'in_progress';

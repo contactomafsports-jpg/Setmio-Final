@@ -8,7 +8,12 @@ import {
   POSTransactionItem,
 } from '../types/database';
 import { formatDateEsShort, getTodayIso } from './format';
-import { cleanCourtDisplayName, cleanVenueShortName, resolvePaymentStatus } from './bookingStatus';
+import {
+  cleanCourtDisplayName,
+  cleanVenueShortName,
+  resolveBookingStatus,
+  resolvePaymentStatus,
+} from './bookingStatus';
 
 export const parseTimeHmToMinutes = (hm?: string): number | null => {
   if (!hm) return null;
@@ -197,6 +202,23 @@ export const computeTodayBookingMetrics = (
     totalTodayAmount: Math.round((paidTodaySum + pendingTodaySum) * 100) / 100,
     pendingTodayCount,
   };
+};
+
+export type AgendaBookingBucket = 'confirmed' | 'pending' | 'completed';
+
+export const classifyAgendaDayBooking = (
+  booking: Booking,
+  nowMs: number = Date.now()
+): AgendaBookingBucket => {
+  const bookingState = resolveBookingStatus(booking, nowMs);
+  if (bookingState.code === 'completed' || bookingState.code === 'no_show') {
+    return 'completed';
+  }
+  const paymentState = resolvePaymentStatus(booking);
+  if (paymentState.pendingAmount > 0) {
+    return 'pending';
+  }
+  return 'confirmed';
 };
 
 export const resolveTransactionChannel = (tx: POSTransactionItem): PaymentChannel => {
