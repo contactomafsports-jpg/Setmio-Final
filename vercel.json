@@ -1,5 +1,5 @@
 {
-  "installCommand": "bunx bun@latest install --frozen-lockfile",
+  "installCommand": "bunx bun@latest install",
   "redirects": [
     { "source": "/soluciones/clubes-padel", "destination": "/soluciones/clubes", "permanent": true },
     { "source": "/soluciones/clubes-padel/", "destination": "/soluciones/clubes", "permanent": true },
