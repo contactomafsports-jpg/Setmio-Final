@@ -586,6 +586,25 @@ export const AdminStaff: React.FC<{
     () => staffList.filter(staffMatchesActiveVenue),
     [staffList, isAllVenuesSelected, selectedVenueId]
   );
+
+  useEffect(() => {
+    if (
+      selectedCoachForCalendar !== 'all' &&
+      !venueScopedStaff.some((s) => s.id === selectedCoachForCalendar)
+    ) {
+      setSelectedCoachForCalendar('all');
+    }
+  }, [selectedCoachForCalendar, venueScopedStaff]);
+
+  const shiftModalStaffOptions = useMemo(() => {
+    if (isAllVenuesSelected) return staffList;
+    const currentSelected = editingShiftId ? staffList.find((s) => s.id === shiftStaffId) : undefined;
+    if (currentSelected && !venueScopedStaff.some((s) => s.id === currentSelected.id)) {
+      return [currentSelected, ...venueScopedStaff];
+    }
+    return venueScopedStaff;
+  }, [isAllVenuesSelected, staffList, venueScopedStaff, editingShiftId, shiftStaffId]);
+
   const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
   const todayShiftsCount = filteredShifts.filter((s) => s.date === TODAY_SHIFT_ISO).length;
@@ -594,13 +613,16 @@ export const AdminStaff: React.FC<{
   // Handlers
   const handleOpenCreateShiftModal = (preselectedStaffId?: string) => {
     setEditingShiftId(null);
-    const targetStaffId = preselectedStaffId || staffList[0]?.id || 'staff-1';
+    const defaultStaffPool = venueScopedStaff.length > 0 ? venueScopedStaff : staffList;
+    const targetStaffId = preselectedStaffId || defaultStaffPool[0]?.id || 'staff-1';
     const targetStaff = staffList.find((s) => s.id === targetStaffId);
     setShiftStaffId(targetStaffId);
     const defaultStaffVenue =
-      targetStaff?.venueId && targetStaff.venueId !== 'all'
-        ? targetStaff.venueId
-        : effectiveVenueId;
+      !isAllVenuesSelected
+        ? effectiveVenueId
+        : targetStaff?.venueId && targetStaff.venueId !== 'all'
+          ? targetStaff.venueId
+          : effectiveVenueId;
     setShiftVenueId(defaultStaffVenue);
     setShiftDate(TODAY_SHIFT_ISO);
     setShiftStartTime('15:30');
@@ -1752,7 +1774,7 @@ export const AdminStaff: React.FC<{
                 className="min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
               >
                 <option value="all">Todo el Personal</option>
-                {staffList.map((s) => (
+                {venueScopedStaff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.roleTitle})
                   </option>
@@ -2142,7 +2164,7 @@ export const AdminStaff: React.FC<{
               .filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any))
               .map((coach) => {
                 const venueGroups = academyGroups.filter(
-                  (g) => isAllVenuesSelected || !g.venueId || g.venueId === selectedVenueId
+                  (g) => isAllVenuesSelected || g.venueId === selectedVenueId
                 );
                 const assigned = venueGroups.filter((g) =>
                   coach.assignedGroupIds?.includes(g.id) || g.coachName === coach.name
@@ -2260,7 +2282,7 @@ export const AdminStaff: React.FC<{
               onChange={(e) => setShiftStaffId(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              {staffList.map((s) => (
+              {shiftModalStaffOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} — {s.roleTitle}
                 </option>
@@ -2425,7 +2447,9 @@ export const AdminStaff: React.FC<{
         }
       >
         <div className="space-y-1.5 text-xs">
-          {academyGroups.map((g) => {
+          {academyGroups
+            .filter((g) => isAllVenuesSelected || g.venueId === selectedVenueId)
+            .map((g) => {
             const isChecked = assignedGroupsTemp.includes(g.id);
             return (
               <label

@@ -241,8 +241,8 @@ export const AdminSubscription: React.FC = () => {
             </h2>
             <span className="text-xs tabular-nums text-[#64748B] dark:text-slate-400">
               {activeConcreteVenue
-                ? `${selectedVenueCourtsCount} pistas en ${activeVenueShortLabel}`
-                : `Hasta ${currentPlan.maxCourts} pistas`}
+                ? `${selectedVenueCourtsCount} ${selectedVenueCourtsCount === 1 ? 'pista' : 'pistas'} en ${activeVenueShortLabel}`
+                : `${totalClubCourts} / ${currentPlan.maxCourts} ${currentPlan.maxCourts === 1 ? 'pista' : 'pistas'}`}
             </span>
           </div>
 
@@ -363,7 +363,9 @@ export const AdminSubscription: React.FC = () => {
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>
-                        Hasta <strong>{p.maxCourts}{' '}pistas</strong>
+                        {'Hasta '}
+                        <strong>{p.maxCourts}</strong>
+                        {` ${p.maxCourts === 1 ? 'pista' : 'pistas'}`}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">

@@ -166,7 +166,7 @@ export const INITIAL_PLANS: Plan[] = [
     priceMonthly: 159,
     priceYearly: 1590,
     currency: 'EUR',
-    maxCourts: 20,
+    maxCourts: 40,
     maxUsers: 50,
     hasPublicWeb: true,
     hasCustomDomain: true,
