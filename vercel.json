@@ -1,4 +1,5 @@
 {
+  "installCommand": "bun install --frozen-lockfile",
   "redirects": [
     { "source": "/soluciones/clubes-padel", "destination": "/soluciones/clubes", "permanent": true },
     { "source": "/soluciones/clubes-padel/", "destination": "/soluciones/clubes", "permanent": true },
