@@ -516,6 +516,115 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       },
     ],
   },
+  {
+    id: 'team-4',
+    name: 'Pádel San Mateo Santiago',
+    category: '2ª Categoría FGP',
+    gender: 'mixto',
+    ageGroup: 'absoluto',
+    venueId: 'venue-santiago',
+    venueName: 'Sede Santiago',
+    photoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+    captainName: 'Brais Quintana',
+    coachName: 'Carmen Lago',
+    coachSpecialty: 'Táctica de Parejas Mixtas & Transición',
+    coachPhone: '+34 655 88 99 00',
+    tacticalStyle: 'Juego dinámico en cruzado con cobertura rápida del centro y globos profundos.',
+    updatedAt: '12/12/2026',
+    players: [
+      { id: 'p401', name: 'Brais Quintana', level: 4.2, position: 'Revés', isCaptain: true, phone: '+34 611 33 44 55', federationLicense: 'GA-5101-M' },
+      { id: 'p402', name: 'Carla Noche', level: 3.6, position: 'Drive', phone: '+34 622 44 55 66', federationLicense: 'GA-5102-M' },
+      { id: 'p403', name: 'Iván Gómez', level: 3.45, position: 'Drive', phone: '+34 633 55 66 77', federationLicense: 'GA-5103-M' },
+      { id: 'p404', name: 'Nuria Blanco', level: 3.7, position: 'Ambas', phone: '+34 644 66 77 88', federationLicense: 'GA-5104-M' },
+    ],
+    callouts: [
+      {
+        id: 'cal-4',
+        rivalClub: 'Compostela Pádel Indoor',
+        rivalTeam: 'Compostela Mixto A',
+        date: (() => {
+          const iso = getRelativeIsoDate(5);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const wd = dt.toLocaleDateString('es-ES', { weekday: 'long' });
+          const mon = dt.toLocaleDateString('es-ES', { month: 'long' }).toLowerCase();
+          return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d} ${mon} ${y}`;
+        })(),
+        time: '18:30',
+        address: 'Polígono do Tambre, Santiago de Compostela',
+        mapCoordinates: '42.9056,-8.5284',
+        competition: 'Liga Interclubes Santiago',
+        status: 'upcoming',
+        attendance: [
+          { playerId: 'p401', playerName: 'Brais Quintana', status: 'confirmed' },
+          { playerId: 'p402', playerName: 'Carla Noche', status: 'confirmed' },
+          { playerId: 'p403', playerName: 'Iván Gómez', status: 'doubt' },
+        ],
+      },
+    ],
+    trainings: [
+      { id: 'tr-401', day: 'Martes', time: '19:30 - 21:00', courtName: 'Pista 1 — Compostela Pro', focus: 'Sincronización de subida a red en parejas mixtas' },
+    ],
+    standings: [
+      { position: 1, teamName: 'Pádel San Mateo Santiago', isOurClub: true, played: 2, won: 2, lost: 0, points: 6, setsWon: 7, setsLost: 2, setsDiff: '+5' },
+      { position: 2, teamName: 'Compostela Pádel Indoor', isOurClub: false, played: 2, won: 1, lost: 1, points: 3, setsWon: 4, setsLost: 4, setsDiff: '0' },
+    ],
+    matches: [],
+  },
+  {
+    id: 'team-5',
+    name: 'Pádel San Mateo Vigo',
+    category: '1ª Categoría Sur FGP',
+    gender: 'masculino',
+    ageGroup: 'absoluto',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
+    photoUrl: 'https://images.unsplash.com/photo-1612534847738-b3af9bc31f0c?auto=format&fit=crop&w=800&q=80',
+    captainName: 'Gonzalo Barreiro',
+    coachName: 'Gonzalo Barreiro',
+    coachSpecialty: 'Potencia en Red & Presión en Saque',
+    coachPhone: '+34 666 99 00 11',
+    tacticalStyle: 'Presión constante sobre la volea rival y definición agresiva por tres metros.',
+    updatedAt: '12/12/2026',
+    players: [
+      { id: 'p501', name: 'Gonzalo Barreiro', level: 4.4, position: 'Revés', isCaptain: true, phone: '+34 666 99 00 11', federationLicense: 'GA-6101-V' },
+      { id: 'p502', name: 'Lucas Piñeiro', level: 3.85, position: 'Ambas', phone: '+34 677 88 99 12', federationLicense: 'GA-6102-V' },
+      { id: 'p503', name: 'Diego Soto', level: 3.9, position: 'Drive', phone: '+34 622 33 44 55', federationLicense: 'GA-6103-V' },
+      { id: 'p504', name: 'Óscar Díaz', level: 4.1, position: 'Revés', phone: '+34 688 11 22 33', federationLicense: 'GA-6104-V' },
+    ],
+    callouts: [
+      {
+        id: 'cal-5',
+        rivalClub: 'Rías Baixas Pádel Club',
+        rivalTeam: 'Rías Baixas Pro A',
+        date: (() => {
+          const iso = getRelativeIsoDate(6);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const wd = dt.toLocaleDateString('es-ES', { weekday: 'long' });
+          const mon = dt.toLocaleDateString('es-ES', { month: 'long' }).toLowerCase();
+          return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d} ${mon} ${y}`;
+        })(),
+        time: '19:00',
+        address: 'Av. de Samil 74, Vigo',
+        mapCoordinates: '42.2096,-8.7745',
+        competition: 'Liga Sur Galicia FGP',
+        status: 'upcoming',
+        attendance: [
+          { playerId: 'p501', playerName: 'Gonzalo Barreiro', status: 'confirmed' },
+          { playerId: 'p502', playerName: 'Lucas Piñeiro', status: 'confirmed' },
+        ],
+      },
+    ],
+    trainings: [
+      { id: 'tr-501', day: 'Jueves', time: '20:00 - 21:30', courtName: 'Pista 1 — Rías Baixas Pro', focus: 'Juego aéreo y bloqueo rápido en red' },
+    ],
+    standings: [
+      { position: 1, teamName: 'Pádel San Mateo Vigo', isOurClub: true, played: 2, won: 2, lost: 0, points: 6, setsWon: 8, setsLost: 2, setsDiff: '+6' },
+      { position: 2, teamName: 'Rías Baixas Pádel Club', isOurClub: false, played: 2, won: 1, lost: 1, points: 3, setsWon: 5, setsLost: 4, setsDiff: '+1' },
+    ],
+    matches: [],
+  },
 ];
 
 export const AdminTeams: React.FC = () => {
@@ -542,7 +651,7 @@ export const AdminTeams: React.FC = () => {
 
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_teams_v5');
+      const saved = localStorage.getItem('setmio_demo_teams_v6');
       return saved ? JSON.parse(saved) : INITIAL_TEAMS;
     } catch {
       return INITIAL_TEAMS;
@@ -629,7 +738,7 @@ export const AdminTeams: React.FC = () => {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_teams_v5', JSON.stringify(teams));
+      localStorage.setItem('setmio_demo_teams_v6', JSON.stringify(teams));
     } catch {
       // Ignore local storage error
     }
@@ -679,7 +788,7 @@ export const AdminTeams: React.FC = () => {
       gender: newTeamForm.gender,
       ageGroup: newTeamForm.ageGroup,
       venueId: newTeamForm.venueId,
-      venueName: venues?.find((v) => v.id === newTeamForm.venueId)?.name || 'Sede Principal',
+      venueName: venues?.find((v) => v.id === newTeamForm.venueId)?.name || realVenues[0]?.name || 'Sede Narón',
       photoUrl: newTeamForm.photoUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
       captainName: newTeamForm.captainName || (parsedPlayers[0]?.name ?? 'Sin asignar'),
       coachName: newTeamForm.coachName,
@@ -920,7 +1029,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
   };
 
   // Filtered Teams (venue-scoped with Todas support)
-  const venueScopedTeams = teams.filter((t) => isAllVenues || !t.venueId || t.venueId === selectedVenueId);
+  const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
+  const venueScopedTeams = teams.filter(
+    (t) => isAllVenues || (t.venueId || defaultVenueId) === selectedVenueId
+  );
 
   const filteredTeams = venueScopedTeams.filter((t) => {
     const matchSearch =
@@ -1011,7 +1123,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <span>
                   Sede:{' '}
                   <strong className="text-white font-semibold">
-                    {selectedTeam.venueName || realVenues[0]?.name || 'Sede principal'}
+                    {selectedTeam.venueName || realVenues[0]?.name || 'Sede Narón'}
                   </strong>
                 </span>
               </p>

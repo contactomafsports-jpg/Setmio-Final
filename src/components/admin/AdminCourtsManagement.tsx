@@ -230,7 +230,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     if (!validateForm()) return;
 
     const chosenVenue = realVenues.find((v) => v.id === formData.venueId);
-    const chosenVenueName = chosenVenue?.name || (formData.venueId === 'venue-norte' ? 'Sede Norte - Las Palmas' : 'Sede Principal - San Mateo');
+    const chosenVenueName = chosenVenue?.name || realVenues[0]?.name || 'Sede Narón';
 
     if (editingCourt) {
       updateCourt(editingCourt.id, {

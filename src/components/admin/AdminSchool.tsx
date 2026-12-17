@@ -162,6 +162,7 @@ export interface SchoolGroupSession {
 
 export interface SchoolGroupItem {
   id: string;
+  venueId?: string;
   name: string;
   type: 'group' | 'course_monthly' | 'course_quarterly' | 'single_class';
   durationLabel: string;
@@ -368,6 +369,7 @@ export const generateSessionsForGroup = (
 const INITIAL_GROUPS: SchoolGroupItem[] = [
   {
     id: 'grp-1',
+    venueId: 'venue-san-mateo',
     name: 'Iniciación Técnica Adultos — Grupo Martes/Jueves',
     type: 'group',
     durationLabel: 'Grupo continuo · Martes y Jueves',
@@ -376,7 +378,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     coachId: 'coach-1',
     schedule: '19:00 - 20:00',
     days: ['Martes', 'Jueves'],
-    courtName: 'Pista 2 Panorámica',
+    courtName: 'Pista 2 — Panorámica Pro',
     courtAvailable: true,
     registrationFee: 25.0,
     memberFee: 65.0,
@@ -388,7 +390,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'group', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 Panorámica', 'Mateo Varela', 2, 4, 4),
+    sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'group', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 — Panorámica Pro', 'Mateo Varela', 2, 4, 4),
     groupNotes: [
       {
         id: 'gn-1',
@@ -410,6 +412,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
   },
   {
     id: 'grp-2',
+    venueId: 'venue-coruna',
     name: 'Perfeccionamiento y Táctica de Paredes',
     type: 'course_monthly',
     durationLabel: 'Mensual (1 mes · 8 clases)',
@@ -418,7 +421,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     coachId: 'coach-2',
     schedule: '18:30 - 19:30',
     days: ['Lunes', 'Miércoles'],
-    courtName: 'Pista 1 — Panorámica WPT',
+    courtName: 'Pista 1 — A Grela WPT',
     courtAvailable: true,
     registrationFee: 20.0,
     memberFee: 55.0,
@@ -431,7 +434,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — Panorámica WPT', 'Laura Senra', 2, 4, 3),
+    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — A Grela WPT', 'Laura Senra', 2, 4, 3),
     groupNotes: [
       {
         id: 'gn-2',
@@ -445,6 +448,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
   },
   {
     id: 'grp-3',
+    venueId: 'venue-santiago',
     name: 'Clase Suelta: Clínica de Salida de Pared & Bajada',
     type: 'single_class',
     durationLabel: 'Clase Suelta (90 min)',
@@ -454,7 +458,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     startDate: getUpcomingWeekdayIso(6),
     schedule: '11:00 - 12:30',
     days: ['Sábado'],
-    courtName: 'Pista 3 Indoor Pro',
+    courtName: 'Pista 1 — Compostela Pro',
     courtAvailable: true,
     memberFee: 18.0,
     nonMemberFee: 24.0,
@@ -466,7 +470,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Clínica de Salida de Pared & Bajada', 'single_class', ['Sábado'], '11:00 - 12:30', 'Pista 3 Indoor Pro', 'Mateo Varela', 1, 1, 2, getUpcomingWeekdayIso(6)),
+    sessions: generateSessionsForGroup('Clínica de Salida de Pared & Bajada', 'single_class', ['Sábado'], '11:00 - 12:30', 'Pista 1 — Compostela Pro', 'Mateo Varela', 1, 1, 2, getUpcomingWeekdayIso(6)),
     groupNotes: [
       {
         id: 'gn-3',
@@ -479,6 +483,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
   },
   {
     id: 'grp-4',
+    venueId: 'venue-vigo',
     name: 'Escuela de Competición Juvenil Sub-16',
     type: 'course_quarterly',
     durationLabel: 'Trimestral (3 meses · 36 clases)',
@@ -487,7 +492,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     coachId: 'coach-3',
     schedule: '17:00 - 18:30',
     days: ['Lunes', 'Miércoles', 'Viernes'],
-    courtName: 'Pista 4 Cubierta',
+    courtName: 'Pista 1 — Rías Baixas Pro',
     courtAvailable: true,
     registrationFee: 35.0,
     memberFee: 95.0,
@@ -499,10 +504,11 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 3,
     totalWeeks: 12,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 4 Cubierta', 'Marcos Vello', 3, 12, 4),
+    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 1 — Rías Baixas Pro', 'Marcos Vello', 3, 12, 4),
   },
   {
     id: 'grp-5',
+    venueId: 'venue-san-mateo',
     name: 'Clase Suelta: Masterclass de Víbora y Remate por 3',
     type: 'single_class',
     durationLabel: 'Clase Suelta (90 min)',
@@ -526,6 +532,84 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     holdClassAnywayGlobal: true,
     sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], '10:30 - 12:00', 'Pista 1 — Panorámica WPT', 'Laura Senra', 1, 1, 3, getUpcomingWeekdayIso(0)),
   },
+  {
+    id: 'grp-6',
+    venueId: 'venue-santiago',
+    name: 'Tecnificación Adultos — Sede Santiago',
+    type: 'course_monthly',
+    durationLabel: 'Mensual (1 mes · 8 clases)',
+    levelCategory: 'Nivel 2,50 - 3,50',
+    coachName: 'Mateo Varela',
+    coachId: 'coach-1',
+    schedule: '19:30 - 20:30',
+    days: ['Martes', 'Jueves'],
+    courtName: 'Pista 2 — Tambre Pro',
+    courtAvailable: true,
+    registrationFee: 20.0,
+    memberFee: 60.0,
+    nonMemberFee: 80.0,
+    currentStudents: 4,
+    maxStudents: 4,
+    waitingList: [],
+    students: ['Javier Fraga', 'Carla Noche', 'Brais Quintana', 'Nuria Blanco'],
+    publishedAsOpen: true,
+    classesPerWeek: 2,
+    totalWeeks: 4,
+    holdClassAnywayGlobal: true,
+    sessions: generateSessionsForGroup('Tecnificación Adultos — Sede Santiago', 'course_monthly', ['Martes', 'Jueves'], '19:30 - 20:30', 'Pista 2 — Tambre Pro', 'Mateo Varela', 2, 4, 4),
+  },
+  {
+    id: 'grp-7',
+    venueId: 'venue-coruna',
+    name: 'Clase Suelta: Táctica de Red y Volea en A Coruña',
+    type: 'single_class',
+    durationLabel: 'Clase Suelta (90 min)',
+    levelCategory: 'Nivel 3,00+',
+    coachName: 'Laura Senra',
+    coachId: 'coach-2',
+    startDate: getUpcomingWeekdayIso(5),
+    schedule: '18:00 - 19:30',
+    days: ['Viernes'],
+    courtName: 'Pista 2 — Cristal Matogrande',
+    courtAvailable: true,
+    memberFee: 19.0,
+    nonMemberFee: 25.0,
+    currentStudents: 2,
+    maxStudents: 4,
+    waitingList: [],
+    students: ['Carlos Méndez', 'Diego Soto'],
+    publishedAsOpen: true,
+    classesPerWeek: 1,
+    totalWeeks: 1,
+    holdClassAnywayGlobal: true,
+    sessions: generateSessionsForGroup('Táctica de Red y Volea en A Coruña', 'single_class', ['Viernes'], '18:00 - 19:30', 'Pista 2 — Cristal Matogrande', 'Laura Senra', 1, 1, 2, getUpcomingWeekdayIso(5)),
+  },
+  {
+    id: 'grp-8',
+    venueId: 'venue-vigo',
+    name: 'Clase Suelta: Defensa & Globo en Vigo',
+    type: 'single_class',
+    durationLabel: 'Clase Suelta (90 min)',
+    levelCategory: 'Nivel 2,75 - 4,00',
+    coachName: 'Marcos Vello',
+    coachId: 'coach-3',
+    startDate: getUpcomingWeekdayIso(6),
+    schedule: '12:00 - 13:30',
+    days: ['Sábado'],
+    courtName: 'Pista 2 — Indoor Samil',
+    courtAvailable: true,
+    memberFee: 18.0,
+    nonMemberFee: 24.0,
+    currentStudents: 3,
+    maxStudents: 4,
+    waitingList: [],
+    students: ['Lucas Piñeiro', 'Elena Permuy', 'Sara Fandiño'],
+    publishedAsOpen: true,
+    classesPerWeek: 1,
+    totalWeeks: 1,
+    holdClassAnywayGlobal: true,
+    sessions: generateSessionsForGroup('Defensa & Globo en Vigo', 'single_class', ['Sábado'], '12:00 - 13:30', 'Pista 2 — Indoor Samil', 'Marcos Vello', 1, 1, 3, getUpcomingWeekdayIso(6)),
+  },
 ];
 
 const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
@@ -542,7 +626,7 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
     reviewsCount: 38,
     bio: 'Más de 12 años dedicados a la tecnificación de jugadores federados y dirección de escuelas base en Galicia. Especialista en biomecánica de remate y juego aéreo.',
     weeklyHours: 24,
-    assignedGroupIds: ['grp-1', 'grp-3'],
+    assignedGroupIds: ['grp-1', 'grp-3', 'grp-6'],
     paymentStatus: 'pending',
     accumulatedFees: 840.0,
     totalHoursTaught: 24,
@@ -578,7 +662,7 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
     reviewsCount: 29,
     bio: 'Enfoque centrado en la lectura táctica del juego de paredes y control defensivo. Gran dinamismo metodológico para grupos de adultos.',
     weeklyHours: 18,
-    assignedGroupIds: ['grp-2', 'grp-5'],
+    assignedGroupIds: ['grp-2', 'grp-5', 'grp-7'],
     paymentStatus: 'paid',
     accumulatedFees: 540.0,
     totalHoursTaught: 18,
@@ -606,7 +690,7 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
     reviewsCount: 21,
     bio: 'Especializado en la preparación técnica y psicológica de menores en circuitos federados autonómicos y nacionales.',
     weeklyHours: 16,
-    assignedGroupIds: ['grp-4'],
+    assignedGroupIds: ['grp-4', 'grp-8'],
     paymentStatus: 'pending',
     accumulatedFees: 512.0,
     totalHoursTaught: 16,
@@ -700,7 +784,13 @@ export const AdminSchool: React.FC = () => {
     !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId = isAllVenues ? 'all' : selectedVenueId;
 
-  const getVenueLabelByCourtName = (courtName?: string) => {
+  const getVenueLabelByCourtName = (courtName?: string, explicitVenueId?: string) => {
+    if (explicitVenueId) {
+      const matchedExplicit = realVenues.find((v) => v.id === explicitVenueId);
+      if (matchedExplicit) {
+        return cleanVenueShortName(matchedExplicit.shortName || matchedExplicit.name, explicitVenueId);
+      }
+    }
     if (!courtName && realVenues[0]) {
       return cleanVenueShortName(realVenues[0].shortName || realVenues[0].name, realVenues[0].id);
     }
@@ -712,9 +802,10 @@ export const AdminSchool: React.FC = () => {
 
   const venueCourts = React.useMemo(() => {
     if (isAllVenues) return courts;
-    const scoped = courts.filter((c) => !c.venueId || c.venueId === effectiveVenueId);
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
+    const scoped = courts.filter((c) => (c.venueId || defaultVenueId) === effectiveVenueId);
     return scoped.length > 0 ? scoped : courts;
-  }, [courts, effectiveVenueId, isAllVenues]);
+  }, [courts, effectiveVenueId, isAllVenues, realVenues]);
 
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
@@ -1921,13 +2012,14 @@ export const AdminSchool: React.FC = () => {
   };
 
   // Venue-scoped groups, coaches & students
+  const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
   const venueScopedGroups = groups.filter((g) => {
     if (isAllVenues) return true;
-    const isOtherVenueCourt =
-      realVenues.length > 1 &&
-      courts.some((c) => c.name === g.courtName) &&
-      !venueCourts.some((c) => c.name === g.courtName);
-    return !isOtherVenueCourt;
+    const resolvedVenueId =
+      g.venueId ||
+      courts.find((c) => c.name === g.courtName)?.venueId ||
+      defaultVenueId;
+    return resolvedVenueId === effectiveVenueId;
   });
 
   const venueScopedCoaches = isAllVenues
@@ -1986,7 +2078,7 @@ export const AdminSchool: React.FC = () => {
         const isCourse = conceptKind === 'course';
         const singleClassInfo = isSingleClass ? getSingleClassDisplayInfo(selectedGroupDetail) : null;
         const conceptBadgeLabel = isSingleClass ? 'Clase suelta' : isGroup ? 'Grupo' : 'Curso';
-        const detailVenueLabel = getVenueLabelByCourtName(selectedGroupDetail.courtName);
+        const detailVenueLabel = getVenueLabelByCourtName(selectedGroupDetail.courtName, selectedGroupDetail.venueId);
         const openSpotsCount = Math.max(
           0,
           selectedGroupDetail.maxStudents - selectedGroupDetail.students.length
@@ -3768,10 +3860,10 @@ export const AdminSchool: React.FC = () => {
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="whitespace-nowrap [word-spacing:0.08em]">{normalizeSchoolLevelLabel(group.levelCategory)}</span>
-                            {isMultiVenueActive && isAllVenues && getVenueLabelByCourtName(group.courtName) && (
+                            {isMultiVenueActive && isAllVenues && getVenueLabelByCourtName(group.courtName, group.venueId) && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                 <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
-                                <span>{getVenueLabelByCourtName(group.courtName)}</span>
+                                <span>{getVenueLabelByCourtName(group.courtName, group.venueId)}</span>
                               </span>
                             )}
                           </div>
@@ -4022,7 +4114,7 @@ export const AdminSchool: React.FC = () => {
                           <span>· {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
                           {isMultiVenueActive && isAllVenues && (() => {
                             const matchedGroup = groups.find((g) => g.name.toLowerCase() === st.groupName.toLowerCase() || g.students.includes(st.name));
-                            const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName);
+                            const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId);
                             return vLabel ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                 <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
@@ -4128,7 +4220,7 @@ export const AdminSchool: React.FC = () => {
                                 <span>{st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
                                 {isMultiVenueActive && isAllVenues && (() => {
                                   const matchedGroup = groups.find((g) => g.name.toLowerCase() === st.groupName.toLowerCase() || g.students.includes(st.name));
-                                  const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName);
+                                  const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId);
                                   return vLabel ? (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                       <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
@@ -4288,7 +4380,7 @@ export const AdminSchool: React.FC = () => {
                               <span>({coach.reviewsCount})</span>
                               {isMultiVenueActive && isAllVenues && (() => {
                                 const matchedGroup = venueScopedGroups.find((g) => g.coachName === coach.name);
-                                const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName);
+                                const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId);
                                 return vLabel ? (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                     <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />

@@ -781,8 +781,9 @@ export const AdminCustomers: React.FC<{
     if (isAllVenues) {
       return customerList;
     }
-    return customerList.filter((c) => !c.venueId || c.venueId === selectedVenueId);
-  }, [customerList, isAllVenues, selectedVenueId]);
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
+    return customerList.filter((c) => (c.venueId || defaultVenueId) === selectedVenueId);
+  }, [customerList, isAllVenues, realVenues, selectedVenueId]);
 
   const venueScopedGroups = React.useMemo(() => {
     if (isAllVenues) return playerGroups;
@@ -795,7 +796,7 @@ export const AdminCustomers: React.FC<{
         const text = `${g.name} ${g.description}`.toLowerCase();
         return text.includes(activeShort);
       }
-      return true;
+      return false;
     });
   }, [isAllVenues, playerGroups, realVenues, selectedVenueId]);
 

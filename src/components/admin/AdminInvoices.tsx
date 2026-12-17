@@ -67,12 +67,12 @@ export const AdminInvoices: React.FC = () => {
     selectedVenue,
     selectedVenueId,
     isConsolidatedView,
-    venues,
+    getAccessibleVenues,
     isMultiVenue,
     triggerDemoToast,
   } = useApp();
 
-  const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
+  const realVenues = useMemo(() => getAccessibleVenues().filter((v) => v.id !== 'all'), [getAccessibleVenues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const isAllVenues =
     !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
@@ -142,10 +142,11 @@ export const AdminInvoices: React.FC = () => {
   const currentMonthPrefix = todayIso.slice(0, 7);
 
   const venueScopedInvoices = useMemo(() => {
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
     return isAllVenues
       ? invoices
-      : invoices.filter((inv) => !inv.venueId || inv.venueId === selectedVenueId);
-  }, [invoices, isAllVenues, selectedVenueId]);
+      : invoices.filter((inv) => (inv.venueId || defaultVenueId) === selectedVenueId);
+  }, [invoices, isAllVenues, selectedVenueId, realVenues]);
 
   // Filtered invoices
   const filteredInvoices = useMemo(() => {
@@ -302,7 +303,7 @@ export const AdminInvoices: React.FC = () => {
       total: Number(newAmount),
       paymentMethod: newPaymentMethod,
       status: newStatus,
-      venueId: isMultiVenueActive ? newVenueId : undefined,
+      venueId: newVenueId || realVenues[0]?.id || 'venue-san-mateo',
     });
 
     setShowNewInvoiceModal(false);

@@ -2385,12 +2385,14 @@ export const AdminTournaments: React.FC = () => {
 
   // List filters + counters
   const venueScopedTournaments = useMemo(
-    () =>
-      tournaments.filter((item) => {
-        const itemVenueId = (item as { venueId?: string }).venueId;
-        return isAllVenues || !itemVenueId || itemVenueId === effectiveVenueId;
-      }),
-    [tournaments, isAllVenues, effectiveVenueId]
+    () => {
+      const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
+      return tournaments.filter((item) => {
+        const itemVenueId = (item as { venueId?: string }).venueId || defaultVenueId;
+        return isAllVenues || itemVenueId === effectiveVenueId;
+      });
+    },
+    [tournaments, isAllVenues, effectiveVenueId, realVenues]
   );
 
   const statusCounts = useMemo(

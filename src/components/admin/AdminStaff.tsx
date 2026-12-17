@@ -311,9 +311,23 @@ const INITIAL_SHIFTS: StaffShift[] = [
     status: 'scheduled',
     notes: 'Cierre de pistas, arqueo de TPV y apagado domótico.',
   },
+  {
+    id: 'shift-7',
+    staffId: 'staff-5',
+    staffName: 'Carmen Lago',
+    roleTitle: 'Gestora Tienda Pro & Logística',
+    venueId: 'venue-santiago',
+    venueName: 'Sede Santiago',
+    date: TODAY_SHIFT_ISO,
+    startTime: '10:00',
+    endTime: '17:30',
+    shiftType: 'recepcion',
+    status: 'active',
+    notes: 'Apertura de tienda, recepción de socios y control de pedidos en Sede Santiago.',
+  },
 ];
 
-const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v1';
+const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v2';
 
 function readStoredStaffList(): StaffMember[] {
   if (typeof window === 'undefined') return INITIAL_STAFF_MEMBERS;
@@ -339,8 +353,6 @@ export const AdminStaff: React.FC<{
     isConsolidatedView,
     isMultiVenue,
     getAccessibleVenues,
-    setUserAssignedVenues,
-    can,
     academyGroups,
     auditLogs,
     addAuditLog,
@@ -438,7 +450,7 @@ export const AdminStaff: React.FC<{
     };
   }, [isActionMenuOpen]);
 
-  const realVenues = (venues || []).filter((v) => v.id !== 'all');
+  const realVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const isAllVenuesSelected =
     !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
@@ -548,7 +560,7 @@ export const AdminStaff: React.FC<{
       if (activeShort && text.includes(activeShort)) return true;
       const actorStaff = staffList.find((st) => st.name.toLowerCase() === (log.actor || '').toLowerCase());
       if (actorStaff) return staffMatchesActiveVenue(actorStaff);
-      return true;
+      return false;
     });
   }, [auditLogs, isAllVenuesSelected, realVenues, selectedVenueId, staffList]);
 
@@ -578,15 +590,6 @@ export const AdminStaff: React.FC<{
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
   const todayShiftsCount = filteredShifts.filter((s) => s.date === TODAY_SHIFT_ISO).length;
   const totalAuditActionsCount = venueScopedAuditLogs.length;
-
-  const accessibleRealVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
-  const activeVenuePermissionTarget = isAllVenuesSelected ? undefined : selectedVenueId;
-  const permissionPreviewList = [
-    { label: 'Reservas y agenda', res: can('manage_bookings', activeVenuePermissionTarget) },
-    { label: 'TPV y Cafetería', res: can('manage_pos_cafe', activeVenuePermissionTarget) },
-    { label: 'Configuración', res: can('manage_settings', activeVenuePermissionTarget) },
-    { label: 'Facturación club', res: can('manage_billing', activeVenuePermissionTarget) },
-  ];
 
   // Handlers
   const handleOpenCreateShiftModal = (preselectedStaffId?: string) => {
@@ -1548,71 +1551,6 @@ export const AdminStaff: React.FC<{
             ]}
           />
 
-          {/* Alcance de permisos globales y sedes asignadas de la sesión */}
-          {isMultiVenueActive && (
-            <div className="py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-              <div className="min-w-0 space-y-0.5">
-                <div className="font-bold text-[#0B1A2D] dark:text-white flex flex-wrap items-center gap-2">
-                  <span>Alcance de tu sesión ({getRoleLabelEs(currentUser.role)})</span>
-                  <span className="text-[#64748B] dark:text-slate-400 font-semibold">
-                    · {accessibleRealVenues.length} {accessibleRealVenues.length === 1 ? 'sede accesible' : 'sedes accesibles'}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B] dark:text-slate-400">
-                  {permissionPreviewList.map((perm) => (
-                    <span
-                      key={perm.label}
-                      className={
-                        perm.res.allowed
-                          ? 'font-semibold text-[#0B1A2D] dark:text-slate-200'
-                          : 'text-[#64748B] dark:text-slate-400'
-                      }
-                    >
-                      {perm.res.allowed ? '✓' : '✕'} {perm.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <AdminHorizontalScroll
-                fadeSurface="card"
-                activeKey={currentUser.assignedVenueIds?.join(',') || 'all'}
-                className="min-w-0 shrink-0 max-w-full"
-                trackClassName="flex items-center gap-2"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')}
-                  onClick={() => setUserAssignedVenues(['all'])}
-                  className={`${ADMIN_CHIP_BASE} ${
-                    !currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')
-                      ? ADMIN_CHIP_ACTIVE
-                      : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  Todas las sedes
-                </button>
-                {realVenues.map((rv) => {
-                  const isAssignedSingle =
-                    Boolean(currentUser.assignedVenueIds?.length === 1 && currentUser.assignedVenueIds[0] === rv.id);
-                  return (
-                    <button
-                      key={rv.id}
-                      type="button"
-                      aria-pressed={isAssignedSingle}
-                      onClick={() => setUserAssignedVenues([rv.id])}
-                      className={`${ADMIN_CHIP_BASE} ${
-                        isAssignedSingle ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                      }`}
-                    >
-                      {cleanVenueShortName(rv.shortName || rv.name, rv.id)}
-                    </button>
-                  );
-                })}
-              </AdminHorizontalScroll>
-            </div>
-          )}
-
           {/* ======================================================================
               3. NAVEGACIÓN POR PESTAÑAS DEL MÓDULO (DESLIZABLE TÁCTIL)
               ====================================================================== */}
@@ -2200,10 +2138,13 @@ export const AdminStaff: React.FC<{
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {staffList
+            {venueScopedStaff
               .filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any))
               .map((coach) => {
-                const assigned = academyGroups.filter((g) =>
+                const venueGroups = academyGroups.filter(
+                  (g) => isAllVenuesSelected || !g.venueId || g.venueId === selectedVenueId
+                );
+                const assigned = venueGroups.filter((g) =>
                   coach.assignedGroupIds?.includes(g.id) || g.coachName === coach.name
                 );
 

@@ -322,7 +322,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     bookings,
     courts,
     customers,
-    venues,
+    getAccessibleVenues,
     currentTenant,
     selectedVenueId,
     setSelectedVenueId,
@@ -374,8 +374,8 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const [draftCustomDate, setDraftCustomDate] = useState<string>(customDate);
 
   const availableVenues = useMemo(
-    () => (venues && venues.length > 1 ? venues : INITIAL_VENUES).filter((v) => v.id !== 'all'),
-    [venues]
+    () => getAccessibleVenues().filter((v) => v.id !== 'all'),
+    [getAccessibleVenues]
   );
 
   const draftAvailableCourts = useMemo(() => {

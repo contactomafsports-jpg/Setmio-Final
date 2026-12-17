@@ -478,12 +478,13 @@ export const AdminMatches: React.FC = () => {
   // Venue-filtered matches for KPIs and base list (Todas o sede concreta)
   const venueFilteredMatches = useMemo(() => {
     if (isAllVenues) return effectiveMatches;
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
     return effectiveMatches.filter((m) => {
       const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
-      const matchVenueId = (m as { venueId?: string }).venueId || court?.venueId;
-      return !matchVenueId || matchVenueId === concreteVenueId;
+      const matchVenueId = (m as { venueId?: string }).venueId || court?.venueId || defaultVenueId;
+      return matchVenueId === concreteVenueId;
     });
-  }, [effectiveMatches, concreteVenueId, isAllVenues, courts]);
+  }, [effectiveMatches, concreteVenueId, isAllVenues, courts, realVenues]);
 
   // Date Filter (Hoy / Mañana / Próx. 7 días) applied before KPIs & status chips
   const dateFilteredMatches = useMemo(() => {

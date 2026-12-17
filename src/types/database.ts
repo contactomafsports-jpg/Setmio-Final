@@ -415,6 +415,7 @@ export interface PlayerGroupMember {
 export interface PlayerGroup {
   id: string;
   tenantId: string;
+  venueId?: string;
   name: string;
   description: string;
   category: 'level' | 'academy' | 'venue' | 'social';

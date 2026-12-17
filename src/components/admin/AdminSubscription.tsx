@@ -25,7 +25,18 @@ import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export const AdminSubscription: React.FC = () => {
-  const { currentTenant, plans, venues, customers, updateCurrentTenant, triggerDemoToast } = useApp();
+  const {
+    currentTenant,
+    plans,
+    getAccessibleVenues,
+    selectedVenueId,
+    isConsolidatedView,
+    isMultiVenue,
+    customers,
+    courts,
+    updateCurrentTenant,
+    triggerDemoToast,
+  } = useApp();
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -39,37 +50,59 @@ export const AdminSubscription: React.FC = () => {
 
   const currentPlan = plans.find((p) => p.id === currentTenant.planId) || plans[3] || plans[0];
 
+  const concreteVenues = getAccessibleVenues().filter((v) => v.id !== 'all' && !v.archived);
+  const isMultiVenueActive = Boolean(isMultiVenue) && concreteVenues.length > 1;
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
+  const activeConcreteVenue = !isAllVenues
+    ? concreteVenues.find((v) => v.id === selectedVenueId) || concreteVenues[0]
+    : undefined;
+  const activeVenueShortLabel = activeConcreteVenue?.shortName || activeConcreteVenue?.name || '';
+
   const invoices = [
-    { id: 'INV-2026-012', date: '01/12/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
-    { id: 'INV-2026-011', date: '01/11/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
-    { id: 'INV-2026-010', date: '01/10/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
+    { id: 'INV-2026-012', date: '01/12/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: 'Pagada' },
+    { id: 'INV-2026-011', date: '01/11/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: 'Pagada' },
+    { id: 'INV-2026-010', date: '01/10/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: 'Pagada' },
   ];
 
-  const activeVenuesCount = venues?.length || 1;
+  const activeVenuesCount = concreteVenues.length || 1;
   const maxVenues = currentPlan.id === 'elite' ? 10 : currentPlan.id === 'pro' ? 3 : 1;
-  const storageUsedGb = 2.4;
+  const totalClubCourts = Math.max(
+    1,
+    concreteVenues.reduce((sum, v) => sum + (v.courtsCount || 0), 0) || courts?.length || 1
+  );
+  const selectedVenueCourtsCount = activeConcreteVenue
+    ? courts.filter((c) => c.venueId === activeConcreteVenue.id).length || activeConcreteVenue.courtsCount || 1
+    : totalClubCourts;
+  const storageUsedGb = activeConcreteVenue
+    ? Number(Math.max(0.3, (2.4 * selectedVenueCourtsCount) / totalClubCourts).toFixed(1))
+    : 2.4;
   const storageLimitGb = Math.max(1, Math.round((currentPlan.storageLimitMb || 20480) / 1024));
-  const usersCount = customers?.length || 48;
+  const defaultFallbackVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+  const venueScopedCustomers = isAllVenues
+    ? customers || []
+    : (customers || []).filter((c) => (c.venueId || defaultFallbackVenueId) === selectedVenueId);
+  const usersCount = venueScopedCustomers.length;
   const maxUsers = currentPlan.id === 'elite' ? 2500 : currentPlan.id === 'pro' ? 1000 : 300;
 
   const usageMetrics = [
     {
       id: 'venues',
-      label: 'Sedes conectadas',
+      label: activeConcreteVenue ? `Sedes conectadas (${activeVenueShortLabel})` : 'Sedes conectadas',
       valueLabel: `${activeVenuesCount} / ${maxVenues}`,
       percent: Math.min(100, Math.round((activeVenuesCount / maxVenues) * 100)),
       accent: 'primary' as const,
     },
     {
       id: 'storage',
-      label: 'Almacenamiento',
+      label: activeConcreteVenue ? `Almacenamiento (${activeVenueShortLabel})` : 'Almacenamiento',
       valueLabel: `${storageUsedGb.toFixed(1).replace('.', ',')} GB / ${storageLimitGb} GB`,
       percent: Math.min(100, Math.max(8, Math.round((storageUsedGb / storageLimitGb) * 100))),
       accent: 'lime' as const,
     },
     {
       id: 'users',
-      label: 'Usuarios activos',
+      label: activeConcreteVenue ? `Usuarios activos (${activeVenueShortLabel})` : 'Usuarios activos',
       valueLabel: `${usersCount} / ${maxUsers}`,
       percent: Math.min(100, Math.max(6, Math.round((usersCount / maxUsers) * 100))),
       accent: 'primary' as const,
@@ -113,7 +146,8 @@ export const AdminSubscription: React.FC = () => {
           ===================================================================== */}
       <AdminSectionHeader
         title="Suscripción"
-        showVenueChip={false}
+        allowAllVenues={true}
+        showVenueChip={true}
         wrapActionsBelowOnMobile={true}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
@@ -206,7 +240,9 @@ export const AdminSubscription: React.FC = () => {
               Límites de Uso
             </h2>
             <span className="text-xs tabular-nums text-[#64748B] dark:text-slate-400">
-              Hasta {currentPlan.maxCourts}{' '}pistas
+              {activeConcreteVenue
+                ? `${selectedVenueCourtsCount} pistas en ${activeVenueShortLabel}`
+                : `Hasta ${currentPlan.maxCourts} pistas`}
             </span>
           </div>
 

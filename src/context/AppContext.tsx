@@ -1765,7 +1765,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- SEDES REACTIVAS (CRUD, ARCHIVADO, HERENCIA DE CONFIGURACIÓN) ---
   const [allVenues, setAllVenues] = useState<ClubVenue[]>(() => {
-    const loaded = readDemoState<ClubVenue[]>('setmio_demo_venues_v2', INITIAL_VENUES);
+    const loaded = readDemoState<ClubVenue[]>('setmio_demo_venues_v3', INITIAL_VENUES);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_VENUES;
     const loadedMap = new Map(loaded.map((v) => [v.id, v]));
     const mergedInitial = INITIAL_VENUES.map((v) => {
@@ -1776,6 +1776,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return {
         ...v,
         ...persisted,
+        archived: false,
         name: cleanName,
         shortName: cleanShort,
       };
@@ -1783,7 +1784,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const custom = loaded.filter((v) => !INITIAL_VENUES.some((iv) => iv.id === v.id));
     return [...mergedInitial, ...custom];
   });
-  useEffect(() => saveDemoState('setmio_demo_venues_v2', allVenues), [allVenues]);
+  useEffect(() => saveDemoState('setmio_demo_venues_v3', allVenues), [allVenues]);
 
   const activeAllVenues = React.useMemo(
     () => allVenues.filter((v) => v.id === 'all' || !v.archived),
@@ -1865,6 +1866,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const hasFullVenueAccess =
     currentUser.role === 'SUPERADMIN' ||
     currentUser.role === 'TENANT_OWNER' ||
+    currentUser.role === 'TENANT_ADMIN' ||
     !Array.isArray(currentUser.assignedVenueIds) ||
     currentUser.assignedVenueIds.length === 0 ||
     currentUser.assignedVenueIds.includes('all');
@@ -1931,7 +1933,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (venueId === 'all') return;
       const target = allVenues.find((v) => v.id === venueId);
       if (target?.isMain) {
-        triggerDemoToast('Sede principal protegida', 'No se puede archivar la sede principal activa.', 'warning');
+        triggerDemoToast('Sede base protegida', 'No se puede archivar la sede base activa.', 'warning');
         return;
       }
       setAllVenues((prev) =>
@@ -2885,6 +2887,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (
       currentUser.role === 'SUPERADMIN' ||
       currentUser.role === 'TENANT_OWNER' ||
+      currentUser.role === 'TENANT_ADMIN' ||
       !Array.isArray(scope) ||
       scope.length === 0 ||
       scope.includes('all')
@@ -3071,7 +3074,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [...customUserTournaments, ...freshSeed];
   });
   const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v4', INITIAL_RANKINGS));
-  const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
+  const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v3', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
   const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
   useEffect(() => saveDemoState('setmio_demo_shop_products_v2', products), [products]);
@@ -3639,7 +3642,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         target: `${newBooking.courtName} (${newBooking.startTime.split('T')[1] || ''})`,
         venueId: newBooking.venueId,
         venueName: newBooking.venueShortName || newBooking.venueName,
-        details: `Importe pista: ${formatEuro(newBooking.totalPrice)}. PIN de acceso generado (oculto). Sede: ${newBooking.venueShortName || newBooking.venueName || 'Sede principal'}`,
+        details: `Importe pista: ${formatEuro(newBooking.totalPrice)}. PIN de acceso generado (oculto). Sede: ${newBooking.venueShortName || newBooking.venueName || 'Sede'}`,
       },
       ...prev,
     ]);
@@ -4037,7 +4040,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setPlayerGroups((prev) => {
       const next = [newGroup, ...prev];
-      saveDemoState('setmio_demo_player_groups_v2', next);
+      saveDemoState('setmio_demo_player_groups_v3', next);
       return next;
     });
     triggerDemoToast(
@@ -4050,7 +4053,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updatePlayerGroup = (groupId: string, data: Partial<PlayerGroup>) => {
     setPlayerGroups((prev) => {
       const next = prev.map((g) => (g.id === groupId ? { ...g, ...data } : g));
-      saveDemoState('setmio_demo_player_groups_v2', next);
+      saveDemoState('setmio_demo_player_groups_v3', next);
       return next;
     });
     triggerDemoToast('Grupo Actualizado', 'Los cambios en la lista de distribución se han guardado.', 'success');
@@ -4059,7 +4062,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deletePlayerGroup = (groupId: string) => {
     setPlayerGroups((prev) => {
       const next = prev.filter((g) => g.id !== groupId);
-      saveDemoState('setmio_demo_player_groups_v2', next);
+      saveDemoState('setmio_demo_player_groups_v3', next);
       return next;
     });
     triggerDemoToast('Grupo Eliminado', 'La lista de distribución ha sido retirada.', 'info');
@@ -4088,7 +4091,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           : g
       );
-      saveDemoState('setmio_demo_player_groups_v2', next);
+      saveDemoState('setmio_demo_player_groups_v3', next);
       return next;
     });
     triggerDemoToast(
@@ -4332,8 +4335,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addCustomer = useCallback(
     (customerData: Omit<CustomerItem, 'id' | 'memberNum' | 'matches' | 'balance' | 'level'> & { memberNum?: string; balance?: number; isMember?: boolean; level?: number }): CustomerItem => {
+      const resolvedVenueId =
+        customerData.venueId && customerData.venueId !== 'all'
+          ? customerData.venueId
+          : operationalVenueId;
       const newCust: CustomerItem = {
         id: `c-${Date.now()}`,
+        venueId: resolvedVenueId,
         name: customerData.name,
         email: customerData.email,
         phone: customerData.phone,
@@ -4363,7 +4371,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       return newCust;
     },
-    []
+    [operationalVenueId]
   );
 
   const updateCustomer = useCallback((id: string, updates: Partial<CustomerItem>) => {
@@ -4913,6 +4921,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return `FAC-2026-${String(maxNum + 1).padStart(5, '0')}`;
     };
     const resolvedNumber = invoiceData.number || nextFacNumber(invoices);
+    const resolvedVenueId =
+      invoiceData.venueId && invoiceData.venueId !== 'all'
+        ? invoiceData.venueId
+        : operationalVenueId;
     const newInv: Invoice = {
       id: `inv-${Date.now()}`,
       tenantId: currentTenant.id,
@@ -4944,6 +4956,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       paymentDate: new Date().toISOString(),
       verifactu_status: 'pending',
       ...invoiceData,
+      venueId: resolvedVenueId,
     };
     setInvoices((prev) => {
       const safeNumber =

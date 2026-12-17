@@ -97,7 +97,7 @@ export const AdminAgenda: React.FC = () => {
     openMatches,
     customers,
     currentUser,
-    venues,
+    getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
     isConsolidatedView,
@@ -245,8 +245,9 @@ export const AdminAgenda: React.FC = () => {
   }, [currentDate]);
 
   const availableVenues = useMemo(() => {
-    return venues && venues.length > 1 ? venues : INITIAL_VENUES;
-  }, [venues]);
+    const accessible = getAccessibleVenues();
+    return accessible && accessible.length > 0 ? accessible : INITIAL_VENUES;
+  }, [getAccessibleVenues]);
 
   const concreteVenues = useMemo(
     () => availableVenues.filter((v) => v.id !== 'all'),

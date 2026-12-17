@@ -174,7 +174,24 @@ const INITIAL_ORDERS: ShopOrder[] = [
     createdAt: '10/12/2026',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón',
-    notes: 'Pendiente de llegada de almacén principal.',
+    notes: 'Pendiente de llegada de almacén centralizado.',
+  },
+  {
+    id: 'PED-2026-799',
+    customerName: 'Lucas Piñeiro',
+    customerType: 'member',
+    memberNum: 'SM-415',
+    items: [
+      { productId: 'prod-4', productName: 'Tripack Pelotas Head Padel Pro S', category: 'accesorios', quantity: 2, unitPrice: 7.0, subtotal: 14.0 },
+      { productId: 'prod-5', productName: 'Pack 3 Overgrips Wilson Pro Comfort', category: 'accesorios', quantity: 2, unitPrice: 6.0, subtotal: 12.0 },
+    ],
+    totalAmount: 26.0,
+    paymentMethod: 'card',
+    status: 'entregado',
+    createdAt: 'Hoy, 10:15',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
+    notes: 'Recogido en recepción de Arena Rías Baixas.',
   },
 ];
 
@@ -808,9 +825,10 @@ export const AdminShopOrders: React.FC<{
   const productList = useMemo<(Product & { venueStock?: Record<string, number> })[]>(() => {
     return products.map((p, idx) => {
       const total = p.stock ?? 8;
-      const sanMateo = Math.ceil(total * 0.6);
+      const sanMateo = Math.ceil(total * 0.4);
       const coruna = Math.floor(total * 0.25);
-      const santiago = Math.max(0, total - sanMateo - coruna);
+      const santiago = Math.floor(total * 0.2);
+      const vigo = Math.max(0, total - sanMateo - coruna - santiago);
       const localImg = LOCAL_PRODUCT_IMAGE_MAP[p.id] || p.imageUrl || getFallbackProductImage(p.category);
       const overriddenVenueStock = venueStockMap[p.id];
       const computedStock = overriddenVenueStock
@@ -833,6 +851,7 @@ export const AdminShopOrders: React.FC<{
           'venue-san-mateo': p.venueId ? (p.venueId === 'venue-san-mateo' ? total : 0) : sanMateo,
           'venue-coruna': p.venueId ? (p.venueId === 'venue-coruna' ? total : 0) : coruna,
           'venue-santiago': p.venueId ? (p.venueId === 'venue-santiago' ? total : 0) : santiago,
+          'venue-vigo': p.venueId ? (p.venueId === 'venue-vigo' ? total : 0) : vigo,
         },
       };
     });
@@ -841,7 +860,7 @@ export const AdminShopOrders: React.FC<{
   // Pedidos
   const [orders, setOrders] = useState<ShopOrder[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_shop_orders_v2');
+      const saved = localStorage.getItem('setmio_demo_shop_orders_v3');
       return saved ? JSON.parse(saved) : INITIAL_ORDERS;
     } catch {
       return INITIAL_ORDERS;
@@ -850,7 +869,7 @@ export const AdminShopOrders: React.FC<{
 
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_shop_orders_v2', JSON.stringify(orders));
+      localStorage.setItem('setmio_demo_shop_orders_v3', JSON.stringify(orders));
     } catch {
       // Ignore
     }
@@ -1078,14 +1097,15 @@ export const AdminShopOrders: React.FC<{
 
   // Filtrado de pedidos (respeta "Todas las sedes" o la sede seleccionada + filtros locales de estado y fecha)
   const venueScopedOrders = useMemo(() => {
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
     if (isReception) {
-      return orders.filter((o) => !o.venueId || o.venueId === effectiveVenueId);
+      return orders.filter((o) => (o.venueId || defaultVenueId) === effectiveVenueId);
     }
     if (!isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all') {
       return orders;
     }
-    return orders.filter((o) => !o.venueId || o.venueId === selectedVenueId);
-  }, [orders, isReception, effectiveVenueId, isMultiVenueActive, selectedVenueId]);
+    return orders.filter((o) => (o.venueId || defaultVenueId) === selectedVenueId);
+  }, [orders, isReception, effectiveVenueId, isMultiVenueActive, selectedVenueId, realVenues]);
 
   const filteredOrders = useMemo(() => {
     return venueScopedOrders.filter((o) => {
@@ -1282,25 +1302,21 @@ export const AdminShopOrders: React.FC<{
               : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55';
           const unitCost = getProductCost(liveProductDetail.price);
           const marginPct = getProductMarginPercent(liveProductDetail.price);
-          const venueStockRows = (realVenues.length > 0
-            ? realVenues
-            : [
-                { id: 'venue-san-mateo', shortName: 'Sede Narón', name: 'Sede Narón' },
-                { id: 'venue-coruna', shortName: 'Sede A Coruña', name: 'Sede A Coruña' },
-                { id: 'venue-santiago', shortName: 'Sede Santiago', name: 'Sede Santiago' },
-              ]
-          ).map((v, idx) => {
+          const venueStockRows = realVenues.map((v, idx) => {
             const fallbackVal =
               idx === 0
-                ? Math.ceil(liveProductDetail.stock * 0.6)
+                ? Math.ceil(liveProductDetail.stock * 0.4)
                 : idx === 1
                   ? Math.floor(liveProductDetail.stock * 0.25)
-                  : Math.max(
-                      0,
-                      liveProductDetail.stock -
-                        Math.ceil(liveProductDetail.stock * 0.6) -
-                        Math.floor(liveProductDetail.stock * 0.25)
-                    );
+                  : idx === 2
+                    ? Math.floor(liveProductDetail.stock * 0.2)
+                    : Math.max(
+                        0,
+                        liveProductDetail.stock -
+                          Math.ceil(liveProductDetail.stock * 0.4) -
+                          Math.floor(liveProductDetail.stock * 0.25) -
+                          Math.floor(liveProductDetail.stock * 0.2)
+                      );
             return {
               id: v.id,
               name: v.shortName || v.name,

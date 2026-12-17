@@ -169,7 +169,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
 
   const getVenueShortName = (sedeId: string) => {
     const v = venues.find((item) => item.id === sedeId);
-    if (!v) return 'Sede principal';
+    if (!v) return venues.find((item) => item.id !== 'all')?.shortName || 'Sede';
     return v.shortName || v.name;
   };
 

@@ -1165,12 +1165,13 @@ export const AdminCafePOS: React.FC<{
 
   // Transacciones de mostrador (TPV físico) filtradas en tiempo real por sede
   const activeShiftTransactions = useMemo(() => {
+    const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
       if (resolveTransactionChannel(tx) !== 'counter') return false;
       if (isAllPosVenues) return true;
-      return !tx.venueId || tx.venueId === consultationVenueId;
+      return (tx.venueId || defaultVenueId) === consultationVenueId;
     });
-  }, [posTransactions, isAllPosVenues, consultationVenueId]);
+  }, [posTransactions, isAllPosVenues, consultationVenueId, concreteVenues]);
 
   const activeShiftTodayTransactions = useMemo(() => {
     const todayIso = getTodayIso();
@@ -1218,13 +1219,14 @@ export const AdminCafePOS: React.FC<{
 
   const arqueoTransactions = useMemo(() => {
     const todayIso = getTodayIso();
+    const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
       if (resolveTransactionChannel(tx) !== 'counter') return false;
       const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
       if (!isToday) return false;
-      return !tx.venueId || tx.venueId === arqueoVenueFilter;
+      return (tx.venueId || defaultVenueId) === arqueoVenueFilter;
     });
-  }, [posTransactions, arqueoVenueFilter]);
+  }, [posTransactions, arqueoVenueFilter, concreteVenues]);
 
   const arqueoSalesTotal = useMemo(() => {
     if (sessionSalesTotalOverride === 0 && arqueoVenueFilter === resolvedLocalPosVenueId) {
@@ -1869,15 +1871,16 @@ export const AdminCafePOS: React.FC<{
 
   const posVenuePayments = useMemo(() => {
     const todayIso = getTodayIso();
+    const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
       if (isReception) {
         const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
         if (!isToday) return false;
       }
       if (posVenueFilter === 'all') return true;
-      return !tx.venueId || tx.venueId === posVenueFilter;
+      return (tx.venueId || defaultVenueId) === posVenueFilter;
     });
-  }, [posTransactions, posVenueFilter, isReception]);
+  }, [posTransactions, posVenueFilter, isReception, concreteVenues]);
 
   const bookingPaymentBreakdown = useMemo(
     () => computeBookingPaymentBreakdown(bookings, courts, posTransactions, posVenueFilter),
@@ -1941,6 +1944,7 @@ export const AdminCafePOS: React.FC<{
   const filteredBookings = useMemo(() => {
     const todayIso = getTodayIso();
     const term = bookingSearch.toLowerCase().trim();
+    const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return bookings
       .filter((b) => {
         if (b.status === 'canceled') return false;
@@ -1952,12 +1956,13 @@ export const AdminCafePOS: React.FC<{
           (b.participants || []).some((p) => p.name.toLowerCase().includes(term));
         if (!matchTerm) return false;
         if (hasMultipleVenues && posVenueFilter !== 'all') {
-          if (b.venueId && b.venueId !== posVenueFilter) return false;
+          const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || defaultVenueId;
+          if (bVenue !== posVenueFilter) return false;
         }
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [bookings, bookingSearch, hasMultipleVenues, posVenueFilter]);
+  }, [bookings, bookingSearch, hasMultipleVenues, posVenueFilter, courts, concreteVenues]);
 
   const filteredMembers = walletMembers.filter((m) => {
     const term = walletSearch.toLowerCase().trim();
