@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Award,
@@ -255,6 +255,8 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
     detail: string;
   } | null>(null);
 
+  const overlayRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     setSharePanelOpen(false);
     setConfirmation(null);
@@ -265,7 +267,12 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
+      if (dialogs.length > 0 && overlayRef.current && dialogs[dialogs.length - 1] !== overlayRef.current) {
+        return;
+      }
+      onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -368,6 +375,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
 
   const modalNode = (
     <div
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${KIND_LABELS[documentData.kind]} ${documentData.number}`}

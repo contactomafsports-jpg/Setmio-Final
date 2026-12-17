@@ -1397,6 +1397,7 @@ export interface AdminTaskSheetProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidthClass?: string;
+  zIndexClass?: string;
   shouldRestoreScrollOnClose?: () => boolean;
 }
 
@@ -1408,6 +1409,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
   children,
   footer,
   maxWidthClass = 'sm:max-w-lg',
+  zIndexClass = 'z-[105]',
   shouldRestoreScrollOnClose,
 }) => {
   const savedScrollYRef = useRef<number | null>(null);
@@ -1468,7 +1470,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[105] flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:px-4 sm:pt-6"
+      className={`fixed inset-0 ${zIndexClass} flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:px-4 sm:pt-6`}
       onClick={onClose}
     >
       <div

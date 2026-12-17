@@ -13,7 +13,6 @@ import {
   Send,
   Plus,
   ShieldCheck,
-  QrCode,
   Eye,
   Landmark,
   Wallet,
@@ -40,6 +39,7 @@ import {
   AdminTaskSheet,
 } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
+import { VerifactuQrCode } from './VerifactuQrCode';
 import {
   formatEuro,
   formatDateDdMmYyyy,
@@ -453,12 +453,12 @@ export const AdminInvoices: React.FC = () => {
       {isSpainClub && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 flex-1">
               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] inline-flex items-center gap-1.5 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
                 <span>Veri*factu · AEAT</span>
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
                 {pendingVerifactuCount > 0
                   ? `${pendingVerifactuCount} ${pendingVerifactuCount === 1 ? 'registro pendiente' : 'registros pendientes'} de envío`
                   : 'Todos los registros verificados con huella SHA-256'}
@@ -1234,9 +1234,11 @@ export const AdminInvoices: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(isSpainClub && showVerifactuModal)}
         onClose={() => setShowVerifactuModal(null)}
-        title="Verificación Tributaria Veri*factu"
+        title="Verificación QR · Veri*factu"
         subtitle={showVerifactuModal ? `Factura ${showVerifactuModal.number} · Homologación RD 1007/2023` : undefined}
         maxWidthClass="sm:max-w-md"
+        zIndexClass="z-[135]"
+        shouldRestoreScrollOnClose={() => !selectedInvoice}
         footer={
           <button
             type="button"
@@ -1252,21 +1254,23 @@ export const AdminInvoices: React.FC = () => {
           const modalHash =
             showVerifactuModal.verifactu_hash ||
             buildVerifactuHash(showVerifactuModal, emitterNif);
+          const storedQr = showVerifactuModal.verifactu_qr_data;
           const modalQrData =
-            showVerifactuModal.verifactu_qr_data ||
-            buildVerifactuQrUrl(showVerifactuModal, emitterNif, modalHash);
+            storedQr && storedQr.includes(`nif=${encodeURIComponent(emitterNif)}`)
+              ? storedQr
+              : buildVerifactuQrUrl(showVerifactuModal, emitterNif, modalHash);
 
           return (
             <div className="space-y-4 text-center">
-              <div className="p-4 bg-white rounded-2xl border border-[#E5E7EB] inline-block shadow-inner mx-auto">
-                <div className="w-44 h-44 bg-[#0B1A2D] p-2 rounded-xl flex flex-col items-center justify-center text-white space-y-2">
-                  <QrCode className="w-24 h-24 text-white" />
-                  <span className="text-[9px] font-mono font-bold tracking-wider text-[#B7F229]">
+              <div className="inline-flex flex-col items-center p-4 bg-white rounded-2xl border border-[#E5E7EB] shadow-2xs mx-auto">
+                <VerifactuQrCode value={modalQrData} size={184} />
+                <div className="mt-2.5 text-center space-y-0.5">
+                  <div className="text-[10px] font-mono font-bold tracking-wider text-[#0B1A2D]">
                     QR Veri*factu · AEAT
-                  </span>
-                  <span className="text-[8px] text-slate-300 tabular-nums">
-                    {emitterNif} · {formatEuro(showVerifactuModal.total)}
-                  </span>
+                  </div>
+                  <div className="text-[10px] text-[#64748B] font-medium tabular-nums">
+                    {emitterNif} · {showVerifactuModal.number} · {formatEuro(showVerifactuModal.total)}
+                  </div>
                 </div>
               </div>
 
