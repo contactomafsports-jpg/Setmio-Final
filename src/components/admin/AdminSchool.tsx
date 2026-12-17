@@ -197,6 +197,68 @@ export const getSchoolConceptKind = (
   return 'course';
 };
 
+const getUpcomingWeekdayIso = (targetDayOfWeek: number): string => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  const current = d.getDay();
+  const delta = (targetDayOfWeek - current + 7) % 7 || 7;
+  d.setDate(d.getDate() + delta);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const parseFlexibleDate = (raw?: string): Date | null => {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    const dt = new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  const dmyMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmyMatch) {
+    const [, d, m, y] = dmyMatch;
+    const dt = new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  return null;
+};
+
+const formatSpanishFullDate = (raw?: string): string => {
+  const dt = parseFlexibleDate(raw);
+  if (!dt) return raw?.trim() || '';
+  const formatted = dt.toLocaleDateString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+};
+
+const extractTimeRange = (raw?: string): string => {
+  if (!raw) return '';
+  const match = raw.match(/\d{1,2}:\d{2}(?:\s*-\s*\d{1,2}:\d{2})?/);
+  return match ? match[0].replace(/\s*-\s*/, ' - ') : raw.trim();
+};
+
+const getSingleClassDisplayInfo = (
+  group: Pick<SchoolGroupItem, 'startDate' | 'schedule' | 'days' | 'sessions'>
+): { fullDate: string; timeRange: string; fullDateTime: string; isoDate: string } => {
+  const rawDate = group.startDate || group.sessions?.[0]?.date || '';
+  const parsed = parseFlexibleDate(rawDate);
+  const isoDate = parsed
+    ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`
+    : '';
+  const fullDate = parsed ? formatSpanishFullDate(isoDate) : (group.days?.[0] || '').trim();
+  const timeRange = extractTimeRange(group.schedule);
+  const fullDateTime = [fullDate, timeRange].filter(Boolean).join(' · ');
+  return { fullDate, timeRange, fullDateTime, isoDate };
+};
+
 export interface CoachPaymentRecord {
   id: string;
   date: string;
@@ -235,7 +297,8 @@ export const generateSessionsForGroup = (
   coachName: string,
   classesPerWeek = days.length || 2,
   totalWeeks = type === 'course_quarterly' ? 12 : type === 'single_class' ? 1 : 4,
-  enrolledCount = 4
+  enrolledCount = 4,
+  startDateStr?: string
 ): SchoolGroupSession[] => {
   const pedagogicalTopics = [
     'Control de empuñadura, derecha plana y armado corto',
@@ -254,7 +317,7 @@ export const generateSessionsForGroup = (
 
   const sessions: SchoolGroupSession[] = [];
   const totalSessions = type === 'single_class' ? 1 : totalWeeks * classesPerWeek;
-  const baseDate = new Date(2026, 9, 6); // 06/10/2026
+  const baseDate = parseFlexibleDate(startDateStr) || new Date(2026, 9, 6); // 06/10/2026
   let dayOffset = 0;
 
   for (let i = 1; i <= totalSessions; i++) {
@@ -384,7 +447,8 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     levelCategory: 'Nivel Abierto (3,50+)',
     coachName: 'Mateo Varela',
     coachId: 'coach-1',
-    schedule: 'Sábado 11:00 - 12:30',
+    startDate: getUpcomingWeekdayIso(6),
+    schedule: '11:00 - 12:30',
     days: ['Sábado'],
     courtName: 'Pista 3 Indoor Pro',
     courtAvailable: true,
@@ -398,7 +462,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Clínica de Salida de Pared & Bajada', 'single_class', ['Sábado'], 'Sábado 11:00 - 12:30', 'Pista 3 Indoor Pro', 'Mateo Varela', 1, 1, 2),
+    sessions: generateSessionsForGroup('Clínica de Salida de Pared & Bajada', 'single_class', ['Sábado'], '11:00 - 12:30', 'Pista 3 Indoor Pro', 'Mateo Varela', 1, 1, 2, getUpcomingWeekdayIso(6)),
     groupNotes: [
       {
         id: 'gn-3',
@@ -441,7 +505,8 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     levelCategory: 'Nivel Medio-Alto (4,00+)',
     coachName: 'Laura Senra',
     coachId: 'coach-2',
-    schedule: 'Domingo 10:30 - 12:00',
+    startDate: getUpcomingWeekdayIso(0),
+    schedule: '10:30 - 12:00',
     days: ['Domingo'],
     courtName: 'Pista 1 — Panorámica WPT',
     courtAvailable: true,
@@ -455,7 +520,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], 'Domingo 10:30 - 12:00', 'Pista 1 — Panorámica WPT', 'Laura Senra', 1, 1, 3),
+    sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], '10:30 - 12:00', 'Pista 1 — Panorámica WPT', 'Laura Senra', 1, 1, 3, getUpcomingWeekdayIso(0)),
   },
 ];
 
@@ -896,7 +961,7 @@ export const AdminSchool: React.FC = () => {
   // Class Form State (para Clases sueltas / clínicas puntuales)
   const [classFormData, setClassFormData] = useState({
     name: '',
-    date: 'Sábado 19 diciembre',
+    date: getUpcomingWeekdayIso(6),
     schedule: '11:00 - 12:30',
     levelCategory: 'Nivel Abierto (3,00+)',
     coachName: coaches[0]?.name || 'Mateo Varela',
@@ -1046,12 +1111,12 @@ export const AdminSchool: React.FC = () => {
 
   const openEditGroupOrCourse = (group: SchoolGroupItem) => {
     if (group.type === 'single_class') {
-      const parts = group.schedule.split(/\s+(?=\d{1,2}:\d{2})/);
+      const info = getSingleClassDisplayInfo(group);
       setEditingSingleClass(group);
       setClassFormData({
         name: group.name,
-        date: parts[0] || group.days[0] || 'Sesión Única',
-        schedule: parts[1] || group.schedule,
+        date: info.isoDate || getUpcomingWeekdayIso(6),
+        schedule: info.timeRange || group.schedule,
         levelCategory: group.levelCategory,
         coachName: group.coachName,
         courtName: group.courtName,
@@ -1423,26 +1488,49 @@ export const AdminSchool: React.FC = () => {
     e.preventDefault();
     if (!classFormData.name.trim()) return;
 
-    const combinedSchedule = classFormData.schedule.includes(classFormData.date)
-      ? classFormData.schedule
-      : `${classFormData.date} ${classFormData.schedule}`.trim();
+    const parsedDate = parseFlexibleDate(classFormData.date);
+    const isoStartDate = parsedDate
+      ? `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, '0')}-${String(parsedDate.getDate()).padStart(2, '0')}`
+      : undefined;
+    const weekdayRaw = parsedDate
+      ? parsedDate.toLocaleDateString('es-ES', { weekday: 'long' })
+      : 'Sesión Única';
+    const weekdayCap = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+    const cleanTime = extractTimeRange(classFormData.schedule) || classFormData.schedule.trim();
+    const formattedDdMmYyyy = parsedDate
+      ? `${String(parsedDate.getDate()).padStart(2, '0')}/${String(parsedDate.getMonth() + 1).padStart(2, '0')}/${parsedDate.getFullYear()}`
+      : undefined;
 
     if (editingSingleClass) {
+      const updatedSessions = editingSingleClass.sessions?.map((s, idx) =>
+        idx === 0
+          ? {
+              ...s,
+              date: formattedDdMmYyyy || s.date,
+              dayOfWeek: weekdayCap,
+              time: cleanTime,
+              courtName: classFormData.courtName,
+              coachName: classFormData.coachName,
+            }
+          : s
+      );
       const updatedClass: SchoolGroupItem = {
         ...editingSingleClass,
         name: classFormData.name.trim(),
         type: 'single_class',
-        durationLabel: `Clase Suelta (${classFormData.date})`,
+        durationLabel: editingSingleClass.durationLabel || 'Clase Suelta',
         levelCategory: classFormData.levelCategory,
         coachName: classFormData.coachName,
-        schedule: combinedSchedule,
-        days: [classFormData.date || 'Sesión Única'],
+        startDate: isoStartDate || editingSingleClass.startDate,
+        schedule: cleanTime,
+        days: [weekdayCap],
         courtName: classFormData.courtName,
         memberFee: Number(classFormData.memberFee),
         nonMemberFee: Number(classFormData.nonMemberFee),
         maxStudents: Number(classFormData.maxStudents),
         notes: classFormData.notes.trim() || undefined,
         publishedAsOpen: classFormData.publishedAsOpen,
+        sessions: updatedSessions,
       };
       setGroups((prev) => prev.map((g) => (g.id === editingSingleClass.id ? updatedClass : g)));
       if (selectedGroupDetail && selectedGroupDetail.id === editingSingleClass.id) {
@@ -1462,11 +1550,12 @@ export const AdminSchool: React.FC = () => {
       id: `cls-${Date.now()}`,
       name: classFormData.name.trim(),
       type: 'single_class',
-      durationLabel: `Clase Suelta (${classFormData.date})`,
+      durationLabel: 'Clase Suelta',
       levelCategory: classFormData.levelCategory,
       coachName: classFormData.coachName,
-      schedule: combinedSchedule,
-      days: [classFormData.date || 'Sesión Única'],
+      startDate: isoStartDate,
+      schedule: cleanTime,
+      days: [weekdayCap],
       courtName: classFormData.courtName,
       courtAvailable: true,
       memberFee: Number(classFormData.memberFee),
@@ -1477,6 +1566,18 @@ export const AdminSchool: React.FC = () => {
       waitingList: [],
       students: [],
       publishedAsOpen: classFormData.publishedAsOpen,
+      sessions: generateSessionsForGroup(
+        classFormData.name.trim(),
+        'single_class',
+        [weekdayCap],
+        cleanTime,
+        classFormData.courtName,
+        classFormData.coachName,
+        1,
+        1,
+        0,
+        isoStartDate
+      ),
     };
 
     setGroups((prev) => [newClass, ...prev]);
@@ -1538,10 +1639,12 @@ export const AdminSchool: React.FC = () => {
       ) || playerGroups[0];
 
     const targetGroupId = bestMatchingGroup ? bestMatchingGroup.id : playerGroups[0]?.id || '';
+    const scheduleLabel =
+      group.type === 'single_class' ? getSingleClassDisplayInfo(group).fullDateTime : group.schedule;
     setSelectedGroupIdForClass(targetGroupId);
-    setClassConvocatoriaSubject(`Plaza disponible en ${group.name} (${group.schedule})`);
+    setClassConvocatoriaSubject(`Plaza disponible en ${group.name} (${scheduleLabel})`);
     setClassConvocatoriaMessage(
-      `¡Hola! Quedan ${vacantCount} plaza(s) disponible(s) en la sesión "${group.name}" impartida por ${group.coachName} en ${group.courtName}. Horario: ${group.schedule} (${group.days.join(', ')}). Reserva tu plaza y gestiona el pago de forma inmediata:`
+      `¡Hola! Quedan ${vacantCount} plaza(s) disponible(s) en la sesión "${group.name}" impartida por ${group.coachName} en ${group.courtName}. Horario: ${scheduleLabel}. Reserva tu plaza y gestiona el pago de forma inmediata:`
     );
     setClassChannels({ push: true, whatsapp: true, email: false });
   };
@@ -1877,6 +1980,7 @@ export const AdminSchool: React.FC = () => {
         const isSingleClass = conceptKind === 'single_class';
         const isGroup = conceptKind === 'group';
         const isCourse = conceptKind === 'course';
+        const singleClassInfo = isSingleClass ? getSingleClassDisplayInfo(selectedGroupDetail) : null;
         const conceptBadgeLabel = isSingleClass ? 'Clase suelta' : isGroup ? 'Grupo' : 'Curso';
         const detailVenueLabel = getVenueLabelByCourtName(selectedGroupDetail.courtName);
         const openSpotsCount = Math.max(
@@ -2005,7 +2109,9 @@ export const AdminSchool: React.FC = () => {
               </h1>
 
               <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
-                {selectedGroupDetail.coachName} · {selectedGroupDetail.schedule} · {selectedGroupDetail.courtName}
+                {isSingleClass && singleClassInfo
+                  ? `${selectedGroupDetail.coachName} · ${singleClassInfo.fullDateTime} · ${selectedGroupDetail.courtName}`
+                  : `${selectedGroupDetail.coachName} · ${selectedGroupDetail.schedule} · ${selectedGroupDetail.courtName}`}
               </p>
             </div>
 
@@ -2190,8 +2296,11 @@ export const AdminSchool: React.FC = () => {
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Fecha y hora
                     </div>
-                    <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                      {selectedGroupDetail.schedule}
+                    <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                      {singleClassInfo?.fullDate || selectedGroupDetail.days[0]}
+                    </div>
+                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                      {singleClassInfo?.timeRange || selectedGroupDetail.schedule}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400">
                       {selectedGroupDetail.durationLabel}
@@ -3289,7 +3398,7 @@ export const AdminSchool: React.FC = () => {
                           {grp.name}
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                          {grp.schedule} · {grp.courtName} · {grp.students.length} alumnos
+                          {grp.type === 'single_class' ? getSingleClassDisplayInfo(grp).fullDateTime : grp.schedule} · {grp.courtName} · {grp.students.length} alumnos
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -3481,7 +3590,7 @@ export const AdminSchool: React.FC = () => {
                         setEditingSingleClass(null);
                         setClassFormData({
                           name: '',
-                          date: 'Sábado 19 diciembre',
+                          date: getUpcomingWeekdayIso(6),
                           schedule: '11:00 - 12:30',
                           levelCategory: 'Nivel Abierto (3,00+)',
                           coachName: coaches[0]?.name || 'Mateo Varela',
@@ -3672,20 +3781,46 @@ export const AdminSchool: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                        <div className="flex items-center gap-2 min-w-0 font-semibold text-[#0B1A2D] dark:text-slate-200">
-                          <GraduationCap className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                          <span className="truncate">{group.coachName}</span>
+                      {isSingleClass ? (
+                        (() => {
+                          const singleInfo = getSingleClassDisplayInfo(group);
+                          return (
+                            <div className="py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] space-y-2 text-xs">
+                              <div className="flex items-start gap-2 font-semibold text-[#0B1A2D] dark:text-slate-100">
+                                <CalendarDays className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                                <span className="tabular-nums leading-snug break-words">
+                                  {singleInfo.fullDateTime}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div className="flex items-center gap-2 min-w-0 font-semibold text-[#0B1A2D] dark:text-slate-200">
+                                  <GraduationCap className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                                  <span className="truncate">{group.coachName}</span>
+                                </div>
+                                <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
+                                  <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                                  <span className="truncate">{group.courtName}</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <div className="py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0 font-semibold text-[#0B1A2D] dark:text-slate-200">
+                            <GraduationCap className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                            <span className="truncate">{group.coachName}</span>
+                          </div>
+                          <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
+                            <Clock className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                            <span className="truncate tabular-nums">{group.schedule}</span>
+                          </div>
+                          <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
+                            <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                            <span className="truncate">{group.courtName}</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
-                          <Clock className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                          <span className="truncate tabular-nums">{group.schedule}</span>
-                        </div>
-                        <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
-                          <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                          <span className="truncate">{group.courtName}</span>
-                        </div>
-                      </div>
+                      )}
 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
@@ -4560,10 +4695,11 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Fecha de la clase
+                Fecha de la clase *
               </label>
               <input
-                type="text"
+                type="date"
+                required
                 value={classFormData.date}
                 onChange={(e) => setClassFormData({ ...classFormData, date: e.target.value })}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
@@ -4710,7 +4846,11 @@ export const AdminSchool: React.FC = () => {
         title={t('school.inviteModalTitle', 'Enviar Invitación para Cubrir Plaza')}
         subtitle={
           inviteModalGroup
-            ? `${inviteModalGroup.name} · ${inviteModalGroup.maxStudents - inviteModalGroup.currentStudents} huecos libres (${inviteModalGroup.schedule})`
+            ? `${inviteModalGroup.name} · ${inviteModalGroup.maxStudents - inviteModalGroup.currentStudents} huecos libres (${
+                inviteModalGroup.type === 'single_class'
+                  ? getSingleClassDisplayInfo(inviteModalGroup).fullDateTime
+                  : inviteModalGroup.schedule
+              })`
             : undefined
         }
         maxWidthClass="sm:max-w-md"
@@ -4840,7 +4980,12 @@ export const AdminSchool: React.FC = () => {
               <div className="flex items-center justify-between gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <span className="flex items-center gap-1.5 min-w-0 truncate">
                   <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span className="truncate">{notifyGroupSchoolItem.name} · {notifyGroupSchoolItem.schedule}</span>
+                  <span className="truncate">
+                    {notifyGroupSchoolItem.name} ·{' '}
+                    {notifyGroupSchoolItem.type === 'single_class'
+                      ? getSingleClassDisplayInfo(notifyGroupSchoolItem).fullDateTime
+                      : notifyGroupSchoolItem.schedule}
+                  </span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] tabular-nums shrink-0">
                   {notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.currentStudents} plazas libres
@@ -5290,7 +5435,7 @@ export const AdminSchool: React.FC = () => {
             </div>
           ) : (
             <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-              Clase: {selectedGroupDetail.schedule} · {selectedGroupDetail.courtName}
+              Clase: {getSingleClassDisplayInfo(selectedGroupDetail).fullDateTime} · {selectedGroupDetail.courtName}
             </div>
           )}
 
@@ -5646,7 +5791,7 @@ export const AdminSchool: React.FC = () => {
             </div>
           ) : selectedGroupDetail?.type === 'single_class' ? (
             <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-              {selectedGroupDetail.schedule} · {selectedGroupDetail.courtName}
+              {getSingleClassDisplayInfo(selectedGroupDetail).fullDateTime} · {selectedGroupDetail.courtName}
             </div>
           ) : null}
 
