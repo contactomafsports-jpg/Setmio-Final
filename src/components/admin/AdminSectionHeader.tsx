@@ -71,8 +71,9 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const activeVenuesCount = concreteVenues.length;
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, accessibleVenues);
+  const effectiveAllowAllVenues = allowAllVenues && !navConfig.isReception;
   const hasMultipleVenues =
-    navConfig.isClub && !navConfig.isReception && isMultiVenue && concreteVenues.length > 1;
+    navConfig.isClub && isMultiVenue && concreteVenues.length > 1;
   const canManageVenues =
     currentUser.role === 'SUPERADMIN' ||
     currentUser.role === 'TENANT_OWNER' ||
@@ -169,8 +170,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   }, [isVenueSelectorOpen]);
 
   const handleSelectVenue = (venueId: string) => {
-    if (!allowAllVenues) {
-      setOperationalVenueId(venueId);
+    if (!effectiveAllowAllVenues) {
+      if (venueId !== 'all') {
+        setOperationalVenueId(venueId);
+        setSelectedVenueId(venueId);
+      }
     } else {
       setSelectedVenueId(venueId);
     }
@@ -180,19 +184,21 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   const effectiveLeftSlot = leftSlot || null;
 
-  const effectiveVenueObj = !allowAllVenues
-    ? concreteVenues.find((v) => v.id === operationalVenueId) || concreteVenues[0] || selectedVenue
+  const effectiveVenueObj = !effectiveAllowAllVenues
+    ? concreteVenues.find((v) => v.id === selectedVenue?.id || v.id === operationalVenueId) ||
+      concreteVenues[0] ||
+      selectedVenue
     : selectedVenue;
-  const effectiveConsolidated = allowAllVenues && isConsolidatedView;
+  const effectiveConsolidated = effectiveAllowAllVenues && isConsolidatedView;
   const isDashboard = isPrincipal && adminTab === 'dashboard';
 
   const venueDropdownNode = isVenueSelectorOpen && hasMultipleVenues && (
     <div className="absolute top-full left-0 mt-1.5 w-72 sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
       <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] px-2.5 py-1">
-        {allowAllVenues ? 'Sede operativa o consolidado' : 'Sede operativa'}
+        {effectiveAllowAllVenues ? 'Sede operativa o consolidado' : 'Sede operativa'}
       </div>
 
-      {allowAllVenues && activeVenuesCount > 1 && (
+      {effectiveAllowAllVenues && activeVenuesCount > 1 && (
         <button
           type="button"
           onClick={() => handleSelectVenue('all')}

@@ -1268,6 +1268,7 @@ const ROLE_PROFILES: Record<UserRole, UserSession> = {
     name: 'Iván Gómez (Recepción y Pistas)',
     email: 'recepcion@padelsanmateo.es',
     role: 'RECEPTION',
+    assignedVenueIds: ['venue-san-mateo'],
     avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
     playLevel: 3.0,
   },
@@ -1602,6 +1603,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedCourtsForBooking, setSelectedCourtsForBooking] = useState<string[]>([]);
+  const [currentUser, setCurrentUser] = useState<UserSession>(
+    initialRoute.view === 'player' ? ROLE_PROFILES.PLAYER : ROLE_PROFILES.TENANT_OWNER
+  );
   const [adminTab, setAdminTabState] = useState<AdminTab>(initialRoute.admin);
   const [playerTab, setPlayerTabState] = useState<PlayerTab>(initialRoute.player);
   const [newBookingDraft, setNewBookingDraft] = useState<BookingDraft | null>(null);
@@ -1648,6 +1652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [allBookingsFilters]);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(() => ('bookingId' in initialRoute && initialRoute.bookingId ? initialRoute.bookingId : null));
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [bookingReturnTab, setBookingReturnTab] = useState<AdminTab>('agenda');
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState<boolean>(false);
   const [isAdminAiChatOpen, setIsAdminAiChatOpen] = useState<boolean>(false);
@@ -1855,19 +1860,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [activeAllVenues, primaryActiveVenue.id]
   );
 
-  const validSelectedVenueId = activeAllVenues.some((v) => v.id === selectedVenueId)
-    ? selectedVenueId
-    : primaryActiveVenue.id;
-  const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : primaryActiveVenue.id;
+  const isReceptionScope = currentUser.role === 'RECEPTION' || currentUser.role === 'STAFF';
+  const hasFullVenueAccess =
+    currentUser.role === 'SUPERADMIN' ||
+    currentUser.role === 'TENANT_OWNER' ||
+    !Array.isArray(currentUser.assignedVenueIds) ||
+    currentUser.assignedVenueIds.length === 0 ||
+    currentUser.assignedVenueIds.includes('all');
+  const accessibleConcreteVenues = React.useMemo(() => {
+    if (hasFullVenueAccess) return activeConcreteVenues;
+    const filtered = activeConcreteVenues.filter((v) =>
+      currentUser.assignedVenueIds!.includes(v.id)
+    );
+    return filtered.length > 0 ? filtered : [primaryActiveVenue];
+  }, [activeConcreteVenues, currentUser.assignedVenueIds, hasFullVenueAccess, primaryActiveVenue]);
+  const scopedPrimaryVenue =
+    accessibleConcreteVenues.find((v) => v.isMain) || accessibleConcreteVenues[0] || primaryActiveVenue;
+  const canUseConsolidatedVenue =
+    isMultiVenue && !isReceptionScope && (hasFullVenueAccess || accessibleConcreteVenues.length > 1);
+
+  const validSelectedVenueId =
+    selectedVenueId === 'all' && canUseConsolidatedVenue
+      ? 'all'
+      : accessibleConcreteVenues.some((v) => v.id === selectedVenueId)
+      ? selectedVenueId
+      : scopedPrimaryVenue.id;
+  const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : scopedPrimaryVenue.id;
   const operationalVenueId = isMultiVenue
-    ? (activeConcreteVenues.some((v) => v.id === operationalVenueIdState)
+    ? (accessibleConcreteVenues.some((v) => v.id === operationalVenueIdState)
         ? operationalVenueIdState
-        : primaryActiveVenue.id)
-    : primaryActiveVenue.id;
+        : scopedPrimaryVenue.id)
+    : scopedPrimaryVenue.id;
   const selectedVenue = isMultiVenue
-    ? activeAllVenues.find((v) => v.id === effectiveSelectedVenueId) || primaryActiveVenue
-    : primaryActiveVenue;
-  const isConsolidatedView = isMultiVenue && effectiveSelectedVenueId === 'all';
+    ? activeAllVenues.find((v) => v.id === effectiveSelectedVenueId) || scopedPrimaryVenue
+    : scopedPrimaryVenue;
+  const isConsolidatedView = canUseConsolidatedVenue && effectiveSelectedVenueId === 'all';
 
   const addVenue = useCallback(
     (venueData: Omit<ClubVenue, 'id' | 'occupiedCourtsNow' | 'revenueToday' | 'revenueMonth'>): ClubVenue => {
@@ -2003,16 +2030,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   // --- AISLAMIENTO DE TEMA SEGÚN ENTORNO ---
-  const theme: ThemeMode =
-    currentView === 'admin' || currentView === 'hq'
-      ? adminTheme
-      : isCorporateLanding
-      ? corporateTheme
-      : clubTheme;
+  const isInternalThemeView =
+    currentView === 'admin' || currentView === 'hq' || currentView === 'coach';
+
+  const theme: ThemeMode = isInternalThemeView
+    ? adminTheme
+    : isCorporateLanding
+    ? corporateTheme
+    : clubTheme;
 
   const setTheme = useCallback(
     (mode: ThemeMode) => {
-      if (currentView === 'admin' || currentView === 'hq') {
+      if (isInternalThemeView) {
         setAdminTheme(mode);
         return;
       }
@@ -2022,11 +2051,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setClubTheme(mode);
       }
     },
-    [currentView, isCorporateLanding, setAdminTheme, setCorporateTheme, setClubTheme]
+    [isInternalThemeView, isCorporateLanding, setAdminTheme, setCorporateTheme, setClubTheme]
   );
 
   const toggleTheme = useCallback(() => {
-    if (currentView === 'admin' || currentView === 'hq') {
+    if (isInternalThemeView) {
       toggleAdminTheme();
       return;
     }
@@ -2035,18 +2064,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       toggleClubTheme();
     }
-  }, [currentView, isCorporateLanding, toggleAdminTheme, toggleCorporateTheme, toggleClubTheme]);
+  }, [isInternalThemeView, isCorporateLanding, toggleAdminTheme, toggleCorporateTheme, toggleClubTheme]);
 
   // Sincronización del DOM con el tema activo del entorno
   useEffect(() => {
     const root = document.documentElement;
 
-    const activeMode =
-      currentView === 'admin' || currentView === 'hq'
-        ? adminTheme
-        : isCorporateLanding
-        ? corporateTheme
-        : clubTheme;
+    const activeMode = isInternalThemeView
+      ? adminTheme
+      : isCorporateLanding
+      ? corporateTheme
+      : clubTheme;
 
     if (activeMode === 'dark') {
       root.classList.add('dark');
@@ -2064,7 +2092,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         root.classList.add('light');
       }
     }
-  }, [currentView, isCorporateLanding, adminTheme, corporateTheme, clubTheme]);
+  }, [isInternalThemeView, isCorporateLanding, adminTheme, corporateTheme, clubTheme]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -2426,22 +2454,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  // User & Role Switching
-  const [currentUser, setCurrentUser] = useState<UserSession>(
-    initialRoute.view === 'player' ? ROLE_PROFILES.PLAYER : ROLE_PROFILES.TENANT_OWNER
-  );
-
   // ARQUITECTURA DINÁMICA DE MARCA BLANCA POR CLUB VS IDENTIDAD GLOBAL SETMIO PÁDEL
+  // Todo el personal interno (Admin, Recepción y Profesor) ve Setmio; la marca blanca es solo para clientes/jugadores.
   useEffect(() => {
     const root = document.documentElement;
     // Comprobar si la vista activa es de Marca Blanca asignada a un Club/Entidad específica
     const isClubWhiteLabelView =
       !isCorporateLanding &&
       currentView !== 'hq' &&
-      (currentView === 'player' ||
-        currentView === 'coach' ||
-        (currentView === 'public' && !isCorporateLanding) ||
-        (currentView === 'admin' && (currentUser.role === 'STAFF' || (currentUser as any).isReception)));
+      currentView !== 'admin' &&
+      currentView !== 'coach' &&
+      (currentView === 'player' || currentView === 'public');
 
     if (isClubWhiteLabelView && currentTenant?.branding) {
       // SOBRESCRITURA DE ESTILOS: El Club aplica sus colores corporativos e identidad
@@ -2788,8 +2811,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const profile = ROLE_PROFILES[role] || ROLE_PROFILES.PLAYER;
     setCurrentUser(profile);
     setIsCorporateLanding(false);
+    setSelectedBookingId(null);
+    setSelectedCustomerId(null);
+    setIsAdminPanelOpen(false);
+    setIsAdminAiChatOpen(false);
 
-    // Auto navigate to relevant view based on role
+    // Auto navigate to relevant view based on role (always lands on that role's home)
     if (role === 'SUPERADMIN') {
       clearAdminSession();
       setCurrentViewState('hq');
@@ -2804,8 +2831,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (proTenant) {
         setCurrentTenantId(proTenant.id);
       }
+      setAdminTabState('dashboard');
       setCurrentViewState('admin');
     } else {
+      setAdminTabState(role === 'TOURNAMENT_ORGANIZER' ? 'tournaments' : 'dashboard');
       setCurrentViewState('admin');
     }
 
@@ -3238,6 +3267,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       subRole?: string
     ) => {
       setIsCorporateLanding(false);
+      setSelectedBookingId(null);
+      setSelectedCustomerId(null);
+      setIsAdminPanelOpen(false);
+      setIsAdminAiChatOpen(false);
+      setAdminTabState(demoId === 'organizer' ? 'tournaments' : 'dashboard');
 
       if (demoId === 'club') {
         const clubTenant =
@@ -3255,12 +3289,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Club · Profesor', 'Portal de entrenador con cuadrante y clases de San Mateo.', 'info');
+          triggerDemoToast('Demo Club · Profesor', 'Portal de entrenador en Setmio con cuadrante y clases de San Mateo.', 'info');
         } else if (subRole === 'reception' || subRole === 'recepcion') {
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.RECEPTION);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Club · Recepción', 'Panel de mostrador y control de accesos con marca blanca de San Mateo.', 'info');
+          triggerDemoToast('Demo Club · Recepción', 'Panel de mostrador, cobros y control de accesos de San Mateo.', 'info');
         } else {
           // Default: Administrador Club
           setIsWhiteLabelPlayerPreview(false);
@@ -4438,7 +4472,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   // CRM Player Profile Navigation
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [playerOriginTab, setPlayerOriginTab] = useState<AdminTab | null>(null);
 
   const navigateToPlayerProfile = (playerNameOrId: string, originTab?: AdminTab) => {

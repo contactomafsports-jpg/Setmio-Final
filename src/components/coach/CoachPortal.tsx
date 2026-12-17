@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatEuro, formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
 import {
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
+import { SetmioLogo } from '../common/SetmioLogo';
 import {
   ADMIN_CARD_CLASS,
   ADMIN_INPUT_CLASS,
@@ -208,6 +209,17 @@ export const CoachPortal: React.FC = () => {
   const [searchStudent, setSearchStudent] = useState('');
 
   const isClubCoach = currentTenant.type === 'PADEL_CLUB';
+  const prevRoleTenantRef = useRef(`${currentUser.id}:${currentTenant.id}`);
+
+  useEffect(() => {
+    const nextKey = `${currentUser.id}:${currentTenant.id}`;
+    if (prevRoleTenantRef.current !== nextKey) {
+      prevRoleTenantRef.current = nextKey;
+      setActiveTab('agenda');
+      setShowNewClassModal(false);
+      setShowMoreDrawer(false);
+    }
+  }, [currentUser.id, currentTenant.id]);
 
   const handleSaveClassGroupNote = (classId: string) => {
     const clean = noteDraft.trim();
@@ -315,27 +327,14 @@ export const CoachPortal: React.FC = () => {
       <header className="sticky top-0 z-40 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] px-4 sm:px-6 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            {isClubCoach ? (
-              <div
-                className="w-10 h-10 rounded-2xl flex items-center justify-center font-black text-white text-xs shadow-2xs shrink-0 select-none"
-                style={{ backgroundColor: currentTenant.branding?.primaryColor || '#0B1A2D' }}
-              >
-                {currentTenant.shortName.slice(0, 3).toUpperCase()}
-              </div>
-            ) : (
-              <div className="w-10 h-10 rounded-2xl bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-[#B7F229] font-black flex items-center justify-center text-sm shadow-2xs shrink-0 select-none">
-                S
-              </div>
-            )}
+            <SetmioLogo variant="symbol" size="md" withAppIcon className="shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white leading-tight break-words">
-                  {isClubCoach
-                    ? `${currentTenant.shortName || currentTenant.name} · Profesor`
-                    : 'Panel Profesor'}
+                  Panel Profesor
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] shrink-0">
-                  {isClubCoach ? 'EQUIPO CLUB' : 'SETMIO PRO'}
+                  {isClubCoach ? 'SETMIO · CLUB' : 'SETMIO PRO'}
                 </span>
               </div>
               <p className="text-xs text-[#64748B] dark:text-slate-400 break-words mt-0.5">
@@ -493,11 +492,23 @@ export const CoachPortal: React.FC = () => {
                     : 'Entrenador Nacional Nivel 2 FEP · Clases particulares, bonos y metodología propia'}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300 pt-0.5">
-                  <span>
-                    Tarifa sesión: <strong className="text-white">{isClubCoach ? '38,00 €' : '45,00 €'} / h</strong>
-                  </span>
-                  <span>·</span>
-                  <span>{isClubCoach ? 'Pistas oficiales del club' : 'Servicios particulares y bonos'}</span>
+                  {isClubCoach ? (
+                    <>
+                      <span>
+                        Club: <strong className="text-white">{currentTenant.shortName}</strong>
+                      </span>
+                      <span>·</span>
+                      <span>Sesiones asignadas · Pistas 1, 2 y 3</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        Tarifa sesión: <strong className="text-white">45,00 € / h</strong>
+                      </span>
+                      <span>·</span>
+                      <span>Servicios particulares y bonos</span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -534,14 +545,27 @@ export const CoachPortal: React.FC = () => {
               <div className="text-[11px] text-slate-300 font-medium">+4 alumnos este mes</div>
             </div>
 
-            <div className="p-3.5 rounded-[18px] bg-white/6 border border-white/12 space-y-1">
-              <div className="text-slate-300 flex items-center justify-between gap-2">
-                <span className="font-semibold">Ingresos mes</span>
-                <DollarSign className="w-4 h-4 text-[#B7F229] shrink-0" />
+            {isClubCoach ? (
+              <div className="p-3.5 rounded-[18px] bg-white/6 border border-white/12 space-y-1">
+                <div className="text-slate-300 flex items-center justify-between gap-2">
+                  <span className="font-semibold">Impartidas</span>
+                  <History className="w-4 h-4 text-[#B7F229] shrink-0" />
+                </div>
+                <div className="text-2xl font-extrabold tabular-nums text-white">
+                  {classList.filter((c) => c.status === 'completed').length}
+                </div>
+                <div className="text-[11px] text-[#B7F229] font-semibold">Sesiones cerradas</div>
               </div>
-              <div className="text-2xl font-extrabold tabular-nums text-white">{formatEuro(2150)}</div>
-              <div className="text-[11px] text-[#B7F229] font-semibold">Cobro garantizado</div>
-            </div>
+            ) : (
+              <div className="p-3.5 rounded-[18px] bg-white/6 border border-white/12 space-y-1">
+                <div className="text-slate-300 flex items-center justify-between gap-2">
+                  <span className="font-semibold">Ingresos mes</span>
+                  <DollarSign className="w-4 h-4 text-[#B7F229] shrink-0" />
+                </div>
+                <div className="text-2xl font-extrabold tabular-nums text-white">{formatEuro(2150)}</div>
+                <div className="text-[11px] text-[#B7F229] font-semibold">Cobro garantizado</div>
+              </div>
+            )}
 
             <div className="p-3.5 rounded-[18px] bg-white/6 border border-white/12 space-y-1">
               <div className="text-slate-300 flex items-center justify-between gap-2">

@@ -707,8 +707,10 @@ export const AdminShopOrders: React.FC<{
     products,
     triggerDemoToast,
     currentTenant,
+    currentUser,
     isMultiVenue,
     venues,
+    getAccessibleVenues,
     selectedVenueId,
     isConsolidatedView,
     navigateToPlayerProfile,
@@ -720,6 +722,7 @@ export const AdminShopOrders: React.FC<{
     consumeScrollSnapshot,
   } = useApp();
   const { isSidebarCollapsed } = useAdminShell();
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
 
   useEffect(() => {
     const savedY = consumeScrollSnapshot('origin:shop');
@@ -732,12 +735,16 @@ export const AdminShopOrders: React.FC<{
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
+  const accessibleVenues = getAccessibleVenues();
+  const realVenues = useMemo(
+    () => (accessibleVenues || []).filter((v) => v.id !== 'all'),
+    [accessibleVenues]
+  );
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const isAllVenues =
-    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
+    !isReception && (!isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all');
   const effectiveVenueId =
-    selectedVenueId && selectedVenueId !== 'all'
+    selectedVenueId && selectedVenueId !== 'all' && realVenues.some((v) => v.id === selectedVenueId)
       ? selectedVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
 
@@ -1071,11 +1078,14 @@ export const AdminShopOrders: React.FC<{
 
   // Filtrado de pedidos (respeta "Todas las sedes" o la sede seleccionada + filtros locales de estado y fecha)
   const venueScopedOrders = useMemo(() => {
+    if (isReception) {
+      return orders.filter((o) => !o.venueId || o.venueId === effectiveVenueId);
+    }
     if (!isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all') {
       return orders;
     }
     return orders.filter((o) => !o.venueId || o.venueId === selectedVenueId);
-  }, [orders, isMultiVenueActive, selectedVenueId]);
+  }, [orders, isReception, effectiveVenueId, isMultiVenueActive, selectedVenueId]);
 
   const filteredOrders = useMemo(() => {
     return venueScopedOrders.filter((o) => {
@@ -1249,6 +1259,14 @@ export const AdminShopOrders: React.FC<{
   const totalCatalogValue = productList.reduce((acc, p) => acc + p.price * getVenueStockForProduct(p), 0);
   const pendingOrdersCount = venueScopedOrders.filter((o) => o.status === 'pendiente' || o.status === 'preparado').length;
   const venueOrdersRevenue = venueScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0);
+  const todayScopedOrders = venueScopedOrders.filter((o) => {
+    const c = (o.createdAt || '').toLowerCase();
+    return c.includes('hoy') || c.includes('ahora');
+  });
+  const todayOrdersRevenue = todayScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0);
+  const deliveredOrdersCount = venueScopedOrders.filter((o) => o.status === 'entregado').length;
+  const activeShopProductsCount = productList.filter((p) => getVenueStockForProduct(p) > 0).length;
+  const lowStockProductsCount = productList.filter((p) => getVenueStockForProduct(p) <= 5).length;
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
@@ -1359,11 +1377,13 @@ export const AdminShopOrders: React.FC<{
                         <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
                           {liveProductDetail.stock} uds en stock
                         </div>
-                        <div className="mt-2">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums whitespace-nowrap">
-                            Margen ~{marginPct}%
-                          </span>
-                        </div>
+                        {!isReception && (
+                          <div className="mt-2">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums whitespace-nowrap">
+                              Margen ~{marginPct}%
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1407,31 +1427,33 @@ export const AdminShopOrders: React.FC<{
               })()}
 
               {/* Rentabilidad */}
-              <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Rentabilidad e inventario
-                </span>
-                <div className="grid grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">PVP c/IVA</span>
-                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
-                      {formatEuro(liveProductDetail.price)}
-                    </span>
+              {!isReception && (
+                <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Rentabilidad e inventario
+                  </span>
+                  <div className="grid grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">PVP c/IVA</span>
+                      <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                        {formatEuro(liveProductDetail.price)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Coste est.</span>
+                      <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
+                        {formatEuro(unitCost, 0)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Valor stock</span>
+                      <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
+                        {formatEuro(liveProductDetail.price * liveProductDetail.stock, 0)}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Coste est.</span>
-                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
-                      {formatEuro(unitCost, 0)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Valor stock</span>
-                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
-                      {formatEuro(liveProductDetail.price * liveProductDetail.stock, 0)}
-                    </span>
-                  </div>
-                </div>
-              </section>
+                </section>
+              )}
 
               {/* Stock por sede */}
               <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
@@ -1535,7 +1557,7 @@ export const AdminShopOrders: React.FC<{
       <AdminSectionHeader
         title="Tienda y pedidos"
         showVenueChip={true}
-        allowAllVenues={true}
+        allowAllVenues={!isReception}
         rightDatum={
           activeView === 'pedidos' ? (
             <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
@@ -1633,36 +1655,67 @@ export const AdminShopOrders: React.FC<{
       {activeView === 'tienda' && (
         <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
           <AdminKPIStrip
-            items={[
-              {
-                label: 'Facturación mes',
-                value: formatEuro(12450),
-                hint: '+18,4% vs anterior',
-                icon: TrendingUp,
-              },
-              {
-                label: 'Ventas hoy',
-                value: formatEuro(680),
-                hint: '8 pedidos',
-                icon: ShoppingBag,
-                accent: true,
-              },
-              {
-                label: 'Ticket medio',
-                value: formatEuro(87.6),
-                hint: 'Margen 42%',
-                icon: Percent,
-              },
-              {
-                label: 'Valor del stock',
-                value: formatEuro(totalCatalogValue),
-                hint: `${totalCatalogUnits} uds`,
-                icon: Package,
-              },
-            ]}
+            items={
+              isReception
+                ? [
+                    {
+                      label: 'Ventas hoy',
+                      value: formatEuro(todayOrdersRevenue),
+                      hint: `${todayScopedOrders.length} pedidos hoy`,
+                      icon: ShoppingBag,
+                      accent: true,
+                    },
+                    {
+                      label: 'Pendientes entrega',
+                      value: String(pendingOrdersCount),
+                      hint: 'En mostrador',
+                      icon: Clock,
+                    },
+                    {
+                      label: 'Artículos activos',
+                      value: String(activeShopProductsCount),
+                      hint: 'En esta sede',
+                      icon: Package,
+                    },
+                    {
+                      label: 'Stock bajo',
+                      value: String(lowStockProductsCount),
+                      hint: 'Stock ≤ 5 uds',
+                      icon: Tag,
+                    },
+                  ]
+                : [
+                    {
+                      label: 'Facturación mes',
+                      value: formatEuro(12450),
+                      hint: '+18,4% vs anterior',
+                      icon: TrendingUp,
+                    },
+                    {
+                      label: 'Ventas hoy',
+                      value: formatEuro(680),
+                      hint: '8 pedidos',
+                      icon: ShoppingBag,
+                      accent: true,
+                    },
+                    {
+                      label: 'Ticket medio',
+                      value: formatEuro(87.6),
+                      hint: 'Margen 42%',
+                      icon: Percent,
+                    },
+                    {
+                      label: 'Valor del stock',
+                      value: formatEuro(totalCatalogValue),
+                      hint: `${totalCatalogUnits} uds`,
+                      icon: Package,
+                    },
+                  ]
+            }
           />
 
-          {/* Gráfico Interactivo + Top Ventas del Mes */}
+          {/* Gráfico Interactivo + Top Ventas del Mes (oculto para Recepción) */}
+          {!isReception && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
             {/* Evolución de Ingresos (Responsive, Sin Desborde en Móvil) */}
             <div className="lg:col-span-7 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 min-w-0 overflow-hidden">
@@ -1827,6 +1880,7 @@ export const AdminShopOrders: React.FC<{
               </div>
             </div>
           </div>
+          )}
 
           {/* Catálogo de Productos (Limpio, sin carruseles ni contenedores anidados) */}
           <div className="space-y-4 mb-8">
@@ -2000,33 +2054,63 @@ export const AdminShopOrders: React.FC<{
       {activeView === 'pedidos' && (
         <div className="space-y-6 animate-in fade-in duration-150 mb-8">
           <AdminKPIStrip
-            items={[
-              {
-                label: 'Total pedidos',
-                value: String(venueScopedOrders.length),
-                hint: 'Tickets emitidos',
-                icon: Receipt,
-              },
-              {
-                label: 'Pendientes',
-                value: String(pendingOrdersCount),
-                hint: 'Por entregar',
-                icon: Clock,
-                accent: true,
-              },
-              {
-                label: 'Facturación',
-                value: formatEuro(venueOrdersRevenue),
-                hint: '100% cobrado',
-                icon: Euro,
-              },
-              {
-                label: 'Ticket medio',
-                value: formatEuro(venueOrdersRevenue / (venueScopedOrders.length || 1)),
-                hint: 'Promedio compra',
-                icon: CreditCard,
-              },
-            ]}
+            items={
+              isReception
+                ? [
+                    {
+                      label: 'Pedidos hoy',
+                      value: String(todayScopedOrders.length),
+                      hint: 'En tu turno',
+                      icon: Receipt,
+                    },
+                    {
+                      label: 'Pendientes',
+                      value: String(pendingOrdersCount),
+                      hint: 'Por entregar',
+                      icon: Clock,
+                      accent: true,
+                    },
+                    {
+                      label: 'Cobrado hoy',
+                      value: formatEuro(todayOrdersRevenue),
+                      hint: 'Mostrador hoy',
+                      icon: Euro,
+                    },
+                    {
+                      label: 'Entregados',
+                      value: String(deliveredOrdersCount),
+                      hint: 'Completados en sede',
+                      icon: CheckCircle2,
+                    },
+                  ]
+                : [
+                    {
+                      label: 'Total pedidos',
+                      value: String(venueScopedOrders.length),
+                      hint: 'Tickets emitidos',
+                      icon: Receipt,
+                    },
+                    {
+                      label: 'Pendientes',
+                      value: String(pendingOrdersCount),
+                      hint: 'Por entregar',
+                      icon: Clock,
+                      accent: true,
+                    },
+                    {
+                      label: 'Facturación',
+                      value: formatEuro(venueOrdersRevenue),
+                      hint: '100% cobrado',
+                      icon: Euro,
+                    },
+                    {
+                      label: 'Ticket medio',
+                      value: formatEuro(venueOrdersRevenue / (venueScopedOrders.length || 1)),
+                      hint: 'Promedio compra',
+                      icon: CreditCard,
+                    },
+                  ]
+            }
           />
 
           {/* Buscador y Filtros de Pedidos (Sin contenedor envolvente pesado) */}

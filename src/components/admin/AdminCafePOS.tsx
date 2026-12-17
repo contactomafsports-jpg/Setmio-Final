@@ -992,6 +992,7 @@ export const AdminCafePOS: React.FC<{
     consumeScrollSnapshot,
     isMultiVenue,
     venues,
+    getAccessibleVenues,
     selectedVenue,
     selectedVenueId,
     isConsolidatedView,
@@ -1002,6 +1003,8 @@ export const AdminCafePOS: React.FC<{
     updateCustomer,
     t,
   } = useApp();
+
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
 
   const { isSidebarCollapsed } = useAdminShell();
 
@@ -1059,16 +1062,17 @@ export const AdminCafePOS: React.FC<{
     }
   }, [availablePaymentMethods, paymentMethod]);
 
+  const accessibleVenuesList = getAccessibleVenues();
   const concreteVenues = useMemo(
-    () => (venues || []).filter((v) => v.id !== 'all'),
-    [venues]
+    () => (accessibleVenuesList || []).filter((v) => v.id !== 'all'),
+    [accessibleVenuesList]
   );
   const hasMultipleVenues = Boolean(isMultiVenue) && concreteVenues.length > 1;
   const isAllPosVenues =
-    hasMultipleVenues && (isConsolidatedView || selectedVenueId === 'all');
+    !isReception && hasMultipleVenues && (isConsolidatedView || selectedVenueId === 'all');
   const consultationVenueId = isAllPosVenues
     ? 'all'
-    : selectedVenueId && selectedVenueId !== 'all'
+    : selectedVenueId && selectedVenueId !== 'all' && concreteVenues.some((v) => v.id === selectedVenueId)
       ? selectedVenueId
       : concreteVenues[0]?.id || 'venue-san-mateo';
 
@@ -1864,9 +1868,16 @@ export const AdminCafePOS: React.FC<{
   }, [cafeProducts, catalogCategoryFilter, catalogSearch, catalogVenueFilter]);
 
   const posVenuePayments = useMemo(() => {
-    if (posVenueFilter === 'all') return posTransactions;
-    return posTransactions.filter((tx) => !tx.venueId || tx.venueId === posVenueFilter);
-  }, [posTransactions, posVenueFilter]);
+    const todayIso = getTodayIso();
+    return posTransactions.filter((tx) => {
+      if (isReception) {
+        const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
+        if (!isToday) return false;
+      }
+      if (posVenueFilter === 'all') return true;
+      return !tx.venueId || tx.venueId === posVenueFilter;
+    });
+  }, [posTransactions, posVenueFilter, isReception]);
 
   const bookingPaymentBreakdown = useMemo(
     () => computeBookingPaymentBreakdown(bookings, courts, posTransactions, posVenueFilter),
@@ -1968,7 +1979,7 @@ export const AdminCafePOS: React.FC<{
         <div className="space-y-5">
           <AdminSectionHeader
             title="TPV"
-            allowAllVenues={true}
+            allowAllVenues={!isReception}
             rightSlot={
               <button
                 type="button"
@@ -2092,7 +2103,7 @@ export const AdminCafePOS: React.FC<{
             <AdminSectionHeader
               variant="secondary"
               title="Productos"
-              allowAllVenues={true}
+              allowAllVenues={!isReception}
               showVenueChip={true}
               onBack={closeCatalogView}
               rightDatum={
@@ -2134,12 +2145,19 @@ export const AdminCafePOS: React.FC<{
                   hint: 'Stock consultado',
                   icon: Layers,
                 },
-                {
-                  label: 'Valor inventario',
-                  value: formatEuro(filteredCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
-                  hint: 'PVP acumulado',
-                  icon: Euro,
-                },
+                isReception
+                  ? {
+                      label: 'Stock bajo',
+                      value: String(filteredCatalogProducts.filter((p) => (p.stock || 0) <= 5).length),
+                      hint: 'Stock ≤ 5 uds',
+                      icon: Clock,
+                    }
+                  : {
+                      label: 'Valor inventario',
+                      value: formatEuro(filteredCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
+                      hint: 'PVP acumulado',
+                      icon: Euro,
+                    },
               ]}
             />
 
@@ -2809,7 +2827,7 @@ export const AdminCafePOS: React.FC<{
             <AdminSectionHeader
               variant="secondary"
               title="Pagos"
-              allowAllVenues={true}
+              allowAllVenues={!isReception}
               showVenueChip={true}
               onBack={closeTransactionsView}
               rightDatum={
@@ -2832,9 +2850,9 @@ export const AdminCafePOS: React.FC<{
             <AdminKPIStrip
               items={[
                 {
-                  label: 'Total cobrado',
+                  label: isReception ? 'Cobros de hoy' : 'Total cobrado',
                   value: formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
-                  hint: 'Mostrador + Online + App',
+                  hint: isReception ? 'Turno de hoy en sede' : 'Mostrador + Online + App',
                   icon: Euro,
                   accent: true,
                 },
@@ -2943,7 +2961,7 @@ export const AdminCafePOS: React.FC<{
                   <option value="morning">Turno Mañana</option>
                   <option value="afternoon">Turno Tarde</option>
                   <option value="night">Turno Noche</option>
-                  <option value="yesterday">Ayer</option>
+                  {!isReception && <option value="yesterday">Ayer</option>}
                 </select>
               </div>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, PublicPage, getLastActiveRoute, getSavedAdminSession, clearAdminSession } from './context/AppContext';
 import { RoleSelectorModal } from './components/common/RoleSelectorModal';
 import { Navbar } from './components/common/Navbar';
@@ -11,6 +11,8 @@ import { CartDrawer } from './components/public/CartDrawer';
 import { AuthModal } from './components/public/AuthModal';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { getClubThemeCssVars } from './lib/clubTheme';
+import { getAdminNavConfig, canAccessAdminTab } from './lib/adminNavigation';
+import { buildClubAdminPath } from './lib/bookingStatus';
 
 // Public views
 import { PublicEntityLanding } from './components/public/PublicEntityLanding';
@@ -99,6 +101,9 @@ export function App() {
     navigateToCorporate,
     isWhiteLabelPlayerPreview,
     language,
+    isMultiVenue,
+    getAccessibleVenues,
+    triggerDemoToast,
     agendaScrollY,
     shouldRestoreAgendaScroll,
     setShouldRestoreAgendaScroll,
@@ -114,6 +119,49 @@ export function App() {
   const [routePath, setRoutePath] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/'
   );
+  const blockedRedirectKeyRef = useRef<string | null>(null);
+
+  const accessibleVenues = getAccessibleVenues();
+  const adminNavConfig = useMemo(
+    () => getAdminNavConfig(currentTenant, currentUser, isMultiVenue, accessibleVenues),
+    [currentTenant, currentUser, isMultiVenue, accessibleVenues]
+  );
+
+  useEffect(() => {
+    if (currentView !== 'admin' || isCorporateLanding) {
+      blockedRedirectKeyRef.current = null;
+      return;
+    }
+    if (!canAccessAdminTab(adminTab, adminNavConfig)) {
+      const guardKey = `${currentUser?.role || 'anon'}:${adminTab}`;
+      setAdminTab('dashboard');
+      if (typeof window !== 'undefined') {
+        const homePath = buildClubAdminPath('/gestion', currentTenant.slug);
+        if (window.location.pathname !== homePath) {
+          window.history.replaceState({}, '', homePath);
+        }
+      }
+      if (blockedRedirectKeyRef.current !== guardKey) {
+        blockedRedirectKeyRef.current = guardKey;
+        triggerDemoToast(
+          'Acceso restringido',
+          'Esta sección es exclusiva del administrador del club.',
+          'warning'
+        );
+      }
+    } else {
+      blockedRedirectKeyRef.current = null;
+    }
+  }, [
+    currentView,
+    isCorporateLanding,
+    adminTab,
+    adminNavConfig,
+    currentUser?.role,
+    currentTenant.slug,
+    setAdminTab,
+    triggerDemoToast,
+  ]);
 
   const navigatePublic = (path: string) => {
     if (typeof window !== 'undefined' && window.location.pathname !== path) {
@@ -134,10 +182,12 @@ export function App() {
       currentUser?.role === 'SUPERADMIN' ||
       currentUser?.role === 'TENANT_OWNER' ||
       currentUser?.role === 'TENANT_ADMIN' ||
+      currentUser?.role === 'RECEPTION' ||
+      currentUser?.role === 'STAFF' ||
       currentUser?.role === 'ACADEMY_MANAGER' ||
       currentUser?.role === 'TOURNAMENT_ORGANIZER' ||
       currentUser?.role === 'PROFESSIONAL_PLAYER' ||
-      (currentUser?.role === 'COACH' && currentTenant.type === 'COACH');
+      currentUser?.role === 'COACH';
 
     const clubName = currentTenant?.name || 'Club de Pádel';
 
@@ -237,7 +287,7 @@ export function App() {
     if (currentView === 'coach') {
       document.title =
         currentTenant.type === 'PADEL_CLUB'
-          ? `${clubName} — Panel de Profesor`
+          ? `Setmio — Panel de Profesor (${clubName})`
           : `Setmio Coach — ${clubName}`;
       return;
     }
@@ -1077,6 +1127,9 @@ export function App() {
 
   // Render Admin Tab Switcher
   const renderAdminTab = () => {
+    if (!canAccessAdminTab(adminTab, adminNavConfig)) {
+      return <ContextualDashboard />;
+    }
     switch (adminTab) {
       case 'dashboard':
         return <ContextualDashboard />;

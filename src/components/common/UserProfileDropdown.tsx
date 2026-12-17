@@ -15,6 +15,7 @@ import {
 import { OfficialFlag } from './OfficialFlag';
 import { i18n } from '../../i18n';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
+import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
 
 interface UserProfileDropdownProps {
   variant?: 'admin' | 'player' | 'coach';
@@ -43,6 +44,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     setCurrentView,
     switchDemoAccount,
     activeDemoAccount,
+    isMultiVenue,
+    getAccessibleVenues,
     t,
   } = useApp();
 
@@ -77,13 +80,24 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     };
   }, [isOpen]);
 
-  const isDark = variant === 'admin' ? adminTheme === 'dark' : theme === 'dark';
+  const isInternalThemeVariant = variant === 'admin' || variant === 'coach';
+  const isDark = isInternalThemeVariant ? adminTheme === 'dark' : theme === 'dark';
+
+  const adminNavConfig = getAdminNavConfig(
+    currentTenant,
+    currentUser,
+    isMultiVenue,
+    getAccessibleVenues()
+  );
+  const canOpenClubSettings =
+    variant === 'admin' && canAccessAdminTab('settings', adminNavConfig);
+  const isReceptionRole = currentUser.role === 'RECEPTION' || currentUser.role === 'STAFF';
 
   const applyThemeMode = (mode: 'light' | 'dark') => {
     if (setTheme) {
       setTheme(mode);
     }
-    if (variant === 'admin' && setAdminTheme) {
+    if (isInternalThemeVariant && setAdminTheme) {
       setAdminTheme(mode);
     } else if (setClubTheme) {
       setClubTheme(mode);
@@ -107,19 +121,11 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
   const handleGoToSettings = () => {
     setIsOpen(false);
-    if (variant === 'admin') {
-      if (onSelectTab) {
-        onSelectTab('settings');
-      } else {
-        setAdminTab('settings');
-      }
+    if (!canOpenClubSettings) return;
+    if (onSelectTab) {
+      onSelectTab('settings');
     } else {
-      setCurrentView('admin');
       setAdminTab('settings');
-      if (typeof window !== 'undefined') {
-        window.history.pushState(null, '', '/admin/ajustes');
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      }
     }
   };
 
@@ -213,7 +219,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               </div>
               <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 truncate mt-0.5">
                 {variant === 'admin' && currentTenant?.shortName
-                  ? `${currentTenant.shortName} · ${currentUser.email || 'Admin'}`
+                  ? `${currentTenant.shortName} · ${isReceptionRole ? 'Recepción' : currentUser.email || 'Admin'}`
                   : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
               </div>
             </div>
@@ -357,14 +363,16 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleGoToSettings}
-              className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[13px] font-semibold transition text-left cursor-pointer"
-            >
-              <Settings className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-              <span>{t('club.menu.clubSettings', 'Ajustes del Club')}</span>
-            </button>
+            {canOpenClubSettings && (
+              <button
+                type="button"
+                onClick={handleGoToSettings}
+                className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[13px] font-semibold transition text-left cursor-pointer"
+              >
+                <Settings className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                <span>{t('club.menu.clubSettings', 'Ajustes del Club')}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -423,7 +431,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                       {variant === 'admin' && currentTenant?.shortName
-                        ? `${currentTenant.shortName} · ${currentUser.email || 'Admin'}`
+                        ? `${currentTenant.shortName} · ${isReceptionRole ? 'Recepción' : currentUser.email || 'Admin'}`
                         : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
                     </div>
                   </div>
@@ -584,7 +592,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     </button>
                   )}
 
-                  {variant === 'admin' && (
+                  {canOpenClubSettings && (
                     <button
                       type="button"
                       onClick={handleGoToSettings}

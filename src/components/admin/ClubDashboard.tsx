@@ -322,7 +322,7 @@ export const ClubDashboard: React.FC = () => {
         compactTitle="Inicio"
         eyebrow={currentTenant?.name}
         variant="principal"
-        allowAllVenues={true}
+        allowAllVenues={!navConfig.isReception}
         rightSlot={
           canOpenSettings ? (
             <button
@@ -474,38 +474,77 @@ export const ClubDashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4">
-          <AdminKPICard
-            label="Ocupación actual"
-            value={`${occupancyPercentage}%`}
-            hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`}
-            icon={Activity}
-            accent
-            darkFeatured
-            progressPercent={occupancyPercentage}
-            size="standard"
-            onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-            className="col-span-2 lg:col-span-6"
-          />
+          {navConfig.isReception ? (
+            <>
+              <AdminKPICard
+                label="Actividad del turno"
+                value={`${occupancyPercentage}%`}
+                hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas ahora · ${todayActiveBookings.length} reservas hoy`}
+                icon={Activity}
+                accent
+                darkFeatured
+                progressPercent={occupancyPercentage}
+                size="standard"
+                onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+                className="col-span-2 lg:col-span-6"
+              />
 
-          <AdminKPICard
-            label="Reservas hoy"
-            value={formatEuro(totalTodayBookingsAmount)}
-            hint={`Cobrado ${formatEuro(paidTodaySum)} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`}
-            icon={Euro}
-            size="standard"
-            onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-            className="col-span-1 lg:col-span-3"
-          />
+              <AdminKPICard
+                label="Cobros de hoy"
+                value={formatEuro(paidTodaySum)}
+                hint={`${paidFullCount} reservas cobradas`}
+                icon={Euro}
+                size="standard"
+                onClick={() => navigateAdmin('pos_cafe', '/gestion/tpv')}
+                className="col-span-1 lg:col-span-3"
+              />
 
-          <AdminKPICard
-            label="Pendiente cobro"
-            value={formatEuro(pendingTodaySum)}
-            hint={pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy'}
-            icon={Clock}
-            size="standard"
-            onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-            className="col-span-1 lg:col-span-3"
-          />
+              <AdminKPICard
+                label="Pendiente hoy"
+                value={formatEuro(pendingTodaySum)}
+                hint={pendingTodaySum > 0 ? `${pendingTodayCount} por cobrar hoy` : 'Al día hoy'}
+                icon={Clock}
+                size="standard"
+                onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
+                className="col-span-1 lg:col-span-3"
+              />
+            </>
+          ) : (
+            <>
+              <AdminKPICard
+                label="Ocupación actual"
+                value={`${occupancyPercentage}%`}
+                hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`}
+                icon={Activity}
+                accent
+                darkFeatured
+                progressPercent={occupancyPercentage}
+                size="standard"
+                onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+                className="col-span-2 lg:col-span-6"
+              />
+
+              <AdminKPICard
+                label="Reservas hoy"
+                value={formatEuro(totalTodayBookingsAmount)}
+                hint={`Cobrado ${formatEuro(paidTodaySum)} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`}
+                icon={Euro}
+                size="standard"
+                onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
+                className="col-span-1 lg:col-span-3"
+              />
+
+              <AdminKPICard
+                label="Pendiente cobro"
+                value={formatEuro(pendingTodaySum)}
+                hint={pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy'}
+                icon={Clock}
+                size="standard"
+                onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
+                className="col-span-1 lg:col-span-3"
+              />
+            </>
+          )}
         </div>
       </section>
 

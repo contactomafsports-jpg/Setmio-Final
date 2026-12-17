@@ -68,6 +68,29 @@ export function getRoleLabelEs(role?: string | null): string {
   return role;
 }
 
+const ADMIN_TAB_PARENT: Partial<Record<AdminTab, AdminTab>> = {
+  bookings: 'agenda',
+  all_bookings: 'agenda',
+  booking_detail: 'agenda',
+  edit_booking: 'agenda',
+  new_booking: 'agenda',
+  new_match: 'matches',
+  new_customer: 'customers',
+  new_staff: 'staff',
+  new_product: 'shop',
+  new_cafe_product: 'pos_cafe',
+  smart_courts: 'courts_management',
+  domains: 'web_editor',
+};
+
+export function canAccessAdminTab(tab: AdminTab, navConfig: AdminNavConfig): boolean {
+  if (tab === 'dashboard') {
+    return navConfig.allItems.some((item) => item.id === 'dashboard') || navConfig.allItems.length === 0;
+  }
+  const requiredTab = ADMIN_TAB_PARENT[tab] || tab;
+  return navConfig.allItems.some((item) => item.id === requiredTab);
+}
+
 export function getAdminNavConfig(
   currentTenant: Tenant,
   currentUser: UserSession,
@@ -117,11 +140,11 @@ export function getAdminNavConfig(
 
   if (isReception) {
     // -------------------------------------------------------------
-    // RECEPCIÓN / MARCA BLANCA DEL CLUB (MOSTRADOR FÍSICO)
+    // RECEPCIÓN DEL CLUB (MOSTRADOR OPERATIVO CON MARCA SETMIO)
     // Menú unificado único, adaptado, limpio y sin duplicaciones
     // -------------------------------------------------------------
-    roleTitle = currentTenant.name;
-    roleSubtitle = 'Recepción · Marca Blanca';
+    roleTitle = 'Setmio Pro';
+    roleSubtitle = 'Recepción · Mostrador';
 
     primaryItems = [
       {
