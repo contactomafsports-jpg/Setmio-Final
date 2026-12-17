@@ -52,7 +52,9 @@ export const getInitials = (name: string): string => {
   if (!clean) return 'JG';
   const parts = clean.split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    const first = parts[0][0] || '';
+    const last = parts[parts.length - 1][0] || '';
+    return `${first}${last}`.toUpperCase();
   }
   return clean.slice(0, 2).toUpperCase();
 };

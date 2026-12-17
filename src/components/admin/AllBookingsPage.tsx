@@ -163,8 +163,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
 
   const monthYearLabel = useMemo(() => {
     const d = new Date(viewMonth.year, viewMonth.month, 1);
-    const formatted = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-    return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).toLowerCase();
   }, [viewMonth.year, viewMonth.month]);
 
   const goPrevMonth = () => {

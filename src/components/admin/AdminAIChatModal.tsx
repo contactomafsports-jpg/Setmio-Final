@@ -694,7 +694,7 @@ export const AdminAIChatModal: React.FC = () => {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Pregunta o pide una acción…"
+                placeholder="Pregunta o pide una acción"
                 className="flex-1 min-w-0 bg-transparent py-1.5 text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none"
               />
               <button

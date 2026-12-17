@@ -203,7 +203,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar por nombre o teléfono..."
+            placeholder="Buscar por nombre o teléfono"
             className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
           />
         </div>

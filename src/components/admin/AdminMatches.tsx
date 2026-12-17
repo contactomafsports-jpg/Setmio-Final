@@ -1369,7 +1369,13 @@ export const AdminMatches: React.FC = () => {
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Jugadores</span>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">
+                      {liveDetailMatch.gender === 'female' ||
+                      (liveDetailMatch.players.length > 0 &&
+                        liveDetailMatch.players.every((pl) => inferSpanishGenderByName(pl.name) === 'f'))
+                        ? 'Jugadoras'
+                        : 'Jugadores'}
+                    </span>
                     <span className="text-sm tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
                       {liveDetailMatch.players.length} / 4
                     </span>
@@ -2175,8 +2181,18 @@ export const AdminMatches: React.FC = () => {
                             setSelectedMatchForAdd(m);
                           }}
                           className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:border-[#0B1A2D] hover:text-[#0B1A2D] dark:hover:border-[#B7F229] dark:hover:text-[#B7F229] transition-colors cursor-pointer bg-slate-50/70 dark:bg-slate-800/40 shrink-0"
-                          title="Inscribir jugador en esta plaza"
-                          aria-label="Inscribir jugador en esta plaza"
+                          title={
+                            m.gender === 'female' ||
+                            (m.players.length > 0 && m.players.every((pl) => inferSpanishGenderByName(pl.name) === 'f'))
+                              ? 'Inscribir jugadora en esta plaza'
+                              : 'Inscribir jugador en esta plaza'
+                          }
+                          aria-label={
+                            m.gender === 'female' ||
+                            (m.players.length > 0 && m.players.every((pl) => inferSpanishGenderByName(pl.name) === 'f'))
+                              ? 'Inscribir jugadora en esta plaza'
+                              : 'Inscribir jugador en esta plaza'
+                          }
                         >
                           <Plus className="w-3.5 h-3.5 stroke-[1.75]" />
                         </button>
@@ -2284,7 +2300,7 @@ export const AdminMatches: React.FC = () => {
                 type="text"
                 value={tempSearch}
                 onChange={(e) => setTempSearch(e.target.value)}
-                placeholder="Buscar por pista, grupo o jugador..."
+                placeholder="Buscar por pista, grupo o jugador"
                 className="w-full h-11 pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {tempSearch && (

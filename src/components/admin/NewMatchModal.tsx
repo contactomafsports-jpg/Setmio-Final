@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro, formatLevelEs } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
-import { findScheduleOverlaps } from '../../lib/demoMetrics';
+import { findScheduleOverlaps, getMemberRoleLabel } from '../../lib/demoMetrics';
 import {
   Users,
   Shield,
@@ -358,7 +358,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                     <span>Partida abierta (0/4)</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
-                    4 plazas libres para jugadores
+                    {gender === 'female' ? '4 plazas libres para jugadoras' : '4 plazas libres para jugadores'}
                   </div>
                 </div>
                 {adminCreationMode === 'empty' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
@@ -413,7 +413,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 >
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} {c.isMember ? '(Socio)' : '(Cliente)'} · Nivel {formatLevelEs(c.level ?? 4.0)}
+                      {c.name} ({c.isMember ? getMemberRoleLabel(c.name) : 'Cliente'}) · Nivel {formatLevelEs(c.level ?? 4.0)}
                     </option>
                   ))}
                 </select>

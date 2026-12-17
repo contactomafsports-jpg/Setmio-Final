@@ -48,6 +48,12 @@ import {
   getRelativeIsoDate,
   getTodayIso,
 } from '../../lib/format';
+import {
+  buildVerifactuHash,
+  buildVerifactuQrUrl,
+  VERIFACTU_DEFAULT_COMPANY_NIF,
+  VERIFACTU_EMITTER_NIF,
+} from '../../lib/verifactu';
 
 export const AdminInvoices: React.FC = () => {
   const {
@@ -185,55 +191,101 @@ export const AdminInvoices: React.FC = () => {
     });
   }, [venueScopedInvoices, statusFilter, dateFilter, todayIso, sevenDaysAgoIso, thirtyDaysAgoIso, currentMonthPrefix, channelFilter, verifactuFilter, searchQuery, isSpainClub]);
 
-  // Financial KPI calculations
+  // Financial KPI calculations (single source: venueScopedInvoices)
   const totalInvoiced = useMemo(() => {
-    return venueScopedInvoices.reduce((sum, inv) => sum + (inv.status !== 'canceled' ? inv.total : 0), 0);
+    return Number(
+      venueScopedInvoices
+        .reduce((sum, inv) => sum + (inv.status !== 'canceled' ? inv.total : 0), 0)
+        .toFixed(2)
+    );
   }, [venueScopedInvoices]);
+
+  const paidInvoices = useMemo(
+    () => venueScopedInvoices.filter((inv) => inv.status === 'paid'),
+    [venueScopedInvoices]
+  );
+
+  const pendingInvoices = useMemo(
+    () => venueScopedInvoices.filter((inv) => inv.status === 'pending'),
+    [venueScopedInvoices]
+  );
+
+  const rectifiedInvoices = useMemo(
+    () => venueScopedInvoices.filter((inv) => inv.status === 'rectified'),
+    [venueScopedInvoices]
+  );
 
   const totalPaid = useMemo(() => {
-    return venueScopedInvoices
-      .filter((inv) => inv.status === 'paid')
-      .reduce((sum, inv) => sum + inv.total, 0);
-  }, [venueScopedInvoices]);
+    return Number(paidInvoices.reduce((sum, inv) => sum + inv.total, 0).toFixed(2));
+  }, [paidInvoices]);
 
   const totalPending = useMemo(() => {
-    return venueScopedInvoices
-      .filter((inv) => inv.status === 'pending')
-      .reduce((sum, inv) => sum + inv.total, 0);
-  }, [venueScopedInvoices]);
+    return Number(pendingInvoices.reduce((sum, inv) => sum + inv.total, 0).toFixed(2));
+  }, [pendingInvoices]);
+
+  const totalRectified = useMemo(() => {
+    return Number(rectifiedInvoices.reduce((sum, inv) => sum + inv.total, 0).toFixed(2));
+  }, [rectifiedInvoices]);
+
+  const totalGrossIssued = useMemo(() => {
+    return Number((totalPaid + totalPending).toFixed(2));
+  }, [totalPaid, totalPending]);
 
   const pendingVerifactuCount = useMemo(() => {
     return venueScopedInvoices.filter((inv) => inv.verifactu_status === 'pending').length;
   }, [venueScopedInvoices]);
 
-  // Payment channel breakdown
+  // Payment channel & reconciliation breakdown (paid channels + Transferencia pendiente + Rectificativa)
   const channelBreakdown = useMemo(() => {
-    const paidInvoices = venueScopedInvoices.filter((i) => i.status === 'paid');
-    const online = paidInvoices
-      .filter((i) => i.paymentMethod === 'online')
-      .reduce((sum, i) => sum + i.total, 0);
-    const pos = paidInvoices
-      .filter((i) => i.paymentMethod === 'pos_terminal')
-      .reduce((sum, i) => sum + i.total, 0);
-    const cash = paidInvoices
-      .filter((i) => i.paymentMethod === 'cash')
-      .reduce((sum, i) => sum + i.total, 0);
-    const other = paidInvoices
-      .filter((i) => i.paymentMethod !== 'online' && i.paymentMethod !== 'pos_terminal' && i.paymentMethod !== 'cash')
-      .reduce((sum, i) => sum + i.total, 0);
+    const online = Number(
+      paidInvoices
+        .filter((i) => i.paymentMethod === 'online')
+        .reduce((sum, i) => sum + i.total, 0)
+        .toFixed(2)
+    );
+    const pos = Number(
+      paidInvoices
+        .filter((i) => i.paymentMethod === 'pos_terminal')
+        .reduce((sum, i) => sum + i.total, 0)
+        .toFixed(2)
+    );
+    const cash = Number(
+      paidInvoices
+        .filter((i) => i.paymentMethod === 'cash')
+        .reduce((sum, i) => sum + i.total, 0)
+        .toFixed(2)
+    );
+    const walletAndOther = Number(
+      paidInvoices
+        .filter((i) => i.paymentMethod !== 'online' && i.paymentMethod !== 'pos_terminal' && i.paymentMethod !== 'cash')
+        .reduce((sum, i) => sum + i.total, 0)
+        .toFixed(2)
+    );
+    const pendingTransfer = Number(
+      pendingInvoices
+        .filter((i) => i.paymentMethod === 'bank_transfer' || i.paymentMethod === 'sepa')
+        .reduce((sum, i) => sum + i.total, 0)
+        .toFixed(2)
+    );
+    const pendingTransferCount = pendingInvoices.filter(
+      (i) => i.paymentMethod === 'bank_transfer' || i.paymentMethod === 'sepa'
+    ).length;
 
-    const total = online + pos + cash + other || 1;
+    const paidDenominator = totalPaid || 1;
     return {
       online,
-      onlinePercent: Math.round((online / total) * 100),
+      onlinePercent: Math.round((online / paidDenominator) * 100),
       pos,
-      posPercent: Math.round((pos / total) * 100),
+      posPercent: Math.round((pos / paidDenominator) * 100),
       cash,
-      cashPercent: Math.round((cash / total) * 100),
-      other,
-      otherPercent: Math.round((other / total) * 100),
+      cashPercent: Math.round((cash / paidDenominator) * 100),
+      walletAndOther,
+      walletPercent: Math.round((walletAndOther / paidDenominator) * 100),
+      pendingTransfer,
+      pendingTransferCount,
+      pendingOther: Number((totalPending - pendingTransfer).toFixed(2)),
     };
-  }, [venueScopedInvoices]);
+  }, [paidInvoices, pendingInvoices, totalPaid, totalPending]);
 
   // Handler for creating invoice
   const handleCreateInvoiceSubmit = (e: React.FormEvent) => {
@@ -242,7 +294,7 @@ export const AdminInvoices: React.FC = () => {
 
     createInvoice({
       customerName: newCustomerName,
-      customerNif: newCustomerNif || 'B44556677',
+      customerNif: newCustomerNif || VERIFACTU_DEFAULT_COMPANY_NIF,
       customerEmail: newCustomerEmail || `${newCustomerName.toLowerCase().replace(/\s+/g, '.')}@email.es`,
       concept: newConcept,
       category: newCategory,
@@ -426,40 +478,48 @@ export const AdminInvoices: React.FC = () => {
           {
             label: 'Total facturado',
             value: formatEuro(totalInvoiced),
-            hint: formatQuantity(venueScopedInvoices.length, 'factura', 'facturas'),
+            hint: `${formatQuantity(venueScopedInvoices.length, 'registro', 'registros')} · Bruto ${formatEuro(totalGrossIssued)}`,
             icon: Receipt,
           },
           {
             label: 'Cobrado',
             value: formatEuro(totalPaid),
-            hint: `Efectividad ${Math.round((totalPaid / (totalInvoiced || 1)) * 100)}%`,
+            hint: `${paidInvoices.length} de ${paidInvoices.length + pendingInvoices.length} emitidas (${Math.round((totalPaid / (totalGrossIssued || 1)) * 100)}%)`,
             icon: CheckCircle2,
             accent: true,
           },
           {
             label: 'Pendiente',
             value: formatEuro(totalPending),
-            hint: totalPending > 0 ? 'Por liquidar' : 'Sin pendientes',
+            hint:
+              channelBreakdown.pendingTransferCount > 0
+                ? `${pendingInvoices.length} · Transferencia (${formatEuro(channelBreakdown.pendingTransfer)})`
+                : totalPending > 0
+                ? `${pendingInvoices.length} por liquidar`
+                : 'Sin pendientes',
             icon: Clock,
           },
           isSpainClub
             ? {
                 label: 'Veri*factu AEAT',
                 value: `${venueScopedInvoices.length - pendingVerifactuCount} / ${venueScopedInvoices.length}`,
-                hint: 'Huella SHA-256',
+                hint:
+                  rectifiedInvoices.length > 0
+                    ? `Rectif. ${formatEuro(totalRectified)}`
+                    : 'Huella SHA-256',
                 icon: ShieldCheck,
               }
             : {
-                label: 'Ticket medio',
-                value: formatEuro(totalInvoiced / (venueScopedInvoices.length || 1)),
-                hint: 'Media factura',
-                icon: Wallet,
+                label: 'Rectificativas',
+                value: formatEuro(totalRectified),
+                hint: formatQuantity(rectifiedInvoices.length, 'abono', 'abonos'),
+                icon: RotateCcw,
               },
         ]}
       />
 
       {/* ======================================================================
-          3. DESGLOSE POR CANAL DE COBRO (COMPACTO Y SIN CAJAS ANIDADAS)
+          3. DESGLOSE POR CANAL DE COBRO (COMPACTO Y CUADRADO CON LIBRO ÚNICO)
           ====================================================================== */}
       <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1A314D]">
@@ -555,26 +615,58 @@ export const AdminInvoices: React.FC = () => {
             </div>
           </div>
 
-          {/* Canal Monedero / Banco */}
+          {/* Canal Monedero */}
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
-                <Landmark className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="truncate">Monedero / Banco</span>
+                <Wallet className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="truncate">Monedero socio</span>
               </span>
               <span className="tabular-nums font-bold text-slate-500 dark:text-slate-400 shrink-0">
-                {channelBreakdown.otherPercent}%
+                {channelBreakdown.walletPercent}%
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {formatEuro(channelBreakdown.other)}
+              {formatEuro(channelBreakdown.walletAndOther)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
                 className="bg-[#8B5CF6] h-full rounded-full transition-all duration-300"
-                style={{ width: `${channelBreakdown.otherPercent}%` }}
+                style={{ width: `${channelBreakdown.walletPercent}%` }}
               />
             </div>
+          </div>
+        </div>
+
+        {/* Cuadre con Transferencia pendiente y Rectificativa */}
+        <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <Landmark className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+              <span className="font-semibold">Transferencia pendiente:</span>
+              <strong className="tabular-nums text-[#0B1A2D] dark:text-white">
+                {formatEuro(channelBreakdown.pendingTransfer)}
+              </strong>
+              {channelBreakdown.pendingOther > 0 && (
+                <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                  (+ {formatEuro(channelBreakdown.pendingOther)} otros)
+                </span>
+              )}
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <RotateCcw className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+              <span className="font-semibold">Rectificativa:</span>
+              <strong className={`tabular-nums ${totalRectified < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'}`}>
+                {formatEuro(totalRectified)}
+              </strong>
+            </span>
+          </div>
+
+          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums font-medium">
+            {formatEuro(totalPaid)} cobrado + {formatEuro(totalPending)} pendiente{' '}
+            {totalRectified < 0 ? `− ${formatEuro(Math.abs(totalRectified))}` : `+ ${formatEuro(totalRectified)}`} rectif. ={' '}
+            <strong className="text-[#0B1A2D] dark:text-white">{formatEuro(totalInvoiced)}</strong>
           </div>
         </div>
       </div>
@@ -590,7 +682,7 @@ export const AdminInvoices: React.FC = () => {
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Buscar por Nº, cliente o NIF..."
+                placeholder="Buscar por número, cliente o NIF"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
@@ -775,19 +867,19 @@ export const AdminInvoices: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowVerifactuModal(inv)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                         >
                           <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
-                          <span>AEAT OK</span>
+                          <span>Veri*factu OK</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setSyncConfirmTarget(inv)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                         >
                           <Clock className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
-                          <span>Enviar AEAT</span>
+                          <span>Enviar Veri*factu</span>
                         </button>
                       )
                     ) : (
@@ -1140,40 +1232,53 @@ export const AdminInvoices: React.FC = () => {
           </button>
         }
       >
-        {showVerifactuModal && (
-          <div className="space-y-4 text-center">
-            <div className="p-4 bg-white rounded-2xl border border-[#E5E7EB] inline-block shadow-inner mx-auto">
-              <div className="w-44 h-44 bg-[#0B1A2D] p-2 rounded-xl flex flex-col items-center justify-center text-white space-y-2">
-                <QrCode className="w-24 h-24 text-white" />
-                <span className="text-[9px] font-mono font-bold tracking-wider text-[#B7F229]">
-                  AEAT VERI*FACTU QR
-                </span>
-                <span className="text-[8px] text-slate-300 tabular-nums">
-                  B15998877 · {formatEuro(showVerifactuModal.total)}
-                </span>
-              </div>
-            </div>
+        {showVerifactuModal && (() => {
+          const modalHash =
+            showVerifactuModal.verifactu_hash ||
+            buildVerifactuHash(showVerifactuModal, VERIFACTU_EMITTER_NIF);
+          const modalQrData =
+            showVerifactuModal.verifactu_qr_data ||
+            buildVerifactuQrUrl(showVerifactuModal, VERIFACTU_EMITTER_NIF, modalHash);
 
-            <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] text-left text-xs font-mono space-y-1.5 border border-[#E5E7EB] dark:border-[#1A314D]">
-              <div className="text-[10px] text-[#64748B] uppercase font-bold">Huella Hash SHA-256 (Encadenamiento):</div>
-              <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] break-all">
-                {showVerifactuModal.verifactu_hash || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}
+          return (
+            <div className="space-y-4 text-center">
+              <div className="p-4 bg-white rounded-2xl border border-[#E5E7EB] inline-block shadow-inner mx-auto">
+                <div className="w-44 h-44 bg-[#0B1A2D] p-2 rounded-xl flex flex-col items-center justify-center text-white space-y-2">
+                  <QrCode className="w-24 h-24 text-white" />
+                  <span className="text-[9px] font-mono font-bold tracking-wider text-[#B7F229]">
+                    QR Veri*factu · AEAT
+                  </span>
+                  <span className="text-[8px] text-slate-300 tabular-nums">
+                    {VERIFACTU_EMITTER_NIF} · {formatEuro(showVerifactuModal.total)}
+                  </span>
+                </div>
               </div>
-              <div className="text-[10px] text-[#64748B] pt-1 font-sans tabular-nums">
-                Sincronizado:{' '}
-                <strong>
-                  {showVerifactuModal.verifactu_synced_at
-                    ? formatDateTimeDdMmYyyy24h(showVerifactuModal.verifactu_synced_at)
-                    : 'Reciente'}
-                </strong>
-              </div>
-            </div>
 
-            <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
-              Cualquier cliente o inspector puede escanear este código QR con la cámara de su móvil para comprobar en la sede electrónica de la Agencia Tributaria que la factura fue emitida y remitida sin alteraciones.
-            </p>
-          </div>
-        )}
+              <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] text-left text-xs font-mono space-y-1.5 border border-[#E5E7EB] dark:border-[#1A314D]">
+                <div className="text-[10px] text-[#64748B] uppercase font-bold">Huella Hash SHA-256 (Encadenamiento):</div>
+                <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] break-all">
+                  {modalHash}
+                </div>
+                <div className="text-[10px] text-[#64748B] uppercase font-bold pt-1">Contenido QR Tributario:</div>
+                <div className="text-[10px] text-[#0B1A2D] dark:text-slate-200 break-all">
+                  {modalQrData}
+                </div>
+                <div className="text-[10px] text-[#64748B] pt-1 font-sans tabular-nums">
+                  Sincronizado:{' '}
+                  <strong>
+                    {showVerifactuModal.verifactu_synced_at
+                      ? formatDateTimeDdMmYyyy24h(showVerifactuModal.verifactu_synced_at)
+                      : 'Reciente'}
+                  </strong>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
+                Cualquier cliente o inspector puede escanear este código QR con la cámara de su móvil para comprobar en la sede electrónica de la Agencia Tributaria que la factura fue emitida y remitida sin alteraciones.
+              </p>
+            </div>
+          );
+        })()}
       </AdminTaskSheet>
 
       {/* =========================================================================
@@ -1268,7 +1373,7 @@ export const AdminInvoices: React.FC = () => {
                 type="text"
                 value={newCustomerNif}
                 onChange={(e) => setNewCustomerNif(e.target.value)}
-                placeholder="Ej. 32849102K"
+                placeholder="Ej. 32849102L"
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
             </div>

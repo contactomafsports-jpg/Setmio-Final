@@ -278,7 +278,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
   const issuer: AdminDocParty = documentData.issuer || {
     label: 'Emisor',
     name: currentTenant.name,
-    taxId: 'NIF: B15998877',
+    taxId: 'CIF: B15998875',
     address: currentTenant.address,
     email: currentTenant.contactEmail,
   };
@@ -855,7 +855,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     </div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-300 font-mono truncate max-w-xs sm:max-w-sm">
                       {documentData.verifactu.hash
-                        ? `Hash: ${documentData.verifactu.hash.slice(0, 32)}...`
+                        ? `Huella: ${documentData.verifactu.hash}`
                         : 'Registro contable inalterable Ley 11/2021'}
                     </div>
                   </div>

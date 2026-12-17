@@ -37,6 +37,7 @@ import {
 import {
   computeLiveCourtOccupancy,
   computeTodayBookingMetrics,
+  getMemberRoleLabel,
 } from '../../lib/demoMetrics';
 
 export const ClubDashboard: React.FC = () => {
@@ -270,7 +271,9 @@ export const ClubDashboard: React.FC = () => {
         endTime: b.endTime,
         creatorName: b.creatorName,
         creatorPhone: customer?.phone || '+34 611 22 33 44',
-        creatorMemberNum: customer?.isMember ? `Socio #${customer.memberNum}` : 'Cliente',
+        creatorMemberNum: customer?.isMember
+          ? `${getMemberRoleLabel(b.creatorName)} #${customer.memberNum}`
+          : 'Cliente',
         category: b.category || (b.isSplitPayment ? 'match' : 'private'),
         mode: b.mode || 'friendly',
         gender: b.gender || 'mixed',

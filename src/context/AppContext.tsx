@@ -63,6 +63,12 @@ import { LOCALES } from '../locales';
 import { checkPermission, PermissionAction, PermissionCheckResult } from '../lib/permissions';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { formatEuro, getTodayIso } from '../lib/format';
+import {
+  buildVerifactuHash,
+  buildVerifactuQrUrl,
+  VERIFACTU_DEFAULT_RECEPTOR_NIF,
+  VERIFACTU_EMITTER_NIF,
+} from '../lib/verifactu';
 
 export type MainView = 'public' | 'admin' | 'player' | 'coach' | 'hq';
 
@@ -4796,19 +4802,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // MÓDULO DE PAGOS, FACTURACIÓN Y VERI*FACTU
   // ==========================================
   const [invoices, setInvoices] = useState<Invoice[]>(() =>
-    readDemoState('setmio_demo_invoices_v4', INITIAL_INVOICES)
+    readDemoState('setmio_demo_invoices_v5', INITIAL_INVOICES)
   );
 
   const [saasInvoices, setSaasInvoices] = useState<PlatformSaaSInvoice[]>(() =>
-    readDemoState('setmio_demo_saas_invoices_v2', INITIAL_SAAS_INVOICES)
+    readDemoState('setmio_demo_saas_invoices_v3', INITIAL_SAAS_INVOICES)
   );
 
   const syncInvoiceVerifactu = useCallback((invoiceId: string) => {
     setInvoices((prev) => {
+      const lastSyncedHash =
+        [...prev].reverse().find((i) => i.verifactu_status === 'synced' && i.verifactu_hash)
+          ?.verifactu_hash || '';
       const next = prev.map((inv) => {
         if (inv.id !== invoiceId) return inv;
-        const hash = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-        const qr = `https://aeat.es/verifactu?nif=B15998877&num=${encodeURIComponent(inv.number)}&tot=${inv.total.toFixed(2)}&f=${inv.issueDate.replace(/-/g, '')}`;
+        const hash = buildVerifactuHash(inv, VERIFACTU_EMITTER_NIF, lastSyncedHash);
+        const qr = buildVerifactuQrUrl(inv, VERIFACTU_EMITTER_NIF, hash);
         return {
           ...inv,
           verifactu_status: 'synced' as VerifactuStatus,
@@ -4818,7 +4827,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v4', next);
+      saveDemoState('setmio_demo_invoices_v5', next);
       return next;
     });
     triggerDemoToast(
@@ -4831,11 +4840,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const syncAllVerifactu = useCallback(() => {
     setInvoices((prev) => {
       let count = 0;
+      let chainHash =
+        [...prev].reverse().find((i) => i.verifactu_status === 'synced' && i.verifactu_hash)
+          ?.verifactu_hash || '';
       const next = prev.map((inv) => {
         if (inv.verifactu_status === 'synced') return inv;
         count++;
-        const hash = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-        const qr = `https://aeat.es/verifactu?nif=B15998877&num=${encodeURIComponent(inv.number)}&tot=${inv.total.toFixed(2)}&f=${inv.issueDate.replace(/-/g, '')}`;
+        const hash = buildVerifactuHash(inv, VERIFACTU_EMITTER_NIF, chainHash);
+        chainHash = hash;
+        const qr = buildVerifactuQrUrl(inv, VERIFACTU_EMITTER_NIF, hash);
         return {
           ...inv,
           verifactu_status: 'synced' as VerifactuStatus,
@@ -4845,7 +4858,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v4', next);
+      saveDemoState('setmio_demo_invoices_v5', next);
       triggerDemoToast(
         'Lote Veri*factu Sincronizado',
         `Se han transmitido ${count} facturas pendientes a la Agencia Tributaria (AEAT) con firma digital y hash encadenado.`,
@@ -4876,7 +4889,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: invoiceData.status || 'paid',
       type: invoiceData.type || 'standard',
       customerName: invoiceData.customerName || 'Cliente General',
-      customerNif: invoiceData.customerNif || '44556677X',
+      customerNif: invoiceData.customerNif || VERIFACTU_DEFAULT_RECEPTOR_NIF,
       customerEmail: invoiceData.customerEmail,
       concept: invoiceData.concept || 'Servicios Deportivos Pádel',
       category: invoiceData.category || 'courts',
@@ -4903,8 +4916,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         !invoiceData.number && prev.some((i) => i.number === newInv.number)
           ? nextFacNumber(prev)
           : newInv.number;
-      const next = [{ ...newInv, number: safeNumber }, ...prev];
-      saveDemoState('setmio_demo_invoices_v4', next);
+      const next = [...prev, { ...newInv, number: safeNumber }];
+      saveDemoState('setmio_demo_invoices_v5', next);
       return next;
     });
     triggerDemoToast(
@@ -4922,7 +4935,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { ...inv, status: 'paid' as const, paymentDate: new Date().toISOString() }
           : inv
       );
-      saveDemoState('setmio_demo_invoices_v4', next);
+      saveDemoState('setmio_demo_invoices_v5', next);
       return next;
     });
     triggerDemoToast('Cobro Registrado', 'La factura ha sido marcada como Pagada.', 'success');
@@ -4941,9 +4954,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const orig = prev.find((inv) => inv.id === originalInvoiceId);
       if (!orig) return prev;
       const recNumber = nextRecNumber(prev);
-      createdRec = {
+      const prevHash =
+        [...prev].reverse().find((i) => i.verifactu_status === 'synced' && i.verifactu_hash)
+          ?.verifactu_hash || '';
+      const baseRec: Invoice = {
         id: `inv-rec-${Date.now()}`,
         tenantId: orig.tenantId,
+        venueId: orig.venueId,
+        venueName: orig.venueName,
         number: recNumber,
         series: 'REC-2026',
         issueDate: getTodayIso(),
@@ -4968,14 +4986,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         paymentMethod: orig.paymentMethod,
         paymentDate: new Date().toISOString(),
         verifactu_status: 'synced',
-        verifactu_hash: Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join(''),
-        verifactu_qr_data: `https://aeat.es/verifactu?nif=B15998877&num=${encodeURIComponent(recNumber)}&tot=${(-orig.total).toFixed(2)}`,
         verifactu_synced_at: new Date().toISOString(),
         notes: `Rectifica a la factura original ${orig.number}. Motivo: ${reason}`,
       };
+      const hash = buildVerifactuHash(baseRec, VERIFACTU_EMITTER_NIF, prevHash);
+      createdRec = {
+        ...baseRec,
+        verifactu_hash: hash,
+        verifactu_qr_data: buildVerifactuQrUrl(baseRec, VERIFACTU_EMITTER_NIF, hash),
+      };
       const updatedOrig = { ...orig, status: 'rectified' as const };
-      const next = [createdRec, ...prev.map((i) => (i.id === originalInvoiceId ? updatedOrig : i))];
-      saveDemoState('setmio_demo_invoices_v4', next);
+      const next = [...prev.map((i) => (i.id === originalInvoiceId ? updatedOrig : i)), createdRec];
+      saveDemoState('setmio_demo_invoices_v5', next);
       return next;
     });
     triggerDemoToast(
@@ -4993,7 +5015,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { ...inv, verifactu_status: 'synced' as VerifactuStatus }
           : inv
       );
-      saveDemoState('setmio_demo_saas_invoices_v2', next);
+      saveDemoState('setmio_demo_saas_invoices_v3', next);
       return next;
     });
     triggerDemoToast(

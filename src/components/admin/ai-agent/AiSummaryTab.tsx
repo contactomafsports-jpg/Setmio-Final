@@ -84,7 +84,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
     : 0;
   const rated = scopedConversations.filter((c) => typeof c.valoracion === 'number');
   const avgRating = rated.length
-    ? (rated.reduce((acc, c) => acc + (c.valoracion || 0), 0) / rated.length).toFixed(1)
+    ? (rated.reduce((acc, c) => acc + (c.valoracion || 0), 0) / rated.length).toFixed(1).replace('.', ',')
     : '—';
 
   const channelCounts = React.useMemo(() => {

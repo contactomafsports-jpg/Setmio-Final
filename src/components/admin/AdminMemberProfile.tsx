@@ -6,6 +6,7 @@ import { cleanCourtDisplayName, cleanVenueShortName, resolvePaymentStatus } from
 import {
   computeCustomerLedgerStats,
   formatHandLabelByGender,
+  getMemberRoleLabel,
   inferSpanishGenderByName,
   parseLocalIsoMs,
   SharedCustomerMovementRow,
@@ -359,7 +360,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         recipient: {
           label: 'Cliente / Socio',
           name: liveMember.name,
-          taxId: liveMember.isMember && liveMember.memberNum ? `Socio #${liveMember.memberNum}` : undefined,
+          taxId:
+            liveMember.isMember && liveMember.memberNum
+              ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+              : undefined,
           email: liveMember.email,
           phone: liveMember.phone,
         },
@@ -399,7 +403,9 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         recipient: {
           label: 'Cliente / Socio',
           name: liveMember.name,
-          taxId: liveMember.isMember ? `Socio #${liveMember.memberNum}` : undefined,
+          taxId: liveMember.isMember
+            ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+            : undefined,
           email: liveMember.email,
           phone: liveMember.phone,
         },
@@ -450,7 +456,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         recipient: {
           label: 'Cliente / Socio',
           name: inv.customerName,
-          taxId: inv.customerNif || (liveMember.isMember ? `Socio #${liveMember.memberNum}` : undefined),
+          taxId:
+            inv.customerNif ||
+            (liveMember.isMember
+              ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+              : undefined),
           address: inv.customerAddress,
           email: inv.customerEmail || liveMember.email,
           phone: inv.customerPhone || liveMember.phone,
@@ -492,7 +502,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       recipient: {
         label: 'Cliente / Socio',
         name: liveMember.name,
-        taxId: liveMember.isMember && liveMember.memberNum ? `Socio #${liveMember.memberNum}` : 'Jugador registrado',
+        taxId:
+          liveMember.isMember && liveMember.memberNum
+            ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+            : 'Cliente registrado',
         email: liveMember.email,
         phone: liveMember.phone,
       },
@@ -1463,7 +1476,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       <AdminFormSheet
         isOpen={isEditDatosOpen}
         onClose={handleCancelEditDatos}
-        eyebrow={liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'}
+        eyebrow={liveMember.isMember ? `${getMemberRoleLabel(liveMember.name)} ${liveMember.memberNum}` : 'Cliente'}
         title="Editar datos"
         formId="member-edit-datos-form"
         cancelLabel="Cancelar"

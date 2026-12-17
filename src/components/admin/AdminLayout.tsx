@@ -379,13 +379,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                             <span className="truncate">{tab.label}</span>
                           </div>
                           {tab.badge && (
-                            <span
-                              className={`text-[9px] uppercase px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${
-                                isActive
-                                  ? 'bg-white/20 text-white dark:bg-[#0B1A2D]/15 dark:text-[#0B1A2D]'
-                                  : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                              }`}
-                            >
+                            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold tabular-nums shrink-0 bg-[#F5F7F8] text-[#0B1A2D] border border-[#E5E7EB] dark:bg-[#071220] dark:text-slate-200 dark:border-[#1A314D]">
                               {tab.badge}
                             </span>
                           )}
@@ -536,13 +530,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   </div>
                   <span className="text-[14px] font-bold truncate">{tab.label}</span>
                   {tab.badge && (
-                    <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
-                        isActive
-                          ? 'bg-white/15 text-white dark:bg-[#0B1A2D]/15 dark:text-[#0B1A2D]'
-                          : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                      }`}
-                    >
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-[#F5F7F8] text-[#0B1A2D] border border-[#E5E7EB] dark:bg-[#071220] dark:text-slate-200 dark:border-[#1A314D]">
                       {tab.badge}
                     </span>
                   )}

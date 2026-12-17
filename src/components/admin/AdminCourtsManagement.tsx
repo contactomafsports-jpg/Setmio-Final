@@ -695,7 +695,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           {hasActiveFilters && (
             <div className="flex items-center justify-between text-xs py-2.5 px-4 bg-[#B7F229]/15 border border-[#B7F229]/40 rounded-[16px] text-[#0B1A2D] dark:text-white shadow-2xs">
               <span className="font-semibold text-xs tabular-nums">
-                Filtros activos ({activeFiltersCount}): mostrando {filteredCourts.length} de {venueCourts.length} pistas
+                Mostrando {filteredCourts.length} de {venueCourts.length} pistas ({activeFiltersCount} {activeFiltersCount === 1 ? 'filtro activo' : 'filtros activos'})
               </span>
               <button
                 type="button"

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem, PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
 import { formatEuro, formatLevelEs } from '../../lib/format';
+import { getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
 import { PlayerAvatar } from './modalShared';
 import {
   Users,
@@ -170,7 +171,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
     const feeChargedNotice = newPlayerForm.isMember
       ? newPlayerForm.isZeroFee
-        ? 'Socio registrado con Cuota 0 € (Convenio/Cortesía).'
+        ? `${isFemalePlayerName(newPlayerForm.name) ? 'Socia registrada' : 'Socio registrado'} con Cuota 0 € (Convenio/Cortesía).`
         : newPlayerForm.chargeInitialFeeInPOS
         ? `Cuota inicial (${formatEuro(newPlayerForm.feeAmount)}) cobrada vía ${
             newPlayerForm.initialFeePaymentMethod === 'cash'
@@ -197,7 +198,11 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
       onClose={onClose}
       title="Nuevo cliente"
       eyebrow="Clientes y grupos"
-      summaryLeft={newPlayerForm.isMember ? `Socio ${newPlayerForm.memberNum}` : 'Cliente esporádico'}
+      summaryLeft={
+        newPlayerForm.isMember
+          ? `${getMemberRoleLabel(newPlayerForm.name)} ${newPlayerForm.memberNum}`
+          : 'Cliente esporádico'
+      }
       summaryRight={
         newPlayerForm.isMember && !newPlayerForm.isZeroFee
           ? formatEuro(newPlayerForm.feeAmount)
@@ -807,7 +812,11 @@ export const AdminCustomers: React.FC<{
       isMember: cust.isMember,
       position: cust.position || 'Revés',
       hand: cust.hand || 'Diestro',
-      status: cust.status || (cust.isMember ? 'Activo (Socio)' : 'No socio'),
+      status:
+        cust.status ||
+        (cust.isMember
+          ? `Activo (${getMemberRoleLabel(cust.name)})`
+          : getMemberRoleLabel(cust.name, { isMember: false })),
     });
   };
 
@@ -819,18 +828,24 @@ export const AdminCustomers: React.FC<{
       name: editCustomerForm.name.trim(),
       email: editCustomerForm.email.trim().toLowerCase(),
       phone: editCustomerForm.phone.trim(),
-      memberNum: editCustomerForm.isMember ? (editCustomerForm.memberNum || editingCustomer.memberNum) : 'No socio',
+      memberNum: editCustomerForm.isMember
+        ? (editCustomerForm.memberNum || editingCustomer.memberNum)
+        : getMemberRoleLabel(editCustomerForm.name, { isMember: false }),
       level: Number(editCustomerForm.level),
       balance: Number(editCustomerForm.balance),
       isMember: editCustomerForm.isMember,
       position: editCustomerForm.position,
       hand: editCustomerForm.hand,
-      status: editCustomerForm.isMember ? (editingCustomer.status?.includes('Activo') ? editingCustomer.status : 'Activo (Socio)') : 'No socio',
+      status: editCustomerForm.isMember
+        ? (editingCustomer.status?.includes('Activo')
+            ? editingCustomer.status
+            : `Activo (${getMemberRoleLabel(editCustomerForm.name)})`)
+        : getMemberRoleLabel(editCustomerForm.name, { isMember: false }),
     });
 
     setEditingCustomer(null);
     triggerDemoToast(
-      'Socio Actualizado',
+      isFemalePlayerName(editCustomerForm.name) ? 'Socia actualizada' : 'Socio actualizado',
       `Los datos de ${editCustomerForm.name} han sido actualizados con éxito.`,
       'success'
     );
@@ -841,7 +856,7 @@ export const AdminCustomers: React.FC<{
     deleteCustomer(customerToDelete.id);
 
     triggerDemoToast(
-      'Socio Eliminado',
+      isFemalePlayerName(customerToDelete.name) ? 'Socia eliminada' : 'Socio eliminado',
       `La ficha de ${customerToDelete.name} ha sido eliminada del club.`,
       'info'
     );
@@ -1301,7 +1316,7 @@ export const AdminCustomers: React.FC<{
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por nombre, email o teléfono..."
+                  placeholder="Buscar por nombre, email o teléfono"
                   className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                 />
               </div>
@@ -1403,13 +1418,13 @@ export const AdminCustomers: React.FC<{
                       {customer.isMember ? (
                         <span
                           className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums whitespace-nowrap"
-                          title={`Socio ${customer.memberNum}`}
+                          title={`${getMemberRoleLabel(customer.name)} ${customer.memberNum}`}
                         >
-                          Socio {customer.memberNum}
+                          {getMemberRoleLabel(customer.name)} {customer.memberNum}
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 text-[11px] font-semibold whitespace-nowrap">
-                          No socio
+                          {getMemberRoleLabel(customer.name, { isMember: false })}
                         </span>
                       )}
                       <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -1544,7 +1559,7 @@ export const AdminCustomers: React.FC<{
                       type="text"
                       value={groupSearch}
                       onChange={(e) => setGroupSearch(e.target.value)}
-                      placeholder="Buscar grupo o lista..."
+                      placeholder="Buscar grupo o lista"
                       className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                     />
                   </div>
@@ -1677,7 +1692,14 @@ export const AdminCustomers: React.FC<{
 
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums whitespace-nowrap">
-                            {group.memberCount} socios
+                            {group.memberCount}{' '}
+                            {group.playerNames.length > 0 && group.playerNames.every(isFemalePlayerName)
+                              ? group.memberCount === 1
+                                ? 'socia'
+                                : 'socias'
+                              : group.memberCount === 1
+                              ? 'socio'
+                              : 'socios'}
                           </span>
                           <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
                         </div>
@@ -1891,7 +1913,7 @@ export const AdminCustomers: React.FC<{
                       </span>
                       {player.isMember && (
                         <span className="text-[10px] font-bold text-slate-500">
-                          Socio
+                          {getMemberRoleLabel(player.name)}
                         </span>
                       )}
                     </div>
@@ -2068,7 +2090,10 @@ export const AdminCustomers: React.FC<{
         title={selectedGroupForAction?.name || 'Miembros del grupo'}
         subtitle={
           selectedGroupForAction
-            ? `${selectedGroupForAction.memberCount} jugadores registrados en la lista`
+            ? selectedGroupForAction.playerNames.length > 0 &&
+              selectedGroupForAction.playerNames.every(isFemalePlayerName)
+              ? `${selectedGroupForAction.memberCount} jugadoras registradas en la lista`
+              : `${selectedGroupForAction.memberCount} jugadores registrados en la lista`
             : undefined
         }
       >
@@ -2151,7 +2176,7 @@ export const AdminCustomers: React.FC<{
                     type="text"
                     value={bulkMemberSearch}
                     onChange={(e) => setBulkMemberSearch(e.target.value)}
-                    placeholder="Buscar jugador por nombre o teléfono..."
+                    placeholder="Buscar por nombre o teléfono"
                     className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
@@ -2466,14 +2491,18 @@ export const AdminCustomers: React.FC<{
         onClose={() => setCustomerToDelete(null)}
         onConfirm={handleConfirmDeleteCustomer}
         title={customerToDelete ? `¿Eliminar ficha de ${customerToDelete.name}?` : ''}
-        description="Esta acción es irreversible. Se eliminará el registro de socio/cliente, historial de cuotas y monedero de forma permanente."
-        confirmLabel="Sí, eliminar socio"
+        description="Esta acción es irreversible. Se eliminará el registro de socio/socia, historial de cuotas y monedero de forma permanente."
+        confirmLabel={
+          customerToDelete
+            ? `Sí, eliminar ${getMemberRoleLabel(customerToDelete.name, { lowercase: true })}`
+            : 'Sí, eliminar'
+        }
         tone="danger"
         detailContent={
           customerToDelete ? (
             <div className="space-y-1 text-left">
               <div className="flex justify-between">
-                <span className="text-slate-500">Socio:</span>
+                <span className="text-slate-500">{getMemberRoleLabel(customerToDelete.name)}:</span>
                 <span className="font-bold text-[#0B1A2D] dark:text-white">{customerToDelete.name}</span>
               </div>
               <div className="flex justify-between">

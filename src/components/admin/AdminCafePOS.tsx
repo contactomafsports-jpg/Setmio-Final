@@ -2152,7 +2152,7 @@ export const AdminCafePOS: React.FC<{
                   type="text"
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
-                  placeholder="Buscar artículo por nombre..."
+                  placeholder="Buscar artículo por nombre"
                   className="w-full h-11 pl-10 pr-4 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs font-semibold text-slate-900 dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
@@ -2670,7 +2670,15 @@ export const AdminCafePOS: React.FC<{
               >
                 <CheckCircle2 className="w-4.5 h-4.5 stroke-[2.5] shrink-0" />
                 <span>
-                  Cobrar con {activePaymentMethodObj?.label || 'TPV'}
+                  {activePaymentMethodObj?.id === 'card'
+                    ? 'Cobrar con datáfono'
+                    : activePaymentMethodObj?.id === 'cash'
+                      ? 'Cobrar en efectivo'
+                      : activePaymentMethodObj?.id === 'member_wallet'
+                        ? 'Cobrar con monedero'
+                        : activePaymentMethodObj?.id === 'push_charge'
+                          ? 'Cobrar con app'
+                          : `Cobrar con ${activePaymentMethodObj?.label || 'TPV'}`}
                 </span>
               </button>
             </div>
@@ -2904,7 +2912,7 @@ export const AdminCafePOS: React.FC<{
                   type="text"
                   value={paymentSearch}
                   onChange={(e) => setPaymentSearch(e.target.value)}
-                  placeholder="Buscar por cliente, concepto o #TX..."
+                  placeholder="Buscar por cliente, concepto o referencia"
                   className="w-full h-11 pl-10 pr-4 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-slate-900 dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
@@ -3040,7 +3048,7 @@ export const AdminCafePOS: React.FC<{
               {filteredGlobalPayments.length > 0 && (
                 <div className="p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-semibold">
-                    Mostrando {filteredGlobalPayments.length} de {posVenuePayments.length} pagos registrados:
+                    Mostrando {filteredGlobalPayments.length} de {posVenuePayments.length} pagos registrados
                   </span>
                   <span className="font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white tabular-nums">
                     {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
@@ -3637,7 +3645,7 @@ export const AdminCafePOS: React.FC<{
                   type="text"
                   value={bookingSearch}
                   onChange={(e) => setBookingSearch(e.target.value)}
-                  placeholder="Buscar reserva por jugador o pista..."
+                  placeholder="Buscar reserva por jugador o pista"
                   className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
@@ -3729,7 +3737,7 @@ export const AdminCafePOS: React.FC<{
                     type="text"
                     value={walletSearch}
                     onChange={(e) => setWalletSearch(e.target.value)}
-                    placeholder="Buscar por nombre o número de socio..."
+                    placeholder="Buscar por nombre o número de socio"
                     className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>

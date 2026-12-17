@@ -62,7 +62,7 @@ export const AdminSubscription: React.FC = () => {
     {
       id: 'storage',
       label: 'Almacenamiento',
-      valueLabel: `${storageUsedGb.toFixed(1)} GB / ${storageLimitGb} GB`,
+      valueLabel: `${storageUsedGb.toFixed(1).replace('.', ',')} GB / ${storageLimitGb} GB`,
       percent: Math.min(100, Math.max(8, Math.round((storageUsedGb / storageLimitGb) * 100))),
       accent: 'lime' as const,
     },

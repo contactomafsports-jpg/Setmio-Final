@@ -37,6 +37,7 @@ import {
   buildLocalEndHm,
   extractBookingDateIso,
   extractBookingTimeHm,
+  getMemberRoleLabel,
   isOpenMatchLiveAt,
 } from '../../lib/demoMetrics';
 
@@ -350,7 +351,9 @@ export const AdminAgenda: React.FC = () => {
       timeSlot,
       creatorName: b.creatorName,
       creatorPhone: customer?.phone || '+34 611 22 33 44',
-      creatorMemberNum: customer?.isMember ? `Socio #${customer.memberNum}` : 'Cliente',
+      creatorMemberNum: customer?.isMember
+        ? `${getMemberRoleLabel(b.creatorName)} #${customer.memberNum}`
+        : 'Cliente',
       totalPrice: b.totalPrice,
       paymentStatus: b.paymentStatus,
       bookingStatusCode: b.status,
@@ -477,7 +480,7 @@ export const AdminAgenda: React.FC = () => {
     const venueObj = availableVenues.find((v) => v.id === selectedCourtInfo.venueId);
     return {
       count: courtList.length,
-      bookedHours: (bookedMinutes / 60).toFixed(1).replace(/\.0$/, ''),
+      bookedHours: (bookedMinutes / 60).toFixed(1).replace(/\.0$/, '').replace('.', ','),
       occupancyPct,
       venueLabel: cleanVenueShortName(venueObj?.shortName || venueObj?.name, selectedCourtInfo.venueId),
     };

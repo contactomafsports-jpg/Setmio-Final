@@ -11,6 +11,7 @@ import {
   extractBookingDateIso,
   extractBookingTimeHm,
   findScheduleOverlaps,
+  getMemberRoleLabel,
 } from '../../lib/demoMetrics';
 import {
   Building2,
@@ -212,7 +213,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         phone: c.phone,
         email: c.email,
         isMember: c.isMember,
-        label: `${c.name} (${c.isMember ? 'Socio' : 'Cliente'}${c.phone ? ` · ${c.phone}` : ''})`,
+        label: `${c.name} (${c.isMember ? getMemberRoleLabel(c.name) : 'Cliente'}${c.phone ? ` · ${c.phone}` : ''})`,
       }));
     }
     return [

@@ -817,7 +817,22 @@ const FEMININE_FIRST_NAMES = new Set([
   'lorena',
   'eva',
   'irene',
-  'alba',
+  'sabela',
+  'rocio',
+  'blanca',
+  'natalia',
+  'miriam',
+  'andrea',
+  'clara',
+  'sonia',
+  'veronica',
+  'olga',
+  'ines',
+  'susana',
+  'julia',
+  'alicia',
+  'monica',
+  'sandra',
 ]);
 
 export const inferSpanishGenderByName = (name?: string): 'f' | 'm' => {
@@ -832,10 +847,27 @@ export const inferSpanishGenderByName = (name?: string): 'f' | 'm' => {
   return 'm';
 };
 
+export const isFemalePlayerName = (name?: string): boolean =>
+  inferSpanishGenderByName(name) === 'f';
+
 export const formatHandLabelByGender = (hand?: string, name?: string): string => {
   const raw = (hand || 'Diestro').trim();
   const isLeft = raw.toLowerCase().startsWith('zurd');
   const isFemale = inferSpanishGenderByName(name) === 'f';
   if (isLeft) return isFemale ? 'Zurda' : 'Zurdo';
   return isFemale ? 'Diestra' : 'Diestro';
+};
+
+export const getMemberRoleLabel = (
+  name?: string,
+  options?: { isMember?: boolean; lowercase?: boolean }
+): string => {
+  const isFemale = inferSpanishGenderByName(name) === 'f';
+  const isMember = options?.isMember !== false;
+  if (!isMember) {
+    const label = isFemale ? 'No socia' : 'No socio';
+    return options?.lowercase ? label.toLowerCase() : label;
+  }
+  const label = isFemale ? 'Socia' : 'Socio';
+  return options?.lowercase ? label.toLowerCase() : label;
 };

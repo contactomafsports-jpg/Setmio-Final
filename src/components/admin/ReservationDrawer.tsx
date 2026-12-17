@@ -41,7 +41,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
-import { findScheduleOverlaps } from '../../lib/demoMetrics';
+import { findScheduleOverlaps, getMemberRoleLabel } from '../../lib/demoMetrics';
 import { AdminCollapsibleTitle, AdminConfirmModal, useAdminShell, useScrollResetOnOpen } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -391,7 +391,9 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const creatorPhoneClean = creatorPhone.replace(/[^\d+]/g, '');
   const creatorMemberLabel =
     reservation.creatorMemberNum ||
-    (resolvedCustomer?.isMember ? `Socio #${resolvedCustomer.memberNum}` : 'Cliente');
+    (resolvedCustomer?.isMember
+      ? `${getMemberRoleLabel(reservation.creatorName)} #${resolvedCustomer.memberNum}`
+      : 'Cliente');
 
   const participants: ReservationDrawerParticipant[] =
     reservation.participants && reservation.participants.length > 0
@@ -1798,7 +1800,9 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
     timeSlot,
     creatorName: booking.creatorName,
     creatorPhone: customer?.phone || '+34 611 22 33 44',
-    creatorMemberNum: customer?.isMember ? `Socio #${customer.memberNum}` : 'Cliente',
+    creatorMemberNum: customer?.isMember
+      ? `${getMemberRoleLabel(booking.creatorName)} #${customer.memberNum}`
+      : 'Cliente',
     totalPrice: booking.totalPrice,
     paymentStatus: booking.paymentStatus,
     bookingStatusCode: booking.status,

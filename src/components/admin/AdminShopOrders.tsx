@@ -37,6 +37,7 @@ import {
   Clock,
   Euro,
 } from 'lucide-react';
+import { getMemberRoleLabel } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_CHIP_ACTIVE,
@@ -1834,7 +1835,7 @@ export const AdminShopOrders: React.FC<{
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Buscar producto o marca..."
+                  placeholder="Buscar producto o marca"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
@@ -2035,7 +2036,7 @@ export const AdminShopOrders: React.FC<{
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Buscar por Nº de pedido, cliente o producto..."
+                  placeholder="Buscar por número de pedido, cliente o producto"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
@@ -2655,7 +2656,9 @@ export const AdminShopOrders: React.FC<{
                 recipient: {
                   label: 'Cliente',
                   name: selectedOrderDetail.customerName,
-                  taxId: selectedOrderDetail.memberNum ? `Socio #${selectedOrderDetail.memberNum}` : 'Cliente mostrador',
+                  taxId: selectedOrderDetail.memberNum
+                    ? `${getMemberRoleLabel(selectedOrderDetail.customerName)} #${selectedOrderDetail.memberNum}`
+                    : 'Cliente mostrador',
                 },
                 items: selectedOrderDetail.items.map((item, idx) => ({
                   id: `${selectedOrderDetail.id}-${idx}`,

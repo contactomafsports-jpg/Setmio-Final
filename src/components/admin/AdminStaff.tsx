@@ -1688,7 +1688,7 @@ export const AdminStaff: React.FC<{
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por nombre, cargo, email..."
+                placeholder="Buscar por nombre, cargo o email"
                 className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
               />
               {searchQuery && (
@@ -2018,7 +2018,7 @@ export const AdminStaff: React.FC<{
                 type="text"
                 value={auditSearchQuery}
                 onChange={(e) => setAuditSearchQuery(e.target.value)}
-                placeholder="Buscar por usuario, acción, target o detalle..."
+                placeholder="Buscar por usuario, acción o detalle"
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {auditSearchQuery && (
