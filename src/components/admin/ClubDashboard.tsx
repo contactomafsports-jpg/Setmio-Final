@@ -22,7 +22,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminHorizontalScroll, AdminKPICard } from './AdminUI';
+import { AdminHorizontalScroll } from './AdminUI';
 import { AdminOpenMatchCard } from './AdminOpenMatchCard';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
@@ -461,7 +461,7 @@ export const ClubDashboard: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          3. RENDIMIENTO EN VIVO (JERARQUÍA PROPORCIONAL POR IMPORTANCIA, NO CLONES)
+          3. RENDIMIENTO EN VIVO (UNA SOLA PIEZA AZUL MARINO CON 3 MÉTRICAS EQUILIBRADAS)
           ====================================================================== */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -473,79 +473,118 @@ export const ClubDashboard: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4">
-          {navConfig.isReception ? (
-            <>
-              <AdminKPICard
-                label="Actividad del turno"
-                value={`${occupancyPercentage}%`}
-                hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas ahora · ${todayActiveBookings.length} reservas hoy`}
-                icon={Activity}
-                accent
-                darkFeatured
-                progressPercent={occupancyPercentage}
-                size="standard"
-                onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-                className="col-span-2 lg:col-span-6"
-              />
+        {(() => {
+          const liveMetrics = navConfig.isReception
+            ? [
+                {
+                  id: 'occupancy',
+                  label: 'Actividad del turno',
+                  value: `${occupancyPercentage}%`,
+                  hint: `${occupiedCourtsCount}/${totalCourtsCount} pistas ahora · ${todayActiveBookings.length} reservas hoy`,
+                  icon: Activity,
+                  onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
+                  progressPercent: occupancyPercentage,
+                },
+                {
+                  id: 'revenue',
+                  label: 'Cobros de hoy',
+                  value: formatEuro(paidTodaySum),
+                  hint: `${paidFullCount} reservas cobradas`,
+                  icon: Euro,
+                  onClick: () => navigateAdmin('pos_cafe', '/gestion/tpv'),
+                },
+                {
+                  id: 'pending',
+                  label: 'Pendiente hoy',
+                  value: formatEuro(pendingTodaySum),
+                  hint: pendingTodaySum > 0 ? `${pendingTodayCount} por cobrar hoy` : 'Al día hoy',
+                  icon: Clock,
+                  onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
+                },
+              ]
+            : [
+                {
+                  id: 'occupancy',
+                  label: 'Ocupación actual',
+                  value: `${occupancyPercentage}%`,
+                  hint: `${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`,
+                  icon: Activity,
+                  onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
+                  progressPercent: occupancyPercentage,
+                },
+                {
+                  id: 'bookings',
+                  label: 'Reservas hoy',
+                  value: formatEuro(totalTodayBookingsAmount),
+                  hint: `Cobrado ${formatEuro(paidTodaySum)} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`,
+                  icon: Euro,
+                  onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
+                },
+                {
+                  id: 'pending',
+                  label: 'Pendiente cobro',
+                  value: formatEuro(pendingTodaySum),
+                  hint: pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy',
+                  icon: Clock,
+                  onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
+                },
+              ];
 
-              <AdminKPICard
-                label="Cobros de hoy"
-                value={formatEuro(paidTodaySum)}
-                hint={`${paidFullCount} reservas cobradas`}
-                icon={Euro}
-                size="standard"
-                onClick={() => navigateAdmin('pos_cafe', '/gestion/tpv')}
-                className="col-span-1 lg:col-span-3"
-              />
+          return (
+            <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] overflow-hidden">
+              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/12">
+                {liveMetrics.map((metric) => {
+                  const Icon = metric.icon;
+                  const hasProgress = typeof metric.progressPercent === 'number';
+                  const clampedProgress = hasProgress
+                    ? Math.max(0, Math.min(100, metric.progressPercent ?? 0))
+                    : 0;
 
-              <AdminKPICard
-                label="Pendiente hoy"
-                value={formatEuro(pendingTodaySum)}
-                hint={pendingTodaySum > 0 ? `${pendingTodayCount} por cobrar hoy` : 'Al día hoy'}
-                icon={Clock}
-                size="standard"
-                onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-                className="col-span-1 lg:col-span-3"
-              />
-            </>
-          ) : (
-            <>
-              <AdminKPICard
-                label="Ocupación actual"
-                value={`${occupancyPercentage}%`}
-                hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`}
-                icon={Activity}
-                accent
-                darkFeatured
-                progressPercent={occupancyPercentage}
-                size="standard"
-                onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-                className="col-span-2 lg:col-span-6"
-              />
+                  return (
+                    <button
+                      key={metric.id}
+                      type="button"
+                      onClick={metric.onClick}
+                      className="w-full min-w-0 px-4 py-3.5 sm:p-5 text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition cursor-pointer flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2.5 sm:gap-3 md:flex-col md:items-stretch md:gap-2 min-w-0">
+                        <div className="min-w-0 flex-1 md:flex md:items-center md:justify-between md:gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <Icon className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 truncate">
+                              {metric.label}
+                            </span>
+                          </div>
+                          <p className="md:hidden text-[11.5px] sm:text-[12px] font-medium text-slate-300/80 mt-0.5 tabular-nums leading-snug">
+                            {metric.hint}
+                          </p>
+                        </div>
 
-              <AdminKPICard
-                label="Reservas hoy"
-                value={formatEuro(totalTodayBookingsAmount)}
-                hint={`Cobrado ${formatEuro(paidTodaySum)} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`}
-                icon={Euro}
-                size="standard"
-                onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-                className="col-span-1 lg:col-span-3"
-              />
+                        <span className="text-[24px] sm:text-[26px] lg:text-[28px] leading-none font-extrabold tabular-nums text-white shrink-0">
+                          {metric.value}
+                        </span>
+                      </div>
 
-              <AdminKPICard
-                label="Pendiente cobro"
-                value={formatEuro(pendingTodaySum)}
-                hint={pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy'}
-                icon={Clock}
-                size="standard"
-                onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
-                className="col-span-1 lg:col-span-3"
-              />
-            </>
-          )}
-        </div>
+                      <div className="space-y-2 empty:hidden">
+                        <p className="hidden md:block text-[12px] font-medium text-slate-300/85 tabular-nums leading-snug">
+                          {metric.hint}
+                        </p>
+                        {hasProgress && (
+                          <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+                              style={{ width: `${clampedProgress}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* ======================================================================
