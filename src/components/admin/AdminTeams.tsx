@@ -211,6 +211,26 @@ const getDomainLabel = (rawUrl?: string): string => {
   }
 };
 
+const openExternalCompetitionUrl = (
+  event: React.MouseEvent<HTMLAnchorElement>,
+  url: string
+) => {
+  event.stopPropagation();
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button !== 0
+  ) {
+    return;
+  }
+  event.preventDefault();
+  if (typeof window !== 'undefined') {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+};
+
 export interface ClubTeamFull {
   id: string;
   name: string;
@@ -817,11 +837,37 @@ export const AdminTeams: React.FC = () => {
     }
   });
 
-  const [selectedTeam, setSelectedTeam] = useState<ClubTeamFull | null>(null);
+  type TeamDetailTab =
+    | 'players'
+    | 'standings'
+    | 'competitions'
+    | 'matches'
+    | 'callouts'
+    | 'trainings'
+    | 'coaching';
+
+  const validTeamTabs: TeamDetailTab[] = [
+    'players',
+    'standings',
+    'competitions',
+    'matches',
+    'callouts',
+    'trainings',
+    'coaching',
+  ];
+
+  const [selectedTeam, setSelectedTeam] = useState<ClubTeamFull | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const savedTeamId = window.history.state?.teamDetailId;
+    if (typeof savedTeamId !== 'string' || !savedTeamId) return null;
+    return teams.find((t) => t.id === savedTeamId) ?? null;
+  });
   useScrollResetOnOpen(Boolean(selectedTeam));
-  const [activeTeamTab, setActiveTeamTab] = useState<
-    'players' | 'standings' | 'competitions' | 'matches' | 'callouts' | 'trainings' | 'coaching'
-  >('players');
+  const [activeTeamTab, setActiveTeamTab] = useState<TeamDetailTab>(() => {
+    if (typeof window === 'undefined') return 'players';
+    const savedTab = window.history.state?.teamDetailTab;
+    return validTeamTabs.includes(savedTab) ? savedTab : 'players';
+  });
   const [search, setSearch] = useState('');
   const [filterGender, setFilterGender] = useState<'all' | 'masculino' | 'femenino' | 'mixto'>('all');
   const [filterAge, setFilterAge] = useState<'all' | 'absoluto' | 'veteranos' | 'menores'>('all');
@@ -902,6 +948,34 @@ export const AdminTeams: React.FC = () => {
       // Ignore local storage error
     }
   }, [teams]);
+
+  // Sync active team detail & tab into history.state so reload/Back never loses them
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const currentState =
+      window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+    if (selectedTeam) {
+      if (
+        currentState.teamDetailId !== selectedTeam.id ||
+        currentState.teamDetailTab !== activeTeamTab
+      ) {
+        window.history.replaceState(
+          {
+            ...currentState,
+            teamDetailId: selectedTeam.id,
+            teamDetailTab: activeTeamTab,
+          },
+          '',
+          window.location.href
+        );
+      }
+    } else if (currentState.teamDetailId || currentState.teamDetailTab) {
+      const { teamDetailId: _ignoredId, teamDetailTab: _ignoredTab, ...rest } = currentState;
+      window.history.replaceState(rest, '', window.location.href);
+    }
+  }, [selectedTeam?.id, activeTeamTab]);
 
   // Restore selected team when returning from a native competition detail
   useEffect(() => {
@@ -2327,7 +2401,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               href={safeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => openExternalCompetitionUrl(e, safeUrl)}
                               className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs transition flex items-center justify-center gap-2"
                             >
                               <ExternalLink className="w-4 h-4 shrink-0" />
