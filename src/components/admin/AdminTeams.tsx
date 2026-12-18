@@ -161,6 +161,36 @@ const getPairPlayers = (pairLabel: string, players: TeamPlayer[]): { name: strin
       player: resolvePlayerFromShortLabel(name, players),
     }));
 
+const computeMatchAggregateResult = (match: CompetitionMatch): string | undefined => {
+  if (!match.pairs || match.pairs.length === 0) return match.result;
+  let ourWins = 0;
+  let rivalWins = 0;
+  for (const pair of match.pairs) {
+    if (typeof pair.isWon === 'boolean') {
+      if (pair.isWon) ourWins += 1;
+      else rivalWins += 1;
+      continue;
+    }
+    const sets = (pair.result || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    let ourSets = 0;
+    let rivalSets = 0;
+    for (const setScore of sets) {
+      const parsed = setScore.match(/^(\d+)\s*-\s*(\d+)/);
+      if (!parsed) continue;
+      const g1 = Number(parsed[1]);
+      const g2 = Number(parsed[2]);
+      if (g1 > g2) ourSets += 1;
+      else if (g2 > g1) rivalSets += 1;
+    }
+    if (ourSets > rivalSets) ourWins += 1;
+    else if (rivalSets > ourSets) rivalWins += 1;
+  }
+  return match.isHome ? `${ourWins} - ${rivalWins}` : `${rivalWins} - ${ourWins}`;
+};
+
 export interface TeamPlayer {
   id: string;
   name: string;
@@ -406,7 +436,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         court: 'Pistas 1 & Panorámica',
         location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
-        result: '5 - 0',
+        result: '3 - 0',
         pairs: [
           { pairNumber: 1, ourPair: 'M. Varela / C. Méndez', rivalPair: 'A. Rey / P. Piñeiro', result: '6-2, 6-4', isWon: true },
           { pairNumber: 2, ourPair: 'D. Soto / R. Loureiro', rivalPair: 'J. Seoane / B. Caride', result: '6-3, 7-5', isWon: true },
@@ -430,7 +460,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         court: 'Pista 3 Cubierta',
         location: 'Rúa do Restollal 48, Santiago de Compostela',
         status: 'played',
-        result: '1 - 4',
+        result: '1 - 2',
         pairs: [
           { pairNumber: 1, ourPair: 'M. Varela / D. Soto', rivalPair: 'T. Conde / X. Ramos', result: '6-4, 6-3', isWon: true },
           { pairNumber: 2, ourPair: 'C. Méndez / J. Fraga', rivalPair: 'E. Vidal / L. Bouza', result: '4-6, 5-7', isWon: false },
@@ -454,7 +484,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         court: 'Pistas 1 y 2',
         location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
-        result: '4 - 1',
+        result: '3 - 0',
         pairs: [
           { pairNumber: 1, ourPair: 'M. Varela / C. Méndez', rivalPair: 'O. Bello / R. Pena', result: '6-1, 6-3', isWon: true },
           { pairNumber: 2, ourPair: 'D. Soto / M. Varela', rivalPair: 'I. Lago / S. Barbeito', result: '6-2, 6-4', isWon: true },
@@ -896,9 +926,20 @@ export const AdminTeams: React.FC = () => {
       const parsed = JSON.parse(saved) as ClubTeamFull[];
       if (!Array.isArray(parsed)) return INITIAL_TEAMS;
       return parsed.map((team) => {
-        if (Array.isArray(team.competitions)) return team;
         const fallback = INITIAL_TEAMS.find((t) => t.id === team.id);
-        return { ...team, competitions: fallback?.competitions ?? [] };
+        const normalizedMatches = Array.isArray(team.matches)
+          ? team.matches.map((m) => ({
+              ...m,
+              result: computeMatchAggregateResult(m),
+            }))
+          : team.matches;
+        return {
+          ...team,
+          matches: normalizedMatches,
+          competitions: Array.isArray(team.competitions)
+            ? team.competitions
+            : (fallback?.competitions ?? []),
+        };
       });
     } catch {
       return INITIAL_TEAMS;
@@ -1458,9 +1499,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
     const upcomingCallout = selectedTeam.callouts.find((c) => c.status === 'upcoming');
     const currentPoints = selectedTeam.standings?.find((s) => s.isOurClub)?.points ?? 9;
     const currentPos = selectedTeam.standings?.find((s) => s.isOurClub)?.position ?? 1;
-    const confirmedCalloutCount = upcomingCallout
-      ? upcomingCallout.attendance.filter((a) => a.status === 'confirmed').length
-      : 0;
+    const upcomingCalloutCount = upcomingCallout ? upcomingCallout.attendance.length : 0;
     const resolvedTeamVenueShort = cleanVenueShortName(
       selectedTeam.venueName || realVenues[0]?.name || 'Sede Narón',
       selectedTeam.venueId
@@ -1596,7 +1635,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             {
               id: 'team-kpi-callouts',
               label: 'Convocados',
-              value: confirmedCalloutCount,
+              value: upcomingCalloutCount,
               hint: 'próx. partido',
               icon: Navigation,
               onClick: () => setActiveTeamTab('callouts'),
@@ -2045,7 +2084,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <div className="shrink-0 text-right">
                               {isPlayed ? (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-extrabold text-xs tabular-nums whitespace-nowrap">
-                                  {match.result || 'Finalizado'}
+                                  {computeMatchAggregateResult(match) || 'Finalizado'}
                                 </span>
                               ) : isLive ? (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#8B5CF6] text-white font-bold text-xs whitespace-nowrap">
