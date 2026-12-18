@@ -1206,6 +1206,18 @@ interface AppContextType {
   openMatchDetail: (matchId: string, returnTab?: AdminTab) => void;
   clearPendingMatchDetail: () => void;
   clearMatchDetailReturnTab: () => void;
+  pendingTournamentDetailId: string | null;
+  tournamentDetailReturnTab: AdminTab | null;
+  tournamentDetailReturnTeamId: string | null;
+  pendingTeamDetail: { teamId: string; tab?: string } | null;
+  openTournamentDetail: (
+    tournamentId: string,
+    opts?: { returnTab?: AdminTab; returnTeamId?: string }
+  ) => void;
+  clearPendingTournamentDetail: () => void;
+  clearTournamentDetailReturn: () => void;
+  returnToTeamFromTournament: () => boolean;
+  clearPendingTeamDetail: () => void;
   isAdminPanelOpen: boolean;
   setIsAdminPanelOpen: (open: boolean) => void;
   isAdminAiChatOpen: boolean;
@@ -4780,6 +4792,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [pendingMatchDetailId, setPendingMatchDetailId] = useState<string | null>(null);
   const [matchDetailReturnTab, setMatchDetailReturnTab] = useState<AdminTab>('matches');
+  const [pendingTournamentDetailId, setPendingTournamentDetailId] = useState<string | null>(null);
+  const [tournamentDetailReturnTab, setTournamentDetailReturnTab] = useState<AdminTab | null>(null);
+  const [tournamentDetailReturnTeamId, setTournamentDetailReturnTeamId] = useState<string | null>(null);
+  const [pendingTeamDetail, setPendingTeamDetail] = useState<{ teamId: string; tab?: string } | null>(null);
 
   const bookingFormSheetRef = React.useRef(bookingFormSheet);
   bookingFormSheetRef.current = bookingFormSheet;
@@ -4924,6 +4940,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const clearMatchDetailReturnTab = useCallback(() => {
     setMatchDetailReturnTab('matches');
+  }, []);
+
+  const openTournamentDetail = useCallback(
+    (tournamentId: string, opts?: { returnTab?: AdminTab; returnTeamId?: string }) => {
+      const resolvedReturn = opts?.returnTab ?? null;
+      const resolvedTeamId = opts?.returnTeamId ?? null;
+      if (resolvedReturn) {
+        saveScrollSnapshot(`origin:${resolvedReturn}`);
+      }
+      setTournamentDetailReturnTab(resolvedReturn);
+      setTournamentDetailReturnTeamId(resolvedTeamId);
+      setIsAdminPanelOpen(false);
+      setPendingTournamentDetailId(tournamentId);
+      setCurrentViewState('admin');
+      setAdminTabState('tournaments');
+      if (typeof window !== 'undefined') {
+        const isPRoute = window.location.pathname.startsWith('/p/');
+        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+        window.history.pushState({}, '', `${prefix}/gestion/competiciones/${tournamentId}`);
+      }
+    },
+    [currentTenant.slug, saveScrollSnapshot]
+  );
+
+  const clearPendingTournamentDetail = useCallback(() => {
+    setPendingTournamentDetailId(null);
+  }, []);
+
+  const clearTournamentDetailReturn = useCallback(() => {
+    setTournamentDetailReturnTab(null);
+    setTournamentDetailReturnTeamId(null);
+  }, []);
+
+  const returnToTeamFromTournament = useCallback((): boolean => {
+    if (tournamentDetailReturnTab === 'teams' && tournamentDetailReturnTeamId) {
+      const targetTeamId = tournamentDetailReturnTeamId;
+      setTournamentDetailReturnTab(null);
+      setTournamentDetailReturnTeamId(null);
+      setPendingTeamDetail({ teamId: targetTeamId, tab: 'competitions' });
+      setCurrentViewState('admin');
+      setAdminTabState('teams');
+      if (typeof window !== 'undefined') {
+        const isPRoute = window.location.pathname.startsWith('/p/');
+        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+        window.history.pushState({}, '', `${prefix}/gestion/equipos`);
+      }
+      return true;
+    }
+    return false;
+  }, [tournamentDetailReturnTab, tournamentDetailReturnTeamId, currentTenant.slug]);
+
+  const clearPendingTeamDetail = useCallback(() => {
+    setPendingTeamDetail(null);
   }, []);
 
   const openEditBooking = useCallback(
@@ -5569,6 +5638,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openMatchDetail,
         clearPendingMatchDetail,
         clearMatchDetailReturnTab,
+        pendingTournamentDetailId,
+        tournamentDetailReturnTab,
+        tournamentDetailReturnTeamId,
+        pendingTeamDetail,
+        openTournamentDetail,
+        clearPendingTournamentDetail,
+        clearTournamentDetailReturn,
+        returnToTeamFromTournament,
+        clearPendingTeamDetail,
         isAdminPanelOpen,
         setIsAdminPanelOpen,
         isAdminAiChatOpen,

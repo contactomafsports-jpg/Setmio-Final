@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Shield,
@@ -22,6 +22,8 @@ import {
   Lock,
   X,
   Building2,
+  Flag,
+  Globe,
 } from 'lucide-react';
 import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { formatLevelEs, getRelativeIsoDate } from '../../lib/format';
@@ -163,6 +165,52 @@ export interface CompetitionMatch {
   }[];
 }
 
+export interface TeamCompetition {
+  id: string;
+  type: 'native' | 'external';
+  name: string;
+  tournamentId?: string;
+  url?: string;
+  organizer?: string;
+  season?: string;
+  statusLabel?: string;
+}
+
+const normalizePersonName = (name?: string): string => (name || '').trim().toLowerCase();
+
+const isPersonInRoster = (team: ClubTeamFull, personName?: string): boolean => {
+  const target = normalizePersonName(personName);
+  if (!target || target === 'sin asignar') return false;
+  return team.players.some((p) => normalizePersonName(p.name) === target);
+};
+
+const sanitizeExternalUrl = (raw: string): string | null => {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+const getDomainLabel = (rawUrl?: string): string => {
+  const safe = rawUrl ? sanitizeExternalUrl(rawUrl) : null;
+  if (!safe) return '';
+  try {
+    return new URL(safe).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+
 export interface ClubTeamFull {
   id: string;
   name: string;
@@ -182,6 +230,7 @@ export interface ClubTeamFull {
   trainings: TeamTraining[];
   standings?: TeamStanding[];
   matches?: CompetitionMatch[];
+  competitions?: TeamCompetition[];
   updatedAt: string;
 }
 
@@ -364,6 +413,26 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         status: 'scheduled',
       },
     ],
+    competitions: [
+      {
+        id: 'comp-t1-nat-1',
+        type: 'native',
+        name: 'Liga Interclubes por Equipos Galicia',
+        tournamentId: 't-2027-09',
+        organizer: 'Setmio · Club San Mateo',
+        season: '2026/27',
+        statusLabel: 'En curso',
+      },
+      {
+        id: 'comp-t1-ext-1',
+        type: 'external',
+        name: 'Liga Gallega de Pádel · 1ª Categoría',
+        url: 'https://www.fgpadel.com/',
+        organizer: 'Federación Galega de Pádel',
+        season: '2026/27',
+        statusLabel: 'Oficial FGP',
+      },
+    ],
   },
   {
     id: 'team-2',
@@ -463,6 +532,26 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         result: '2 - 3',
       },
     ],
+    competitions: [
+      {
+        id: 'comp-t2-nat-1',
+        type: 'native',
+        name: 'I Open Invierno Pádel San Mateo',
+        tournamentId: 't-2027-01',
+        organizer: 'Setmio · Club San Mateo',
+        season: '2026/27',
+        statusLabel: 'Inscripciones',
+      },
+      {
+        id: 'comp-t2-ext-1',
+        type: 'external',
+        name: 'Liga Interclubes Ferrolterra Femenina',
+        url: 'https://www.padelfederacion.es/',
+        organizer: 'FEP · Delegación Ferrol',
+        season: '2026/27',
+        statusLabel: 'En curso',
+      },
+    ],
   },
   {
     id: 'team-3',
@@ -513,6 +602,26 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
         result: '4 - 1',
+      },
+    ],
+    competitions: [
+      {
+        id: 'comp-t3-nat-1',
+        type: 'native',
+        name: 'Liga Regular Veteranos +40 Tambre',
+        tournamentId: 't-2027-05',
+        organizer: 'Setmio · Sede Santiago',
+        season: '2026/27',
+        statusLabel: 'En curso',
+      },
+      {
+        id: 'comp-t3-ext-1',
+        type: 'external',
+        name: 'Circuito Gallego Veteranos +40',
+        url: 'https://www.fgpadel.com/',
+        organizer: 'Federación Galega de Pádel',
+        season: '2026',
+        statusLabel: 'Oficial FGP',
       },
     ],
   },
@@ -570,6 +679,26 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       { position: 2, teamName: 'Compostela Pádel Indoor', isOurClub: false, played: 2, won: 1, lost: 1, points: 3, setsWon: 4, setsLost: 4, setsDiff: '0' },
     ],
     matches: [],
+    competitions: [
+      {
+        id: 'comp-t4-nat-1',
+        type: 'native',
+        name: 'Open Santiago con Consolación',
+        tournamentId: 't-2027-10',
+        organizer: 'Setmio · Sede Santiago',
+        season: '2026/27',
+        statusLabel: 'Programada',
+      },
+      {
+        id: 'comp-t4-ext-1',
+        type: 'external',
+        name: 'Liga Interclubes Santiago Mixto',
+        url: 'https://www.fgpadel.com/',
+        organizer: 'FGP · Zona Compostela',
+        season: '2026/27',
+        statusLabel: 'En curso',
+      },
+    ],
   },
   {
     id: 'team-5',
@@ -624,13 +753,38 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       { position: 2, teamName: 'Rías Baixas Pádel Club', isOurClub: false, played: 2, won: 1, lost: 1, points: 3, setsWon: 5, setsLost: 4, setsDiff: '+1' },
     ],
     matches: [],
+    competitions: [
+      {
+        id: 'comp-t5-nat-1',
+        type: 'native',
+        name: 'Copa Rías Baixas Grupos + Final',
+        tournamentId: 't-2027-03',
+        organizer: 'Setmio · Sede Vigo',
+        season: '2026/27',
+        statusLabel: 'En curso',
+      },
+      {
+        id: 'comp-t5-ext-1',
+        type: 'external',
+        name: 'Liga Sur Galicia FGP',
+        url: 'https://www.fgpadel.com/',
+        organizer: 'Federación Galega de Pádel',
+        season: '2026/27',
+        statusLabel: 'Oficial FGP',
+      },
+    ],
   },
 ];
 
 export const AdminTeams: React.FC = () => {
   const {
+    currentUser,
+    tournaments,
     triggerDemoToast,
     navigateToPlayerProfile,
+    openTournamentDetail,
+    pendingTeamDetail,
+    clearPendingTeamDetail,
     venues,
     isMultiVenue,
     selectedVenueId,
@@ -651,8 +805,15 @@ export const AdminTeams: React.FC = () => {
 
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_teams_v6');
-      return saved ? JSON.parse(saved) : INITIAL_TEAMS;
+      const saved = localStorage.getItem('setmio_demo_teams_v7');
+      if (!saved) return INITIAL_TEAMS;
+      const parsed = JSON.parse(saved) as ClubTeamFull[];
+      if (!Array.isArray(parsed)) return INITIAL_TEAMS;
+      return parsed.map((team) => {
+        if (Array.isArray(team.competitions)) return team;
+        const fallback = INITIAL_TEAMS.find((t) => t.id === team.id);
+        return { ...team, competitions: fallback?.competitions ?? [] };
+      });
     } catch {
       return INITIAL_TEAMS;
     }
@@ -660,25 +821,13 @@ export const AdminTeams: React.FC = () => {
 
   const [selectedTeam, setSelectedTeam] = useState<ClubTeamFull | null>(null);
   useScrollResetOnOpen(Boolean(selectedTeam));
-  const [activeTeamTab, setActiveTeamTab] = useState<'players' | 'standings' | 'matches' | 'callouts' | 'trainings' | 'coaching'>('players');
+  const [activeTeamTab, setActiveTeamTab] = useState<
+    'players' | 'standings' | 'competitions' | 'matches' | 'callouts' | 'trainings' | 'coaching'
+  >('players');
   const [search, setSearch] = useState('');
   const [filterGender, setFilterGender] = useState<'all' | 'masculino' | 'femenino' | 'mixto'>('all');
   const [filterAge, setFilterAge] = useState<'all' | 'absoluto' | 'veteranos' | 'menores'>('all');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-
-  // Header "+" Action Dropdown
-  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
-  const actionMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (actionMenuRef.current && !actionMenuRef.current.contains(event.target as Node)) {
-        setIsActionMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Modals
   const [isNewTeamModalOpen, setIsNewTeamModalOpen] = useState(false);
@@ -687,19 +836,31 @@ export const AdminTeams: React.FC = () => {
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
   const [whatsAppCallout, setWhatsAppCallout] = useState<MatchCallout | null>(null);
   const [isNewTrainingModalOpen, setIsNewTrainingModalOpen] = useState(false);
+  const [isAddExtCompModalOpen, setIsAddExtCompModalOpen] = useState(false);
+  const [extCompForm, setExtCompForm] = useState({ name: '', url: '' });
+  const [extCompError, setExtCompError] = useState<string | null>(null);
 
   // Forms
-  const [newTeamForm, setNewTeamForm] = useState({
+  const createDefaultNewTeamForm = (venueId: string) => ({
     name: '',
     category: '1ª Categoría FGP',
     gender: 'masculino' as 'masculino' | 'femenino' | 'mixto',
     ageGroup: 'absoluto' as 'absoluto' | 'veteranos' | 'menores',
-    venueId: effectiveVenueId,
+    venueId,
     captainName: '',
+    captainPlays: false,
     coachName: 'Mateo Varela',
+    coachPlays: false,
     initialPlayersText: '',
     photoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
   });
+
+  const [newTeamForm, setNewTeamForm] = useState(() => createDefaultNewTeamForm(effectiveVenueId));
+
+  const openNewTeamForm = () => {
+    setNewTeamForm(createDefaultNewTeamForm(effectiveVenueId));
+    setIsNewTeamModalOpen(true);
+  };
 
   const [newPlayerForm, setNewPlayerForm] = useState({
     name: '',
@@ -738,11 +899,24 @@ export const AdminTeams: React.FC = () => {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_teams_v6', JSON.stringify(teams));
+      localStorage.setItem('setmio_demo_teams_v7', JSON.stringify(teams));
     } catch {
       // Ignore local storage error
     }
   }, [teams]);
+
+  // Restore selected team when returning from a native competition detail
+  useEffect(() => {
+    if (!pendingTeamDetail) return;
+    const found = teams.find((t) => t.id === pendingTeamDetail.teamId);
+    if (found) {
+      setSelectedTeam(found);
+      if (pendingTeamDetail.tab === 'competitions') {
+        setActiveTeamTab('competitions');
+      }
+    }
+    clearPendingTeamDetail();
+  }, [pendingTeamDetail, teams, clearPendingTeamDetail]);
 
   // Keep selectedTeam synced with teams state
   useEffect(() => {
@@ -759,6 +933,11 @@ export const AdminTeams: React.FC = () => {
     e.preventDefault();
     if (!newTeamForm.name.trim()) return;
 
+    const trimmedCaptain = newTeamForm.captainName.trim();
+    const trimmedCoach = newTeamForm.coachName.trim();
+    const captainNorm = normalizePersonName(trimmedCaptain);
+    const coachNorm = normalizePersonName(trimmedCoach);
+
     const parsedPlayers: TeamPlayer[] = newTeamForm.initialPlayersText
       .split('\n')
       .map((p) => p.trim())
@@ -768,30 +947,48 @@ export const AdminTeams: React.FC = () => {
         name,
         level: 3.5,
         position: 'Ambas',
-        isCaptain: idx === 0,
+        isCaptain: Boolean(captainNorm) && normalizePersonName(name) === captainNorm,
       }));
 
-    if (newTeamForm.captainName && !parsedPlayers.some((p) => p.name === newTeamForm.captainName)) {
+    if (
+      newTeamForm.captainPlays &&
+      trimmedCaptain &&
+      !parsedPlayers.some((p) => normalizePersonName(p.name) === captainNorm)
+    ) {
       parsedPlayers.unshift({
         id: `pl-${Date.now()}-cap`,
-        name: newTeamForm.captainName,
+        name: trimmedCaptain,
         level: 4.0,
         position: 'Revés',
         isCaptain: true,
       });
     }
 
+    if (
+      newTeamForm.coachPlays &&
+      trimmedCoach &&
+      !parsedPlayers.some((p) => normalizePersonName(p.name) === coachNorm)
+    ) {
+      parsedPlayers.push({
+        id: `pl-${Date.now()}-coach`,
+        name: trimmedCoach,
+        level: 4.5,
+        position: 'Ambas',
+        isCaptain: Boolean(captainNorm) && coachNorm === captainNorm,
+      });
+    }
+
     const created: ClubTeamFull = {
       id: `team-${Date.now()}`,
       name: newTeamForm.name.trim(),
-      category: newTeamForm.category,
+      category: newTeamForm.category.trim() || 'Liga Local',
       gender: newTeamForm.gender,
       ageGroup: newTeamForm.ageGroup,
       venueId: newTeamForm.venueId,
       venueName: venues?.find((v) => v.id === newTeamForm.venueId)?.name || realVenues[0]?.name || 'Sede Narón',
       photoUrl: newTeamForm.photoUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
-      captainName: newTeamForm.captainName || (parsedPlayers[0]?.name ?? 'Sin asignar'),
-      coachName: newTeamForm.coachName,
+      captainName: trimmedCaptain || 'Sin asignar',
+      coachName: trimmedCoach || 'Sin asignar',
       coachSpecialty: 'Entrenador de Equipo Federado',
       coachPhone: '+34 600 11 22 33',
       tacticalStyle: 'Juego equilibrado con enfoque en regularidad y transición rápida a la red.',
@@ -810,6 +1007,7 @@ export const AdminTeams: React.FC = () => {
         { position: 1, teamName: newTeamForm.name.trim(), isOurClub: true, played: 0, won: 0, lost: 0, points: 0, setsWon: 0, setsLost: 0, setsDiff: '0' },
       ],
       matches: [],
+      competitions: [],
       updatedAt: new Date().toLocaleDateString('es-ES'),
     };
 
@@ -817,7 +1015,48 @@ export const AdminTeams: React.FC = () => {
     setIsNewTeamModalOpen(false);
     triggerDemoToast(
       'Equipo Creado',
-      `"${created.name}" registrado en la competición con éxito.`,
+      `"${created.name}" registrado con éxito.`,
+      'success'
+    );
+  };
+
+  // Handle Add External Competition
+  const handleAddExternalCompetition = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTeam) return;
+
+    const cleanName = extCompForm.name.trim();
+    const safeUrl = sanitizeExternalUrl(extCompForm.url);
+
+    if (!cleanName) {
+      setExtCompError('Introduce el nombre de la competición.');
+      return;
+    }
+    if (!safeUrl) {
+      setExtCompError('Introduce un enlace válido que empiece por https:// o http://.');
+      return;
+    }
+
+    const newComp: TeamCompetition = {
+      id: `comp-ext-${Date.now()}`,
+      type: 'external',
+      name: cleanName,
+      url: safeUrl,
+    };
+
+    setTeams((prev) =>
+      prev.map((team) =>
+        team.id === selectedTeam.id
+          ? { ...team, competitions: [...(team.competitions ?? []), newComp] }
+          : team
+      )
+    );
+    setExtCompForm({ name: '', url: '' });
+    setExtCompError(null);
+    setIsAddExtCompModalOpen(false);
+    triggerDemoToast(
+      'Competición añadida',
+      `"${cleanName}" se ha guardado como competición externa.`,
       'success'
     );
   };
@@ -1242,6 +1481,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           {[
             { id: 'players', label: `Plantilla (${totalPlayers})`, icon: Users },
             { id: 'standings', label: 'Clasificación', icon: Trophy },
+            {
+              id: 'competitions',
+              label: `Competiciones (${(selectedTeam.competitions ?? []).length})`,
+              icon: Flag,
+            },
             { id: 'matches', label: 'Partidos', icon: Calendar },
             { id: 'callouts', label: `Convocatorias (${selectedTeam.callouts.length})`, icon: Navigation },
             { id: 'trainings', label: `Entrenamientos (${selectedTeam.trainings.length})`, icon: Dumbbell },
@@ -1894,9 +2138,241 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         )}
 
         {/* ===================================================================
+            SUBPESTAÑA: COMPETICIONES DEL EQUIPO (NATIVAS SETMIO Y EXTERNAS)
+            =================================================================== */}
+        {activeTeamTab === 'competitions' && (() => {
+          const teamCompetitions = selectedTeam.competitions ?? [];
+          const userRole = currentUser?.role;
+          const isAdminRole =
+            userRole === 'SUPERADMIN' ||
+            userRole === 'TENANT_OWNER' ||
+            userRole === 'TENANT_ADMIN' ||
+            userRole === 'ACADEMY_MANAGER';
+          const isCurrentUserCaptain =
+            normalizePersonName(currentUser?.name) !== '' &&
+            normalizePersonName(currentUser?.name) === normalizePersonName(selectedTeam.captainName);
+          const canAddExternalCompetition = isAdminRole || isCurrentUserCaptain;
+
+          return (
+            <div className="space-y-5 mb-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                    <Flag className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span>Competiciones del equipo</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Torneos y ligas gestionados en Setmio y enlaces a competiciones externas.
+                  </p>
+                </div>
+
+                {canAddExternalCompetition && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExtCompForm({ name: '', url: '' });
+                      setExtCompError(null);
+                      setIsAddExtCompModalOpen(true);
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Añadir competición externa</span>
+                  </button>
+                )}
+              </div>
+
+              {teamCompetitions.length === 0 ? (
+                <div className={`${ADMIN_CARD_CLASS} p-8 text-center space-y-2`}>
+                  <Flag className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+                  <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Sin competiciones vinculadas
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Añade un enlace a una liga o torneo externo para tenerlo siempre a mano.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {teamCompetitions.map((comp) => {
+                    const isNative = comp.type === 'native' && Boolean(comp.tournamentId);
+                    const linkedTournament = isNative
+                      ? tournaments.find((item) => item.id === comp.tournamentId)
+                      : undefined;
+                    const nativeStatusLabel = linkedTournament
+                      ? (
+                          {
+                            registration_open: 'Inscripción abierta',
+                            in_progress: 'En juego',
+                            completed: 'Finalizada',
+                            upcoming: 'Próximo',
+                          } as Record<string, string>
+                        )[linkedTournament.status]
+                      : undefined;
+                    const resolvedStatusLabel = isNative
+                      ? nativeStatusLabel || comp.statusLabel
+                      : comp.statusLabel;
+                    const safeUrl = comp.type === 'external' ? sanitizeExternalUrl(comp.url || '') : null;
+                    const domainLabel = getDomainLabel(comp.url);
+
+                    return (
+                      <div
+                        key={comp.id}
+                        className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between gap-4`}
+                      >
+                        <div className="space-y-2.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {isNative ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#B7F229]/30 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
+                                  <Trophy className="w-3 h-3" />
+                                  Setmio
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] font-bold text-[10px] uppercase tracking-wider">
+                                  <Globe className="w-3 h-3" />
+                                  Externa
+                                </span>
+                              )}
+
+                              {resolvedStatusLabel && (
+                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  {resolvedStatusLabel}
+                                </span>
+                              )}
+                            </div>
+
+                            {comp.season && (
+                              <span className="text-[11px] font-semibold text-slate-400 tabular-nums shrink-0">
+                                {comp.season}
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="text-base font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                            {comp.name}
+                          </h3>
+
+                          {(comp.organizer || domainLabel) && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 break-all">
+                              {comp.organizer || domainLabel}
+                              {comp.organizer && domainLabel ? ` · ${domainLabel}` : ''}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D]">
+                          {isNative ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openTournamentDetail(comp.tournamentId!, {
+                                  returnTab: 'teams',
+                                  returnTeamId: selectedTeam.id,
+                                })
+                              }
+                              className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
+                            >
+                              <Trophy className="w-4 h-4 shrink-0" />
+                              <span>Ver competición</span>
+                              <ChevronRight className="w-4 h-4 shrink-0" />
+                            </button>
+                          ) : safeUrl ? (
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs transition flex items-center justify-center gap-2"
+                            >
+                              <ExternalLink className="w-4 h-4 shrink-0" />
+                              <span>Abrir enlace externo</span>
+                            </a>
+                          ) : (
+                            <span className="text-xs text-slate-400">Enlace no disponible</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* SHEET: AÑADIR COMPETICIÓN EXTERNA */}
+              <AdminFormSheet
+                isOpen={isAddExtCompModalOpen}
+                onClose={() => {
+                  setIsAddExtCompModalOpen(false);
+                  setExtCompError(null);
+                }}
+                title="Añadir competición externa"
+                eyebrow={selectedTeam.name}
+                formId="team-add-ext-comp-form"
+                summaryLeft={extCompForm.name.trim() || 'Competición externa'}
+                summaryRight="Enlace externo"
+                submitLabel="Guardar"
+                maxWidthClass="sm:max-w-md"
+              >
+                <form id="team-add-ext-comp-form" onSubmit={handleAddExternalCompetition} className="space-y-4">
+                  <div>
+                    <label className={ADMIN_FORM_LABEL_CLASS}>
+                      Nombre de la competición *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Liga Interclubes Noroeste"
+                      value={extCompForm.name}
+                      onChange={(e) => {
+                        setExtCompForm((prev) => ({ ...prev, name: e.target.value }));
+                        if (extCompError) setExtCompError(null);
+                      }}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={ADMIN_FORM_LABEL_CLASS}>
+                      Enlace (URL) *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="url"
+                      required
+                      placeholder="https://www.fgpadel.com/..."
+                      value={extCompForm.url}
+                      onChange={(e) => {
+                        setExtCompForm((prev) => ({ ...prev, url: e.target.value }));
+                        if (extCompError) setExtCompError(null);
+                      }}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                    <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      Se abrirá en una pestaña nueva del navegador.
+                    </p>
+                  </div>
+
+                  {extCompError && (
+                    <p className="text-xs font-semibold text-rose-600 dark:text-rose-400" role="alert">
+                      {extCompError}
+                    </p>
+                  )}
+                </form>
+              </AdminFormSheet>
+            </div>
+          );
+        })()}
+
+        {/* ===================================================================
             SUBPESTAÑA 6: CUERPO TÉCNICO & STAFF
             =================================================================== */}
-        {activeTeamTab === 'coaching' && (
+        {activeTeamTab === 'coaching' && (() => {
+          const coachIsPlayer = isPersonInRoster(selectedTeam, selectedTeam.coachName);
+          const captainIsPlayer = isPersonInRoster(selectedTeam, selectedTeam.captainName);
+          const isCoachFemale = isFemalePlayerName(selectedTeam.coachName);
+          const isCaptainFemale =
+            selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName);
+
+          return (
           <div className="space-y-6 mb-8">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
@@ -1904,7 +2380,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <span>Cuerpo Técnico y Liderazgo Deportivo</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dirección técnica, capitanía y directrices metodológicas del equipo.
+                Dirección técnica, capitanía y si forman parte de la plantilla de juego.
               </p>
             </div>
 
@@ -1916,9 +2392,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     {getInitials(selectedTeam.coachName)}
                   </div>
 
-                  <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
-                      {isFemalePlayerName(selectedTeam.coachName) ? 'Entrenadora jefe' : 'Entrenador jefe'}
+                  <div className="space-y-1 min-w-0">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
+                      {isCoachFemale ? 'Entrenadora jefe' : 'Entrenador jefe'}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedTeam.coachName}
@@ -1930,13 +2406,29 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 </div>
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Contacto directo:</span>{' '}
-                    <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">{selectedTeam.coachPhone || '+34 600 11 22 33'}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">En plantilla:</span>{' '}
+                    <span
+                      className={`font-bold ${
+                        coachIsPlayer
+                          ? 'text-emerald-700 dark:text-[#B7F229]'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {coachIsPlayer ? 'También juega en el equipo' : 'No juega en la plantilla'}
+                    </span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">Contacto directo:</span>{' '}
+                    <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">
+                      {selectedTeam.coachPhone || '+34 600 11 22 33'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-400">Certificación:</span>{' '}
-                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Nivel 2 Federación Española</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                      Nivel 2 Federación Española
+                    </span>
                   </div>
                 </div>
 
@@ -1946,6 +2438,17 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     {selectedTeam.tacticalStyle || 'Presión en la red y control de ritmos en puntos largos.'}
                   </p>
                 </div>
+
+                {coachIsPlayer && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToPlayerProfile(selectedTeam.coachName, 'teams')}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    <span>{isCoachFemale ? 'Ver ficha de la entrenadora' : 'Ver ficha del entrenador'}</span>
+                  </button>
+                )}
               </div>
 
               {/* Capitán Designado */}
@@ -1955,11 +2458,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <Crown className="w-8 h-8" />
                   </div>
 
-                  <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
-                      {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
-                        ? 'Capitana oficial'
-                        : 'Capitán oficial'}
+                  <div className="space-y-1 min-w-0">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
+                      {isCaptainFemale ? 'Capitana oficial' : 'Capitán oficial'}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedTeam.captainName}
@@ -1971,36 +2472,51 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 </div>
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">En plantilla:</span>{' '}
+                    <span
+                      className={`font-bold ${
+                        captainIsPlayer
+                          ? 'text-emerald-700 dark:text-[#B7F229]'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {captainIsPlayer ? 'También juega en el equipo' : 'No juega en la plantilla'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-400">Funciones:</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-slate-200">Alineación, actas y pista</span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-400">Federación:</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
-                        ? 'Habilitada para firma digital'
-                        : 'Habilitado para firma digital'}
+                      {isCaptainFemale ? 'Habilitada para firma digital' : 'Habilitado para firma digital'}
                     </span>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => navigateToPlayerProfile(selectedTeam.captainName, 'teams')}
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <UserCheck className="w-4 h-4" />
-                  <span>
-                    {selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName)
-                      ? 'Ver ficha de la capitana'
-                      : 'Ver ficha del capitán'}
-                  </span>
-                </button>
+                {captainIsPlayer ? (
+                  <button
+                    type="button"
+                    onClick={() => navigateToPlayerProfile(selectedTeam.captainName, 'teams')}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    <span>{isCaptainFemale ? 'Ver ficha de la capitana' : 'Ver ficha del capitán'}</span>
+                  </button>
+                ) : (
+                  <div className="p-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] text-[11px] text-slate-500 dark:text-slate-400">
+                    {isCaptainFemale
+                      ? 'Capitana externa: no figura como jugadora inscrita en la plantilla actual.'
+                      : 'Capitán externo: no figura como jugador inscrito en la plantilla actual.'}
+                  </div>
+                )}
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* SHEET: AÑADIR JUGADOR A LA PLANTILLA */}
         <AdminTaskSheet
@@ -2426,40 +2942,20 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
   // =========================================================================
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
-      {/* 1. Cabecera Limpia con Título "Equipos" + Menú Desplegable "+" + Selector de Sede Unificado */}
+      {/* 1. Cabecera Limpia con Título "Equipos" + Botón "+" directo + Selector de Sede Unificado */}
       <AdminSectionHeader
         title="Equipos"
         allowAllVenues={true}
         rightSlot={
-          <div className="relative shrink-0" ref={actionMenuRef}>
-            <button
-              type="button"
-              onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-              title="Añadir Equipo"
-              aria-label="Añadir Equipo"
-              aria-expanded={isActionMenuOpen}
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />
-            </button>
-
-            {isActionMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsActionMenuOpen(false);
-                    setNewTeamForm((prev) => ({ ...prev, venueId: effectiveVenueId }));
-                    setIsNewTeamModalOpen(true);
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
-                >
-                  <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Nuevo Equipo</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={openNewTeamForm}
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            title="Crear nuevo equipo"
+            aria-label="Crear nuevo equipo"
+          >
+            <Plus className="w-5 h-5 stroke-[2.5]" />
+          </button>
         }
       />
 
@@ -2854,8 +3350,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-2">
               <label className={ADMIN_FORM_LABEL_CLASS}>
                 Capitán designado
               </label>
@@ -2866,22 +3362,43 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
+              <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                <AdminCheckbox
+                  checked={newTeamForm.captainPlays}
+                  onChange={(e) => setNewTeamForm({ ...newTeamForm, captainPlays: e.target.checked })}
+                  size="sm"
+                />
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  También juega en el equipo
+                </span>
+              </label>
             </div>
 
-            <div>
+            <div className="space-y-2">
               <label className={ADMIN_FORM_LABEL_CLASS}>
                 Entrenador
               </label>
               <input
                 type="text"
+                placeholder="Nombre del entrenador"
                 value={newTeamForm.coachName}
                 onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
+              <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                <AdminCheckbox
+                  checked={newTeamForm.coachPlays}
+                  onChange={(e) => setNewTeamForm({ ...newTeamForm, coachPlays: e.target.checked })}
+                  size="sm"
+                />
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  También juega en el equipo
+                </span>
+              </label>
             </div>
           </div>
 
-          {isMultiVenueActive && (
+          {realVenues.length > 0 && (
             <div>
               <label className={`${ADMIN_FORM_LABEL_CLASS} flex items-center gap-1.5`}>
                 <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />

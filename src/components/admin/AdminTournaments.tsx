@@ -1386,6 +1386,10 @@ export const AdminTournaments: React.FC = () => {
     currentTenant,
     saveScrollSnapshot,
     consumeScrollSnapshot,
+    pendingTournamentDetailId,
+    clearPendingTournamentDetail,
+    clearTournamentDetailReturn,
+    returnToTeamFromTournament,
     t,
   } = useApp();
 
@@ -1585,6 +1589,24 @@ export const AdminTournaments: React.FC = () => {
     window.addEventListener('popstate', handleUrlTournament);
     return () => window.removeEventListener('popstate', handleUrlTournament);
   }, [tournaments]);
+
+  useEffect(() => {
+    if (!pendingTournamentDetailId) return;
+    const found = tournaments.find((item) => item.id === pendingTournamentDetailId);
+    if (found) {
+      setIsEditingSettings(false);
+      setActiveTab('tournaments');
+      setSelectedTournamentId(found.id);
+      setDetailSubTab('resumen');
+    }
+    clearPendingTournamentDetail();
+  }, [pendingTournamentDetailId, tournaments, clearPendingTournamentDetail]);
+
+  useEffect(() => {
+    return () => {
+      clearTournamentDetailReturn();
+    };
+  }, [clearTournamentDetailReturn]);
 
   const selectedTournament = useMemo(
     () => tournaments.find((item) => item.id === selectedTournamentId) || tournaments[0],
@@ -1803,6 +1825,9 @@ export const AdminTournaments: React.FC = () => {
   const handleBackToList = () => {
     setIsEditingSettings(false);
     setSelectedTournamentId(null);
+    if (returnToTeamFromTournament()) {
+      return;
+    }
     if (typeof window !== 'undefined') {
       window.history.pushState(
         {},
