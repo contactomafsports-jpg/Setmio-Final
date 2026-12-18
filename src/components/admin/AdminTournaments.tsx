@@ -63,6 +63,8 @@ import {
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   AdminBannerDetailHeader,
+  AdminFormFooter,
+  AdminFormHeader,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -1491,7 +1493,8 @@ export const AdminTournaments: React.FC = () => {
   const [newPrizes, setNewPrizes] = useState('1.000 € en material deportivo y trofeos oficiales.');
   const [newCategoryName, setNewCategoryName] = useState('1ª Categoría Masculina');
 
-  // Settings form state (Ajustes tab)
+  // Settings form state (Ajustes tab + dedicated edit form page)
+  const [isEditingSettings, setIsEditingSettings] = useState(false);
   const [settingsForm, setSettingsForm] = useState({
     title: '',
     dates: '',
@@ -1590,28 +1593,34 @@ export const AdminTournaments: React.FC = () => {
   const isDetailView = Boolean(selectedTournamentId && selectedTournament);
 
   useScrollResetOnOpen(isDetailView);
+  useScrollResetOnOpen(isEditingSettings);
+
+  const syncSettingsFormFromTournament = (item: Tournament) => {
+    setSettingsForm({
+      title: item.title,
+      dates: item.dates,
+      status: item.status,
+      format: item.format || 'elimination',
+      entryFee: item.entryFee,
+      prizes: item.prizes,
+      officialBall: item.officialBall || 'Bullpadel Next Pro',
+      welcomePack: item.welcomePack ?? 'Sin welcome pack',
+      description: item.description,
+      rankingCategory: item.rankingCategory || '',
+    });
+  };
 
   // Keep selectedDrawCategory & settingsForm synchronized with selectedTournament
   useEffect(() => {
     setConsolationTab('main');
+    setIsEditingSettings(false);
     if (!selectedTournament) return;
     const catNames = selectedTournament.categories.map((c) => c.name);
     if (!selectedDrawCategory || !catNames.includes(selectedDrawCategory)) {
       setSelectedDrawCategory(catNames[0] || '');
     }
     setInscriptionCategoryFilter('all');
-    setSettingsForm({
-      title: selectedTournament.title,
-      dates: selectedTournament.dates,
-      status: selectedTournament.status,
-      format: selectedTournament.format || 'elimination',
-      entryFee: selectedTournament.entryFee,
-      prizes: selectedTournament.prizes,
-      officialBall: selectedTournament.officialBall || 'Bullpadel Next Pro',
-      welcomePack: selectedTournament.welcomePack ?? 'Sin welcome pack',
-      description: selectedTournament.description,
-      rankingCategory: selectedTournament.rankingCategory || '',
-    });
+    syncSettingsFormFromTournament(selectedTournament);
   }, [selectedTournament?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Real pairs scoped strictly to the selected tournament
@@ -1779,6 +1788,7 @@ export const AdminTournaments: React.FC = () => {
 
   const handleOpenDetail = (tournament: Tournament) => {
     saveScrollSnapshot('origin:tournaments_detail');
+    setIsEditingSettings(false);
     setSelectedTournamentId(tournament.id);
     setDetailSubTab('resumen');
     if (typeof window !== 'undefined') {
@@ -1791,6 +1801,7 @@ export const AdminTournaments: React.FC = () => {
   };
 
   const handleBackToList = () => {
+    setIsEditingSettings(false);
     setSelectedTournamentId(null);
     if (typeof window !== 'undefined') {
       window.history.pushState(
@@ -2180,11 +2191,38 @@ export const AdminTournaments: React.FC = () => {
     });
   };
 
+  const openSettingsEditor = () => {
+    if (!selectedTournament) return;
+    saveScrollSnapshot('origin:tournament_settings_edit');
+    syncSettingsFormFromTournament(selectedTournament);
+    setDetailSubTab('ajustes');
+    setIsEditingSettings(true);
+  };
+
+  const closeSettingsEditor = () => {
+    if (selectedTournament) {
+      syncSettingsFormFromTournament(selectedTournament);
+    }
+    setDetailSubTab('ajustes');
+    setIsEditingSettings(false);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          const y = consumeScrollSnapshot('origin:tournament_settings_edit');
+          if (typeof y === 'number') {
+            window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+          }
+        });
+      });
+    }
+  };
+
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTournament) return;
+    const savedTitle = settingsForm.title.trim() || selectedTournament.title;
     updateTournament(selectedTournament.id, {
-      title: settingsForm.title.trim() || selectedTournament.title,
+      title: savedTitle,
       dates: settingsForm.dates.trim() || selectedTournament.dates,
       status: settingsForm.status,
       format: settingsForm.format,
@@ -2197,9 +2235,21 @@ export const AdminTournaments: React.FC = () => {
     });
     triggerDemoToast(
       'Ajustes guardados',
-      `Configuración de "${settingsForm.title || selectedTournament.title}" actualizada.`,
+      `Configuración de "${savedTitle}" actualizada.`,
       'success'
     );
+    setDetailSubTab('ajustes');
+    setIsEditingSettings(false);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          const y = consumeScrollSnapshot('origin:tournament_settings_edit');
+          if (typeof y === 'number') {
+            window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+          }
+        });
+      });
+    }
   };
 
   const handleCreateTournamentSubmit = (e: React.FormEvent) => {
@@ -3195,6 +3245,212 @@ export const AdminTournaments: React.FC = () => {
             </div>
           )}
         </div>
+      ) : isEditingSettings && selectedTournament ? (
+        /* ======================================================================
+           VISTA 3: FORMULARIO DE EDICIÓN DE AJUSTES DE LA COMPETICIÓN
+           ====================================================================== */
+        <div className="pb-36 sm:pb-32 space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
+          <AdminFormHeader
+            eyebrow={selectedTournament.title}
+            title="Editar ajustes"
+            onBack={closeSettingsEditor}
+          />
+
+          <form
+            id="tournament-settings-edit-form"
+            onSubmit={handleSaveSettings}
+            className="max-w-3xl mx-auto space-y-5"
+          >
+            <section className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-4 shadow-xs`}>
+              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white pb-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                Datos generales
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="settings-title" className={ADMIN_FORM_LABEL_CLASS}>
+                    Título
+                  </label>
+                  <input
+                    id="settings-title"
+                    type="text"
+                    required
+                    value={settingsForm.title}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, title: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="settings-dates" className={ADMIN_FORM_LABEL_CLASS}>
+                    Fechas
+                  </label>
+                  <input
+                    id="settings-dates"
+                    type="text"
+                    required
+                    value={settingsForm.dates}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, dates: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="settings-status" className={ADMIN_FORM_LABEL_CLASS}>
+                    Estado
+                  </label>
+                  <select
+                    id="settings-status"
+                    value={settingsForm.status}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        status: e.target.value as Tournament['status'],
+                      })
+                    }
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    <option value="registration_open">Inscripción abierta</option>
+                    <option value="in_progress">En juego</option>
+                    <option value="completed">Finalizada</option>
+                    <option value="upcoming">Próximo</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="settings-format" className={ADMIN_FORM_LABEL_CLASS}>
+                    Formato
+                  </label>
+                  <select
+                    id="settings-format"
+                    value={settingsForm.format}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        format: e.target.value as TournamentFormat,
+                      })
+                    }
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    {FORMAT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="settings-entry-fee" className={ADMIN_FORM_LABEL_CLASS}>
+                    Inscripción (€{' '}
+                    {selectedTournament.entryFeeScope === 'team'
+                      ? '/ equipo'
+                      : selectedTournament.entryFeeScope === 'pair'
+                        ? '/ pareja'
+                        : '/ jugador'}
+                    )
+                  </label>
+                  <input
+                    id="settings-entry-fee"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={settingsForm.entryFee}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        entryFee: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="settings-ranking" className={ADMIN_FORM_LABEL_CLASS}>
+                    Ranking vinculado
+                  </label>
+                  <input
+                    id="settings-ranking"
+                    type="text"
+                    value={settingsForm.rankingCategory}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, rankingCategory: e.target.value })
+                    }
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-4 shadow-xs`}>
+              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white pb-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                Equipamiento, premios y descripción
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="settings-ball" className={ADMIN_FORM_LABEL_CLASS}>
+                    Bola oficial
+                  </label>
+                  <input
+                    id="settings-ball"
+                    type="text"
+                    value={settingsForm.officialBall}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, officialBall: e.target.value })
+                    }
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="settings-welcome" className={ADMIN_FORM_LABEL_CLASS}>
+                    Welcome pack
+                  </label>
+                  <input
+                    id="settings-welcome"
+                    type="text"
+                    value={settingsForm.welcomePack}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, welcomePack: e.target.value })
+                    }
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="settings-prizes" className={ADMIN_FORM_LABEL_CLASS}>
+                  Premios y dotación
+                </label>
+                <input
+                  id="settings-prizes"
+                  type="text"
+                  value={settingsForm.prizes}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, prizes: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="settings-description" className={ADMIN_FORM_LABEL_CLASS}>
+                  Descripción pública
+                </label>
+                <textarea
+                  id="settings-description"
+                  rows={4}
+                  value={settingsForm.description}
+                  onChange={(e) =>
+                    setSettingsForm({ ...settingsForm, description: e.target.value })
+                  }
+                  className="w-full p-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
+                />
+              </div>
+            </section>
+          </form>
+
+          <AdminFormFooter
+            formId="tournament-settings-edit-form"
+            summaryLeft={settingsForm.title.trim() || selectedTournament.title}
+            summaryRight={formatEuro(Number(settingsForm.entryFee) || 0)}
+            onCancel={closeSettingsEditor}
+            cancelLabel="Cancelar"
+            submitLabel="Guardar cambios"
+          />
+        </div>
       ) : (
         /* ======================================================================
            VISTA 2: PÁGINA DETALLE DEL TORNEO
@@ -3339,7 +3595,7 @@ export const AdminTournaments: React.FC = () => {
                     label: 'Editar ajustes',
                     icon: Settings,
                     dividerBefore: true,
-                    onClick: () => setDetailSubTab('ajustes'),
+                    onClick: openSettingsEditor,
                   },
                 ]}
               />
@@ -4061,34 +4317,46 @@ export const AdminTournaments: React.FC = () => {
                   ))}
                 </AdminHorizontalScroll>
 
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
-                  <button
-                    type="button"
-                    aria-pressed={bracketViewMode === 'horizontal'}
-                    onClick={() => setBracketViewMode('horizontal')}
-                    className={`${ADMIN_CHIP_BASE} ${
-                      bracketViewMode === 'horizontal' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                    }`}
+                <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                  <div
+                    role="group"
+                    aria-label="Vista de cuadros"
+                    className="inline-flex items-center p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs shrink-0"
                   >
-                    <GitBranch className="w-3.5 h-3.5" />
-                    <span>Cuadro Horizontal</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={bracketViewMode === 'list'}
-                    onClick={() => setBracketViewMode('list')}
-                    className={`${ADMIN_CHIP_BASE} ${
-                      bracketViewMode === 'list' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                    }`}
-                  >
-                    <List className="w-3.5 h-3.5" />
-                    <span>Formato Lista</span>
-                  </button>
+                    <button
+                      type="button"
+                      aria-label="Cuadro horizontal"
+                      title="Cuadro horizontal"
+                      aria-pressed={bracketViewMode === 'horizontal'}
+                      onClick={() => setBracketViewMode('horizontal')}
+                      className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-full inline-flex items-center justify-center transition cursor-pointer ${
+                        bracketViewMode === 'horizontal'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      <GitBranch className="w-4 h-4 stroke-[2.2]" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Formato lista"
+                      title="Formato lista"
+                      aria-pressed={bracketViewMode === 'list'}
+                      onClick={() => setBracketViewMode('list')}
+                      className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-full inline-flex items-center justify-center transition cursor-pointer ${
+                        bracketViewMode === 'list'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      <List className="w-4 h-4 stroke-[2.2]" />
+                    </button>
+                  </div>
 
                   <button
                     type="button"
                     onClick={handleBlockCourtsInAgenda}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <Calendar className="w-4 h-4" />
                     <span>Bloquear en Agenda</span>
@@ -5537,7 +5805,6 @@ export const AdminTournaments: React.FC = () => {
                         <div className="space-y-2.5">
                           {group.matches.map((m) => {
                             const st = normalizeMatchStatus(m);
-                            const scoreSummary = formatMatchScoreSummary(m);
                             const matchDateLabel = formatMatchDateTimeEs(
                               m.scheduledTime,
                               selectedTournament.dates,
@@ -5545,96 +5812,144 @@ export const AdminTournaments: React.FC = () => {
                               m.scheduledAt
                             );
                             const roundLabel = formatRoundInstanceLabel(m.round, m.bracketGroup);
+                            const hasSet1 =
+                              typeof m.set1Team1 === 'number' && typeof m.set1Team2 === 'number';
+                            const hasSet2 =
+                              typeof m.set2Team1 === 'number' && typeof m.set2Team2 === 'number';
+                            const hasSet3 =
+                              typeof m.set3Team1 === 'number' &&
+                              typeof m.set3Team2 === 'number' &&
+                              (m.set3Team1 > 0 || m.set3Team2 > 0);
+                            const sets = [
+                              hasSet1 ? { t1: m.set1Team1 as number, t2: m.set1Team2 as number } : null,
+                              hasSet2 ? { t1: m.set2Team1 as number, t2: m.set2Team2 as number } : null,
+                              hasSet3 ? { t1: m.set3Team1 as number, t2: m.set3Team2 as number } : null,
+                            ].filter((s): s is { t1: number; t2: number } => Boolean(s));
+                            const isWinner1 = m.winner === 1;
+                            const isWinner2 = m.winner === 2;
+                            const isCompleted = st === 'completed';
 
                             return (
                               <button
                                 key={m.id}
                                 type="button"
                                 onClick={() => setSelectedBracketMatchForDetail(m)}
-                                className={`w-full text-left rounded-[20px] bg-white dark:bg-[#0E2239] border px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-2xs transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+                                className={`w-full text-left rounded-[20px] bg-white dark:bg-[#0E2239] border p-4 shadow-2xs transition cursor-pointer flex flex-col gap-3 ${
                                   st === 'live'
                                     ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/15'
                                     : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50'
                                 }`}
                               >
-                                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                                  {/* 4 avatares superpuestos (2 de Pareja A + 2 de Pareja B) */}
-                                  <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
-                                    <PairAvatarStack
-                                      teamName={m.team1}
-                                      customers={customers}
-                                      size="sm"
-                                    />
-                                    <span className="text-[10px] font-extrabold uppercase text-[#64748B] dark:text-slate-400">
-                                      vs
+                                {/* Cabecera: ronda/categoría + estado */}
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <div className="min-w-0 text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+                                    <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
+                                      {roundLabel}
                                     </span>
-                                    <PairAvatarStack
-                                      teamName={m.team2}
-                                      customers={customers}
-                                      size="sm"
-                                    />
-                                  </div>
-
-                                  <div className="min-w-0 flex-1 space-y-1">
-                                    <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                      <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                                        {roundLabel}
-                                      </span>
-                                      {m.category && (
-                                        <>
-                                          <span>·</span>
-                                          <span>{m.category}</span>
-                                        </>
-                                      )}
-                                    </div>
-
-                                    <div className="text-[13.5px] sm:text-[14.5px] leading-snug text-[#0B1A2D] dark:text-white break-words">
-                                      <span className={m.winner === 1 ? 'font-extrabold' : 'font-bold'}>
-                                        {m.team1}
-                                      </span>
-                                      <span className="mx-1.5 text-xs font-semibold text-[#64748B] dark:text-slate-400">
-                                        vs
-                                      </span>
-                                      <span className={m.winner === 2 ? 'font-extrabold' : 'font-bold'}>
-                                        {m.team2}
-                                      </span>
-                                    </div>
-
-                                    <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                      <span className="inline-flex items-center gap-1">
-                                        <Clock className="w-3 h-3 shrink-0" />
-                                        <span>{matchDateLabel}</span>
-                                      </span>
-                                      <span>·</span>
-                                      <span className="inline-flex items-center gap-1">
-                                        <MapPin className="w-3 h-3 shrink-0" />
-                                        <span>{m.courtName || 'Pista por definir'}</span>
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
-                                  <div className="flex items-center gap-2">
-                                    {scoreSummary && (
-                                      <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                                        {scoreSummary}
-                                      </span>
+                                    {m.category && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{m.category}</span>
+                                      </>
                                     )}
-                                    <span
-                                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
-                                        st === 'completed'
-                                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
-                                          : st === 'live'
-                                            ? 'bg-[#8B5CF6] text-white'
-                                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-                                      }`}
-                                    >
+                                  </div>
+
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                                      st === 'completed'
+                                        ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
+                                        : st === 'live'
+                                          ? 'bg-[#8B5CF6] text-white'
+                                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                    }`}
+                                  >
+                                    {st === 'live' && (
+                                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" aria-hidden="true" />
+                                    )}
+                                    <span>
                                       {st === 'completed'
                                         ? 'Finalizado'
                                         : st === 'live'
                                           ? 'En juego'
                                           : 'Programado'}
+                                    </span>
+                                  </span>
+                                </div>
+
+                                {/* Enfrentamiento tipo marcador: una fila completa por pareja */}
+                                <div className="space-y-2.5">
+                                  {[
+                                    {
+                                      team: m.team1,
+                                      isWinner: isWinner1,
+                                      isLoser: isCompleted && isWinner2,
+                                      side: 1 as const,
+                                    },
+                                    {
+                                      team: m.team2,
+                                      isWinner: isWinner2,
+                                      isLoser: isCompleted && isWinner1,
+                                      side: 2 as const,
+                                    },
+                                  ].map((row) => (
+                                    <div
+                                      key={row.side}
+                                      className="flex items-center justify-between gap-3 min-w-0"
+                                    >
+                                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                        <PairAvatarStack
+                                          teamName={row.team}
+                                          customers={customers}
+                                          size="sm"
+                                        />
+                                        <span
+                                          className={`text-[14px] leading-snug break-words min-w-0 ${
+                                            row.isWinner
+                                              ? 'font-extrabold text-[#0B1A2D] dark:text-white'
+                                              : row.isLoser
+                                                ? 'font-medium text-[#64748B] dark:text-slate-400'
+                                                : 'font-bold text-[#0B1A2D] dark:text-slate-100'
+                                          }`}
+                                        >
+                                          {row.team}
+                                        </span>
+                                      </div>
+
+                                      {sets.length > 0 && (
+                                        <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                                          {sets.map((s, idx) => {
+                                            const value = row.side === 1 ? s.t1 : s.t2;
+                                            const opponent = row.side === 1 ? s.t2 : s.t1;
+                                            const wonSet = value > opponent;
+                                            return (
+                                              <span
+                                                key={idx}
+                                                className={`w-7 h-7 rounded-lg inline-flex items-center justify-center text-[13.5px] ${
+                                                  wonSet
+                                                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-extrabold'
+                                                    : 'bg-[#F5F7F8] text-[#64748B] dark:bg-[#071220] dark:text-slate-400 font-semibold'
+                                                }`}
+                                              >
+                                                {value}
+                                              </span>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+
+                                {/* Pie: fecha/hora, pista y chevron */}
+                                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                                  <div className="min-w-0 text-[12px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                                      <span>{matchDateLabel}</span>
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 min-w-0">
+                                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                      <span className="break-words">{m.courtName || 'Pista por definir'}</span>
                                     </span>
                                   </div>
                                   <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
@@ -5804,138 +6119,121 @@ export const AdminTournaments: React.FC = () => {
             );
           })()}
 
-          {/* 6. AJUSTES */}
+          {/* 6. AJUSTES (Solo lectura; el botón Editar abre la página de formulario) */}
           {detailSubTab === 'ajustes' && (
-            <form onSubmit={handleSaveSettings} className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-5 shadow-xs`}>
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
+            <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-5 shadow-xs`}>
+              <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <SlidersHorizontal className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                  <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white truncate">
                     Ajustes de la competición
                   </h3>
                 </div>
-                <button type="submit" className={ADMIN_BTN_PRIMARY}>
-                  <Save className="w-3.5 h-3.5 mr-1.5" />
-                  Guardar cambios
+                <button
+                  type="button"
+                  onClick={openSettingsEditor}
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:brightness-95 dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Título</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsForm.title}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, title: e.target.value })}
-                    className={ADMIN_INPUT_CLASS}
-                  />
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Título
+                  </dt>
+                  <dd className="mt-1 font-bold text-[#0B1A2D] dark:text-white break-words">
+                    {selectedTournament.title}
+                  </dd>
                 </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Fechas</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsForm.dates}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, dates: e.target.value })}
-                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                  />
-                </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Estado</label>
-                  <select
-                    value={settingsForm.status}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, status: e.target.value as Tournament['status'] })}
-                    className={ADMIN_INPUT_CLASS}
-                  >
-                    <option value="registration_open">Inscripción abierta</option>
-                    <option value="in_progress">En juego</option>
-                    <option value="completed">Finalizada</option>
-                    <option value="upcoming">Próximo</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Formato</label>
-                  <select
-                    value={settingsForm.format}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, format: e.target.value as TournamentFormat })}
-                    className={ADMIN_INPUT_CLASS}
-                  >
-                    {FORMAT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>
-                    Inscripción (€{' '}
-                    {selectedTournament.entryFeeScope === 'team'
-                      ? '/ equipo'
-                      : selectedTournament.entryFeeScope === 'pair'
-                        ? '/ pareja'
-                        : '/ jugador'}
-                    )
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.5"
-                    value={settingsForm.entryFee}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, entryFee: parseFloat(e.target.value) || 0 })}
-                    className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-                  />
-                </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Ranking vinculado</label>
-                  <input
-                    type="text"
-                    value={settingsForm.rankingCategory}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, rankingCategory: e.target.value })}
-                    className={ADMIN_INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Bola oficial</label>
-                  <input
-                    type="text"
-                    value={settingsForm.officialBall}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, officialBall: e.target.value })}
-                    className={ADMIN_INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className={ADMIN_FORM_LABEL_CLASS}>Welcome pack</label>
-                  <input
-                    type="text"
-                    value={settingsForm.welcomePack}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, welcomePack: e.target.value })}
-                    className={ADMIN_INPUT_CLASS}
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Premios y dotación</label>
-                <input
-                  type="text"
-                  value={settingsForm.prizes}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, prizes: e.target.value })}
-                  className={ADMIN_INPUT_CLASS}
-                />
-              </div>
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Fechas
+                  </dt>
+                  <dd className="mt-1 font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                    {formatTournamentDateRangeEs(selectedTournament.dates)}
+                  </dd>
+                </div>
 
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Descripción pública</label>
-                <textarea
-                  rows={3}
-                  value={settingsForm.description}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })}
-                  className="w-full p-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
-                />
-              </div>
-            </form>
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Estado
+                  </dt>
+                  <dd className="mt-1 font-bold text-[#0B1A2D] dark:text-white">
+                    {STATUS_LABELS[selectedTournament.status] || selectedTournament.status}
+                  </dd>
+                </div>
+
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Formato
+                  </dt>
+                  <dd className="mt-1 font-bold text-[#0B1A2D] dark:text-white">
+                    {FORMAT_LABELS[selectedTournament.format || 'elimination']}
+                  </dd>
+                </div>
+
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Inscripción
+                  </dt>
+                  <dd className="mt-1 font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                    {formatEuro(selectedTournament.entryFee)}{' '}
+                    <span className="font-semibold text-[#64748B] dark:text-slate-400 text-xs">
+                      {getTournamentFeeScopeShort(selectedTournament.entryFeeScope)}
+                    </span>
+                  </dd>
+                </div>
+
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Ranking vinculado
+                  </dt>
+                  <dd className="mt-1 font-semibold text-[#0B1A2D] dark:text-slate-100 break-words">
+                    {selectedTournament.rankingCategory || 'Sin ranking vinculado'}
+                  </dd>
+                </div>
+
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Bola oficial
+                  </dt>
+                  <dd className="mt-1 font-semibold text-[#0B1A2D] dark:text-slate-100">
+                    {selectedTournament.officialBall || 'Por definir'}
+                  </dd>
+                </div>
+
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Welcome pack
+                  </dt>
+                  <dd className="mt-1 font-semibold text-[#0B1A2D] dark:text-slate-100 break-words">
+                    {selectedTournament.welcomePack || 'Sin welcome pack'}
+                  </dd>
+                </div>
+
+                <div className="pb-3 border-b border-[#E5E7EB]/80 dark:border-[#1A314D] sm:col-span-2">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Premios y dotación
+                  </dt>
+                  <dd className="mt-1 font-semibold text-[#0B1A2D] dark:text-slate-100 break-words leading-relaxed">
+                    {selectedTournament.prizes || 'Sin premios definidos'}
+                  </dd>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
+                    Descripción pública
+                  </dt>
+                  <dd className="mt-1 font-medium text-[#0B1A2D] dark:text-slate-200 break-words leading-relaxed">
+                    {selectedTournament.description || 'Sin descripción'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
           )}
         </div>
       )}
@@ -6289,12 +6587,12 @@ export const AdminTournaments: React.FC = () => {
       </AdminTaskSheet>
 
       {/* ======================================================================
-          SHEET: CREAR NUEVA COMPETICIÓN OFICIAL
+          SHEET: CREAR NUEVA COMPETICIÓN
           ====================================================================== */}
       <AdminFormSheet
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        title="Crear Nueva Competición Oficial"
+        title="Crear nueva competición"
         eyebrow="Competiciones"
         formId="tournament-create-form"
         summaryLeft={newTitle.trim() || 'Nuevo torneo'}
