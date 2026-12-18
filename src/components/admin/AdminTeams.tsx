@@ -40,8 +40,8 @@ import {
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
+  AdminBannerDetailHeader,
   AdminCheckbox,
-  AdminCollapsibleTitle,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -1076,108 +1076,161 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
     const upcomingCallout = selectedTeam.callouts.find((c) => c.status === 'upcoming');
     const currentPoints = selectedTeam.standings?.find((s) => s.isOurClub)?.points ?? 9;
     const currentPos = selectedTeam.standings?.find((s) => s.isOurClub)?.position ?? 1;
+    const confirmedCalloutCount = upcomingCallout
+      ? upcomingCallout.attendance.filter((a) => a.status === 'confirmed').length
+      : 0;
+    const resolvedTeamVenueShort = cleanVenueShortName(
+      selectedTeam.venueName || realVenues[0]?.name || 'Sede Narón',
+      selectedTeam.venueId
+    );
+    const captainRoleLabel =
+      isFemalePlayerName(selectedTeam.captainName) || selectedTeam.gender === 'femenino'
+        ? 'Capitana'
+        : 'Capitán';
+    const hasLiveMatch = Boolean(selectedTeam.matches?.some((m) => m.status === 'live'));
+    const teamStatusLabel = hasLiveMatch
+      ? 'En juego'
+      : upcomingCallout || (selectedTeam.matches?.length ?? 0) > 0
+        ? 'En competición'
+        : 'Activo';
+    const teamStatusBadgeClass = hasLiveMatch
+      ? 'bg-[#8B5CF6] text-white border border-white/15'
+      : 'bg-[#B7F229] text-[#0B1A2D] border border-[#0B1A2D]/10';
 
     return (
-      <div className="max-w-7xl mx-auto pt-1 pb-12 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
-        <AdminCollapsibleTitle
-          variant="detalle"
-          eyebrow="Equipo federado"
+      <div className="max-w-7xl mx-auto pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
+        <AdminBannerDetailHeader
+          syncKey={selectedTeam.id}
+          bannerUrl={selectedTeam.photoUrl}
+          bannerAlt={selectedTeam.name}
+          bannerFallbackIcon={Shield}
           title={selectedTeam.name}
           onBack={closeTeamDetail}
-          badge={
-            <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] shrink-0">
-              {selectedTeam.category}
+          statusBadge={
+            <span
+              className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide shrink-0 whitespace-nowrap shadow-xs ${teamStatusBadgeClass}`}
+            >
+              {teamStatusLabel}
             </span>
           }
+          categoryBadge={
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] capitalize shadow-2xs">
+              <Shield className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+              <span>
+                {selectedTeam.gender} · {selectedTeam.ageGroup}
+              </span>
+            </span>
+          }
+          metaLine={
+            <>
+              <span>{selectedTeam.category}</span>
+              <span aria-hidden="true">·</span>
+              <span>{resolvedTeamVenueShort}</span>
+            </>
+          }
+          secondaryMetaLine={
+            <>
+              <span>
+                {captainRoleLabel}: {selectedTeam.captainName}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Entr.: {selectedTeam.coachName}</span>
+            </>
+          }
+          actions={[
+            {
+              id: 'team-callout',
+              label: 'Convocar',
+              icon: Navigation,
+              variant: 'primary',
+              onClick: () => setIsNewCalloutModalOpen(true),
+            },
+            {
+              id: 'team-add-player',
+              label: selectedTeam.gender === 'femenino' ? 'Añadir jugadora' : 'Añadir jugador',
+              icon: Plus,
+              variant: 'secondary',
+              onClick: () => setIsAddPlayerModalOpen(true),
+            },
+          ]}
+          menuItems={[
+            {
+              id: 'team-new-training',
+              label: 'Programar entreno',
+              icon: Dumbbell,
+              onClick: () => setIsNewTrainingModalOpen(true),
+            },
+            ...(upcomingCallout
+              ? [
+                  {
+                    id: 'team-share-callout',
+                    label: 'Compartir convocatoria',
+                    icon: Share2,
+                    onClick: () => {
+                      setWhatsAppCallout(upcomingCallout);
+                      setIsWhatsAppModalOpen(true);
+                    },
+                  },
+                ]
+              : []),
+            {
+              id: 'team-standings',
+              label: 'Ver clasificación',
+              icon: Trophy,
+              dividerBefore: true,
+              onClick: () => setActiveTeamTab('standings'),
+            },
+            {
+              id: 'team-coaching',
+              label: 'Cuerpo técnico',
+              icon: Award,
+              onClick: () => setActiveTeamTab('coaching'),
+            },
+          ]}
         />
 
-        {/* HERO CARD DEL EQUIPO: PALETA SETMIO (sin duplicar categoría del header) */}
-        <div className="relative overflow-hidden rounded-[24px] bg-linear-to-br from-[#0B1A2D] via-[#0E2239] to-[#071220] text-white p-5 sm:p-7 border border-[#1A314D] shadow-xl space-y-5">
-          {selectedTeam.photoUrl && (
-            <div className="absolute inset-0 opacity-15 mix-blend-luminosity pointer-events-none">
-              <TeamBannerImage src={selectedTeam.photoUrl} alt="" className="w-full h-full object-cover" />
-            </div>
-          )}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-[#B7F229]/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-[#8B5CF6]/15 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-bold capitalize border border-white/15">
-                  {selectedTeam.gender} · {selectedTeam.ageGroup}
-                </span>
-                <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/20 text-white text-xs font-bold border border-[#8B5CF6]/45 flex items-center gap-1">
-                  <Crown className="w-3.5 h-3.5 text-[#B7F229]" />
-                  <span>{isFemalePlayerName(selectedTeam.captainName) || selectedTeam.gender === 'femenino' ? 'Capitana' : 'Capitán'}: {selectedTeam.captainName}</span>
-                </span>
-              </div>
-
-              <p className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span>
-                  Responsable técnico:{' '}
-                  <strong className="text-[#B7F229] font-bold">{selectedTeam.coachName}</strong>{' '}
-                  {selectedTeam.coachSpecialty && `(${selectedTeam.coachSpecialty})`}
-                </span>
-                <span>·</span>
-                <span>
-                  Sede:{' '}
-                  <strong className="text-white font-semibold">
-                    {selectedTeam.venueName || realVenues[0]?.name || 'Sede Narón'}
-                  </strong>
-                </span>
-              </p>
-
-              {selectedTeam.tacticalStyle && (
-                <div className="pt-1">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[14px] bg-white/5 border border-white/10 text-xs text-slate-300">
-                    <Target className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                    <span>
-                      <strong className="text-white">Estilo táctico:</strong> {selectedTeam.tacticalStyle}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Quick Metrics Bar (hero stats) */}
-            <div className="border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3 shrink-0">
-              <div>
-                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Plantilla</div>
-                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#B7F229] mt-0.5">
-                  {totalPlayers}
-                </div>
-                <div className="text-[11px] text-slate-400">fichas activas</div>
-              </div>
-
-              <div>
-                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Puesto Liga</div>
-                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-white mt-0.5">
-                  #{currentPos}
-                </div>
-                <div className="text-[11px] text-slate-400 tabular-nums">{currentPoints} pts clasif.</div>
-              </div>
-
-              <div>
-                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Convocados</div>
-                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-white mt-0.5">
-                  {upcomingCallout
-                    ? upcomingCallout.attendance.filter((a) => a.status === 'confirmed').length
-                    : 0}
-                </div>
-                <div className="text-[11px] text-slate-400">para próx. partido</div>
-              </div>
-
-              <div>
-                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Entrenos</div>
-                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#B7F229] mt-0.5">
-                  {selectedTeam.trainings.length}
-                </div>
-                <div className="text-[11px] text-slate-400">turnos/semana</div>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Estadísticas de equipo como tarjetas blancas en una fila ordenada */}
+        <AdminKPIStrip
+          className="sm:grid-cols-4"
+          items={[
+            {
+              id: 'team-kpi-roster',
+              label: 'Plantilla',
+              value: totalPlayers,
+              hint: totalPlayers === 1 ? 'ficha activa' : 'fichas activas',
+              icon: Users,
+              onClick: () => setActiveTeamTab('players'),
+            },
+            {
+              id: 'team-kpi-position',
+              label: 'Puesto Liga',
+              value: `#${currentPos}`,
+              hint: `${currentPoints} pts clasif.`,
+              icon: Trophy,
+              accent: true,
+              accentColor: 'lime',
+              onClick: () => setActiveTeamTab('standings'),
+            },
+            {
+              id: 'team-kpi-callouts',
+              label: 'Convocados',
+              value: confirmedCalloutCount,
+              hint: 'próx. partido',
+              icon: Navigation,
+              onClick: () => setActiveTeamTab('callouts'),
+            },
+            {
+              id: 'team-kpi-trainings',
+              label: 'Entrenos',
+              value: selectedTeam.trainings.length,
+              hint: 'turnos/sem.',
+              icon: Dumbbell,
+              accent: true,
+              accentColor: 'violet',
+              onClick: () => setActiveTeamTab('trainings'),
+            },
+          ]}
+        />
 
         {/* NAVEGACIÓN POR SUBPESTAÑAS DE LA FICHA DEL EQUIPO */}
         <AdminHorizontalScroll

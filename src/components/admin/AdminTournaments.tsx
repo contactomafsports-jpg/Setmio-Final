@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import {
@@ -9,7 +9,6 @@ import {
 } from '../../types/database';
 import {
   Activity,
-  ArrowLeft,
   ArrowRight,
   Award,
   Building2,
@@ -63,14 +62,12 @@ import {
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
-  AdminCollapsibleTitle,
+  AdminBannerDetailHeader,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
-  computeIsHeaderTitleCollapsed,
   useAdminShell,
-  useHeaderCollapseObserver,
   useScrollResetOnOpen,
 } from './AdminUI';
 import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer';
@@ -1445,16 +1442,11 @@ export const AdminTournaments: React.FC = () => {
   });
   const [activeRoundIndex, setActiveRoundIndex] = useState<number>(0);
   const programmaticScrollUntilRef = useRef<number>(0);
-  const detailHeroHeadingRef = useRef<HTMLHeadingElement>(null);
-  const detailOwnerRef = useRef<symbol | null>(null);
-  if (!detailOwnerRef.current) detailOwnerRef.current = Symbol('AdminTournamentsDetail');
-  const detailOwner = detailOwnerRef.current;
-  const { setHeaderSync, clearHeaderSync, isSidebarCollapsed } = useAdminShell();
+  const { isSidebarCollapsed } = useAdminShell();
 
   // Match detail sheet + Acta document viewer
   const [selectedBracketMatchForDetail, setSelectedBracketMatchForDetail] = useState<TournamentBracketMatch | null>(null);
   const [actaViewerDoc, setActaViewerDoc] = useState<AdminDocumentPayload | null>(null);
-  const [bannerImgError, setBannerImgError] = useState(false);
 
   // Fullscreen poster lightbox state (NOT a form)
   const [posterModalUrl, setPosterModalUrl] = useState<string | null>(null);
@@ -1599,70 +1591,8 @@ export const AdminTournaments: React.FC = () => {
 
   useScrollResetOnOpen(isDetailView);
 
-  const handleBackToListRef = useRef<() => void>(() => {});
-
-  // Sync 2nd-level Pro Player tournament detail with global AdminHeader 'detalle' archetype + geometry collapse observer
-  useLayoutEffect(() => {
-    if (!isDetailView || !selectedTournament) {
-      clearHeaderSync(detailOwner);
-      return;
-    }
-
-    const detailBadgeClass =
-      selectedTournament.status === 'registration_open'
-        ? 'bg-[#B7F229] text-[#0B1A2D]'
-        : selectedTournament.status === 'in_progress'
-          ? 'bg-[#8B5CF6] text-white'
-          : 'bg-[#0B1A2D]/90 text-slate-200 border border-white/15';
-
-    setHeaderSync(
-      {
-        pageArchetypeOverride: 'detalle',
-        heroOverlayHeader: true,
-        stickyTitle: selectedTournament.title,
-        isTitleCollapsed: computeIsHeaderTitleCollapsed(detailHeroHeadingRef.current),
-        backAction: () => handleBackToListRef.current(),
-        statusBadge: (
-          <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shrink-0 whitespace-nowrap shadow-xs ${detailBadgeClass}`}>
-            {STATUS_LABELS[selectedTournament.status] || 'Finalizada'}
-          </span>
-        ),
-      },
-      detailOwner
-    );
-  }, [
-    isDetailView,
-    selectedTournament?.id,
-    selectedTournament?.title,
-    selectedTournament?.status,
-    setHeaderSync,
-    clearHeaderSync,
-    detailOwner,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleDetailCollapse = useCallback(
-    (collapsed: boolean) => {
-      setHeaderSync({ isTitleCollapsed: collapsed }, detailOwner);
-    },
-    [setHeaderSync, detailOwner]
-  );
-
-  useHeaderCollapseObserver(
-    detailHeroHeadingRef,
-    isDetailView,
-    handleDetailCollapse,
-    selectedTournament?.id || ''
-  );
-
-  useLayoutEffect(() => {
-    return () => {
-      clearHeaderSync(detailOwner);
-    };
-  }, [clearHeaderSync, detailOwner]);
-
   // Keep selectedDrawCategory & settingsForm synchronized with selectedTournament
   useEffect(() => {
-    setBannerImgError(false);
     setConsolationTab('main');
     if (!selectedTournament) return;
     const catNames = selectedTournament.categories.map((c) => c.name);
@@ -1876,7 +1806,6 @@ export const AdminTournaments: React.FC = () => {
       });
     }
   };
-  handleBackToListRef.current = handleBackToList;
 
   const handleBlockCourtsInAgenda = () => {
     if (!selectedTournament) return;
@@ -3270,127 +3199,152 @@ export const AdminTournaments: React.FC = () => {
         /* ======================================================================
            VISTA 2: PÁGINA DETALLE DEL TORNEO
            ====================================================================== */
-        <div className="pb-20 sm:pb-16 space-y-4 sm:space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
-          {/* Primera sección sin contenedor: franja superior a sangre completa + título, fecha y acciones sobre el fondo de página */}
-          <section aria-label={selectedTournament.title} className="space-y-3.5 sm:space-y-4">
-            <div
-              className={`relative -mt-5 sm:-mt-7 lg:-mt-9 -mx-4 sm:-mx-7 lg:-mx-9 h-28 sm:h-36 md:h-40 overflow-hidden bg-[#0B1A2D] ${
-                isSidebarCollapsed
-                  ? 'xl:w-[calc(100vw-76px)] xl:ml-[calc(50%-(50vw-38px))] xl:mr-0'
-                  : '2xl:w-[calc(100vw-16rem)] 2xl:ml-[calc(50%-(50vw-8rem))] 2xl:mr-0'
-              }`}
-            >
-              {!bannerImgError ? (
-                <img
-                  src={
-                    selectedTournament.bannerUrl && selectedTournament.bannerUrl !== sanmateoTournamentImg
-                      ? selectedTournament.bannerUrl
-                      : padelCompetitionBannerImg
-                  }
-                  alt={selectedTournament.title}
-                  referrerPolicy="no-referrer"
-                  onError={() => setBannerImgError(true)}
-                  className="w-full h-full object-cover object-[center_56%]"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-[#0B1A2D] via-[#0E2239] to-[#0B1A2D] flex items-center justify-center">
-                  <Trophy className="w-8 h-8 text-[#B7F229]/45" />
-                </div>
-              )}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1A2D]/45 via-transparent to-transparent"
-              />
+        <div className="pb-20 sm:pb-16 space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
+          {(() => {
+            const matchedDetailVenue = realVenues.find(
+              (v) => v.id === (selectedTournament as { venueId?: string }).venueId
+            );
+            const resolvedDetailVenueShort = cleanVenueShortName(
+              matchedDetailVenue?.shortName || selectedTournament.venueName || currentTenant.name,
+              (selectedTournament as { venueId?: string }).venueId
+            );
+            const formatBadgeLabel = selectedTournament.format
+              ? FORMAT_LABELS[selectedTournament.format]
+              : 'Eliminación directa';
+            const categoryCountLabel =
+              selectedTournament.categories.length === 1
+                ? selectedTournament.categories[0].name
+                : `${selectedTournament.categories.length} categorías`;
+            const resolvedBannerUrl =
+              selectedTournament.bannerUrl &&
+              selectedTournament.bannerUrl !== sanmateoTournamentImg
+                ? selectedTournament.bannerUrl
+                : padelCompetitionBannerImg;
 
-              <button
-                type="button"
-                onClick={handleBackToList}
-                className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#0B1A2D]/70 hover:bg-[#0B1A2D]/90 border border-white/25 text-white backdrop-blur-md shadow-sm inline-flex items-center justify-center transition active:scale-95 cursor-pointer"
-                title="Volver"
-                aria-label="Volver a Competiciones"
-              >
-                <ArrowLeft className="w-[18px] h-[18px] stroke-[2.2]" />
-              </button>
+            const statusBadgeClass =
+              selectedTournament.status === 'registration_open'
+                ? 'bg-[#B7F229] text-[#0B1A2D] border border-[#0B1A2D]/10'
+                : selectedTournament.status === 'in_progress'
+                  ? 'bg-[#8B5CF6] text-white border border-white/15'
+                  : 'bg-[#0B1A2D]/90 text-white border border-white/20 dark:bg-[#0E2239] dark:text-slate-100 dark:border-[#1A314D]';
 
-              <span
-                className={`absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-10 inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shadow-xs ${
-                  selectedTournament.status === 'registration_open'
-                    ? 'bg-[#B7F229] text-[#0B1A2D]'
-                    : selectedTournament.status === 'in_progress'
-                      ? 'bg-[#8B5CF6] text-white'
-                      : 'bg-[#0B1A2D]/90 text-slate-200 border border-white/15'
-                }`}
-              >
-                {STATUS_LABELS[selectedTournament.status] || 'Finalizada'}
-              </span>
-            </div>
+            const hdrUnit = getParticipantUnitInfo(selectedTournament.format, tournamentPairs);
+            const isFemaleCompHdr =
+              selectedTournament.categories.length > 0 &&
+              selectedTournament.categories.every(
+                (c) => getCategoryGenderRestriction(c.name) === 'female'
+              );
+            const ctaText =
+              hdrUnit.mode === 'teams'
+                ? 'Inscribir equipo'
+                : hdrUnit.mode === 'players'
+                  ? isFemaleCompHdr
+                    ? 'Inscribir jugadora'
+                    : 'Inscribir jugador'
+                  : 'Inscribir pareja';
 
-            <div className="space-y-3 min-w-0">
-              <div className="space-y-1 min-w-0 text-left">
-                <h1
-                  ref={detailHeroHeadingRef}
-                  className="text-[22px] sm:text-[26px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words"
-                >
-                  {selectedTournament.title}
-                </h1>
-                <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums leading-snug break-words text-left">
-                  {formatTournamentDateRangeEs(selectedTournament.dates)} ·{' '}
-                  {realVenues.find((v) => v.id === (selectedTournament as { venueId?: string }).venueId)?.shortName ||
-                    selectedTournament.venueName ||
-                    currentTenant.name}
-                </p>
-              </div>
-
-              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 min-w-0">
-                {selectedTournament.status === 'registration_open' && (() => {
-                  const hdrUnit = getParticipantUnitInfo(selectedTournament.format, tournamentPairs);
-                  const isFemaleCompHdr =
-                    selectedTournament.categories.length > 0 &&
-                    selectedTournament.categories.every((c) => getCategoryGenderRestriction(c.name) === 'female');
-                  const ctaText =
-                    hdrUnit.mode === 'teams'
-                      ? 'Inscribir equipo'
-                      : hdrUnit.mode === 'players'
-                        ? isFemaleCompHdr
-                          ? 'Inscribir jugadora'
-                          : 'Inscribir jugador'
-                        : 'Inscribir pareja';
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => {
+            const headerActions = [
+              ...(selectedTournament.status === 'registration_open'
+                ? [
+                    {
+                      id: 'comp-register',
+                      label: ctaText,
+                      icon: Users,
+                      variant: 'primary' as const,
+                      onClick: () => {
                         setSelectedTournamentForInscription(selectedTournament.id);
                         setPairCategory(selectedTournament.categories[0]?.name || '');
                         setIsInscriptionModalOpen(true);
-                      }}
-                      className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
-                    >
-                      <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                      <span>{ctaText}</span>
-                    </button>
-                  );
-                })()}
+                      },
+                    },
+                  ]
+                : []),
+              {
+                id: 'comp-poster',
+                label: 'Ver cartel',
+                icon: ImageIcon,
+                variant: 'secondary' as const,
+                onClick: () => handleOpenPoster(selectedTournament.bannerUrl),
+              },
+              {
+                id: 'comp-bases',
+                label: 'Bases',
+                icon: FileText,
+                variant: 'secondary' as const,
+                onClick: handleOpenBasesViewer,
+              },
+            ];
 
-                <button
-                  type="button"
-                  onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                  className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-bold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Ver cartel</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleOpenBasesViewer}
-                  className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-bold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Bases</span>
-                </button>
-              </div>
-            </div>
-          </section>
+            return (
+              <AdminBannerDetailHeader
+                syncKey={selectedTournament.id}
+                bannerUrl={resolvedBannerUrl}
+                bannerAlt={selectedTournament.title}
+                bannerFallbackIcon={Trophy}
+                bannerObjectPositionClass="object-[center_56%]"
+                title={selectedTournament.title}
+                onBack={handleBackToList}
+                statusBadge={
+                  <span
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide shrink-0 whitespace-nowrap shadow-xs ${statusBadgeClass}`}
+                  >
+                    {STATUS_LABELS[selectedTournament.status] || 'Finalizada'}
+                  </span>
+                }
+                categoryBadge={
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs">
+                    <Trophy className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                    <span>
+                      {formatBadgeLabel} · {categoryCountLabel}
+                    </span>
+                  </span>
+                }
+                metaLine={
+                  <>
+                    <span className="tabular-nums">
+                      {formatTournamentDateRangeEs(selectedTournament.dates)}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{resolvedDetailVenueShort}</span>
+                  </>
+                }
+                actions={headerActions}
+                menuItems={[
+                  {
+                    id: 'comp-share',
+                    label: 'Compartir competición',
+                    icon: Share2,
+                    onClick: () => {
+                      const shareText = `${selectedTournament.title} (${formatTournamentDateRangeEs(
+                        selectedTournament.dates
+                      )}) · ${resolvedDetailVenueShort}`;
+                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                        navigator.clipboard.writeText(shareText).catch(() => {});
+                      }
+                      triggerDemoToast(
+                        'Competición compartida',
+                        'Datos de la competición copiados para enviar.',
+                        'success'
+                      );
+                    },
+                  },
+                  {
+                    id: 'comp-block-courts',
+                    label: 'Bloquear pistas en agenda',
+                    icon: Calendar,
+                    onClick: handleBlockCourtsInAgenda,
+                  },
+                  {
+                    id: 'comp-settings',
+                    label: 'Editar ajustes',
+                    icon: Settings,
+                    dividerBefore: true,
+                    onClick: () => setDetailSubTab('ajustes'),
+                  },
+                ]}
+              />
+            );
+          })()}
 
           {/* Pestañas píldora globales fuera de la primera sección, sin contenedor envolvente, desplazables con activa visible */}
           <nav aria-label="Secciones de la competición">

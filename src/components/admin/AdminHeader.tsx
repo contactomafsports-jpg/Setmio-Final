@@ -45,6 +45,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     stickyTitle,
     isTitleCollapsed,
     heroOverlayHeader,
+    bannerOverlayHeader,
+    isBannerPastHeader,
     backAction,
     statusBadge,
     isSidebarCollapsed,
@@ -80,7 +82,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       ? backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')))
       : null;
 
-  const isOverlayActive = heroOverlayHeader && !showCollapsedTitle;
+  const isBannerOverlayActive = Boolean(heroOverlayHeader && bannerOverlayHeader);
+  const isBannerBarOpaque =
+    !isBannerOverlayActive || isBannerPastHeader || showCollapsedTitle;
+  const isOverlayActive =
+    Boolean(heroOverlayHeader) && !bannerOverlayHeader && !showCollapsedTitle;
 
   return (
     <header
@@ -91,7 +97,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       } ${
         isOverlayActive
           ? 'opacity-0 pointer-events-none border-b border-transparent'
-          : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
+          : !isBannerBarOpaque
+            ? 'opacity-100 pointer-events-none bg-transparent border-b border-transparent'
+            : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
       }`}
     >
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
@@ -102,7 +110,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <button
                 type="button"
                 onClick={effectiveBackAction}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]"
+                className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 pointer-events-auto ${
+                  !isBannerBarOpaque
+                    ? 'bg-[#0B1A2D]/75 hover:bg-[#0B1A2D]/90 border border-white/25 text-white backdrop-blur-md shadow-sm'
+                    : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]'
+                }`}
                 title="Volver"
                 aria-label="Volver"
               >
@@ -214,9 +226,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
       {/* Right: Empty on sub-pages until scroll reveals datum; unified actions on principal */}
       {isSubPageMode ? (
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
           {(pageArchetype === 'secundaria' || pageArchetype === 'detalle') &&
-          showCollapsedTitle &&
+          (showCollapsedTitle || isBannerOverlayActive) &&
           statusBadge ? (
             <div className="animate-in fade-in duration-150 motion-reduce:animate-none">
               {statusBadge}

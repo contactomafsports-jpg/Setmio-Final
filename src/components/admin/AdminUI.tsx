@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, MoreHorizontal, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, MoreHorizontal, Trophy, X, type LucideIcon } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
@@ -142,6 +142,8 @@ interface AdminShellState {
   pageArchetypeOverride: AdminPageArchetype | null;
   hasEmbeddedDetail: boolean;
   heroOverlayHeader: boolean;
+  bannerOverlayHeader: boolean;
+  isBannerPastHeader: boolean;
   backAction: (() => void) | null;
   statusBadge: React.ReactNode | null;
 }
@@ -163,6 +165,8 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   pageArchetypeOverride: null,
   hasEmbeddedDetail: false,
   heroOverlayHeader: false,
+  bannerOverlayHeader: false,
+  isBannerPastHeader: false,
   backAction: null,
   statusBadge: null,
 };
@@ -191,14 +195,28 @@ export function computeIsHeaderTitleCollapsed(targetEl: HTMLElement | null): boo
   return rect.bottom <= headerBottom - 1;
 }
 
-export function useHeaderCollapseObserver(
+export function computeIsBannerPastHeader(bannerEl: HTMLElement | null): boolean {
+  if (typeof window === 'undefined' || !bannerEl || !bannerEl.isConnected) return false;
+  const headerEl = document.querySelector<HTMLElement>('[data-admin-header="true"]');
+  const headerRect = headerEl?.getBoundingClientRect();
+  const headerBottom =
+    headerRect && headerRect.height > 0 ? Math.max(40, headerRect.bottom) : 56;
+  const rect = bannerEl.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return false;
+  return rect.bottom <= headerBottom - 1;
+}
+
+function useViewportBoundaryObserver(
   targetRef: React.RefObject<HTMLElement | null>,
   enabled: boolean,
-  onChange: (collapsed: boolean) => void,
+  evaluator: (el: HTMLElement | null) => boolean,
+  onChange: (passed: boolean) => void,
   syncKey?: string | number | boolean
 ) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const evaluatorRef = useRef(evaluator);
+  evaluatorRef.current = evaluator;
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -213,7 +231,7 @@ export function useHeaderCollapseObserver(
       if (cancelled) return;
       const currentEl = targetRef.current;
       if (!currentEl) return;
-      const next = computeIsHeaderTitleCollapsed(currentEl);
+      const next = evaluatorRef.current(currentEl);
       if (next !== lastValue) {
         lastValue = next;
         onChangeRef.current(next);
@@ -296,6 +314,21 @@ export function useHeaderCollapseObserver(
   }, [targetRef, enabled, syncKey]);
 }
 
+export function useHeaderCollapseObserver(
+  targetRef: React.RefObject<HTMLElement | null>,
+  enabled: boolean,
+  onChange: (collapsed: boolean) => void,
+  syncKey?: string | number | boolean
+) {
+  useViewportBoundaryObserver(
+    targetRef,
+    enabled,
+    computeIsHeaderTitleCollapsed,
+    onChange,
+    syncKey
+  );
+}
+
 interface InternalAdminShellState extends AdminShellState {
   routeKey: string;
 }
@@ -365,6 +398,8 @@ export const AdminShellProvider: React.FC<{
         !prev.isTitleCollapsed &&
         !prev.hasEmbeddedDetail &&
         !prev.heroOverlayHeader &&
+        !prev.bannerOverlayHeader &&
+        !prev.isBannerPastHeader &&
         prev.pageArchetypeOverride === null &&
         prev.backAction === null &&
         prev.statusBadge === null &&
@@ -380,11 +415,13 @@ export const AdminShellProvider: React.FC<{
     (patch: Partial<AdminShellState>, owner?: symbol) => {
       if (owner) {
         const keys = Object.keys(patch);
-        const isOnlyCollapseUpdate = keys.length === 1 && keys[0] === 'isTitleCollapsed';
-        if (isOnlyCollapseUpdate && activeOwnerRef.current && activeOwnerRef.current !== owner) {
+        const isOnlyScrollUpdate =
+          keys.length > 0 &&
+          keys.every((k) => k === 'isTitleCollapsed' || k === 'isBannerPastHeader');
+        if (isOnlyScrollUpdate && activeOwnerRef.current && activeOwnerRef.current !== owner) {
           return;
         }
-        if (!isOnlyCollapseUpdate) {
+        if (!isOnlyScrollUpdate) {
           activeOwnerRef.current = owner;
         }
       }
@@ -411,6 +448,8 @@ export const AdminShellProvider: React.FC<{
           base.pageArchetypeOverride === next.pageArchetypeOverride &&
           base.hasEmbeddedDetail === next.hasEmbeddedDetail &&
           base.heroOverlayHeader === next.heroOverlayHeader &&
+          base.bannerOverlayHeader === next.bannerOverlayHeader &&
+          base.isBannerPastHeader === next.isBannerPastHeader &&
           (base.backAction === null) === (next.backAction === null) &&
           badgeUnchanged
         ) {
@@ -437,6 +476,8 @@ export const AdminShellProvider: React.FC<{
           !prev.isTitleCollapsed &&
           !prev.hasEmbeddedDetail &&
           !prev.heroOverlayHeader &&
+          !prev.bannerOverlayHeader &&
+          !prev.isBannerPastHeader &&
           prev.pageArchetypeOverride === null &&
           prev.backAction === null &&
           prev.statusBadge === null &&
@@ -486,6 +527,8 @@ export const AdminShellProvider: React.FC<{
       pageArchetypeOverride: effectiveState.pageArchetypeOverride,
       hasEmbeddedDetail: effectiveState.hasEmbeddedDetail,
       heroOverlayHeader: effectiveState.heroOverlayHeader,
+      bannerOverlayHeader: effectiveState.bannerOverlayHeader,
+      isBannerPastHeader: effectiveState.isBannerPastHeader,
       backAction: effectiveState.backAction,
       statusBadge: effectiveState.statusBadge,
       setHeaderSync,
@@ -501,6 +544,8 @@ export const AdminShellProvider: React.FC<{
       effectiveState.pageArchetypeOverride,
       effectiveState.hasEmbeddedDetail,
       effectiveState.heroOverlayHeader,
+      effectiveState.bannerOverlayHeader,
+      effectiveState.isBannerPastHeader,
       effectiveState.backAction,
       effectiveState.statusBadge,
       setHeaderSync,
@@ -960,6 +1005,360 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
         </div>
       )}
     </header>
+  );
+};
+
+/* ============================================================================
+   DETAIL HEADER WITH FULL-BLEED BANNER (Equipos / Competiciones)
+   Móvil primero: banner full-bleed con solo Volver + Estado, debajo centrados
+   insignia, título máx 2 líneas, 1-2 líneas de datos clave y acciones píldora.
+   ============================================================================ */
+
+export interface AdminBannerDetailHeaderProps {
+  bannerUrl?: string | null;
+  bannerAlt: string;
+  bannerFallbackIcon?: LucideIcon;
+  bannerObjectPositionClass?: string;
+  onBannerError?: () => void;
+  title: string;
+  compactTitle?: string;
+  categoryBadge?: React.ReactNode;
+  statusBadge: React.ReactNode;
+  metaLine: React.ReactNode;
+  secondaryMetaLine?: React.ReactNode;
+  onBack: () => void;
+  actions?: AdminProfileDetailActionItem[];
+  menuItems?: AdminProfileDetailMenuItem[];
+  moreLabel?: string;
+  syncKey?: string | number;
+  className?: string;
+}
+
+export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = ({
+  bannerUrl,
+  bannerAlt,
+  bannerFallbackIcon: FallbackIcon = Trophy,
+  bannerObjectPositionClass = 'object-center',
+  onBannerError,
+  title,
+  compactTitle,
+  categoryBadge,
+  statusBadge,
+  metaLine,
+  secondaryMetaLine,
+  onBack,
+  actions = [],
+  menuItems = [],
+  moreLabel = 'Más',
+  syncKey,
+  className = '',
+}) => {
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const titleTriggerRef = useRef<HTMLHeadingElement>(null);
+  const ownerRef = useRef<symbol | null>(null);
+  if (!ownerRef.current) ownerRef.current = Symbol('AdminBannerDetailHeader');
+  const owner = ownerRef.current;
+
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const statusBadgeRef = useRef(statusBadge);
+  statusBadgeRef.current = statusBadge;
+  const badgeSig = getReactNodeSignature(statusBadge);
+  const stableBackAction = useCallback(() => {
+    onBackRef.current();
+  }, []);
+  const { setHeaderSync, clearHeaderSync, isSidebarCollapsed } = useAdminShell();
+
+  const [imgError, setImgError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAlign, setMenuAlign] = useState<'left' | 'center' | 'right'>('right');
+  const menuWrapperRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [bannerUrl, syncKey]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuWrapperRef.current && !menuWrapperRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
+
+  useLayoutEffect(() => {
+    setHeaderSync(
+      {
+        stickyTitle: compactTitle || title,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(titleTriggerRef.current),
+        isBannerPastHeader: computeIsBannerPastHeader(bannerRef.current),
+        backAction: stableBackAction,
+        hasEmbeddedDetail: true,
+        heroOverlayHeader: true,
+        bannerOverlayHeader: true,
+        pageArchetypeOverride: 'detalle',
+        statusBadge: statusBadgeRef.current,
+      },
+      owner
+    );
+  }, [title, compactTitle, badgeSig, syncKey, setHeaderSync, stableBackAction, owner]);
+
+  useLayoutEffect(() => {
+    return () => {
+      clearHeaderSync(owner);
+    };
+  }, [clearHeaderSync, owner]);
+
+  const handleTitleCollapseChange = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, owner);
+    },
+    [setHeaderSync, owner]
+  );
+
+  const handleBannerPastChange = useCallback(
+    (past: boolean) => {
+      setHeaderSync({ isBannerPastHeader: past }, owner);
+    },
+    [setHeaderSync, owner]
+  );
+
+  const observerSyncKey = `${syncKey ?? ''}|${title}|${compactTitle || ''}`;
+
+  useViewportBoundaryObserver(
+    titleTriggerRef,
+    true,
+    computeIsHeaderTitleCollapsed,
+    handleTitleCollapseChange,
+    observerSyncKey
+  );
+
+  useViewportBoundaryObserver(
+    bannerRef,
+    true,
+    computeIsBannerPastHeader,
+    handleBannerPastChange,
+    observerSyncKey
+  );
+
+  const toggleMenu = () => {
+    if (!menuOpen && menuButtonRef.current && typeof window !== 'undefined') {
+      const rect = menuButtonRef.current.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const menuWidth = 224;
+      const fitsRightAligned = rect.right >= menuWidth + 12;
+      const fitsLeftAligned = vw - rect.left >= menuWidth + 12;
+      if (fitsRightAligned && !fitsLeftAligned) {
+        setMenuAlign('right');
+      } else if (fitsLeftAligned && !fitsRightAligned) {
+        setMenuAlign('left');
+      } else if (fitsRightAligned && rect.right > vw * 0.65) {
+        setMenuAlign('right');
+      } else if (fitsLeftAligned && rect.left < vw * 0.35) {
+        setMenuAlign('left');
+      } else {
+        setMenuAlign('center');
+      }
+    }
+    setMenuOpen((prev) => !prev);
+  };
+
+  return (
+    <section aria-label={title} className={`w-full bg-transparent space-y-4 ${className}`}>
+      {/* Banner full-bleed arriba sin deformar imagen (Volver y Estado los renderiza AdminHeader superpuestos) */}
+      <div
+        ref={bannerRef}
+        className={`relative -mt-5 sm:-mt-7 lg:-mt-9 -mx-4 sm:-mx-7 lg:-mx-9 h-44 sm:h-48 md:h-52 overflow-hidden bg-[#0B1A2D] ${
+          isSidebarCollapsed
+            ? 'xl:w-[calc(100vw-76px)] xl:ml-[calc(50%-(50vw-38px))] xl:mr-0'
+            : '2xl:w-[calc(100vw-16rem)] 2xl:ml-[calc(50%-(50vw-8rem))] 2xl:mr-0'
+        }`}
+      >
+        {bannerUrl && !imgError ? (
+          <img
+            src={bannerUrl}
+            alt={bannerAlt}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              setImgError(true);
+              onBannerError?.();
+            }}
+            className={`w-full h-full object-cover ${bannerObjectPositionClass} block`}
+          />
+        ) : (
+          <div className="w-full h-full bg-linear-to-br from-[#0B1A2D] via-[#0E2239] to-[#132A45] flex items-center justify-center">
+            <FallbackIcon className="w-10 h-10 text-[#B7F229]/45" />
+          </div>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071220]/70 via-[#071220]/15 to-[#071220]/40"
+        />
+      </div>
+
+      {/* Bloque centrado sin tarjeta ni fondo distinto, sobre el fondo normal de la página */}
+      <div className="w-full flex flex-col items-center text-center pt-0.5 px-1">
+        {categoryBadge && (
+          <div className="mb-2 flex items-center justify-center">{categoryBadge}</div>
+        )}
+
+        <h1
+          ref={titleTriggerRef}
+          className="text-[22px] sm:text-[26px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center text-balance line-clamp-2 break-normal [overflow-wrap:break-word] max-w-2xl mx-auto"
+        >
+          {title}
+        </h1>
+
+        <div className="mt-1.5 space-y-1 max-w-xl mx-auto">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold text-[#0B1A2D]/85 dark:text-slate-200 leading-snug">
+            {metaLine}
+          </div>
+          {secondaryMetaLine && (
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+              {secondaryMetaLine}
+            </div>
+          )}
+        </div>
+
+        {(actions.length > 0 || menuItems.length > 0) && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 w-full">
+            {actions.map((act) => {
+              const Icon = act.icon;
+              const pillClass =
+                act.variant === 'primary'
+                  ? 'min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap'
+                  : 'min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
+
+              if (act.href) {
+                return (
+                  <a
+                    key={act.id}
+                    href={act.href}
+                    target={act.target}
+                    rel={act.rel}
+                    className={pillClass}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{act.label}</span>
+                  </a>
+                );
+              }
+
+              return (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={act.onClick}
+                  className={pillClass}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{act.label}</span>
+                </button>
+              );
+            })}
+
+            {menuItems.length > 0 && (
+              <div className="relative" ref={menuWrapperRef}>
+                <button
+                  ref={menuButtonRef}
+                  type="button"
+                  onClick={toggleMenu}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-label="Más opciones"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+                >
+                  <MoreHorizontal className="w-4 h-4 shrink-0" />
+                  <span>{moreLabel}</span>
+                </button>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className={`absolute top-full mt-2 w-56 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-50 text-left animate-in fade-in zoom-in-95 duration-100 motion-reduce:animate-none ${
+                      menuAlign === 'right'
+                        ? 'right-0'
+                        : menuAlign === 'left'
+                          ? 'left-0'
+                          : 'left-1/2 -translate-x-1/2'
+                    }`}
+                  >
+                    {menuItems.map((item) => {
+                      const ItemIcon = item.icon;
+                      const itemClass = `w-full min-h-[44px] px-3.5 py-2 rounded-[14px] text-left text-xs font-bold flex items-center justify-between gap-2.5 transition cursor-pointer ${
+                        item.active
+                          ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : 'text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
+                      }`;
+
+                      return (
+                        <React.Fragment key={item.id}>
+                          {item.dividerBefore && (
+                            <div className="my-1 border-t border-[#E5E7EB] dark:border-[#1A314D]" />
+                          )}
+                          {item.sectionTitle && (
+                            <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                              {item.sectionTitle}
+                            </div>
+                          )}
+                          {item.href ? (
+                            <a
+                              href={item.href}
+                              target={item.target}
+                              rel={item.rel}
+                              role="menuitem"
+                              onClick={() => setMenuOpen(false)}
+                              className={itemClass}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                {ItemIcon && (
+                                  <ItemIcon className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />
+                                )}
+                                <span className="truncate">{item.label}</span>
+                              </span>
+                              {item.active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setMenuOpen(false);
+                                item.onClick?.();
+                              }}
+                              className={itemClass}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                {ItemIcon && (
+                                  <ItemIcon className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />
+                                )}
+                                <span className="truncate">{item.label}</span>
+                              </span>
+                              {item.active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                            </button>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 
@@ -1566,8 +1965,14 @@ export const AdminKPIStrip: React.FC<{
                     isBalancedThreeRow
                       ? 'text-[clamp(14px,3.85vw,19px)] sm:text-[21px] whitespace-nowrap'
                       : isCompact
-                        ? 'text-[18px] sm:text-[20px]'
+                        ? 'text-[clamp(16px,4.2vw,19px)] sm:text-[20px]'
                         : 'text-[20px] sm:text-[23px]'
+                  } ${
+                    typeof item.value === 'number' ||
+                    String(item.value).includes('€') ||
+                    /^[\d.,+\-#%€\s]+$/.test(String(item.value))
+                      ? 'whitespace-nowrap'
+                      : ''
                   } leading-tight font-extrabold tabular-nums ${valueColorClass}`}
                 >
                   {item.value}
