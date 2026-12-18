@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_BTN_SECONDARY,
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
@@ -35,9 +36,12 @@ import {
   AdminProfileDetailHeader,
   AdminConfirmModal,
   AdminCheckbox,
+  AdminFilterFormPage,
+  AdminFilterOptionGrid,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
+  AdminSearchFilterRow,
   AdminTaskSheet,
   useScrollResetOnOpen,
 } from './AdminUI';
@@ -378,6 +382,10 @@ export const AdminStaff: React.FC<{
   const [shifts, setShifts] = useState<StaffShift[]>(INITIAL_SHIFTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | StaffMember['status']>('all');
+  const [isStaffFiltersOpen, setIsStaffFiltersOpen] = useState(false);
+  const [draftRoleFilter, setDraftRoleFilter] = useState<string>('all');
+  const [draftStatusFilter, setDraftStatusFilter] = useState<'all' | StaffMember['status']>('all');
   const [roleAccessHistory, setRoleAccessHistory] = useState<
     Array<{ id: string; staffId: string; timestamp: string; action: string; details: string; actor: string }>
   >([
@@ -537,6 +545,39 @@ export const AdminStaff: React.FC<{
     return staffMatchesVenueId(s, selectedVenueId);
   };
 
+  const activeStaffFiltersCount =
+    (roleFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
+
+  const openStaffFiltersPage = () => {
+    saveScrollSnapshot('origin:staff_filters');
+    setDraftRoleFilter(roleFilter);
+    setDraftStatusFilter(statusFilter);
+    setIsStaffFiltersOpen(true);
+  };
+
+  const closeStaffFiltersPage = () => {
+    setIsStaffFiltersOpen(false);
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:staff_filters');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+        }
+      });
+    }
+  };
+
+  const applyStaffFilters = () => {
+    setRoleFilter(draftRoleFilter);
+    setStatusFilter(draftStatusFilter);
+    closeStaffFiltersPage();
+  };
+
+  const clearDraftStaffFilters = () => {
+    setDraftRoleFilter('all');
+    setDraftStatusFilter('all');
+  };
+
   // Filtrado de Personal sincronizado con selector estándar de sede
   const filteredStaff = useMemo(() => {
     return staffList.filter((s) => {
@@ -548,15 +589,16 @@ export const AdminStaff: React.FC<{
         roleFilter === 'all' ||
         s.role === roleFilter ||
         (roleFilter === 'COACH' && s.role === ('HEAD_COACH' as any) && teachesInSchool);
+      const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
       const term = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !term ||
         s.name.toLowerCase().includes(term) ||
         s.email.toLowerCase().includes(term) ||
         s.roleTitle.toLowerCase().includes(term);
-      return matchesVenue && matchesRole && matchesSearch;
+      return matchesVenue && matchesRole && matchesStatus && matchesSearch;
     });
-  }, [staffList, academyGroups, isAllVenuesSelected, selectedVenueId, roleFilter, searchQuery]);
+  }, [staffList, academyGroups, isAllVenuesSelected, selectedVenueId, roleFilter, statusFilter, searchQuery]);
 
   // Filtrado de Turnos sincronizado con selector estándar de sede
   const filteredShifts = useMemo(() => {
@@ -768,7 +810,14 @@ export const AdminStaff: React.FC<{
     setStaffList((prev) =>
       prev.map((s) => (s.id === staff.id ? { ...s, status: nextStatus } : s))
     );
-    const statusLabel = nextStatus === 'active' ? 'En Turno' : nextStatus === 'break' ? 'Descanso' : 'Fuera';
+    const statusLabel =
+      nextStatus === 'active'
+        ? 'En Turno'
+        : nextStatus === 'break'
+          ? 'Descanso'
+          : nextStatus === 'vacation'
+            ? 'Vacaciones'
+            : 'Fuera';
     addAuditLog({
       action: 'Cambio de Estado de Personal',
       target: staff.name,
@@ -996,7 +1045,9 @@ export const AdminStaff: React.FC<{
                 ? 'En Turno'
                 : selectedStaffDetail.status === 'break'
                   ? 'Descanso'
-                  : 'Fuera'}
+                  : selectedStaffDetail.status === 'vacation'
+                    ? 'Vacaciones'
+                    : 'Fuera'}
             </span>
           );
 
@@ -1502,6 +1553,40 @@ export const AdminStaff: React.FC<{
             </div>
           );
         })()
+      ) : isStaffFiltersOpen ? (
+        <AdminFilterFormPage
+          eyebrow="Personal"
+          onBack={closeStaffFiltersPage}
+          onApply={applyStaffFilters}
+          onClear={clearDraftStaffFilters}
+        >
+          <AdminFilterOptionGrid
+            label="Rol"
+            value={draftRoleFilter}
+            onChange={setDraftRoleFilter}
+            columnsClass="grid-cols-1 sm:grid-cols-2"
+            options={[
+              { value: 'all', label: 'Todos los roles' },
+              { value: 'HEAD_COACH', label: 'Director Deportivo' },
+              { value: 'COACH', label: 'Profesor / Monitor' },
+              { value: 'RECEPTION', label: 'Recepción y Caja' },
+              { value: 'STORE_MANAGER', label: 'Gestión de Tienda' },
+            ]}
+          />
+
+          <AdminFilterOptionGrid
+            label="Estado"
+            value={draftStatusFilter}
+            onChange={(val) => setDraftStatusFilter(val as 'all' | StaffMember['status'])}
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'active', label: 'En Turno' },
+              { value: 'break', label: 'Descanso' },
+              { value: 'vacation', label: 'Vacaciones' },
+              { value: 'off', label: 'Fuera' },
+            ]}
+          />
+        </AdminFilterFormPage>
       ) : (
         <>
           {/* ======================================================================
@@ -1667,46 +1752,33 @@ export const AdminStaff: React.FC<{
       {activeTab === 'directorio' && (
         <div className="space-y-4 mb-8">
           {/* Barra de Filtros y Búsqueda */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por nombre, cargo o email"
-                className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <select
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
-              >
-                <option value="all">Todos los Roles</option>
-                <option value="HEAD_COACH">Director Deportivo</option>
-                <option value="COACH">Profesor / Monitor</option>
-                <option value="RECEPTION">Recepción y Caja</option>
-                <option value="STORE_MANAGER">Gestión de Tienda</option>
-              </select>
-            </div>
-          </div>
+          <AdminSearchFilterRow
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            placeholder="Buscar por nombre, cargo o email"
+            onOpenFilters={openStaffFiltersPage}
+            activeFiltersCount={activeStaffFiltersCount}
+          />
 
           {/* Grid de Fichas Ligeras (Avatar, Nombre, Cargo, Sede, Estado) */}
           {filteredStaff.length === 0 ? (
-            <div className="p-10 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center text-xs text-slate-500 dark:text-slate-400 mb-8">
-              No se encontraron miembros del equipo con los filtros actuales.
+            <div className="p-10 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-3 mb-8">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No se encontraron miembros del equipo con los filtros actuales.
+              </p>
+              {(searchQuery || activeStaffFiltersCount > 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setRoleFilter('all');
+                    setStatusFilter('all');
+                  }}
+                  className={`${ADMIN_BTN_SECONDARY} mx-auto`}
+                >
+                  Limpiar filtros
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-8">
@@ -1767,7 +1839,13 @@ export const AdminStaff: React.FC<{
                           : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                       }`}
                     >
-                      {staff.status === 'active' ? 'En Turno' : staff.status === 'break' ? 'Descanso' : 'Fuera'}
+                      {staff.status === 'active'
+                        ? 'En Turno'
+                        : staff.status === 'break'
+                          ? 'Descanso'
+                          : staff.status === 'vacation'
+                            ? 'Vacaciones'
+                            : 'Fuera'}
                     </span>
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors" />
                   </div>

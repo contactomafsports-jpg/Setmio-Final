@@ -5011,14 +5011,29 @@ export const INITIAL_SMART_DEVICES: SmartCourtDevice[] = [
 ];
 
 export const INITIAL_CAFE_PRODUCTS: CafeProduct[] = [
-  { id: 'c-1', tenantId: 'tenant-san-mateo-01', name: 'Agua Mineral 50 cl', category: 'Bebidas', price: 1.2, stock: 120, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
-  { id: 'c-2', tenantId: 'tenant-san-mateo-01', name: 'Isotónico 50 cl', category: 'Bebidas', price: 2.2, stock: 45, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
-  { id: 'c-3', tenantId: 'tenant-san-mateo-01', name: 'Cerveza Estrella Galicia 0,0', category: 'Bebidas', price: 2.0, stock: 80, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
-  { id: 'c-4', tenantId: 'tenant-san-mateo-01', name: 'Café Espresso 100% Arábica', category: 'Café', price: 1.3, stock: 200, imageUrl: SETMIO_TPV_PLACEHOLDERS['Café'] },
-  { id: 'c-5', tenantId: 'tenant-san-mateo-01', name: 'Bocadillo Jamón Ibérico', category: 'Bocadillos', price: 4.5, stock: 20, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
-  { id: 'c-6', tenantId: 'tenant-san-mateo-01', name: 'Barrita Proteica Chocolate', category: 'Snacks', price: 2.5, stock: 35, imageUrl: SETMIO_TPV_PLACEHOLDERS.Snacks },
-  { id: 'c-7', tenantId: 'tenant-san-mateo-01', name: 'Bote Bolas Head Padel Pro S', category: 'Grip/Pelotas', price: 6.5, stock: 24, imageUrl: padelBallsHeadImg },
-  { id: 'c-8', tenantId: 'tenant-san-mateo-01', name: 'Overgrip Wilson Pro Blanco', category: 'Grip/Pelotas', price: 2.0, stock: 50, imageUrl: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
+  // === SEDE NARÓN (venue-san-mateo) ===
+  { id: 'c-1', tenantId: 'tenant-san-mateo-01', venueId: 'venue-san-mateo', venueName: 'Narón', name: 'Agua Mineral 50 cl', category: 'Bebidas', price: 1.2, stock: 120, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { id: 'c-2', tenantId: 'tenant-san-mateo-01', venueId: 'venue-san-mateo', venueName: 'Narón', name: 'Café Espresso 100% Arábica', category: 'Café', price: 1.3, stock: 180, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS['Café'] },
+  { id: 'c-3', tenantId: 'tenant-san-mateo-01', venueId: 'venue-san-mateo', venueName: 'Narón', name: 'Bocadillo Jamón Ibérico', category: 'Bocadillos', price: 4.5, stock: 4, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
+  { id: 'c-4', tenantId: 'tenant-san-mateo-01', venueId: 'venue-san-mateo', venueName: 'Narón', name: 'Bote Bolas Head Padel Pro S', category: 'Grip/Pelotas', price: 6.5, stock: 24, isFeatured: true, imageUrl: padelBallsHeadImg },
+  { id: 'c-5', tenantId: 'tenant-san-mateo-01', venueId: 'venue-san-mateo', venueName: 'Narón', name: 'Overgrip Wilson Pro Blanco', category: 'Grip/Pelotas', price: 2.0, stock: 50, isFeatured: false, imageUrl: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
+
+  // === SEDE A CORUÑA (venue-coruna) ===
+  { id: 'c-6', tenantId: 'tenant-san-mateo-01', venueId: 'venue-coruna', venueName: 'A Coruña', name: 'Agua Mineral 50 cl', category: 'Bebidas', price: 1.2, stock: 85, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { id: 'c-7', tenantId: 'tenant-san-mateo-01', venueId: 'venue-coruna', venueName: 'A Coruña', name: 'Isotónico 50 cl', category: 'Bebidas', price: 2.2, stock: 45, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { id: 'c-8', tenantId: 'tenant-san-mateo-01', venueId: 'venue-coruna', venueName: 'A Coruña', name: 'Cerveza Estrella Galicia 0,0', category: 'Bebidas', price: 2.0, stock: 60, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { id: 'c-9', tenantId: 'tenant-san-mateo-01', venueId: 'venue-coruna', venueName: 'A Coruña', name: 'Barrita Proteica Chocolate', category: 'Snacks', price: 2.5, stock: 0, isFeatured: false, imageUrl: SETMIO_TPV_PLACEHOLDERS.Snacks },
+
+  // === SEDE SANTIAGO (venue-santiago) ===
+  { id: 'c-10', tenantId: 'tenant-san-mateo-01', venueId: 'venue-santiago', venueName: 'Santiago', name: 'Café Espresso 100% Arábica', category: 'Café', price: 1.3, stock: 95, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS['Café'] },
+  { id: 'c-11', tenantId: 'tenant-san-mateo-01', venueId: 'venue-santiago', venueName: 'Santiago', name: 'Isotónico 50 cl', category: 'Bebidas', price: 2.2, stock: 3, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { id: 'c-12', tenantId: 'tenant-san-mateo-01', venueId: 'venue-santiago', venueName: 'Santiago', name: 'Barrita Proteica Chocolate', category: 'Snacks', price: 2.5, stock: 35, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Snacks },
+
+  // === SEDE VIGO (venue-vigo) ===
+  { id: 'c-13', tenantId: 'tenant-san-mateo-01', venueId: 'venue-vigo', venueName: 'Vigo', name: 'Cerveza Estrella Galicia 0,0', category: 'Bebidas', price: 2.0, stock: 40, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { id: 'c-14', tenantId: 'tenant-san-mateo-01', venueId: 'venue-vigo', venueName: 'Vigo', name: 'Bocadillo Jamón Ibérico', category: 'Bocadillos', price: 4.5, stock: 16, isFeatured: true, imageUrl: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
+  { id: 'c-15', tenantId: 'tenant-san-mateo-01', venueId: 'venue-vigo', venueName: 'Vigo', name: 'Bote Bolas Head Padel Pro S', category: 'Grip/Pelotas', price: 6.5, stock: 18, isFeatured: true, imageUrl: padelBallsHeadImg },
+  { id: 'c-16', tenantId: 'tenant-san-mateo-01', venueId: 'venue-vigo', venueName: 'Vigo', name: 'Overgrip Wilson Pro Blanco', category: 'Grip/Pelotas', price: 2.0, stock: 0, isFeatured: false, imageUrl: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
 ];
 
 export const INITIAL_AUDIT_LOGS: AuditLogItem[] = [
@@ -7363,6 +7378,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
     conceptType: 'pos_consumption',
     amount: 7.7,
     paymentMethod: 'Cobro App',
+    status: 'refunded',
     channel: 'app',
     venueId: 'venue-vigo',
     venueName: 'Vigo',
@@ -7373,6 +7389,27 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
       { name: 'Bocadillo Jamón Ibérico', qty: 1, unitPrice: 4.5, category: 'Bocadillos' },
       { name: 'Agua Mineral 50 cl', qty: 1, unitPrice: 1.2, category: 'Bebidas' },
       { name: 'Overgrip Wilson Pro Blanco', qty: 1, unitPrice: 2.0, category: 'Grip/Pelotas' },
+    ],
+  },
+  {
+    id: 'TX-093',
+    time: '19:45',
+    date: 'Ayer',
+    dateIso: YESTERDAY_ISO,
+    shift: 'Turno Tarde',
+    concept: '2x Bote Bolas Head Padel Pro S (Pendiente Bizum)',
+    conceptType: 'pos_consumption',
+    amount: 13.0,
+    paymentMethod: 'Bizum',
+    status: 'pending',
+    channel: 'counter',
+    venueId: 'venue-santiago',
+    venueName: 'Santiago',
+    customerId: 'c-10',
+    customerName: 'Paula Loureiro',
+    cashierName: 'Carmen Lago (Tienda)',
+    items: [
+      { name: 'Bote Bolas Head Padel Pro S', qty: 2, unitPrice: 6.5, category: 'Grip/Pelotas' },
     ],
   },
 ];

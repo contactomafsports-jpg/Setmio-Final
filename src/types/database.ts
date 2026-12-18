@@ -722,6 +722,7 @@ export interface POSTransactionItem {
   conceptType?: PaymentConceptType;
   amount: number;
   paymentMethod: string;
+  status?: 'completed' | 'pending' | 'refunded';
   channel?: PaymentChannel;
   venueId?: string;
   venueName?: string;

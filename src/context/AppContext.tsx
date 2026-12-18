@@ -3216,10 +3216,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [pageBlocks, setPageBlocks] = useState<PageBlock[]>(() => readDemoState('setmio_demo_page_blocks_v2', INITIAL_PAGE_BLOCKS));
   const [smartDevices, setSmartDevices] = useState<SmartCourtDevice[]>(INITIAL_SMART_DEVICES);
   const [cafeProducts, setCafeProducts] = useState<CafeProduct[]>(() =>
-    readDemoState('setmio_demo_cafe_v2', INITIAL_CAFE_PRODUCTS)
+    readDemoState('setmio_demo_cafe_v3', INITIAL_CAFE_PRODUCTS)
   );
   const [posTransactions, setPosTransactions] = useState<POSTransactionItem[]>(() =>
-    readDemoState('setmio_demo_pos_transactions_v2', INITIAL_POS_TRANSACTIONS)
+    readDemoState('setmio_demo_pos_transactions_v3', INITIAL_POS_TRANSACTIONS)
   );
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
 
@@ -3298,8 +3298,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);
-    saveDemoState('setmio_demo_cafe_v2', cafeProducts);
-    saveDemoState('setmio_demo_pos_transactions_v2', posTransactions);
+    saveDemoState('setmio_demo_cafe_v3', cafeProducts);
+    saveDemoState('setmio_demo_pos_transactions_v3', posTransactions);
   }, [courts, bookings, openMatches, tournaments, rankings, pageBlocks, cart, favorites, cafeProducts, posTransactions]);
 
   const toggleFavorite = (itemId: string) => {
@@ -4401,13 +4401,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const created: POSTransactionItem = {
         ...tx,
         id: resolvedId,
+        status: tx.status || 'completed',
         channel: resolvedChannel,
         dateIso: tx.dateIso || getTodayIso(),
       };
       setPosTransactions((prev) => {
         const safeId = prev.some((p) => p.id === created.id) ? computeNextTxId(prev) : created.id;
         const next = [{ ...created, id: safeId }, ...prev];
-        saveDemoState('setmio_demo_pos_transactions_v2', next);
+        saveDemoState('setmio_demo_pos_transactions_v3', next);
         return next;
       });
       return created;

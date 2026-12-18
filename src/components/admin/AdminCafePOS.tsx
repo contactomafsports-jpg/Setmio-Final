@@ -60,10 +60,13 @@ import {
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
+  AdminSearchFilterRow,
+  AdminFilterFormPage,
+  AdminFilterOptionGrid,
   useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity, getTodayIso } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity, getTodayIso, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   computeBookingPaymentBreakdown,
@@ -1113,6 +1116,10 @@ export const AdminCafePOS: React.FC<{
   });
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState('all');
+  const [catalogStockFilter, setCatalogStockFilter] = useState<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all');
+  const [isCatalogFiltersOpen, setIsCatalogFiltersOpen] = useState(false);
+  const [draftCatalogCategory, setDraftCatalogCategory] = useState('all');
+  const [draftCatalogStock, setDraftCatalogStock] = useState<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all');
   const catalogVenueFilter = consultationVenueId;
 
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
@@ -1122,10 +1129,12 @@ export const AdminCafePOS: React.FC<{
 
   const openCatalogView = () => {
     saveScrollSnapshot('origin:pos_cafe_sub');
+    setIsCatalogFiltersOpen(false);
     setIsCatalogManagementOpen(true);
   };
 
   const closeCatalogView = () => {
+    setIsCatalogFiltersOpen(false);
     setIsCatalogManagementOpen(false);
     const saved = consumeScrollSnapshot('origin:pos_cafe_sub');
     if (saved !== null) {
@@ -1139,10 +1148,12 @@ export const AdminCafePOS: React.FC<{
 
   const openTransactionsView = () => {
     saveScrollSnapshot('origin:pos_cafe_sub');
+    setIsPaymentFiltersOpen(false);
     setTransactionsModalOpen(true);
   };
 
   const closeTransactionsView = () => {
+    setIsPaymentFiltersOpen(false);
     setTransactionsModalOpen(false);
     const saved = consumeScrollSnapshot('origin:pos_cafe_sub');
     if (saved !== null) {
@@ -1154,12 +1165,83 @@ export const AdminCafePOS: React.FC<{
     }
   };
 
-  // Filtros Avanzados para Pagos Globales
-  const [paymentShiftFilter, setPaymentShiftFilter] = useState<string>('all');
-  const [paymentCashierFilter, setPaymentCashierFilter] = useState<string>('all');
+  // Filtros Avanzados para Pagos Globales (2º nivel formulario)
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all');
-  const [paymentChannelFilter, setPaymentChannelFilter] = useState<'all' | PaymentChannel>('all');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<'all' | 'completed' | 'pending' | 'refunded'>('all');
+  const [paymentDateFilter, setPaymentDateFilter] = useState<string>('all');
+  const [isPaymentFiltersOpen, setIsPaymentFiltersOpen] = useState(false);
+  const [draftPaymentMethod, setDraftPaymentMethod] = useState<string>('all');
+  const [draftPaymentStatus, setDraftPaymentStatus] = useState<'all' | 'completed' | 'pending' | 'refunded'>('all');
+  const [draftPaymentDate, setDraftPaymentDate] = useState<string>('all');
   const [paymentSearch, setPaymentSearch] = useState<string>('');
+
+  const activeCatalogFiltersCount =
+    (catalogCategoryFilter !== 'all' ? 1 : 0) +
+    (catalogStockFilter !== 'all' ? 1 : 0);
+
+  const activePaymentFiltersCount =
+    (paymentMethodFilter !== 'all' ? 1 : 0) +
+    (paymentStatusFilter !== 'all' ? 1 : 0) +
+    (paymentDateFilter !== 'all' ? 1 : 0);
+
+  const openCatalogFiltersPage = () => {
+    saveScrollSnapshot('origin:pos_catalog_filters');
+    setDraftCatalogCategory(catalogCategoryFilter);
+    setDraftCatalogStock(catalogStockFilter);
+    setIsCatalogFiltersOpen(true);
+  };
+
+  const closeCatalogFiltersPage = () => {
+    setIsCatalogFiltersOpen(false);
+    const saved = consumeScrollSnapshot('origin:pos_catalog_filters');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+      });
+    }
+  };
+
+  const applyCatalogFilters = () => {
+    setCatalogCategoryFilter(draftCatalogCategory);
+    setCatalogStockFilter(draftCatalogStock);
+    closeCatalogFiltersPage();
+  };
+
+  const clearCatalogFilters = () => {
+    setDraftCatalogCategory('all');
+    setDraftCatalogStock('all');
+  };
+
+  const openPaymentFiltersPage = () => {
+    saveScrollSnapshot('origin:pos_payment_filters');
+    setDraftPaymentMethod(paymentMethodFilter);
+    setDraftPaymentStatus(paymentStatusFilter);
+    setDraftPaymentDate(paymentDateFilter);
+    setIsPaymentFiltersOpen(true);
+  };
+
+  const closePaymentFiltersPage = () => {
+    setIsPaymentFiltersOpen(false);
+    const saved = consumeScrollSnapshot('origin:pos_payment_filters');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+      });
+    }
+  };
+
+  const applyPaymentFilters = () => {
+    setPaymentMethodFilter(draftPaymentMethod);
+    setPaymentStatusFilter(draftPaymentStatus);
+    setPaymentDateFilter(draftPaymentDate);
+    closePaymentFiltersPage();
+  };
+
+  const clearPaymentFilters = () => {
+    setDraftPaymentMethod('all');
+    setDraftPaymentStatus('all');
+    setDraftPaymentDate('all');
+  };
 
   const [isChargeConfirmOpen, setIsChargeConfirmOpen] = useState(false);
 
@@ -1693,6 +1775,7 @@ export const AdminCafePOS: React.FC<{
   };
 
   const openPosTransactionDoc = (tx: POSTransactionItem, kind: 'ticket' | 'recibo') => {
+    const resolvedStatus = tx.status || 'completed';
     setPosViewerDoc({
       kind,
       id: `${kind}-${tx.id}`,
@@ -1700,8 +1783,13 @@ export const AdminCafePOS: React.FC<{
       title: kind === 'recibo' ? `Recibo de cobro · ${tx.concept}` : `Ticket TPV · ${tx.concept}`,
       subtitle: `${currentTenant.name} · ${formatVenueDisplayName(tx.venueName, tx.venueId)}`,
       issueDate: `${tx.date || 'Hoy'} · ${tx.time}`,
-      statusLabel: 'Cobrado',
-      statusTone: 'paid',
+      statusLabel:
+        resolvedStatus === 'pending'
+          ? 'Pendiente'
+          : resolvedStatus === 'refunded'
+          ? 'Reembolsado'
+          : 'Cobrado',
+      statusTone: resolvedStatus === 'pending' ? 'pending' : 'paid',
       venueName: formatVenueDisplayName(tx.venueName, tx.venueId),
       paymentMethodLabel: tx.paymentMethod,
       recipient: {
@@ -1855,19 +1943,38 @@ export const AdminCafePOS: React.FC<{
     triggerDemoToast('Stock Actualizado', `Existencias de "${prod.name}": ${newStock} uds.`, 'success');
   };
 
+  // Productos de la sede elegida (alimenta el dashboard KPI de Productos TPV)
+  const venueCatalogProducts = useMemo(() => {
+    const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+    return cafeProducts.filter((p) => {
+      if (catalogVenueFilter === 'all') return true;
+      return (p.venueId || defaultVenueId) === catalogVenueFilter;
+    });
+  }, [cafeProducts, catalogVenueFilter, concreteVenues]);
+
   // Productos filtrados para la Vista Nivel 2 de Catálogo Completo e Inventario
   const filteredCatalogProducts = useMemo(() => {
-    return cafeProducts.filter((p) => {
-      const matchVenue =
-        catalogVenueFilter === 'all' ||
-        !p.venueId ||
-        p.venueId === catalogVenueFilter;
+    const term = catalogSearch.toLowerCase().trim();
+    return venueCatalogProducts.filter((p) => {
       const matchCat = catalogCategoryFilter === 'all' || p.category === catalogCategoryFilter;
-      const term = catalogSearch.toLowerCase().trim();
+      const stockCount = Math.max(0, Number(p.stock) || 0);
+      const matchStock =
+        catalogStockFilter === 'all' ||
+        (catalogStockFilter === 'in_stock' && stockCount > 5) ||
+        (catalogStockFilter === 'low_stock' && stockCount > 0 && stockCount <= 5) ||
+        (catalogStockFilter === 'out_of_stock' && stockCount === 0);
       const matchTerm = !term || p.name.toLowerCase().includes(term) || p.category.toLowerCase().includes(term);
-      return matchVenue && matchCat && matchTerm;
+      return matchCat && matchStock && matchTerm;
     });
-  }, [cafeProducts, catalogCategoryFilter, catalogSearch, catalogVenueFilter]);
+  }, [venueCatalogProducts, catalogCategoryFilter, catalogStockFilter, catalogSearch]);
+
+  const activeCatalogVenueLabel = useMemo(
+    () =>
+      isAllPosVenues
+        ? 'Todas las sedes'
+        : formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
+    [isAllPosVenues, selectedVenue, consultationVenueId]
+  );
 
   const posVenuePayments = useMemo(() => {
     const todayIso = getTodayIso();
@@ -1889,35 +1996,43 @@ export const AdminCafePOS: React.FC<{
 
   // Pagos Consolidados Multi-Turno y Multi-Canal con Filtros Avanzados
   const filteredGlobalPayments = useMemo(() => {
+    const todayIso = getTodayIso();
+    const yesterdayIso = getRelativeIsoDate(-1);
     return posVenuePayments.filter((tx) => {
-      // 1. Filtro Canal (Mostrador / Online / App)
-      if (paymentChannelFilter !== 'all') {
-        if (resolveTransactionChannel(tx) !== paymentChannelFilter) return false;
-      }
-      // 2. Filtro Cajero / Recepcionista
-      if (paymentCashierFilter !== 'all') {
-        if (!tx.cashierName?.toLowerCase().includes(paymentCashierFilter.toLowerCase())) return false;
-      }
-      // 3. Filtro Método de Pago
+      // 1. Filtro Método de Pago
       if (paymentMethodFilter !== 'all') {
         const pm = tx.paymentMethod?.toLowerCase() || '';
         if (paymentMethodFilter === 'Tarjeta') {
           if (!pm.includes('tarjeta') && !pm.includes('datáfono') && !pm.includes('stripe')) return false;
+        } else if (paymentMethodFilter === 'Pago Online') {
+          if (!pm.includes('online') && !pm.includes('web')) return false;
+        } else if (paymentMethodFilter === 'Cobro App') {
+          if (!pm.includes('app')) return false;
         } else if (!pm.includes(paymentMethodFilter.toLowerCase())) {
           return false;
         }
       }
-      // 4. Filtro Turno / Fecha
-      if (paymentShiftFilter !== 'all') {
-        if (paymentShiftFilter === 'today' && tx.date !== 'Hoy') return false;
-        if (paymentShiftFilter === 'yesterday' && tx.date !== 'Ayer') return false;
-        if (paymentShiftFilter === 'morning' && tx.shift !== 'Turno Mañana') return false;
-        if (paymentShiftFilter === 'afternoon' && tx.shift !== 'Turno Tarde') return false;
-        if (paymentShiftFilter === 'night' && tx.shift !== 'Turno Noche') return false;
+      // 2. Filtro Estado
+      const txStatus = tx.status || 'completed';
+      if (paymentStatusFilter !== 'all' && txStatus !== paymentStatusFilter) {
+        return false;
       }
-      // 5. Búsqueda de texto
+      // 3. Filtro Fecha
+      if (paymentDateFilter !== 'all') {
+        const txIso =
+          tx.dateIso ||
+          (tx.date === 'Hoy' ? todayIso : tx.date === 'Ayer' ? yesterdayIso : '');
+        if (paymentDateFilter === 'today') {
+          if (tx.date !== 'Hoy' && txIso !== todayIso) return false;
+        } else if (paymentDateFilter === 'yesterday') {
+          if (tx.date !== 'Ayer' && txIso !== yesterdayIso) return false;
+        } else if (txIso !== paymentDateFilter) {
+          return false;
+        }
+      }
+      // 4. Búsqueda de texto
       if (paymentSearch.trim()) {
-        const q = paymentSearch.toLowerCase();
+        const q = paymentSearch.toLowerCase().trim();
         const matchConcept = tx.concept.toLowerCase().includes(q);
         const matchCustomer = tx.customerName?.toLowerCase().includes(q);
         const matchId = tx.id.toLowerCase().includes(q);
@@ -1927,10 +2042,9 @@ export const AdminCafePOS: React.FC<{
     });
   }, [
     posVenuePayments,
-    paymentChannelFilter,
-    paymentCashierFilter,
     paymentMethodFilter,
-    paymentShiftFilter,
+    paymentStatusFilter,
+    paymentDateFilter,
     paymentSearch,
   ]);
 
@@ -2099,15 +2213,47 @@ export const AdminCafePOS: React.FC<{
       )}
 
       {/* ======================================================================
-          NIVEL 2: PÁGINA DE DETALLE - PRODUCTOS E INVENTARIO
-          (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
+          NIVEL 2: PÁGINA DE DETALLE - PRODUCTOS TPV
           ====================================================================== */}
-      {isCatalogManagementOpen && (
+      {isCatalogManagementOpen && isCatalogFiltersOpen && (
+        <AdminFilterFormPage
+          eyebrow="Productos TPV"
+          onBack={closeCatalogFiltersPage}
+          onApply={applyCatalogFilters}
+          onClear={clearCatalogFilters}
+        >
+          <AdminFilterOptionGrid
+            label="Categoría"
+            value={draftCatalogCategory}
+            onChange={setDraftCatalogCategory}
+            options={[
+              { value: 'all', label: 'Todas' },
+              ...categories
+                .filter((c) => c !== 'all')
+                .map((c) => ({ value: c, label: c })),
+            ]}
+          />
+
+          <AdminFilterOptionGrid
+            label="Estado de stock"
+            value={draftCatalogStock}
+            onChange={(val) => setDraftCatalogStock(val as 'all' | 'in_stock' | 'low_stock' | 'out_of_stock')}
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'in_stock', label: 'En stock (> 5 uds)' },
+              { value: 'low_stock', label: 'Stock bajo (1-5 uds)' },
+              { value: 'out_of_stock', label: 'Sin stock (0 uds)' },
+            ]}
+          />
+        </AdminFilterFormPage>
+      )}
+
+      {isCatalogManagementOpen && !isCatalogFiltersOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="space-y-5">
             <AdminSectionHeader
               variant="secondary"
-              title="Productos"
+              title="Productos TPV"
               allowAllVenues={!isReception}
               showVenueChip={true}
               onBack={closeCatalogView}
@@ -2132,94 +2278,73 @@ export const AdminCafePOS: React.FC<{
             <AdminKPIStrip
               items={[
                 {
-                  label: 'Total artículos',
-                  value: String(filteredCatalogProducts.length),
-                  hint: isAllPosVenues ? 'Todas las sedes' : 'En sede',
+                  label: 'Productos',
+                  value: String(venueCatalogProducts.length),
+                  hint: isAllPosVenues ? 'Todas las sedes' : `En ${activeCatalogVenueLabel}`,
                   icon: Package,
                 },
                 {
                   label: 'Destacados TPV',
-                  value: String(filteredCatalogProducts.filter((p) => p.isFeatured !== false).length),
-                  hint: 'En mostrador',
+                  value: String(venueCatalogProducts.filter((p) => p.isFeatured !== false).length),
+                  hint: isAllPosVenues ? 'En mostrador' : `Mostrador ${activeCatalogVenueLabel}`,
                   icon: Tag,
                   accent: true,
                 },
                 {
                   label: 'Existencias',
-                  value: `${filteredCatalogProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
-                  hint: 'Stock consultado',
+                  value: `${venueCatalogProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
+                  hint: isAllPosVenues ? 'Stock total' : `Stock en ${activeCatalogVenueLabel}`,
                   icon: Layers,
                 },
                 isReception
                   ? {
                       label: 'Stock bajo',
-                      value: String(filteredCatalogProducts.filter((p) => (p.stock || 0) <= 5).length),
-                      hint: 'Stock ≤ 5 uds',
+                      value: String(venueCatalogProducts.filter((p) => (p.stock || 0) <= 5).length),
+                      hint: `Stock ≤ 5 · ${activeCatalogVenueLabel}`,
                       icon: Clock,
                     }
                   : {
                       label: 'Valor inventario',
-                      value: formatEuro(filteredCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
-                      hint: 'PVP acumulado',
+                      value: formatEuro(venueCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
+                      hint: isAllPosVenues ? 'PVP total' : `PVP en ${activeCatalogVenueLabel}`,
                       icon: Euro,
                     },
               ]}
             />
 
-            {/* Filtros Limpios de Catálogo + Sede local de alta/stock (no cambia sede global) */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
-              {/* Buscador */}
-              <div className={`${hasMultipleVenues ? 'sm:col-span-5' : 'sm:col-span-8'} relative`}>
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={catalogSearch}
-                  onChange={(e) => setCatalogSearch(e.target.value)}
-                  placeholder="Buscar artículo por nombre"
-                  className="w-full h-11 pl-10 pr-4 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs font-semibold text-slate-900 dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
-
-              {/* Filtro por Categoría */}
-              <div className={`${hasMultipleVenues ? 'sm:col-span-3' : 'sm:col-span-4'}`}>
-                <select
-                  value={catalogCategoryFilter}
-                  onChange={(e) => setCatalogCategoryFilter(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                >
-                  <option value="all">Todas las Categorías</option>
-                  {categories.filter((c) => c !== 'all').map((c) => (
-                    <option key={`cat-filter-${c}`} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {hasMultipleVenues && (
-                <div className="sm:col-span-4">
-                  <select
-                    value={resolvedLocalPosVenueId}
-                    onChange={(e) => setLocalPosVenueId(e.target.value)}
-                    aria-label="Sede local para alta y stock"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    {concreteVenues.map((v) => (
-                      <option key={`stock-local-${v.id}`} value={v.id}>
-                        Stock local: {formatVenueDisplayName(v.shortName || v.name, v.id)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
+            {/* Buscador grande + icono de filtros en la misma fila */}
+            <AdminSearchFilterRow
+              searchValue={catalogSearch}
+              onSearchChange={setCatalogSearch}
+              placeholder="Buscar artículo o categoría"
+              onOpenFilters={openCatalogFiltersPage}
+              activeFiltersCount={activeCatalogFiltersCount}
+              filterAriaLabel={
+                activeCatalogFiltersCount > 0
+                  ? `Filtros de Productos TPV (${activeCatalogFiltersCount} activos)`
+                  : 'Filtros de Productos TPV'
+              }
+            />
 
             {/* Listado de Artículos con Diseño Minimalista */}
             <div className="space-y-2">
               {filteredCatalogProducts.length === 0 ? (
-                <div className="p-12 text-center text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D]">
-                  <Package className="w-10 h-10 mx-auto mb-2 opacity-40 text-slate-400" />
-                  No hay productos que coincidan con la búsqueda o filtros.
+                <div className="p-10 text-center text-slate-500 dark:text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+                  <Package className="w-10 h-10 mx-auto opacity-40 text-slate-400" />
+                  <p>No hay productos que coincidan con la búsqueda o filtros.</p>
+                  {(catalogSearch || activeCatalogFiltersCount > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCatalogSearch('');
+                        setCatalogCategoryFilter('all');
+                        setCatalogStockFilter('all');
+                      }}
+                      className={ADMIN_BTN_SECONDARY}
+                    >
+                      Limpiar filtros
+                    </button>
+                  )}
                 </div>
               ) : (
                 filteredCatalogProducts.map((prod) => {
@@ -2228,6 +2353,10 @@ export const AdminCafePOS: React.FC<{
                     prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName || venues.find((v) => v.id === prod.venueId)?.name,
                     prod.venueId
                   );
+                  const stockCount = Math.max(0, Number(prod.stock) || 0);
+                  const stockLabelText = isAllPosVenues
+                    ? `Stock en ${itemVenueName}`
+                    : `Stock en ${activeCatalogVenueLabel}`;
 
                   return (
                     <div
@@ -2268,18 +2397,31 @@ export const AdminCafePOS: React.FC<{
                             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10px] uppercase shrink-0">
                               {prod.category}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[10.5px] inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
-                              <Building2 className="w-3 h-3 text-[#64748B] dark:text-slate-400 shrink-0" />
-                              <span>{itemVenueName}</span>
-                            </span>
+                            {isAllPosVenues && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[10.5px] inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                                <Building2 className="w-3 h-3 text-[#64748B] dark:text-slate-400 shrink-0" />
+                                <span>{itemVenueName}</span>
+                              </span>
+                            )}
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                               {formatEuro(prod.price)}
                             </span>
-                            <span className="text-[11px] text-slate-400 font-medium">
-                              · Stock actual: <strong className="text-slate-700 dark:text-slate-200 tabular-nums">{prod.stock} uds</strong>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              · {stockLabelText}:{' '}
+                              <strong
+                                className={`tabular-nums ${
+                                  stockCount === 0
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : stockCount <= 5
+                                    ? 'text-amber-600 dark:text-amber-400'
+                                    : 'text-[#0B1A2D] dark:text-slate-200'
+                                }`}
+                              >
+                                {stockCount} uds
+                              </strong>
                             </span>
                           </div>
                         </div>
@@ -2824,9 +2966,95 @@ export const AdminCafePOS: React.FC<{
 
       {/* ======================================================================
           NIVEL 2: PÁGINA DE DETALLE - PAGOS
-          (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
-      {transactionsModalOpen && (
+      {transactionsModalOpen && isPaymentFiltersOpen && (
+        <AdminFilterFormPage
+          eyebrow="Pagos TPV"
+          onBack={closePaymentFiltersPage}
+          onApply={applyPaymentFilters}
+          onClear={clearPaymentFilters}
+        >
+          <AdminFilterOptionGrid
+            label="Método de pago"
+            value={draftPaymentMethod}
+            onChange={setDraftPaymentMethod}
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'Tarjeta', label: 'Tarjeta / Datáfono' },
+              { value: 'Efectivo', label: 'Efectivo' },
+              { value: 'Monedero', label: 'Monedero' },
+              { value: 'Pago Online', label: 'Pago Online' },
+              { value: 'Cobro App', label: 'Cobro App' },
+              { value: 'Bizum', label: 'Bizum' },
+            ]}
+          />
+
+          <AdminFilterOptionGrid
+            label="Estado"
+            value={draftPaymentStatus}
+            onChange={(val) => setDraftPaymentStatus(val as 'all' | 'completed' | 'pending' | 'refunded')}
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'completed', label: 'Cobrado' },
+              { value: 'pending', label: 'Pendiente' },
+              { value: 'refunded', label: 'Reembolsado' },
+            ]}
+          />
+
+          <div className="space-y-2.5">
+            <AdminFilterOptionGrid
+              label="Fecha"
+              columnsClass="grid-cols-3"
+              value={
+                draftPaymentDate === 'all' || draftPaymentDate === 'today' || draftPaymentDate === 'yesterday'
+                  ? draftPaymentDate
+                  : 'custom'
+              }
+              onChange={(val) => {
+                if (val === 'custom') {
+                  setDraftPaymentDate(getTodayIso());
+                } else {
+                  setDraftPaymentDate(val);
+                }
+              }}
+              options={[
+                { value: 'all', label: 'Todas' },
+                { value: 'today', label: 'Hoy' },
+                ...(isReception ? [] : [{ value: 'yesterday', label: 'Ayer' }]),
+              ]}
+            />
+
+            <div className="space-y-1.5 pt-1">
+              <label
+                htmlFor="pos-payment-filter-date"
+                className={ADMIN_FORM_LABEL_CLASS}
+              >
+                Fecha específica
+              </label>
+              <input
+                id="pos-payment-filter-date"
+                type="date"
+                value={
+                  draftPaymentDate === 'today'
+                    ? getTodayIso()
+                    : draftPaymentDate === 'yesterday'
+                    ? getRelativeIsoDate(-1)
+                    : draftPaymentDate === 'all'
+                    ? ''
+                    : draftPaymentDate
+                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDraftPaymentDate(val || 'all');
+                }}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+        </AdminFilterFormPage>
+      )}
+
+      {transactionsModalOpen && !isPaymentFiltersOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="space-y-5">
             <AdminSectionHeader
@@ -2926,82 +3154,63 @@ export const AdminCafePOS: React.FC<{
               </div>
             </div>
 
-            {/* Barra de Filtros Compactos Integrados */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 text-xs">
-              {/* 1. Buscador Rápido */}
-              <div className="sm:col-span-2 lg:col-span-5 relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={paymentSearch}
-                  onChange={(e) => setPaymentSearch(e.target.value)}
-                  placeholder="Buscar por cliente, concepto o referencia"
-                  className="w-full h-11 pl-10 pr-4 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-slate-900 dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
-
-              {/* 2. Canal */}
-              <div className="lg:col-span-2">
-                <select
-                  value={paymentChannelFilter}
-                  onChange={(e) => setPaymentChannelFilter(e.target.value as 'all' | PaymentChannel)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                >
-                  <option value="all">Todos los canales</option>
-                  <option value="counter">Mostrador</option>
-                  <option value="online">Online</option>
-                  <option value="app">App</option>
-                </select>
-              </div>
-
-              {/* 3. Turno / Período */}
-              <div className="lg:col-span-3">
-                <select
-                  value={paymentShiftFilter}
-                  onChange={(e) => setPaymentShiftFilter(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                >
-                  <option value="all">Todos los turnos</option>
-                  <option value="today">Hoy</option>
-                  <option value="morning">Turno Mañana</option>
-                  <option value="afternoon">Turno Tarde</option>
-                  <option value="night">Turno Noche</option>
-                  {!isReception && <option value="yesterday">Ayer</option>}
-                </select>
-              </div>
-
-              {/* 4. Método de Pago */}
-              <div className="lg:col-span-2">
-                <select
-                  value={paymentMethodFilter}
-                  onChange={(e) => setPaymentMethodFilter(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                >
-                  <option value="all">Todos los métodos</option>
-                  <option value="Tarjeta">Tarjeta / Datáfono</option>
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Monedero">Monedero</option>
-                  <option value="Bizum">Bizum</option>
-                </select>
-              </div>
-            </div>
+            {/* Buscador grande + icono de filtros en la misma fila */}
+            <AdminSearchFilterRow
+              searchValue={paymentSearch}
+              onSearchChange={setPaymentSearch}
+              placeholder="Buscar por cliente, concepto o referencia"
+              onOpenFilters={openPaymentFiltersPage}
+              activeFiltersCount={activePaymentFiltersCount}
+              filterAriaLabel={
+                activePaymentFiltersCount > 0
+                  ? `Filtros de Pagos TPV (${activePaymentFiltersCount} activos)`
+                  : 'Filtros de Pagos TPV'
+              }
+            />
 
             {/* Listado Vertical de Pagos en Tarjetas Minimalistas (Design System Global) */}
             <div className="space-y-2">
               {filteredGlobalPayments.length === 0 ? (
-                <div className="p-12 text-center text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D]">
-                  <Receipt className="w-10 h-10 mx-auto mb-2 opacity-40 text-slate-400" />
-                  No se encontraron pagos con los filtros seleccionados.
+                <div className="p-10 text-center text-slate-500 dark:text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+                  <Receipt className="w-10 h-10 mx-auto opacity-40 text-slate-400" />
+                  <p>No se encontraron pagos con los filtros seleccionados.</p>
+                  {(paymentSearch || activePaymentFiltersCount > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentSearch('');
+                        setPaymentMethodFilter('all');
+                        setPaymentStatusFilter('all');
+                        setPaymentDateFilter('all');
+                      }}
+                      className={ADMIN_BTN_SECONDARY}
+                    >
+                      Limpiar filtros
+                    </button>
+                  )}
                 </div>
               ) : (
                 filteredGlobalPayments.map((tx) => {
                   const txChannel = resolveTransactionChannel(tx);
+                  const txStatus = tx.status || 'completed';
                   const channelBadgeClass =
                     txChannel === 'online'
                       ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800/50'
                       : txChannel === 'app'
                       ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
                       : 'bg-slate-100 dark:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D]';
+                  const statusBadgeClass =
+                    txStatus === 'pending'
+                      ? 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/40'
+                      : txStatus === 'refunded'
+                      ? 'text-rose-700 dark:text-rose-300 bg-rose-500/15 border-rose-500/40'
+                      : 'text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border-[#B7F229]/55';
+                  const statusBadgeLabel =
+                    txStatus === 'pending'
+                      ? 'Pendiente'
+                      : txStatus === 'refunded'
+                      ? 'Reembolsado'
+                      : 'Cobrado';
                   return (
                   <div
                     key={tx.id}
@@ -3053,11 +3262,11 @@ export const AdminCafePOS: React.FC<{
                     <div className="text-right shrink-0 flex items-center gap-3">
                       <div>
                         <div className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          +{formatEuro(tx.amount)}
+                          {txStatus === 'refunded' ? '-' : '+'}{formatEuro(tx.amount)}
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border border-[#B7F229]/55 px-1.5 py-0.5 rounded">
-                          <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                          <span>Cobrado</span>
+                        <span className={`inline-flex items-center gap-1 text-[9px] font-bold border px-1.5 py-0.5 rounded ${statusBadgeClass}`}>
+                          {txStatus === 'completed' && <Check className="w-2.5 h-2.5 stroke-[2.5]" />}
+                          <span>{statusBadgeLabel}</span>
                         </span>
                       </div>
                       <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] group-hover:translate-x-0.5 transition-transform" />
@@ -3092,7 +3301,13 @@ export const AdminCafePOS: React.FC<{
         title={selectedPaymentDetail ? `Detalle del Pago #${selectedPaymentDetail.id}` : 'Detalle del Pago'}
         subtitle={
           selectedPaymentDetail
-            ? `${selectedPaymentDetail.date || 'Hoy'} · ${selectedPaymentDetail.time} · Completado`
+            ? `${selectedPaymentDetail.date || 'Hoy'} · ${selectedPaymentDetail.time} · ${
+                (selectedPaymentDetail.status || 'completed') === 'pending'
+                  ? 'Pendiente'
+                  : (selectedPaymentDetail.status || 'completed') === 'refunded'
+                  ? 'Reembolsado'
+                  : 'Cobrado'
+              }`
             : undefined
         }
       >

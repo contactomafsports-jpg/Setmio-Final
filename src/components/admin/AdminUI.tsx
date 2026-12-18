@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, MoreHorizontal, Trophy, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, MoreHorizontal, Search, SlidersHorizontal, Trophy, X, type LucideIcon } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
@@ -2790,5 +2790,200 @@ export const AdminCheckbox: React.FC<AdminCheckboxProps> = ({
     </span>
   );
 };
+
+/* ============================================================================
+   PATRÓN UNIFICADO DE BÚSQUEDA Y PÁGINA DE FILTROS DE SEGUNDO NIVEL
+   ============================================================================ */
+
+export interface AdminSearchFilterRowProps {
+  searchValue: string;
+  onSearchChange: (value: string) => void;
+  placeholder: string;
+  onOpenFilters: () => void;
+  activeFiltersCount?: number;
+  searchAriaLabel?: string;
+  filterAriaLabel?: string;
+  className?: string;
+}
+
+export const AdminSearchFilterRow: React.FC<AdminSearchFilterRowProps> = ({
+  searchValue,
+  onSearchChange,
+  placeholder,
+  onOpenFilters,
+  activeFiltersCount = 0,
+  searchAriaLabel,
+  filterAriaLabel,
+  className = '',
+}) => {
+  const hasActiveFilters = activeFiltersCount > 0;
+  return (
+    <div className={`flex items-center gap-2.5 w-full ${className}`}>
+      <div className="relative flex-1 min-w-0">
+        <Search className="w-4.5 h-4.5 text-[#64748B] dark:text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={searchValue}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={placeholder}
+          aria-label={searchAriaLabel || placeholder}
+          className="w-full min-h-[48px] h-12 pl-11 pr-10 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
+        />
+        {searchValue && (
+          <button
+            type="button"
+            onClick={() => onSearchChange('')}
+            aria-label="Limpiar búsqueda"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onOpenFilters}
+        aria-label={
+          filterAriaLabel ||
+          (hasActiveFilters ? `Filtros (${activeFiltersCount} activos)` : 'Filtros')
+        }
+        title={hasActiveFilters ? `Filtros (${activeFiltersCount} activos)` : 'Filtros'}
+        className={`relative w-12 h-12 min-w-[48px] min-h-[48px] rounded-full shrink-0 inline-flex items-center justify-center border transition active:scale-95 cursor-pointer shadow-2xs ${
+          hasActiveFilters
+            ? 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D]'
+            : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
+        }`}
+      >
+        <SlidersHorizontal className="w-5 h-5 stroke-[2.2]" />
+        {hasActiveFilters && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#0B1A2D] text-[#B7F229] dark:bg-white dark:text-[#0B1A2D] border-2 border-[#F5F7F8] dark:border-[#0B1A2D] text-[10.5px] font-extrabold inline-flex items-center justify-center tabular-nums"
+          >
+            {activeFiltersCount}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+};
+
+export interface AdminFilterOptionItem<T extends string = string> {
+  value: T;
+  label: string;
+}
+
+export interface AdminFilterOptionGridProps<T extends string = string> {
+  label: string;
+  options: AdminFilterOptionItem<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  columnsClass?: string;
+}
+
+export function AdminFilterOptionGrid<T extends string = string>({
+  label,
+  options,
+  value,
+  onChange,
+  columnsClass = 'grid-cols-2',
+}: AdminFilterOptionGridProps<T>) {
+  const labelId = React.useId();
+  return (
+    <div role="group" aria-labelledby={labelId} className="space-y-2.5">
+      <span id={labelId} className={ADMIN_FORM_LABEL_CLASS}>
+        {label}
+      </span>
+      <div className={`grid ${columnsClass} gap-2`}>
+        {options.map((opt) => {
+          const isSelected = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onChange(opt.value)}
+              className={`min-h-[44px] px-3.5 py-2.5 rounded-[14px] border text-[13px] font-bold text-left flex items-center justify-between gap-2 transition cursor-pointer active:scale-[0.98] ${
+                isSelected
+                  ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D]'
+                  : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
+              }`}
+            >
+              <span className="truncate">{opt.label}</span>
+              {isSelected && (
+                <Check className="w-4 h-4 shrink-0 stroke-[2.5] text-[#B7F229] dark:text-[#0B1A2D]" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export interface AdminFilterFormPageProps {
+  eyebrow: string;
+  title?: string;
+  onBack: () => void;
+  onApply: () => void;
+  onClear: () => void;
+  applyLabel?: string;
+  clearLabel?: string;
+  children: React.ReactNode;
+}
+
+export const AdminFilterFormPage: React.FC<AdminFilterFormPageProps> = ({
+  eyebrow,
+  title = 'Filtros',
+  onBack,
+  onApply,
+  onClear,
+  applyLabel = 'Aplicar',
+  clearLabel = 'Limpiar',
+  children,
+}) => {
+  useScrollResetOnOpen(true);
+
+  return (
+    <div className="space-y-5 pb-24 sm:pb-12 animate-in fade-in duration-150" data-level="2">
+      <AdminCollapsibleTitle
+        variant="detalle"
+        title={title}
+        eyebrow={eyebrow}
+        onBack={onBack}
+      />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onApply();
+        }}
+        className="space-y-5"
+      >
+        <div className={`${ADMIN_FORM_SECTION_CLASS} space-y-6`}>
+          {children}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onClear}
+            className={`${ADMIN_BTN_SECONDARY} w-full`}
+          >
+            {clearLabel}
+          </button>
+          <button
+            type="submit"
+            className={`${ADMIN_BTN_PRIMARY} w-full`}
+          >
+            {applyLabel}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
 
 
