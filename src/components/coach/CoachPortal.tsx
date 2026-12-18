@@ -26,6 +26,7 @@ import {
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { SetmioLogo } from '../common/SetmioLogo';
+import { getDemoRoleOptions } from '../../lib/demoRoles';
 import {
   ADMIN_CARD_CLASS,
   ADMIN_INPUT_CLASS,
@@ -191,6 +192,9 @@ export const CoachPortal: React.FC = () => {
     switchTenant,
     navigateToEntityWeb,
     switchDemoAccount,
+    activeDemoAccount,
+    currentView,
+    isWhiteLabelPlayerPreview,
   } = useApp();
 
   const handleViewCoachWeb = () => {
@@ -209,6 +213,13 @@ export const CoachPortal: React.FC = () => {
   const [searchStudent, setSearchStudent] = useState('');
 
   const isClubCoach = currentTenant.type === 'PADEL_CLUB';
+  const coachDisplayName = currentUser?.name?.split(' (')[0] || 'Laura Senra';
+  const scopedRoleOptions = getDemoRoleOptions({
+    activeDemoAccount,
+    currentUserRole: currentUser.role,
+    currentView,
+    isWhiteLabelPlayerPreview,
+  });
   const prevRoleTenantRef = useRef(`${currentUser.id}:${currentTenant.id}`);
 
   useEffect(() => {
@@ -339,61 +350,29 @@ export const CoachPortal: React.FC = () => {
               </div>
               <p className="text-xs text-[#64748B] dark:text-slate-400 break-words mt-0.5">
                 {isClubCoach
-                  ? `Clases asignadas y alumnos de ${currentTenant.shortName}`
-                  : 'Carlos Varela · Clases privadas, bonos y seguimiento'}
+                  ? `${coachDisplayName} · Clases asignadas y alumnos de ${currentTenant.shortName}`
+                  : `${coachDisplayName} · Clases privadas, bonos y seguimiento`}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {isClubCoach ? (
-              <div className="hidden lg:flex items-center bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'admin')}
-                  className="px-3 py-1 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                >
-                  Admin Club
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'player')}
-                  className="px-3 py-1 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                >
-                  Jugador
-                </button>
-                <span className="px-3 py-1 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
-                  Profesor
-                </span>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'reception')}
-                  className="px-3 py-1 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                >
-                  Recepción
-                </button>
-              </div>
-            ) : (
-              <div className="hidden lg:flex items-center bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold">
-                <span className="px-3 py-1 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
-                  Panel Profesor
-                </span>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('coach', 'player')}
-                  className="px-3 py-1 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                  title="Previsualizar como Jugador Propio del Profesor"
-                >
-                  Vista Jugador
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('coach', 'student')}
-                  className="px-3 py-1 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                  title="Previsualizar como Alumno con Marca Blanca"
-                >
-                  Vista Alumno
-                </button>
+            {scopedRoleOptions.length > 1 && (
+              <div className="hidden lg:flex items-center bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold gap-0.5">
+                {scopedRoleOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => switchDemoAccount(activeDemoAccount, option.subRole)}
+                    className={`px-3 py-1 rounded-full transition cursor-pointer whitespace-nowrap ${
+                      option.active
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             )}
 
@@ -406,58 +385,26 @@ export const CoachPortal: React.FC = () => {
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
         {/* Selector rápido de rol visible en móvil y tablet (< lg) */}
-        <div className="lg:hidden">
-          <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5 text-xs font-bold">
-            {isClubCoach ? (
-              <>
+        {scopedRoleOptions.length > 1 && (
+          <div className="lg:hidden">
+            <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5 text-xs font-bold">
+              {scopedRoleOptions.map((option) => (
                 <button
+                  key={option.id}
                   type="button"
-                  onClick={() => switchDemoAccount('club', 'admin')}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => switchDemoAccount(activeDemoAccount, option.subRole)}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 cursor-pointer transition ${
+                    option.active
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                  }`}
                 >
-                  Admin Club
+                  {option.label}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'reception')}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Recepción
-                </button>
-                <span className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] inline-flex items-center whitespace-nowrap shrink-0">
-                  Profesor Club
-                </span>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'player')}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Jugador
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] inline-flex items-center whitespace-nowrap shrink-0">
-                  Setmio Coach
-                </span>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('coach', 'player')}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Vista Jugador
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('coach', 'student')}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Vista Alumno
-                </button>
-              </>
-            )}
-          </AdminHorizontalScroll>
-        </div>
+              ))}
+            </AdminHorizontalScroll>
+          </div>
+        )}
 
         {/* Welcome Hero Card coherente con sistema global */}
         <section className="p-5 sm:p-6 rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] space-y-6">

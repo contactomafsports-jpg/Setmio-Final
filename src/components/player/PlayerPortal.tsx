@@ -161,6 +161,23 @@ export const PlayerPortal: React.FC = () => {
   const [tournamentSubTab, setTournamentSubTab] = useState<'inscribed' | 'in_progress' | 'upcoming'>('inscribed');
   const [selectedPlayerDrawerData, setSelectedPlayerDrawerData] = useState<ReservationDrawerData | null>(null);
 
+  const prevRoleScopeKeyRef = React.useRef(
+    `${activeDemoAccount}:${currentUser.id}:${currentTenant.id}:${isWhiteLabelPlayerPreview}`
+  );
+  React.useEffect(() => {
+    const nextKey = `${activeDemoAccount}:${currentUser.id}:${currentTenant.id}:${isWhiteLabelPlayerPreview}`;
+    if (prevRoleScopeKeyRef.current !== nextKey) {
+      prevRoleScopeKeyRef.current = nextKey;
+      setActivePlayerTab('overview');
+      setPlayerAuthState('registered');
+      setMobileDrawerOpen(false);
+      setVisitorRoleModalOpen(false);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      }
+    }
+  }, [activeDemoAccount, currentUser.id, currentTenant.id, isWhiteLabelPlayerPreview]);
+
   // Amigos y Parejas de Juego
   interface PlayerFriendItem {
     id: string;
@@ -438,10 +455,10 @@ export const PlayerPortal: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span className="font-bold text-white truncate">
-              Vista Anidada con Marca Blanca · <span className="text-emerald-300 font-extrabold">{clubDisplayName}</span>
+              Marca Blanca · <span className="text-emerald-300 font-extrabold">{clubDisplayName}</span>
             </span>
             <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 hidden md:inline">
-              {currentTenant.type === 'ACADEMY' ? 'Escuela' : currentTenant.type === 'COACH' ? 'Profesor' : 'Club'}
+              {currentTenant.type === 'ACADEMY' ? 'Alumno · Escuela' : currentTenant.type === 'COACH' ? 'Alumno · Profesor' : 'Jugador de club'}
             </span>
           </div>
 
@@ -452,7 +469,7 @@ export const PlayerPortal: React.FC = () => {
                 onClick={() => switchDemoAccount('academy', 'admin')}
                 className="shrink-0 px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
               >
-                ← Volver a Admin Escuela
+                ← Volver a Administración de escuela
               </button>
             ) : currentTenant.type === 'COACH' ? (
               <button
@@ -460,7 +477,7 @@ export const PlayerPortal: React.FC = () => {
                 onClick={() => switchDemoAccount('coach', 'coach')}
                 className="shrink-0 px-3 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
               >
-                ← Volver a Panel Profesor
+                ← Volver a Panel de profesor
               </button>
             ) : (
               <button
@@ -468,10 +485,31 @@ export const PlayerPortal: React.FC = () => {
                 onClick={() => switchDemoAccount('club', 'admin')}
                 className="shrink-0 px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
               >
-                ← Volver a Admin Club
+                ← Volver a Administrador
               </button>
             )}
           </div>
+        </aside>
+      ) : activeDemoAccount === 'coach' ? (
+        /* Vista Jugador dentro de la Demo Profesor Independiente (Marca Setmio) */
+        <aside
+          aria-label="Banner de modo jugador en Demo Profesor"
+          className="sticky top-0 z-50 bg-slate-900 text-white px-4 py-2 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+            <span className="font-extrabold text-cyan-400 truncate">
+              Demo Profesor · Jugador (Marca Setmio)
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => switchDemoAccount('coach', 'coach')}
+            className="shrink-0 px-3 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition cursor-pointer self-start sm:self-auto"
+          >
+            ← Volver a Panel de profesor
+          </button>
         </aside>
       ) : (
         /* Demo Setmio Player Neutra B2C */
@@ -537,7 +575,9 @@ export const PlayerPortal: React.FC = () => {
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{currentUser.name}</h1>
                 {isWhiteLabelPlayerPreview ? (
                   <span className="text-[10px] uppercase px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-mono font-bold">
-                    Socio #SM-408 · {currentTenant.shortName}
+                    {currentTenant.type === 'ACADEMY' || currentTenant.type === 'COACH'
+                      ? `Alumno · ${currentTenant.shortName}`
+                      : `Socio #SM-408 · ${currentTenant.shortName}`}
                   </span>
                 ) : (
                   <span className="text-[10px] uppercase px-2 py-0.5 rounded bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-800 font-mono font-bold">
@@ -548,7 +588,11 @@ export const PlayerPortal: React.FC = () => {
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {isWhiteLabelPlayerPreview ? (
                   <>
-                    App Marca Blanca de <strong>{currentTenant.name}</strong> · Acceso a pistas, tienda oficial y escuela del club · Nivel {currentUser.playLevel.toFixed(2)}
+                    App Marca Blanca de <strong>{currentTenant.name}</strong> ·{' '}
+                    {currentTenant.type === 'ACADEMY' || currentTenant.type === 'COACH'
+                      ? 'Clases, bonos, seguimiento y reservas'
+                      : 'Acceso a pistas, tienda oficial y escuela del club'}{' '}
+                    · Nivel {currentUser.playLevel.toFixed(2)}
                   </>
                 ) : (
                   <>

@@ -973,9 +973,13 @@ export const AdminStaff: React.FC<{
           ====================================================================== */}
       {selectedStaffDetail ? (
         (() => {
-          const detailGroups = academyGroups.filter(
-            (g) => selectedStaffDetail.assignedGroupIds?.includes(g.id) || g.coachName === selectedStaffDetail.name
-          );
+          const canManageSchoolGroups =
+            isCoachStaffRole(selectedStaffDetail.role) || selectedStaffDetail.role === 'ACADEMY_MANAGER';
+          const detailGroups = canManageSchoolGroups
+            ? academyGroups.filter(
+                (g) => selectedStaffDetail.assignedGroupIds?.includes(g.id) || g.coachName === selectedStaffDetail.name
+              )
+            : [];
           const detailShifts = shifts.filter((sh) => sh.staffId === selectedStaffDetail.id);
 
           const statusBadgeNode = (
@@ -1038,13 +1042,17 @@ export const AdminStaff: React.FC<{
                     variant: 'primary',
                     onClick: () => handleOpenCreateShiftModal(selectedStaffDetail.id),
                   },
-                  {
-                    id: 'assign-groups',
-                    label: 'Asignar grupos',
-                    icon: GraduationCap,
-                    variant: 'secondary',
-                    onClick: () => handleOpenAssignModal(selectedStaffDetail),
-                  },
+                  ...(canManageSchoolGroups
+                    ? [
+                        {
+                          id: 'assign-groups',
+                          label: 'Asignar grupos',
+                          icon: GraduationCap,
+                          variant: 'secondary' as const,
+                          onClick: () => handleOpenAssignModal(selectedStaffDetail),
+                        },
+                      ]
+                    : []),
                 ]}
                 menuItems={[
                   {
@@ -1096,7 +1104,7 @@ export const AdminStaff: React.FC<{
               />
 
               {/* Detalles contractuales y grupos */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+              <div className={`grid grid-cols-1 ${canManageSchoolGroups ? 'lg:grid-cols-2' : ''} gap-4 sm:gap-5`}>
                 {/* Información profesional y contacto */}
                 <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -1135,43 +1143,45 @@ export const AdminStaff: React.FC<{
                   </div>
                 </div>
 
-                {/* Grupos asignados */}
-                <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      Grupos de Escuela ({detailGroups.length})
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenAssignModal(selectedStaffDetail)}
-                      className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                    >
-                      Editar asignaciones
-                    </button>
-                  </div>
+                {/* Grupos asignados (solo docentes / coordinación escuela) */}
+                {canManageSchoolGroups && (
+                  <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                        Grupos de Escuela ({detailGroups.length})
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenAssignModal(selectedStaffDetail)}
+                        className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                      >
+                        Editar asignaciones
+                      </button>
+                    </div>
 
-                  {detailGroups.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
-                      Sin grupos de academia asignados actualmente.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
-                      {detailGroups.map((g) => (
-                        <div key={g.id} className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
-                          <div className="min-w-0">
-                            <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{g.name}</div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400">
-                              {g.schedule || 'Horario oficial'} · {g.currentStudents}/{g.maxStudents} alumnos
+                    {detailGroups.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
+                        Sin grupos de academia asignados actualmente.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                        {detailGroups.map((g) => (
+                          <div key={g.id} className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{g.name}</div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400">
+                                {g.schedule || 'Horario oficial'} · {g.currentStudents}/{g.maxStudents} alumnos
+                              </div>
                             </div>
+                            <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                              {g.monthlyFee} €/mes
+                            </span>
                           </div>
-                          <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                            {g.monthlyFee} €/mes
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Rol, permisos de módulo y visibilidad web pública */}

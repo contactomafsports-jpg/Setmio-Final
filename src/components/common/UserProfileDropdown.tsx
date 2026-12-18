@@ -16,6 +16,7 @@ import { OfficialFlag } from './OfficialFlag';
 import { i18n } from '../../i18n';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
+import { getDemoRoleOptions } from '../../lib/demoRoles';
 
 interface UserProfileDropdownProps {
   variant?: 'admin' | 'player' | 'coach';
@@ -41,7 +42,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     language,
     setLanguage,
     setAdminTab,
-    setCurrentView,
+    currentView,
+    isWhiteLabelPlayerPreview,
     switchDemoAccount,
     activeDemoAccount,
     isMultiVenue,
@@ -93,13 +95,21 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     variant === 'admin' && canAccessAdminTab('settings', adminNavConfig);
   const isReceptionRole = currentUser.role === 'RECEPTION' || currentUser.role === 'STAFF';
 
+  const scopedRoleOptions = getDemoRoleOptions({
+    activeDemoAccount,
+    currentUserRole: currentUser.role,
+    currentView,
+    isWhiteLabelPlayerPreview,
+  });
+
   const applyThemeMode = (mode: 'light' | 'dark') => {
     if (setTheme) {
       setTheme(mode);
     }
-    if (isInternalThemeVariant && setAdminTheme) {
+    if (setAdminTheme) {
       setAdminTheme(mode);
-    } else if (setClubTheme) {
+    }
+    if (setClubTheme) {
       setClubTheme(mode);
     }
     if (typeof document !== 'undefined') {
@@ -312,43 +322,42 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
             </div>
           </div>
 
-          {/* Roles demo rápidos (Club y Setmio) */}
-          <div className="py-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-1.5">
-            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-              Roles Demo
+          {/* Roles disponibles dentro de esta demo (sin saltos fuera del entorno) */}
+          {scopedRoleOptions.length > 1 && (
+            <div className="py-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-1.5">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                Roles de esta demo
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {scopedRoleOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      switchDemoAccount(activeDemoAccount, option.subRole);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1 ${
+                      option.active
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40'
+                    }`}
+                  >
+                    <span>{option.label}</span>
+                    {option.brand === 'Marca blanca' && (
+                      <span
+                        className={`text-[9.5px] font-semibold ${
+                          option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
+                        }`}
+                      >
+                        · Marca blanca
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1">
-              {[
-                { label: 'Admin Club', active: activeDemoAccount === 'club' && currentUser.role === 'TENANT_OWNER', onClick: () => switchDemoAccount('club', 'admin') },
-                { label: 'Recepción', active: activeDemoAccount === 'club' && currentUser.role === 'RECEPTION', onClick: () => switchDemoAccount('club', 'reception') },
-                { label: 'Profesor Club', active: activeDemoAccount === 'club' && currentUser.role === 'COACH', onClick: () => switchDemoAccount('club', 'coach') },
-                { label: 'Jugador Club', active: activeDemoAccount === 'club' && currentUser.role === 'PLAYER', onClick: () => switchDemoAccount('club', 'player') },
-                { label: 'Profesor Setmio', active: activeDemoAccount === 'coach', setmio: true, onClick: () => switchDemoAccount('coach') },
-                { label: 'Atleta Pro', active: activeDemoAccount === 'pro_athlete', setmio: true, onClick: () => switchDemoAccount('pro_athlete') },
-                { label: 'Jugador Setmio', active: activeDemoAccount === 'setmio_player', setmio: true, onClick: () => switchDemoAccount('setmio_player') },
-              ].map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    item.onClick();
-                  }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                    item.active
-                      ? item.setmio
-                        ? 'bg-[#8B5CF6] text-white'
-                        : 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : item.setmio
-                      ? 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] hover:bg-[#8B5CF6]/20'
-                      : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           {/* Acciones ligeras */}
           <div className="pt-1.5 space-y-0.5">
@@ -541,43 +550,42 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                   </div>
                 </div>
 
-                {/* Roles demo rápidos (Club y Setmio) */}
-                <div className="py-3 space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Roles Demo
+                {/* Roles disponibles dentro de esta demo (sin saltos fuera del entorno) */}
+                {scopedRoleOptions.length > 1 && (
+                  <div className="py-3 space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                      Roles de esta demo
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {scopedRoleOptions.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
+                            switchDemoAccount(activeDemoAccount, option.subRole);
+                          }}
+                          className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center gap-1 ${
+                            option.active
+                              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
+                          }`}
+                        >
+                          <span>{option.label}</span>
+                          {option.brand === 'Marca blanca' && (
+                            <span
+                              className={`text-[10px] font-semibold ${
+                                option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
+                              }`}
+                            >
+                              · Marca blanca
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { label: 'Admin Club', active: activeDemoAccount === 'club' && currentUser.role === 'TENANT_OWNER', onClick: () => switchDemoAccount('club', 'admin') },
-                      { label: 'Recepción', active: activeDemoAccount === 'club' && currentUser.role === 'RECEPTION', onClick: () => switchDemoAccount('club', 'reception') },
-                      { label: 'Profesor Club', active: activeDemoAccount === 'club' && currentUser.role === 'COACH', onClick: () => switchDemoAccount('club', 'coach') },
-                      { label: 'Jugador Club', active: activeDemoAccount === 'club' && currentUser.role === 'PLAYER', onClick: () => switchDemoAccount('club', 'player') },
-                      { label: 'Profesor Setmio', active: activeDemoAccount === 'coach', setmio: true, onClick: () => switchDemoAccount('coach') },
-                      { label: 'Atleta Pro', active: activeDemoAccount === 'pro_athlete', setmio: true, onClick: () => switchDemoAccount('pro_athlete') },
-                      { label: 'Jugador Setmio', active: activeDemoAccount === 'setmio_player', setmio: true, onClick: () => switchDemoAccount('setmio_player') },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          setIsOpen(false);
-                          item.onClick();
-                        }}
-                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                          item.active
-                            ? item.setmio
-                              ? 'bg-[#8B5CF6] text-white'
-                              : 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                            : item.setmio
-                            ? 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD]'
-                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                )}
 
                 {/* Lista ligera de acciones */}
                 <div className="py-1.5 space-y-0.5">

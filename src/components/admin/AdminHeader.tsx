@@ -14,6 +14,7 @@ import { OfficialFlag } from '../common/OfficialFlag';
 import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
 import { i18n } from '../../i18n';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
+import { getDemoRoleOptions } from '../../lib/demoRoles';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { useAdminShell } from './AdminUI';
 
@@ -37,6 +38,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     setAdminTab,
     switchDemoAccount,
     activeDemoAccount,
+    currentView,
+    isWhiteLabelPlayerPreview,
     openAdminAiChat,
   } = useApp();
 
@@ -60,6 +63,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
   const { isReception } = navConfig;
+
+  const scopedRoleOptions = getDemoRoleOptions({
+    activeDemoAccount,
+    currentUserRole: currentUser.role,
+    currentView,
+    isWhiteLabelPlayerPreview,
+  });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -156,68 +166,23 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
             )}
 
-            {/* Demo role quick switcher (Desktop lg+ compact pill bar for Club & Setmio roles) */}
-            {!showCollapsedTitle && (
-              <div className="hidden lg:flex items-center ml-3 bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'admin')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                    activeDemoAccount === 'club' && currentUser.role === 'TENANT_OWNER'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  Admin Club
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'reception')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                    activeDemoAccount === 'club' && isReception
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  Recepción
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'coach')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer whitespace-nowrap"
-                >
-                  Profesor Club
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'player')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer whitespace-nowrap"
-                >
-                  Jugador
-                </button>
-                <span className="h-3.5 w-px bg-[#E5E7EB] dark:bg-[#1A314D] mx-0.5" aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('coach')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                    activeDemoAccount === 'coach'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  Profesor Setmio
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('pro_athlete')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                    activeDemoAccount === 'pro_athlete'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  Atleta Pro
-                </button>
+            {/* Selector de rol limitado estrictamente a los roles de la demo activa */}
+            {!showCollapsedTitle && scopedRoleOptions.length > 1 && (
+              <div className="hidden lg:flex items-center ml-3 bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] gap-0.5 shrink-0">
+                {scopedRoleOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => switchDemoAccount(activeDemoAccount, option.subRole)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                      option.active
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             )}
           </div>

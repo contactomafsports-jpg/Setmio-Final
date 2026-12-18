@@ -379,8 +379,8 @@ export const ADDITIONAL_DEMO_TENANTS: Tenant[] = [
   {
     id: 'tenant-varela-coach',
     slug: 'varelacoach',
-    name: 'Mateo Varela · Head Coach Padel',
-    shortName: 'Mateo Varela Coach',
+    name: 'Laura Senra · Entrenadora Pro',
+    shortName: 'Laura Senra Coach',
     type: 'COACH',
     planId: 'pro',
     status: 'active',
@@ -393,7 +393,7 @@ export const ADDITIONAL_DEMO_TENANTS: Tenant[] = [
     timezone: 'Europe/Madrid',
     currency: 'EUR',
     locale: 'es-ES',
-    contactEmail: 'clases@mateovarelacoach.com',
+    contactEmail: 'clases@laurasenracoach.com',
     contactPhone: '+34 607 88 99 00',
     whatsappNumber: '+34 607 88 99 00',
     branding: {
@@ -401,15 +401,15 @@ export const ADDITIONAL_DEMO_TENANTS: Tenant[] = [
       secondaryColor: '#0B1A2D',
       accentColor: '#B7F229',
       heroTitle: 'Tecnificación y Alto Rendimiento de Pádel',
-      heroSubtitle: 'Entrenador Nacional Nivel 2 FEP. Planes biomecánicos individuales, preparación táctica de competición y clinics intensivos.',
-      heroImageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1920&q=80',
+      heroSubtitle: 'Entrenadora Nacional Nivel 2 FEP. Planes biomecánicos individuales, preparación táctica de competición y clinics intensivos.',
+      heroImageUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=1920&q=80',
       badgeText: 'CERTIFIED FEP MASTER COACH',
     },
     domains: [
       {
         id: 'dom-coach-1',
         tenantId: 'tenant-varela-coach',
-        hostname: 'mateovarelacoach.com',
+        hostname: 'laurasenracoach.com',
         isPrimary: true,
         isCustom: true,
         status: 'active',

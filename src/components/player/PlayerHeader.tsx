@@ -43,11 +43,13 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
       ? 'App Marca Blanca Profesor · Alumno'
       : 'App Marca Blanca Club · Socio';
 
+  const hasTopDemoBanner = isWhiteLabelPlayerPreview || activeDemoAccount === 'coach';
+
   return (
     <>
       <header
         className={`sticky ${
-          isWhiteLabelPlayerPreview ? 'top-10' : 'top-0'
+          hasTopDemoBanner ? 'top-10' : 'top-0'
         } z-50 h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs transition-colors`}
       >
         {/* Lado Izquierdo: Logo/Marca Condicional */}
@@ -95,7 +97,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
                     Setmio Player
                   </span>
                   <span className="hidden sm:inline-flex items-center text-[10px] font-extrabold text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/80 px-2 py-0.5 rounded-md border border-cyan-200/60 dark:border-cyan-800/60">
-                    B2C Multi-Club Neutra
+                    {activeDemoAccount === 'coach' ? 'Marca Setmio · Jugador' : 'B2C Multi-Club Neutra'}
                   </span>
                 </div>
               </>

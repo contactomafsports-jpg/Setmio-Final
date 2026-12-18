@@ -15,6 +15,7 @@ import {
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { getAdminNavConfig, AdminNavItem, canAccessAdminTab } from '../../lib/adminNavigation';
+import { getDemoRoleOptions } from '../../lib/demoRoles';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { NewBookingModal } from './NewBookingModal';
@@ -47,8 +48,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     isAdminPanelOpen,
     setIsAdminPanelOpen,
     adminTheme,
-    setAdminTheme,
-    toggleAdminTheme,
+    setTheme,
+    toggleTheme,
     bookings,
     openMatches,
     bookingFormSheet,
@@ -57,6 +58,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     closeMatchFormSheet,
     switchDemoAccount,
     activeDemoAccount,
+    currentView,
+    isWhiteLabelPlayerPreview,
     consumeScrollSnapshot,
     clearMatchDetailReturnTab,
   } = useApp();
@@ -97,6 +100,13 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     secondaryItems,
     allItems,
   } = navConfig;
+
+  const scopedRoleOptions = getDemoRoleOptions({
+    activeDemoAccount,
+    currentUserRole: currentUser.role,
+    currentView,
+    isWhiteLabelPlayerPreview,
+  });
 
   const handleSelectTab = (tab: AdminTab) => {
     if (!canAccessAdminTab(tab, navConfig)) {
@@ -557,7 +567,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
           <button
             type="button"
-            onClick={toggleAdminTheme}
+            onClick={toggleTheme}
             className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             {adminTheme === 'dark' ? (
@@ -654,7 +664,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   />
                   <button
                     type="button"
-                    onClick={() => setAdminTheme('light')}
+                    onClick={() => setTheme('light')}
                     className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
                       adminTheme !== 'dark' ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 font-semibold'
                     }`}
@@ -664,7 +674,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAdminTheme('dark')}
+                    onClick={() => setTheme('dark')}
                     className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
                       adminTheme === 'dark' ? 'text-[#B7F229] font-bold' : 'text-[#64748B] font-semibold'
                     }`}
@@ -675,104 +685,42 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 </div>
               </div>
 
-              {/* Cambio rápido de rol demo (Club / Setmio) */}
-              <div className="py-3 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Cambiar vista / rol demo
+              {/* Cambio de rol limitado estrictamente a esta demo */}
+              {scopedRoleOptions.length > 1 && (
+                <div className="py-3 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    Roles de esta demo
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {scopedRoleOptions.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => {
+                          setIsProfileModalOpen(false);
+                          switchDemoAccount(activeDemoAccount, option.subRole);
+                        }}
+                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center gap-1 ${
+                          option.active
+                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                            : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {option.brand === 'Marca blanca' && (
+                          <span
+                            className={`text-[10px] font-semibold ${
+                              option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
+                            }`}
+                          >
+                            · Marca blanca
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('club', 'admin');
-                    }}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                      activeDemoAccount === 'club' && currentUser.role === 'TENANT_OWNER'
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
-                    }`}
-                  >
-                    Admin Club
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('club', 'reception');
-                    }}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                      activeDemoAccount === 'club' && isReception
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
-                    }`}
-                  >
-                    Recepción
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('club', 'coach');
-                    }}
-                    className="min-h-[34px] px-3 py-1 rounded-full text-xs font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
-                  >
-                    Profesor Club
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('club', 'player');
-                    }}
-                    className="min-h-[34px] px-3 py-1 rounded-full text-xs font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
-                  >
-                    Jugador Club
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('coach');
-                    }}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                      activeDemoAccount === 'coach'
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                    }`}
-                  >
-                    Profesor Setmio
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('pro_athlete');
-                    }}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                      activeDemoAccount === 'pro_athlete'
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                    }`}
-                  >
-                    Atleta Pro
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileModalOpen(false);
-                      switchDemoAccount('setmio_player');
-                    }}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                      activeDemoAccount === 'setmio_player'
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                    }`}
-                  >
-                    Jugador Setmio
-                  </button>
-                </div>
-              </div>
+              )}
 
               {/* Acciones ligeras */}
               <div className="py-1.5 space-y-0.5">

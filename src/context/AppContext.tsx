@@ -2044,30 +2044,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setTheme = useCallback(
     (mode: ThemeMode) => {
-      if (isInternalThemeView) {
-        setAdminTheme(mode);
+      if (isCorporateLanding && !isInternalThemeView) {
+        setCorporateTheme(mode);
         return;
       }
-      if (isCorporateLanding) {
-        setCorporateTheme(mode);
-      } else {
-        setClubTheme(mode);
-      }
+      // Dentro de cualquier entorno demo/club sincronizamos ambos modos para mantener
+      // la apariencia elegida al alternar entre panel interno (admin/profesor) y app marca blanca.
+      setAdminTheme(mode);
+      setClubTheme(mode);
     },
     [isInternalThemeView, isCorporateLanding, setAdminTheme, setCorporateTheme, setClubTheme]
   );
 
   const toggleTheme = useCallback(() => {
-    if (isInternalThemeView) {
-      toggleAdminTheme();
+    if (isCorporateLanding && !isInternalThemeView) {
+      toggleCorporateTheme();
       return;
     }
-    if (isCorporateLanding) {
-      toggleCorporateTheme();
-    } else {
-      toggleClubTheme();
-    }
-  }, [isInternalThemeView, isCorporateLanding, toggleAdminTheme, toggleCorporateTheme, toggleClubTheme]);
+    const currentMode = isInternalThemeView ? adminTheme : clubTheme;
+    const isCurrentlyDark =
+      currentMode === 'dark' ||
+      (currentMode === 'system' &&
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const next: ThemeMode = isCurrentlyDark ? 'light' : 'dark';
+    setAdminTheme(next);
+    setClubTheme(next);
+  }, [
+    isInternalThemeView,
+    isCorporateLanding,
+    adminTheme,
+    clubTheme,
+    toggleCorporateTheme,
+    setAdminTheme,
+    setClubTheme,
+  ]);
 
   // Sincronización del DOM con el tema activo del entorno
   useEffect(() => {
@@ -3270,12 +3281,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
       subRole?: string
     ) => {
+      const currentActiveMode: ThemeMode = isInternalThemeView
+        ? adminTheme
+        : isCorporateLanding
+        ? corporateTheme
+        : clubTheme;
+      const preservedTheme: ThemeMode =
+        currentActiveMode === 'system' && typeof window !== 'undefined'
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+          : currentActiveMode;
+      setAdminTheme(preservedTheme);
+      setClubTheme(preservedTheme);
+
       setIsCorporateLanding(false);
       setSelectedBookingId(null);
       setSelectedCustomerId(null);
       setIsAdminPanelOpen(false);
       setIsAdminAiChatOpen(false);
       setAdminTabState(demoId === 'organizer' ? 'tournaments' : 'dashboard');
+
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      }
 
       if (demoId === 'club') {
         const clubTenant =
@@ -3288,7 +3317,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Club · Jugador Club', 'Vista de la app con la marca blanca oficial de San Mateo.', 'info');
+          triggerDemoToast('Demo Club · Jugador de club', 'Vista de la app con la marca blanca oficial de San Mateo.', 'info');
         } else if (subRole === 'coach' || subRole === 'profesor') {
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
@@ -3317,13 +3346,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Academia · Vista Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info');
+          triggerDemoToast('Demo Academia · Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info');
         } else {
-          // Default: Administrador Escuela
+          // Default: Administración de escuela
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Academia · Administración', 'Gestión de profesores, cursos y matrículas.', 'success');
+          triggerDemoToast('Demo Academia · Administración de escuela', 'Gestión de profesores, cursos y matrículas.', 'success');
         }
       } else if (demoId === 'coach') {
         const coachTenant =
@@ -3336,18 +3365,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Profesor · Vista Alumno', 'App del alumno con la marca personalizada del profesor Carlos Varela.', 'info');
+          triggerDemoToast('Demo Profesor · Alumno', 'App del alumno con la marca blanca de Laura Senra.', 'info');
         } else if (subRole === 'player' || subRole === 'jugador') {
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Profesor · Vista Jugador', 'Perfil de jugador propio del profesor para reservas y torneos.', 'info');
+          triggerDemoToast('Demo Profesor · Jugador', 'Vista de jugador en Setmio para reservas y torneos.', 'info');
         } else {
-          // Default: Panel Profesor Independiente
+          // Default: Panel de profesor
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Profesor Independiente', 'Gestión personal de bonos y clases privadas.', 'success');
+          triggerDemoToast('Demo Profesor · Panel de profesor', 'Gestión personal de bonos y clases privadas de Laura Senra.', 'success');
         }
       } else if (demoId === 'pro_athlete') {
         const proTenant =
@@ -3382,7 +3411,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         triggerDemoToast('Demo Setmio Player', 'App neutra B2C para jugador amateur (reserva multiclub, ELO y partidos).', 'success');
       }
     },
-    [tenants, currentTenant, triggerDemoToast]
+    [
+      tenants,
+      currentTenant,
+      triggerDemoToast,
+      isInternalThemeView,
+      adminTheme,
+      isCorporateLanding,
+      corporateTheme,
+      clubTheme,
+      setAdminTheme,
+      setClubTheme,
+    ]
   );
 
   // Helper for guaranteed collision-free unique IDs across rapid or batch actions
