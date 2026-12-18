@@ -88,34 +88,40 @@ export interface PagesCopy {
     subtitle: string;
     filterAria: string;
     filters: { all: string; business: string; player: string };
-    directRolesLabel: string;
-    envLabel: string;
+    entryLabel: string;
+    setmioLabel: string;
+    whiteLabelClubLabel: string;
+    whiteLabelLabel: string;
     circuitLabel: string;
     scopeLabel: string;
-    linkLabel: string;
+    playerAppLabel: string;
+    envLabel: string;
     cards: {
       club: {
         tag: string;
         title: string;
         desc: string;
-        roles: { admin: string; player: string; coach: string; reception: string };
+        person: string;
+        setmioRoles: string;
+        whiteLabelRoles: string;
         cta: string;
       };
       academy: {
         tag: string;
         title: string;
         desc: string;
-        adminRole: string;
-        studentRole: string;
+        person: string;
+        setmioRoles: string;
+        whiteLabelRoles: string;
         cta: string;
       };
       coach: {
         tag: string;
         title: string;
         desc: string;
-        panelRole: string;
-        playerRole: string;
-        studentRole: string;
+        person: string;
+        setmioRoles: string;
+        whiteLabelRoles: string;
         ownSub: string;
         cta: string;
       };
@@ -123,12 +129,17 @@ export interface PagesCopy {
         tag: string;
         title: string;
         desc: string;
+        person: string;
+        setmioRoles: string;
+        circuitVal: string;
         cta: string;
       };
       organizer: {
         tag: string;
         title: string;
         desc: string;
+        person: string;
+        setmioRoles: string;
         scopeVal: string;
         cta: string;
       };
@@ -136,8 +147,9 @@ export interface PagesCopy {
         tag: string;
         title: string;
         desc: string;
+        person: string;
+        appVal: string;
         envVal: string;
-        linkVal: string;
         cta: string;
       };
     };
@@ -543,60 +555,72 @@ const ES_PAGES: PagesCopy = {
       business: 'Clubes, Eventos y Profesionales',
       player: 'Setmio Player',
     },
-    directRolesLabel: 'Accesos directos por rol',
-    envLabel: 'Entorno',
+    entryLabel: 'Acceso principal',
+    setmioLabel: 'Marca Setmio',
+    whiteLabelClubLabel: 'Marca blanca del club',
+    whiteLabelLabel: 'Marca blanca',
     circuitLabel: 'Circuito',
     scopeLabel: 'Alcance',
-    linkLabel: 'Enlace',
+    playerAppLabel: 'App Setmio',
+    envLabel: 'Entorno',
     cards: {
       club: {
-        tag: '· Centro Pádel San Mateo',
+        tag: 'Club deportivo',
         title: 'Administrador Club',
-        desc: 'Cuadrante multi-sede, reservas, TPV, domótica y marca blanca del club.',
-        roles: { admin: 'Admin Club', player: 'Jugador', coach: 'Profesor', reception: 'Recepción' },
+        desc: 'Gestión integral de club con cuadrante multi-sede, reservas, TPV, domótica y app propia del club.',
+        person: 'Mateo Varela · Administrador',
+        setmioRoles: 'Administrador, Recepción y Profesor',
+        whiteLabelRoles: 'Jugador de club',
         cta: 'Entrar a Demo Club',
       },
       academy: {
-        tag: '· Academia Pádel Élite',
+        tag: 'Academia y escuela',
         title: 'Academia / Escuela',
-        desc: 'Grupos por nivel, equipo docente, matrículas y evaluaciones de alumnos.',
-        adminRole: 'Admin Escuela',
-        studentRole: 'Vista Alumno',
+        desc: 'Gestión de escuela por niveles, equipo docente, cursos, matrículas y evaluaciones de alumnos.',
+        person: 'Elena Permuy · Coordinadora',
+        setmioRoles: 'Administración de escuela',
+        whiteLabelRoles: 'Alumno',
         cta: 'Entrar a Demo Academia',
       },
       coach: {
-        tag: '· Carlos Varela Pro',
+        tag: 'Entrenador',
         title: 'Profesor Independiente',
-        desc: 'Agenda particular, bonos de clases, seguimiento técnico y cobros propios.',
-        panelRole: 'Panel Pro',
-        playerRole: 'Jugador',
-        studentRole: 'Alumno',
+        desc: 'Agenda particular, bonos de clases, seguimiento técnico y cobros propios del entrenador.',
+        person: 'Laura Senra · Entrenadora Pro',
+        setmioRoles: 'Panel de profesor y Jugador',
+        whiteLabelRoles: 'Alumno',
         ownSub: 'Propio',
         cta: 'Entrar a Demo Profesor',
       },
       proAthlete: {
-        tag: '· Lucas Navarro (Circuito Pro)',
+        tag: 'Atleta Pro',
         title: 'Atleta Profesional',
-        desc: 'Calendario de circuito, acuerdos con patrocinadores, exhibiciones y marca personal.',
+        desc: 'Calendario de competición, acuerdos con patrocinadores, exhibiciones y marca personal.',
+        person: 'Martín Sánchez · Atleta Pro',
+        setmioRoles: 'Atleta profesional',
+        circuitVal: 'Premier Padel / FIP',
         cta: 'Entrar a Demo Atleta Pro',
       },
       organizer: {
-        tag: '· Circuito Galego Pádel',
+        tag: 'Organizador',
         title: 'Organizador de Eventos',
-        desc: 'Torneos, ligas multi-sede, cuadros automáticos, rankings y patrocinadores.',
+        desc: 'Torneos, ligas multi-sede, cuadros automáticos, rankings y patrocinadores de circuito.',
+        person: 'Nacho Castro · Organizador',
+        setmioRoles: 'Organizador de eventos',
         scopeVal: 'Torneos, Ligas y Sedes',
         cta: 'Entrar a Demo Organizador',
       },
       player: {
-        tag: 'App Neutra B2C',
+        tag: 'App B2C',
         title: 'Setmio Player',
-        desc: 'Estadísticas de partidos, análisis de parejas, asistente IA y acceso a tus clubes.',
-        envVal: 'Setmio Player Global',
-        linkVal: 'Sin ruido de terceros',
+        desc: 'App del jugador con estadísticas, análisis de parejas, asistente IA y acceso multi-club.',
+        person: 'Carlos Méndez · Jugador',
+        appVal: 'Setmio Player',
+        envVal: 'Multi-club, sin marca de terceros',
         cta: 'Entrar a Setmio Player',
       },
     },
-    footerNote: 'Cada entorno de demostración aplica las reglas de marca blanca correspondientes y te permite cambiar entre vistas sin perder tu sesión.',
+    footerNote: 'Cada demo entra por su perfil principal y te permite cambiar entre los roles propios de ese entorno sin perder la sesión.',
     ctaBanner: {
       eyebrow: 'Setmio Pro · Planes con alta guiada',
       title: '¿Listo para activar Setmio bajo tu propia marca?',
@@ -1123,60 +1147,72 @@ const EN_PAGES: PagesCopy = {
       business: 'Clubs, Events & Pros',
       player: 'Setmio Player',
     },
-    directRolesLabel: 'Direct role shortcuts',
-    envLabel: 'Environment',
+    entryLabel: 'Primary entry',
+    setmioLabel: 'Setmio brand',
+    whiteLabelClubLabel: 'Club white-label',
+    whiteLabelLabel: 'White-label',
     circuitLabel: 'Tour',
     scopeLabel: 'Scope',
-    linkLabel: 'Access',
+    playerAppLabel: 'Setmio App',
+    envLabel: 'Environment',
     cards: {
       club: {
-        tag: '· Centro Pádel San Mateo',
+        tag: 'Sports club',
         title: 'Club Administrator',
-        desc: 'Multi-venue grid, bookings, POS, automation, and club white-label app.',
-        roles: { admin: 'Club Admin', player: 'Player', coach: 'Coach', reception: 'Front Desk' },
+        desc: 'End-to-end club management with multi-venue grid, bookings, POS, automation, and the club’s own app.',
+        person: 'Mateo Varela · Administrator',
+        setmioRoles: 'Administrator, Front Desk & Coach',
+        whiteLabelRoles: 'Club Player',
         cta: 'Open Club Demo',
       },
       academy: {
-        tag: '· Academia Pádel Élite',
+        tag: 'Academy & school',
         title: 'Academy / School',
-        desc: 'Level-based groups, coaching staff, enrollments, and student evaluations.',
-        adminRole: 'Academy Admin',
-        studentRole: 'Student View',
+        desc: 'School operations by level, coaching staff, courses, enrollments, and student evaluations.',
+        person: 'Elena Permuy · Coordinator',
+        setmioRoles: 'School Administration',
+        whiteLabelRoles: 'Student',
         cta: 'Open Academy Demo',
       },
       coach: {
-        tag: '· Carlos Varela Pro',
+        tag: 'Independent coach',
         title: 'Independent Coach',
-        desc: 'Private lesson calendar, class packs, technical tracking, and direct payouts.',
-        panelRole: 'Pro Panel',
-        playerRole: 'Player',
-        studentRole: 'Student',
+        desc: 'Private lesson schedule, class packs, technical tracking, and direct payouts for the coach.',
+        person: 'Laura Senra · Pro Coach',
+        setmioRoles: 'Coach Panel & Player',
+        whiteLabelRoles: 'Student',
         ownSub: 'Private',
         cta: 'Open Coach Demo',
       },
       proAthlete: {
-        tag: '· Lucas Navarro (Pro Tour)',
+        tag: 'Pro Athlete',
         title: 'Pro Athlete',
-        desc: 'Tour schedule, sponsor agreements, exhibitions, and personal brand hub.',
+        desc: 'Tour schedule, sponsor agreements, exhibitions, and personal brand portal.',
+        person: 'Martín Sánchez · Pro Athlete',
+        setmioRoles: 'Pro Athlete',
+        circuitVal: 'Premier Padel / FIP',
         cta: 'Open Pro Athlete Demo',
       },
       organizer: {
-        tag: '· Circuito Galego Pádel',
+        tag: 'Organizer',
         title: 'Event Organizer',
-        desc: 'Tournaments, multi-venue leagues, live brackets, rankings, and sponsors.',
+        desc: 'Tournaments, multi-venue leagues, live brackets, rankings, and circuit sponsors.',
+        person: 'Nacho Castro · Organizer',
+        setmioRoles: 'Event Organizer',
         scopeVal: 'Tournaments, Leagues & Venues',
         cta: 'Open Organizer Demo',
       },
       player: {
-        tag: 'Neutral B2C App',
+        tag: 'B2C App',
         title: 'Setmio Player',
-        desc: 'Match stats, partner analytics, AI assistant, and direct access to your clubs.',
-        envVal: 'Setmio Player Global',
-        linkVal: 'Zero third-party noise',
+        desc: 'Player app with match stats, partner analytics, AI assistant, and multi-club access.',
+        person: 'Carlos Méndez · Player',
+        appVal: 'Setmio Player',
+        envVal: 'Multi-club, no third-party branding',
         cta: 'Open Setmio Player',
       },
     },
-    footerNote: 'Each demo applies its corresponding white-label rules and lets you switch views without losing your session.',
+    footerNote: 'Each demo launches via its primary role and lets you switch among that environment’s own roles without losing your session.',
     ctaBanner: {
       eyebrow: 'Setmio Pro · Guided setup plans',
       title: 'Ready to launch Setmio under your own brand?',

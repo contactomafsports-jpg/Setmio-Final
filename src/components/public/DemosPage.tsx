@@ -137,14 +137,14 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
         </CorporateContainer>
       </section>
 
-      {/* 2. UNIFIED 7 DEMO PROFILES GRID */}
+      {/* 2. UNIFIED 6 DEMO PROFILES GRID */}
       <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-slate-200/80 dark:border-white/[0.12]">
         <CorporateContainer className="space-y-8">
           <div
             key={activeFilter}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch animate-float-in"
           >
-            {/* 01. ADMINISTRADOR CLUB */}
+            {/* CLUB */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
               <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
@@ -152,10 +152,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Building2 className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
-                        01
-                      </span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 text-end">
                       {copy.cards.club.tag}
                     </span>
                   </div>
@@ -169,31 +166,24 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-white/[0.15] space-y-2">
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 block">
-                      {copy.directRolesLabel}
-                    </span>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {[
-                        { role: 'admin', title: copy.cards.club.roles.admin, sub: 'Setmio Pro' },
-                        { role: 'player', title: copy.cards.club.roles.player, sub: 'Marca Blanca' },
-                        { role: 'coach', title: copy.cards.club.roles.coach, sub: 'Marca Blanca' },
-                        { role: 'reception', title: copy.cards.club.roles.reception, sub: 'Marca Blanca' },
-                      ].map((item) => (
-                        <button
-                          key={item.role}
-                          type="button"
-                          onClick={() => handleLaunch('club', item.role)}
-                          className="px-2.5 py-2 rounded-lg text-start bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] hover:bg-white dark:hover:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer min-w-0"
-                        >
-                          <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {item.title}
-                          </div>
-                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-300 truncate">
-                            {item.sub}
-                          </div>
-                        </button>
-                      ))}
+                  <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.entryLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.club.person}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.setmioLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.club.setmioRoles}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.whiteLabelClubLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.club.whiteLabelRoles}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -209,7 +199,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               </article>
             )}
 
-            {/* 02. ACADEMIA / ESCUELA */}
+            {/* ACADEMIA / ESCUELA */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
               <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
@@ -217,10 +207,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Users className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
-                        02
-                      </span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 text-end">
                       {copy.cards.academy.tag}
                     </span>
                   </div>
@@ -234,35 +221,24 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-white/[0.15] space-y-2">
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 block">
-                      {copy.directRolesLabel}
-                    </span>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleLaunch('academy', 'admin')}
-                        className="px-2.5 py-2 rounded-lg text-start bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] hover:bg-white dark:hover:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer min-w-0"
-                      >
-                        <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {copy.cards.academy.adminRole}
-                        </div>
-                        <div className="text-[10px] font-mono text-slate-500 dark:text-slate-300 truncate">
-                          Setmio Pro
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleLaunch('academy', 'student')}
-                        className="px-2.5 py-2 rounded-lg text-start bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] hover:bg-white dark:hover:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer min-w-0"
-                      >
-                        <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {copy.cards.academy.studentRole}
-                        </div>
-                        <div className="text-[10px] font-mono text-slate-500 dark:text-slate-300 truncate">
-                          Marca Blanca
-                        </div>
-                      </button>
+                  <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.entryLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.academy.person}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.setmioLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.academy.setmioRoles}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.whiteLabelLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.academy.whiteLabelRoles}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -278,7 +254,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               </article>
             )}
 
-            {/* 03. PROFESOR INDEPENDIENTE */}
+            {/* PROFESOR INDEPENDIENTE */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
               <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
@@ -286,10 +262,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <GraduationCap className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
-                        03
-                      </span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 text-end">
                       {copy.cards.coach.tag}
                     </span>
                   </div>
@@ -303,30 +276,24 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-white/[0.15] space-y-2">
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 block">
-                      {copy.directRolesLabel}
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { role: 'coach', title: copy.cards.coach.panelRole, sub: 'Setmio Pro' },
-                        { role: 'player', title: copy.cards.coach.playerRole, sub: copy.cards.coach.ownSub },
-                        { role: 'student', title: copy.cards.coach.studentRole, sub: 'Marca Blanca' },
-                      ].map((item) => (
-                        <button
-                          key={item.role}
-                          type="button"
-                          onClick={() => handleLaunch('coach', item.role)}
-                          className="px-2 py-2 rounded-lg text-start bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] hover:bg-white dark:hover:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer min-w-0"
-                        >
-                          <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {item.title}
-                          </div>
-                          <div className="text-[9px] font-mono text-slate-500 dark:text-slate-300 truncate">
-                            {item.sub}
-                          </div>
-                        </button>
-                      ))}
+                  <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.entryLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.coach.person}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.setmioLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.coach.setmioRoles}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.whiteLabelLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.coach.whiteLabelRoles}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -342,7 +309,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               </article>
             )}
 
-            {/* 04. ATLETA PROFESIONAL */}
+            {/* ATLETA PROFESIONAL */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
               <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
@@ -350,10 +317,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Trophy className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
-                        04
-                      </span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 text-end">
                       {copy.cards.proAthlete.tag}
                     </span>
                   </div>
@@ -368,16 +332,22 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-300">{copy.envLabel}</span>
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        Setmio Pro Athlete
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.entryLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.proAthlete.person}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-300">{copy.circuitLabel}</span>
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        Premier Padel / FIP
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.setmioLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.proAthlete.setmioRoles}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.circuitLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.proAthlete.circuitVal}
                       </span>
                     </div>
                   </div>
@@ -394,7 +364,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               </article>
             )}
 
-            {/* 05. ORGANIZADOR DE EVENTOS */}
+            {/* ORGANIZADOR DE EVENTOS */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
               <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
@@ -402,10 +372,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Layers className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
-                        05
-                      </span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 text-end">
                       {copy.cards.organizer.tag}
                     </span>
                   </div>
@@ -420,15 +387,21 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-300">{copy.envLabel}</span>
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        Event Organizer
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.entryLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.organizer.person}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-300">{copy.scopeLabel}</span>
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.setmioLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.organizer.setmioRoles}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.scopeLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
                         {copy.cards.organizer.scopeVal}
                       </span>
                     </div>
@@ -446,7 +419,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               </article>
             )}
 
-            {/* 06. SETMIO PLAYER */}
+            {/* SETMIO PLAYER */}
             {(activeFilter === 'all' || activeFilter === 'player_hq') && (
               <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
@@ -454,10 +427,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <User className="w-5 h-5" />
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1">
-                        06
-                      </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 text-end">
                       <Smartphone className="w-3 h-3 text-[#8B5CF6] dark:text-[#8B5CF6] shrink-0" />
                       <span>{copy.cards.player.tag}</span>
                     </span>
@@ -473,16 +443,22 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-300">{copy.envLabel}</span>
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        {copy.cards.player.envVal}
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.entryLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.player.person}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-300">{copy.linkLabel}</span>
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        {copy.cards.player.linkVal}
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.playerAppLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.player.appVal}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.envLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {copy.cards.player.envVal}
                       </span>
                     </div>
                   </div>
