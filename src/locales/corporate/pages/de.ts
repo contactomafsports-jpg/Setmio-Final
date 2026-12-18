@@ -156,7 +156,7 @@ export const DE_PAGES: PagesCopy = {
         tag: 'Trainer',
         title: 'Selbstständiger Trainer',
         desc: 'Eigener Kalender, Stundenpakete, Technik-Tracking und direkte Abrechnung des Trainers.',
-        person: 'Laura Senra · Pro-Trainerin',
+        person: 'Carlos Varela · Pro-Trainer',
         setmioRoles: 'Trainer-Panel & Spieler',
         whiteLabelRoles: 'Schüler',
         ownSub: 'Privat',

@@ -1619,6 +1619,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? INDEPENDENT_COACH_PROFILE
         : ROLE_PROFILES.COACH;
     }
+    if (initialRoute.clubSlug === 'academiaelite') return ROLE_PROFILES.ACADEMY_MANAGER;
+    if (initialRoute.clubSlug === 'martinsanchez') return ROLE_PROFILES.PROFESSIONAL_PLAYER;
+    if (initialRoute.clubSlug === 'circuitonorte') return ROLE_PROFILES.TOURNAMENT_ORGANIZER;
+    if (initialRoute.clubSlug === 'varelacoach') return INDEPENDENT_COACH_PROFILE;
     return ROLE_PROFILES.TENANT_OWNER;
   });
   const [adminTab, setAdminTabState] = useState<AdminTab>(initialRoute.admin);
@@ -2271,14 +2275,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const target = tenants.find((t) => t.slug === route.clubSlug);
         if (target) setCurrentTenantId(target.id);
         if (route.view === 'coach') {
+          setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(
             target?.type === 'COACH' || route.clubSlug === 'varelacoach'
               ? INDEPENDENT_COACH_PROFILE
               : ROLE_PROFILES.COACH
           );
+        } else if (route.view === 'admin') {
+          setIsWhiteLabelPlayerPreview(false);
+          if (target?.type === 'ACADEMY' || route.clubSlug === 'academiaelite') {
+            setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+          } else if (target?.type === 'PRO_PLAYER' || route.clubSlug === 'martinsanchez') {
+            setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
+          } else if (target?.type === 'TOURNAMENT_ORGANIZER' || route.clubSlug === 'circuitonorte') {
+            setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
+          } else if (target?.type === 'COACH' || route.clubSlug === 'varelacoach') {
+            setCurrentUser(INDEPENDENT_COACH_PROFILE);
+          } else {
+            setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
+          }
+        } else if (route.view === 'player') {
+          setCurrentUser(ROLE_PROFILES.PLAYER);
         }
-      } else if (route.view === 'coach') {
-        setCurrentUser(ROLE_PROFILES.COACH);
+      } else {
+        if (route.view === 'coach') {
+          setIsWhiteLabelPlayerPreview(false);
+          setCurrentUser(ROLE_PROFILES.COACH);
+        } else if (route.view === 'admin') {
+          setIsWhiteLabelPlayerPreview(false);
+          setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
+        } else if (route.view === 'player') {
+          setCurrentUser(ROLE_PROFILES.PLAYER);
+        }
       }
     };
     window.addEventListener('popstate', onPopState);

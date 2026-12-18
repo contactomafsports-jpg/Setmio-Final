@@ -156,7 +156,7 @@ export const AR_PAGES: PagesCopy = {
         tag: 'مدرب مستقل',
         title: 'مدرب مستقل',
         desc: 'جدول خاص وباقات حصص ومتابعة فنية ومدفوعات مباشرة للمدرب.',
-        person: 'Laura Senra · مدربة محترفة',
+        person: 'Carlos Varela · مدرب محترف',
         setmioRoles: 'لوحة المدرب واللاعب',
         whiteLabelRoles: 'المتدرب',
         ownSub: 'خاص',

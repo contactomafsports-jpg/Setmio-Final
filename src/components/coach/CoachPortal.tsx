@@ -792,7 +792,7 @@ export const CoachPortal: React.FC = () => {
 
                   <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs">
                     <span className="font-bold text-[#0B1A2D] dark:text-slate-200 block mb-0.5">
-                      Diagnóstico del entrenador
+                      Diagnóstico técnico
                     </span>
                     <p className="text-[#64748B] dark:text-slate-400 leading-relaxed">
                       {st.notes}

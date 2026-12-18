@@ -156,7 +156,7 @@ export const GL_PAGES: PagesCopy = {
         tag: 'Adestrador',
         title: 'Profesor Independente',
         desc: 'Axenda particular, bonos de clases, seguimento técnico e cobros propios do adestrador.',
-        person: 'Laura Senra · Adestradora Pro',
+        person: 'Carlos Varela · Adestrador Pro',
         setmioRoles: 'Panel de profesor e Xogador',
         whiteLabelRoles: 'Alumno',
         ownSub: 'Propio',

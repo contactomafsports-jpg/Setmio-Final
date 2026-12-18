@@ -131,7 +131,7 @@ export const TopBarDemo: React.FC = () => {
       id: 'pro_athlete' as const,
       title: 'Demo Jugador Profesional / Atleta',
       shortTitle: 'Demo Atleta Pro',
-      badge: 'Martín Diestro (FIP)',
+      badge: 'Martín Sánchez (FIP)',
       color: 'text-rose-400',
       desc: 'Gestión de sponsors, torneos internacionales FIP y portfolio de atleta.',
       nestedRoles: [],

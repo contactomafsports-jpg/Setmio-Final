@@ -156,7 +156,7 @@ export const PT_PAGES: PagesCopy = {
         tag: 'Treinador',
         title: 'Professor Independente',
         desc: 'Agenda própria, pacotes de aulas, evolução técnica e pagamentos diretos do treinador.',
-        person: 'Laura Senra · Treinadora Pro',
+        person: 'Carlos Varela · Treinador Pro',
         setmioRoles: 'Painel de professor e Jogador',
         whiteLabelRoles: 'Aluno',
         ownSub: 'Próprio',

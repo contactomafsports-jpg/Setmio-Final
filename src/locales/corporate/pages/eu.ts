@@ -156,7 +156,7 @@ export const EU_PAGES: PagesCopy = {
         tag: 'Entrenatzailea',
         title: 'Irakasle Independentea',
         desc: 'Agenda partikularra, klase-bonuak, jarraipen teknikoa eta entrenatzailearen kobrantza propioak.',
-        person: 'Laura Senra · Entrenatzaile Pro',
+        person: 'Carlos Varela · Entrenatzaile Pro',
         setmioRoles: 'Irakasle panela eta Jokalaria',
         whiteLabelRoles: 'Ikaslea',
         ownSub: 'Propioa',

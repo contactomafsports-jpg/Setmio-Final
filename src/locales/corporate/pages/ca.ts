@@ -156,7 +156,7 @@ export const CA_PAGES: PagesCopy = {
         tag: 'Entrenador',
         title: 'Professor Independent',
         desc: 'Agenda particular, bons de classes, seguiment tècnic i cobraments propis de l’entrenador.',
-        person: 'Laura Senra · Entrenadora Pro',
+        person: 'Carlos Varela · Entrenador Pro',
         setmioRoles: 'Tauler de professor i Jugador',
         whiteLabelRoles: 'Alumne',
         ownSub: 'Propi',

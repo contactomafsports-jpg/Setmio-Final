@@ -156,7 +156,7 @@ export const FR_PAGES: PagesCopy = {
         tag: 'Coach indépendant',
         title: 'Coach Indépendant',
         desc: 'Agenda personnel, carnets de séances, suivi technique et encaissements directs du coach.',
-        person: 'Laura Senra · Coach Pro',
+        person: 'Carlos Varela · Coach Pro',
         setmioRoles: 'Espace Coach et Joueur',
         whiteLabelRoles: 'Élève',
         ownSub: 'Dédié',

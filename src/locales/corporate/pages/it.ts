@@ -156,7 +156,7 @@ export const IT_PAGES: PagesCopy = {
         tag: 'Maestro indipendente',
         title: 'Maestro Indipendente',
         desc: 'Agenda personale, pacchetti lezioni, scheda tecnica e incassi diretti del maestro.',
-        person: 'Laura Senra · Maestro Pro',
+        person: 'Carlos Varela · Maestro Pro',
         setmioRoles: 'Pannello Maestro e Giocatore',
         whiteLabelRoles: 'Allievo',
         ownSub: 'Personale',
