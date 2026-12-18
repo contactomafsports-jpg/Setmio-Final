@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   ArrowLeft,
@@ -302,6 +302,38 @@ export interface SchoolCoachItem {
   paymentHistory?: CoachPaymentRecord[];
 }
 
+const SPANISH_WEEKDAY_TO_JS_DAY: Record<string, number> = {
+  domingo: 0,
+  lunes: 1,
+  martes: 2,
+  miércoles: 3,
+  miercoles: 3,
+  jueves: 4,
+  viernes: 5,
+  sábado: 6,
+  sabado: 6,
+};
+
+const getLocalTodayNoon = (): Date => {
+  const now = new Date();
+  now.setHours(12, 0, 0, 0);
+  return now;
+};
+
+const getEffectiveSessionStatus = (
+  session: Pick<SchoolGroupSession, 'date' | 'status'>
+): SchoolGroupSession['status'] => {
+  if (session.status === 'cancelled') return 'cancelled';
+  const sessionDate = parseFlexibleDate(session.date);
+  if (!sessionDate) return session.status;
+  const today = getLocalTodayNoon();
+  const sTime = sessionDate.getTime();
+  const tTime = today.getTime();
+  if (sTime < tTime) return 'completed';
+  if (sTime === tTime) return 'in_progress';
+  return 'scheduled';
+};
+
 export const generateSessionsForGroup = (
   groupName: string,
   type: 'group' | 'course_monthly' | 'course_quarterly' | 'single_class',
@@ -331,21 +363,77 @@ export const generateSessionsForGroup = (
 
   const sessions: SchoolGroupSession[] = [];
   const totalSessions = type === 'single_class' ? 1 : totalWeeks * classesPerWeek;
-  const baseDate = parseFlexibleDate(startDateStr) || new Date(2026, 9, 6); // 06/10/2026
-  let dayOffset = 0;
+  const today = getLocalTodayNoon();
+  const parsedStart = parseFlexibleDate(startDateStr);
+  const startDate = parsedStart
+    ? new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate(), 12, 0, 0)
+    : (() => {
+        const d = new Date(today.getTime());
+        if (type !== 'single_class') {
+          d.setDate(d.getDate() - 8);
+        }
+        return d;
+      })();
 
-  for (let i = 1; i <= totalSessions; i++) {
-    const currentDayName = days[(i - 1) % days.length] || 'Martes';
-    const sessionDate = new Date(baseDate.getTime() + dayOffset * 86400000);
-    dayOffset += 3.5;
+  const targetDays = (days && days.length > 0 ? days : ['Martes'])
+    .map((d) => ({
+      name: d,
+      jsDay: SPANISH_WEEKDAY_TO_JS_DAY[d.trim().toLowerCase()],
+    }))
+    .filter((entry) => typeof entry.jsDay === 'number');
+
+  const sessionDates: Array<{ date: Date; dayName: string }> = [];
+  if (type === 'single_class' || targetDays.length === 0) {
+    for (let i = 0; i < totalSessions; i++) {
+      const dt = new Date(startDate.getTime());
+      dt.setDate(dt.getDate() + i * 3);
+      sessionDates.push({
+        date: dt,
+        dayName:
+          days[i % days.length] ||
+          dt
+            .toLocaleDateString('es-ES', { weekday: 'long' })
+            .replace(/^./, (ch) => ch.toUpperCase()),
+      });
+    }
+  } else {
+    const cursor = new Date(startDate.getTime());
+    let safety = 0;
+    while (sessionDates.length < totalSessions && safety < 400) {
+      safety += 1;
+      const matched = targetDays.find((td) => td.jsDay === cursor.getDay());
+      if (matched) {
+        sessionDates.push({
+          date: new Date(cursor.getTime()),
+          dayName: matched.name,
+        });
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+
+  let absenceAssigned = false;
+  for (let i = 1; i <= sessionDates.length; i++) {
+    const { date: sessionDate, dayName: currentDayName } = sessionDates[i - 1];
     const dateFormatted = sessionDate.toLocaleDateString('es-ES', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
     });
 
-    const isCompleted = type === 'single_class' ? false : i <= 2;
-    const isInProgress = type === 'single_class' ? true : i === 3;
+    const isPast = sessionDate.getTime() < today.getTime();
+    const isToday = sessionDate.getTime() === today.getTime();
+    const sessionStatus: SchoolGroupSession['status'] = isPast
+      ? 'completed'
+      : isToday
+      ? 'in_progress'
+      : 'scheduled';
+
+    const shouldAttachSampleAbsence =
+      type !== 'single_class' && !absenceAssigned && !isPast;
+    if (shouldAttachSampleAbsence) {
+      absenceAssigned = true;
+    }
 
     sessions.push({
       id: `sess-${groupName.slice(0, 4).toLowerCase().replace(/\s+/g, '')}-${i}`,
@@ -356,18 +444,20 @@ export const generateSessionsForGroup = (
       courtName: courtName,
       coachName: coachName,
       topic: pedagogicalTopics[(i - 1) % pedagogicalTopics.length],
-      status: isCompleted ? 'completed' : isInProgress ? 'in_progress' : 'scheduled',
-      attendedCount: isCompleted ? Math.max(0, enrolledCount) : undefined,
-      absences: type !== 'single_class' && i === 3 ? [
-        {
-          id: `abs-init-1`,
-          studentName: 'Lucas Ramos',
-          reason: 'Viaje de trabajo fuera de la ciudad',
-          notifiedAt: 'Hoy, 09:15',
-          status: 'accepted',
-          notifiedBy: 'student',
-        }
-      ] : [],
+      status: sessionStatus,
+      attendedCount: sessionStatus === 'completed' ? Math.max(0, enrolledCount) : undefined,
+      absences: shouldAttachSampleAbsence
+        ? [
+            {
+              id: `abs-init-${i}`,
+              studentName: 'Lucas Ramos',
+              reason: 'Viaje de trabajo fuera de la ciudad',
+              notifiedAt: 'Hoy, 09:15',
+              status: 'accepted',
+              notifiedBy: 'student',
+            },
+          ]
+        : [],
       holdClassAnyway: true,
     });
   }
@@ -927,11 +1017,39 @@ export const AdminSchool: React.FC = () => {
 
   // Group Details Sub-tabs: 'sessions' | 'students' | 'notices' | 'rates'
   const [activeGroupTab, setActiveGroupTab] = useState<'sessions' | 'students' | 'notices' | 'rates'>('sessions');
-  const [sessionHistoryFilter, setSessionHistoryFilter] = useState<'all' | 'history' | 'upcoming'>('all');
+  const [sessionHistoryFilter, setSessionHistoryFilter] = useState<'all' | 'history' | 'in_progress' | 'upcoming'>('all');
+  const [selectedSessionDetailId, setSelectedSessionDetailId] = useState<string | null>(null);
+
+  const selectedSessionDetail = useMemo<SchoolGroupSession | null>(() => {
+    if (!selectedGroupDetail || !selectedSessionDetailId) return null;
+    return (selectedGroupDetail.sessions || []).find((s) => s.id === selectedSessionDetailId) || null;
+  }, [selectedGroupDetail, selectedSessionDetailId]);
+
+  const openSessionDetail = (session: SchoolGroupSession) => {
+    saveScrollSnapshot('origin:school_session_detail');
+    setSelectedSessionDetailId(session.id);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
+
+  const closeSessionDetail = () => {
+    setSelectedSessionDetailId(null);
+    setActiveGroupTab('sessions');
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:school_session_detail');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
+    }
+  };
 
   const openGroupDetail = (group: SchoolGroupItem) => {
     saveScrollSnapshot('origin:school_detail');
     setIsDetailActionsMenuOpen(false);
+    setSelectedSessionDetailId(null);
     setSessionHistoryFilter('all');
     setActiveGroupTab(group.type === 'single_class' ? 'students' : 'sessions');
     setSelectedGroupDetail(group);
@@ -939,6 +1057,7 @@ export const AdminSchool: React.FC = () => {
 
   const closeGroupDetail = () => {
     setIsDetailActionsMenuOpen(false);
+    setSelectedSessionDetailId(null);
     setSelectedGroupDetail(null);
     if (typeof window !== 'undefined') {
       window.requestAnimationFrame(() => {
@@ -952,6 +1071,8 @@ export const AdminSchool: React.FC = () => {
 
   const closeGroupDetailRef = useRef(closeGroupDetail);
   closeGroupDetailRef.current = closeGroupDetail;
+  const closeSessionDetailRef = useRef(closeSessionDetail);
+  closeSessionDetailRef.current = closeSessionDetail;
 
   useEffect(() => {
     if (selectedGroupDetail?.type === 'single_class' && activeGroupTab === 'sessions') {
@@ -962,6 +1083,41 @@ export const AdminSchool: React.FC = () => {
   useLayoutEffect(() => {
     if (!selectedGroupDetail) {
       clearHeaderSync(schoolDetailOwner);
+      return;
+    }
+    if (selectedSessionDetail) {
+      const effStatus = getEffectiveSessionStatus(selectedSessionDetail);
+      const statusLabel =
+        effStatus === 'completed'
+          ? 'Impartida'
+          : effStatus === 'in_progress'
+          ? 'En curso'
+          : effStatus === 'cancelled'
+          ? 'Cancelada'
+          : 'Programada';
+      const statusBadgeClass =
+        effStatus === 'completed'
+          ? 'bg-[#B7F229] text-[#0B1A2D]'
+          : effStatus === 'in_progress'
+          ? 'bg-[#8B5CF6] text-white'
+          : 'bg-[#0B1A2D] text-white dark:bg-[#0E2239] dark:text-slate-100 border border-[#1A314D]';
+      setHeaderSync(
+        {
+          pageArchetypeOverride: 'detalle',
+          heroOverlayHeader: true,
+          stickyTitle: `Sesión #${selectedSessionDetail.sessionNumber}`,
+          isTitleCollapsed: computeIsHeaderTitleCollapsed(schoolDetailTitleRef.current),
+          backAction: () => closeSessionDetailRef.current(),
+          statusBadge: (
+            <span
+              className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide shrink-0 whitespace-nowrap ${statusBadgeClass}`}
+            >
+              {statusLabel}
+            </span>
+          ),
+        },
+        schoolDetailOwner
+      );
       return;
     }
     const kind = getSchoolConceptKind(selectedGroupDetail);
@@ -994,6 +1150,10 @@ export const AdminSchool: React.FC = () => {
     selectedGroupDetail?.id,
     selectedGroupDetail?.name,
     selectedGroupDetail?.type,
+    selectedSessionDetail?.id,
+    selectedSessionDetail?.sessionNumber,
+    selectedSessionDetail?.date,
+    selectedSessionDetail?.status,
     setHeaderSync,
     clearHeaderSync,
     schoolDetailOwner,
@@ -2217,8 +2377,9 @@ export const AdminSchool: React.FC = () => {
           selectedGroupDetail.maxStudents - selectedGroupDetail.students.length
         );
         const allSessions = selectedGroupDetail.sessions || [];
-        const completedSessionsCount = allSessions.filter((s) => s.status === 'completed').length;
-        const upcomingSessionsCount = allSessions.filter((s) => s.status === 'scheduled').length;
+        const completedSessionsCount = allSessions.filter((s) => getEffectiveSessionStatus(s) === 'completed').length;
+        const inProgressSessionsCount = allSessions.filter((s) => getEffectiveSessionStatus(s) === 'in_progress').length;
+        const upcomingSessionsCount = allSessions.filter((s) => getEffectiveSessionStatus(s) === 'scheduled').length;
         const effectiveGroupTab =
           isSingleClass && activeGroupTab === 'sessions' ? 'students' : activeGroupTab;
 
@@ -2227,6 +2388,278 @@ export const AdminSchool: React.FC = () => {
           : isSingleClass
           ? 'bg-[#B7F229]/35 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229]'
           : 'bg-[#8B5CF6]/15 text-[#0B1A2D] dark:bg-[#8B5CF6]/25 dark:text-white border border-[#8B5CF6]/30';
+
+        // VISTA DEDICADA: DETALLE DE SESIÓN / CLASE DENTRO DE UN CURSO O GRUPO
+        if (selectedSessionDetail) {
+          const sessionStatus = getEffectiveSessionStatus(selectedSessionDetail);
+          const sessionStatusLabel =
+            sessionStatus === 'completed'
+              ? 'Impartida'
+              : sessionStatus === 'in_progress'
+              ? 'En curso'
+              : sessionStatus === 'cancelled'
+              ? 'Cancelada'
+              : 'Programada';
+          const sessionStatusBadgeClass =
+            sessionStatus === 'completed'
+              ? 'bg-[#B7F229]/30 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229]'
+              : sessionStatus === 'in_progress'
+              ? 'bg-[#8B5CF6] text-white'
+              : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]';
+          const totalStudents = selectedGroupDetail.students.length;
+          const recordedPresent =
+            selectedSessionDetail.attendanceRecords
+              ? Object.values(selectedSessionDetail.attendanceRecords).filter((v) => v === 'present').length
+              : selectedSessionDetail.attendedCount !== undefined
+              ? Math.min(Math.max(0, selectedSessionDetail.attendedCount), totalStudents)
+              : undefined;
+          const sessionAbsences = selectedSessionDetail.absences || [];
+          const parentKindLabel = isGroup ? 'Grupo' : 'Curso';
+
+          return (
+            <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <header className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={closeSessionDetail}
+                    aria-label="Volver al curso"
+                    title="Volver"
+                    className="min-h-[44px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-2 transition active:scale-95 cursor-pointer shrink-0 shadow-2xs text-xs font-bold"
+                  >
+                    <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+                    <span>Volver</span>
+                  </button>
+
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${sessionStatusBadgeClass}`}
+                  >
+                    {sessionStatusLabel}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={closeSessionDetail}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 transition cursor-pointer max-w-full"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {parentKindLabel}: {selectedGroupDetail.name}
+                    </span>
+                  </button>
+
+                  <h1
+                    ref={schoolDetailTitleRef}
+                    className="text-[22px] sm:text-[26px] leading-[1.2] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    Sesión #{selectedSessionDetail.sessionNumber}
+                  </h1>
+
+                  <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
+                    {selectedSessionDetail.dayOfWeek} · {selectedSessionDetail.date} · {selectedSessionDetail.time} · {selectedSessionDetail.courtName}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => openRollCallModal(selectedSessionDetail.id)}
+                    className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-[13.5px] shadow-xs transition inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Pasar lista</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSessionHold(selectedSessionDetail.id)}
+                    className={`min-h-[46px] px-5 py-2.5 rounded-full border text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                      selectedSessionDetail.holdClassAnyway
+                        ? 'bg-white dark:bg-[#0E2239] border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                    }`}
+                  >
+                    {selectedSessionDetail.holdClassAnyway ? 'Confirmada' : 'Confirmar sesión'}
+                  </button>
+                </div>
+              </header>
+
+              {/* Segunda sección sin contenedor envolvente: tarjetas blancas directamente sobre el fondo */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    Fecha y hora
+                  </div>
+                  <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                    {selectedSessionDetail.dayOfWeek} · <span className="tabular-nums">{selectedSessionDetail.date}</span>
+                  </div>
+                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                    {selectedSessionDetail.time}
+                  </div>
+                </div>
+
+                <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1.5`}>
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    Pista y acceso
+                  </div>
+                  <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
+                    {selectedSessionDetail.courtName}
+                  </div>
+                  <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-2 font-mono font-bold flex-wrap">
+                    <span>PIN: {revealedSchoolPinKey === selectedSessionDetail.id ? '4821#' : '••••'}</span>{' '}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedSchoolPinKey(
+                          revealedSchoolPinKey === selectedSessionDetail.id ? null : selectedSessionDetail.id
+                        )
+                      }
+                      className="font-sans text-[11px] font-semibold underline cursor-pointer inline-flex items-center gap-1"
+                    >
+                      {revealedSchoolPinKey === selectedSessionDetail.id ? (
+                        <>
+                          <EyeOff className="w-3 h-3" />
+                          <span>Ocultar</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3 h-3" />
+                          <span>Mostrar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    {isFemalePlayerName(selectedSessionDetail.coachName) ? 'Profesora' : 'Profesor'}
+                  </div>
+                  <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
+                    {selectedSessionDetail.coachName}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    {detailVenueLabel || 'Sede activa'}
+                  </div>
+                </div>
+
+                <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    Asistencia
+                  </div>
+                  <div className="text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                    {recordedPresent !== undefined
+                      ? `${recordedPresent} / ${totalStudents}`
+                      : `${totalStudents} / ${selectedGroupDetail.maxStudents}`}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {sessionAbsences.length > 0
+                      ? `${sessionAbsences.length} ausencia(s) notificada(s)`
+                      : 'Sin ausencias notificadas'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Contenido y notas */}
+              <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 shadow-2xs space-y-2`}>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Contenido de la sesión
+                </h2>
+                <p className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                  {selectedSessionDetail.topic}
+                </p>
+                {selectedSessionDetail.notes && (
+                  <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed pt-1 border-t border-[#E5E7EB]/80 dark:border-[#1A314D]">
+                    Nota: {selectedSessionDetail.notes}
+                  </p>
+                )}
+              </div>
+
+              {/* Alumnos de la sesión sin tarjeta envolvente, con divisiones de línea */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    Alumnos de la sesión
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAbsenceStudentName(selectedGroupDetail.students[0] || '');
+                      setAbsenceTargetSessionId(selectedSessionDetail.id);
+                      setIsReportAbsenceModalOpen(true);
+                    }}
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs transition cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <span>Registrar ausencia</span>
+                  </button>
+                </div>
+
+                <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
+                  {selectedGroupDetail.students.map((studentName, sIdx) => {
+                    const customerMatch = customers.find(
+                      (c) => c.name.toLowerCase() === studentName.toLowerCase()
+                    );
+                    const studentRecord = studentsList.find(
+                      (s) => s.name.toLowerCase() === studentName.toLowerCase()
+                    );
+                    const attState = selectedSessionDetail.attendanceRecords?.[studentName];
+                    const hasAbsence = sessionAbsences.some(
+                      (ab) => ab.studentName.toLowerCase() === studentName.toLowerCase()
+                    );
+                    const statusText =
+                      attState === 'present'
+                        ? 'Presente'
+                        : attState === 'absent'
+                        ? 'Ausente'
+                        : attState === 'excused' || hasAbsence
+                        ? 'Justificado'
+                        : sessionStatus === 'completed'
+                        ? 'Asistió'
+                        : 'Confirmado';
+                    const pillClass =
+                      attState === 'absent'
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        : attState === 'excused' || hasAbsence
+                        ? 'bg-[#8B5CF6]/15 text-[#0B1A2D] dark:text-white'
+                        : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]';
+
+                    return (
+                      <div
+                        key={sIdx}
+                        className="py-3.5 flex items-center justify-between gap-3"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => navigateToPlayerProfile(studentName, 'academy')}
+                          className="flex items-center gap-3 text-left cursor-pointer min-w-0"
+                        >
+                          <SchoolStudentAvatar
+                            name={studentName}
+                            src={customerMatch?.avatarUrl || studentRecord?.avatarUrl}
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
+                              {studentName}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                              Nivel {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                            </div>
+                          </div>
+                        </button>
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${pillClass}`}>
+                          {statusText}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        }
 
         return (
         <div className="space-y-5 sm:space-y-6">
@@ -2357,13 +2790,13 @@ export const AdminSchool: React.FC = () => {
             </div>
           </header>
 
-          {/* BLOQUE PRINCIPAL DE INFORMACIÓN PRIORIZADA SEGÚN CONCEPTO */}
-          <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-6 shadow-xs space-y-4`}>
+          {/* BLOQUE PRINCIPAL DE INFORMACIÓN (sin contenedor blanco envolvente; tarjetas blancas sobre el fondo) */}
+          <div className="space-y-3">
             {isGroup ? (
               /* CONCEPTO GRUPO: primero alumnos y ocupación, horario habitual, nivel y cuota mensual */
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                         Alumnos y ocupación
@@ -2375,7 +2808,7 @@ export const AdminSchool: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents} plazas
+                      {selectedGroupDetail.students.length} / {selectedGroupDetail.maxStudents} plazas
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#132A45] overflow-hidden">
                       <div
@@ -2397,7 +2830,7 @@ export const AdminSchool: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Horario habitual
                     </div>
@@ -2408,11 +2841,11 @@ export const AdminSchool: React.FC = () => {
                       {selectedGroupDetail.schedule}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {selectedGroupDetail.classesPerWeek || selectedGroupDetail.days.length} clases/semana
+                      {selectedGroupDetail.classesPerWeek || selectedGroupDetail.days.length} clases por semana
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Nivel del grupo
                     </div>
@@ -2424,15 +2857,15 @@ export const AdminSchool: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Cuota mensual
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                      {formatEuro(selectedGroupDetail.memberFee)}/mes
+                      {formatEuro(selectedGroupDetail.memberFee)} / mes
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-300 tabular-nums whitespace-nowrap">
-                      No socio: {formatEuro(selectedGroupDetail.nonMemberFee)}/mes
+                      No socio: {formatEuro(selectedGroupDetail.nonMemberFee)} / mes
                     </div>
                     {selectedGroupDetail.registrationFee !== undefined && selectedGroupDetail.registrationFee > 0 && (
                       <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap">
@@ -2443,10 +2876,10 @@ export const AdminSchool: React.FC = () => {
                 </div>
               </>
             ) : isCourse ? (
-              /* CONCEPTO CURSO: primero programa (duración/fechas), sesiones totales, precio y plazas */
+              /* CONCEPTO CURSO: primero programa (duración y fechas), sesiones totales, precio y plazas */
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Programa
                     </div>
@@ -2458,19 +2891,19 @@ export const AdminSchool: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Sesiones totales
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
                       {allSessions.length} sesiones
                     </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {completedSessionsCount} impartidas · {upcomingSessionsCount} programadas
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums leading-relaxed">
+                      {completedSessionsCount} impartidas · {inProgressSessionsCount} en curso · {upcomingSessionsCount} programadas
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Precio del curso
                     </div>
@@ -2487,7 +2920,7 @@ export const AdminSchool: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                         Plazas
@@ -2499,7 +2932,7 @@ export const AdminSchool: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents} plazas
+                      {selectedGroupDetail.students.length} / {selectedGroupDetail.maxStudents} plazas
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#132A45] overflow-hidden">
                       <div
@@ -2521,7 +2954,7 @@ export const AdminSchool: React.FC = () => {
               /* CONCEPTO CLASE SUELTA: primero fecha y hora concretas, pista y plazas, precio de la clase */
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Fecha y hora
                     </div>
@@ -2536,15 +2969,15 @@ export const AdminSchool: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1.5`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Pista
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedGroupDetail.courtName}
                     </div>
-                    <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5 font-mono font-bold flex-wrap">
-                      <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>
+                    <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-2 font-mono font-bold flex-wrap">
+                      <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
                       <button
                         type="button"
                         onClick={() =>
@@ -2554,16 +2987,16 @@ export const AdminSchool: React.FC = () => {
                               : `group-${selectedGroupDetail.id}`
                           )
                         }
-                        className="font-sans text-[10px] font-semibold underline cursor-pointer inline-flex items-center gap-0.5"
+                        className="font-sans text-[10.5px] font-semibold underline cursor-pointer inline-flex items-center gap-1"
                       >
                         {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? (
                           <>
-                            <EyeOff className="w-2.5 h-2.5" />
+                            <EyeOff className="w-3 h-3" />
                             <span>Ocultar</span>
                           </>
                         ) : (
                           <>
-                            <Eye className="w-2.5 h-2.5" />
+                            <Eye className="w-3 h-3" />
                             <span>Mostrar</span>
                           </>
                         )}
@@ -2571,7 +3004,7 @@ export const AdminSchool: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                         Plazas
@@ -2583,7 +3016,7 @@ export const AdminSchool: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents}{' '}
+                      {selectedGroupDetail.students.length} / {selectedGroupDetail.maxStudents}{' '}
                       {areAllFemaleNames(selectedGroupDetail.students) ? 'apuntadas' : 'apuntados'}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400">
@@ -2591,7 +3024,7 @@ export const AdminSchool: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Precio de la clase
                     </div>
@@ -2606,12 +3039,8 @@ export const AdminSchool: React.FC = () => {
               </>
             )}
 
-            {/* Fila secundaria operativa: Profesor y Pista/PIN (sin duplicar la pista en Clase suelta) */}
-            <div
-              className={`grid grid-cols-1 ${
-                isSingleClass ? 'sm:grid-cols-2' : 'sm:grid-cols-2'
-              } gap-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs`}
-            >
+            {/* Fila secundaria operativa: Profesor y Pista y PIN (sin duplicar la pista en Clase suelta) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div
                 onClick={() => {
                   const coachFound = coachesList.find((c) => c.name === selectedGroupDetail.coachName);
@@ -2621,7 +3050,7 @@ export const AdminSchool: React.FC = () => {
                     setActiveMainTab('coaches');
                   }
                 }}
-                className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition group"
+                className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition group`}
                 title={isFemalePlayerName(selectedGroupDetail.coachName) ? 'Ver perfil de la profesora' : 'Ver perfil del profesor'}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -2641,7 +3070,7 @@ export const AdminSchool: React.FC = () => {
               </div>
 
               {isSingleClass ? (
-                <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
+                <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs flex items-center gap-3`}>
                   <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] font-bold flex items-center justify-center shrink-0">
                     <Award className="w-5 h-5" />
                   </div>
@@ -2653,15 +3082,15 @@ export const AdminSchool: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
+                <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs flex items-center gap-3`}>
                   <div className="w-10 h-10 rounded-xl bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center justify-center shrink-0">
                     <MapPin className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Pista & Control de Acceso</div>
+                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Pista y control de acceso</div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{selectedGroupDetail.courtName}</div>
-                    <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5 font-mono font-bold flex-wrap">
-                      <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>
+                    <div className="text-[10.5px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-2 font-mono font-bold flex-wrap">
+                      <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
                       <button
                         type="button"
                         onClick={() =>
@@ -2671,21 +3100,21 @@ export const AdminSchool: React.FC = () => {
                               : `group-${selectedGroupDetail.id}`
                           )
                         }
-                        className="font-sans text-[10px] font-semibold underline cursor-pointer inline-flex items-center gap-0.5"
+                        className="font-sans text-[10.5px] font-semibold underline cursor-pointer inline-flex items-center gap-1"
                       >
                         {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? (
                           <>
-                            <EyeOff className="w-2.5 h-2.5" />
+                            <EyeOff className="w-3 h-3" />
                             <span>Ocultar</span>
                           </>
                         ) : (
                           <>
-                            <Eye className="w-2.5 h-2.5" />
+                            <Eye className="w-3 h-3" />
                             <span>Mostrar</span>
                           </>
                         )}
-                      </button>
-                      <span className="text-[9px] font-sans bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 px-1.5 rounded-xs">Domótica Activa</span>
+                      </button>{' '}
+                      <span className="text-[9.5px] font-sans bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 px-1.5 py-0.5 rounded-xs">Domótica Activa</span>
                     </div>
                   </div>
                 </div>
@@ -2832,9 +3261,11 @@ export const AdminSchool: React.FC = () => {
 
           {/* CONTENIDO SUBPESTAÑA 1: SESIONES (Solo Grupo y Curso; nunca Clase suelta) */}
           {!isSingleClass && effectiveGroupTab === 'sessions' && (() => {
-            const completedSessions = allSessions.filter((s) => s.status === 'completed');
-            const inProgressCount = allSessions.filter((s) => s.status === 'in_progress').length;
-            const upcomingCount = allSessions.filter((s) => s.status === 'scheduled').length;
+            const completedSessions = allSessions.filter((s) => getEffectiveSessionStatus(s) === 'completed');
+            const inProgressSessions = allSessions.filter((s) => getEffectiveSessionStatus(s) === 'in_progress');
+            const upcomingSessions = allSessions.filter((s) => getEffectiveSessionStatus(s) === 'scheduled');
+            const inProgressCount = inProgressSessions.length;
+            const upcomingCount = upcomingSessions.length;
             const totalStudentsCount = selectedGroupDetail.students.length;
             const getBoundedPresent = (sess: SchoolGroupSession) => {
               if (totalStudentsCount === 0) return 0;
@@ -2856,14 +3287,16 @@ export const AdminSchool: React.FC = () => {
                   )
                 : 100;
             const visibleSessions = allSessions.filter((s) => {
-              if (sessionHistoryFilter === 'history') return s.status === 'completed' || s.status === 'in_progress';
-              if (sessionHistoryFilter === 'upcoming') return s.status === 'scheduled';
+              const effStatus = getEffectiveSessionStatus(s);
+              if (sessionHistoryFilter === 'history') return effStatus === 'completed';
+              if (sessionHistoryFilter === 'in_progress') return effStatus === 'in_progress';
+              if (sessionHistoryFilter === 'upcoming') return effStatus === 'scheduled';
               return true;
             });
 
             return (
             <div className="space-y-4">
-              <div className={`${ADMIN_CARD_CLASS} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs`}>
+              <div className={`${ADMIN_CARD_CLASS} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs`}>
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
                     <History className="w-4 h-4" />
@@ -2871,11 +3304,11 @@ export const AdminSchool: React.FC = () => {
                   <div>
                     <span className="font-bold text-[#0B1A2D] dark:text-white block">
                       {isGroup
-                        ? `Sesiones del grupo (${completedSessions.length}/${allSessions.length} impartidas)`
-                        : `Historial del curso y sesiones (${completedSessions.length}/${allSessions.length} impartidas)`}
+                        ? `Sesiones del grupo (${completedSessions.length} de ${allSessions.length} impartidas)`
+                        : `Historial del curso y sesiones (${completedSessions.length} de ${allSessions.length} impartidas)`}
                     </span>
                     <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {selectedGroupDetail.days.join(' y ')} · {inProgressCount} en curso · {upcomingCount} programadas · Asistencia media {avgAttendancePct}%
+                      {completedSessions.length} impartidas · {inProgressCount} en curso · {upcomingCount} programadas · Asistencia media {avgAttendancePct}%
                     </span>
                   </div>
                 </div>
@@ -2901,7 +3334,7 @@ export const AdminSchool: React.FC = () => {
                     className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Regenerar Fechas</span>
+                    <span>Regenerar fechas</span>
                   </button>
 
                   <button
@@ -2910,7 +3343,7 @@ export const AdminSchool: React.FC = () => {
                     className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Añadir Sesión Manual</span>
+                    <span>Añadir sesión manual</span>
                   </button>
                 </div>
               </div>
@@ -2924,7 +3357,7 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Todas las sesiones ({allSessions.length})
+                  Todas ({allSessions.length})
                 </button>
                 <button
                   type="button"
@@ -2934,7 +3367,17 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'history' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Historial impartidas ({completedSessions.length + inProgressCount})
+                  Historial impartidas ({completedSessions.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={sessionHistoryFilter === 'in_progress'}
+                  onClick={() => setSessionHistoryFilter('in_progress')}
+                  className={`${ADMIN_CHIP_BASE} ${
+                    sessionHistoryFilter === 'in_progress' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                  }`}
+                >
+                  En curso ({inProgressCount})
                 </button>
                 <button
                   type="button"
@@ -2944,69 +3387,89 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'upcoming' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Próximas sesiones ({upcomingCount})
+                  Programadas ({upcomingCount})
                 </button>
               </AdminHorizontalScroll>
 
-              <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
-                {/* Móvil: Tarjetas de historial de sesiones */}
-                <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+              {/* Lista de sesiones: cada sesión en su propia tarjeta blanca separada sobre el fondo de la página */}
+              {visibleSessions.length === 0 ? (
+                <div className={`${ADMIN_CARD_CLASS} p-8 text-center text-xs text-[#64748B] dark:text-slate-400 shadow-2xs`}>
+                  No hay sesiones en este estado.
+                </div>
+              ) : (
+                <div className="space-y-3">
                   {visibleSessions.map((session) => {
+                    const effStatus = getEffectiveSessionStatus(session);
                     const hasAbsences = (session.absences || []).length > 0;
                     const recordedPresent =
                       session.attendanceRecords || session.attendedCount !== undefined
                         ? getBoundedPresent(session)
                         : undefined;
+                    const statusLabel =
+                      effStatus === 'completed'
+                        ? 'Impartida'
+                        : effStatus === 'in_progress'
+                        ? 'En curso'
+                        : 'Programada';
+
                     return (
                       <div
                         key={session.id}
-                        className={`p-4 space-y-2.5 text-xs ${
-                          session.status === 'in_progress' ? 'bg-[#B7F229]/10 dark:bg-[#B7F229]/[0.06]' : ''
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openSessionDetail(session)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openSessionDetail(session);
+                          }
+                        }}
+                        className={`${ADMIN_CARD_CLASS} p-4 space-y-3 text-xs shadow-2xs transition cursor-pointer hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 ${
+                          effStatus === 'in_progress' ? 'border-[#8B5CF6] ring-1 ring-[#8B5CF6]/20' : ''
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold tabular-nums text-xs flex items-center justify-center shrink-0">
+                            <span className="w-8 h-8 rounded-xl bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold tabular-nums text-xs flex items-center justify-center shrink-0">
                               #{session.sessionNumber}
                             </span>
-                            <div className="min-w-0">
-                              <div className="font-bold text-[#0B1A2D] dark:text-white">
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug">
                                 {session.dayOfWeek} · <span className="tabular-nums">{session.date}</span>
                               </div>
-                              <div className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">
+                              <div className="text-[11.5px] font-medium tabular-nums text-[#64748B] dark:text-slate-400 break-words">
                                 {session.time} · {session.courtName}
                               </div>
                             </div>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shrink-0 ${
-                              session.status === 'completed'
+                            className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold shrink-0 whitespace-nowrap ${
+                              effStatus === 'completed'
                                 ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                : session.status === 'in_progress'
-                                ? 'bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
-                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
+                                : effStatus === 'in_progress'
+                                ? 'bg-[#8B5CF6] text-white'
+                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}
                           >
-                            {session.status === 'completed'
-                              ? 'Impartida'
-                              : session.status === 'in_progress'
-                              ? 'En Curso Hoy'
-                              : 'Programada'}
+                            {statusLabel}
                           </span>
                         </div>
 
                         <div className="space-y-1">
-                          <div className="font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug break-words">
+                          <div className="font-semibold text-[13px] text-[#0B1A2D] dark:text-slate-100 leading-snug break-words">
                             {session.topic}
                           </div>
                           {session.notes && (
-                            <p className="text-[11px] text-[#64748B] dark:text-slate-300 break-words">
+                            <p className="text-[11.5px] text-[#64748B] dark:text-slate-300 break-words">
                               Nota: {session.notes}
                             </p>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div
+                          className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             type="button"
                             onClick={() => {
@@ -3022,8 +3485,8 @@ export const AdminSchool: React.FC = () => {
                             {session.coachName}
                           </button>
 
-                          <div className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#0B1A2D] dark:text-[#B7F229]">
-                            <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>
+                          <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#0B1A2D] dark:text-[#B7F229]">
+                            <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>{' '}
                             <button
                               type="button"
                               onClick={() =>
@@ -3038,8 +3501,11 @@ export const AdminSchool: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                          <div className="text-[11px] font-bold">
+                        <div
+                          className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E5E7EB]/80 dark:border-[#1A314D]"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="text-[11.5px] font-bold min-w-0">
                             {hasAbsences ? (
                               <span className="text-[#8B5CF6] tabular-nums">
                                 {session.absences?.length} ausencia(s)
@@ -3047,16 +3513,16 @@ export const AdminSchool: React.FC = () => {
                             ) : (
                               <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                                 {recordedPresent !== undefined
-                                  ? `${recordedPresent}/${selectedGroupDetail.students.length} asistentes`
+                                  ? `${recordedPresent} / ${selectedGroupDetail.students.length} asistentes`
                                   : `Pleno (${selectedGroupDetail.students.length})`}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={() => handleToggleSessionHold(session.id)}
-                              className={`min-h-[34px] px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer border whitespace-nowrap ${
+                              className={`min-h-[36px] px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer border whitespace-nowrap ${
                                 session.holdClassAnyway
                                   ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]'
                                   : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
@@ -3067,10 +3533,18 @@ export const AdminSchool: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openRollCallModal(session.id)}
-                              className="min-h-[34px] px-3 py-1 rounded-full inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                              className="min-h-[36px] px-3 py-1 rounded-full inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer whitespace-nowrap"
                             >
                               <Check className="w-3.5 h-3.5" />
                               <span>Lista</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Ver detalle de sesión ${session.sessionNumber}`}
+                              onClick={() => openSessionDetail(session)}
+                              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] cursor-pointer"
+                            >
+                              <ChevronRight className="w-4 h-4" />
                             </button>
                           </div>
                         </div>
@@ -3078,214 +3552,30 @@ export const AdminSchool: React.FC = () => {
                     );
                   })}
                 </div>
-
-                {/* Escritorio: Tabla */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
-                    <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
-                      <tr>
-                        <th className="py-3 px-4">Sesión</th>
-                        <th className="py-3 px-4">Fecha & Horario</th>
-                        <th className="py-3 px-4">Pista & Acceso</th>
-                        <th className="py-3 px-4">Profesor</th>
-                        <th className="py-3 px-4">Contenido / Temática</th>
-                        <th className="py-3 px-4">Ausencias & Asistencia</th>
-                        <th className="py-3 px-4 text-right">Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                      {visibleSessions.map((session) => {
-                        const hasAbsences = (session.absences || []).length > 0;
-                        const recordedPresent =
-                          session.attendanceRecords || session.attendedCount !== undefined
-                            ? getBoundedPresent(session)
-                            : undefined;
-                        return (
-                          <tr
-                            key={session.id}
-                            className={`hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition ${
-                              session.status === 'in_progress' ? 'bg-[#B7F229]/10 dark:bg-[#B7F229]/[0.06]' : ''
-                            }`}
-                          >
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-lg bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold tabular-nums text-xs flex items-center justify-center shrink-0">
-                                  #{session.sessionNumber}
-                                </span>
-                                <div>
-                                  <div className="font-bold text-[#0B1A2D] dark:text-white">{session.dayOfWeek}</div>
-                                  <span
-                                    className={`inline-block px-1.5 py-0.5 rounded-xs text-[9px] font-bold uppercase ${
-                                      session.status === 'completed'
-                                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                        : session.status === 'in_progress'
-                                        ? 'bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
-                                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
-                                    }`}
-                                  >
-                                    {session.status === 'completed'
-                                      ? 'Impartida'
-                                      : session.status === 'in_progress'
-                                      ? 'En Curso Hoy'
-                                      : 'Programada'}
-                                  </span>
-                                </div>
-                              </div>
-                            </td>
-
-                            <td className="py-3 px-4">
-                              <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">{session.date}</div>
-                              <div className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">{session.time}</div>
-                            </td>
-
-                            <td className="py-3 px-4">
-                              <div className="font-bold text-[#0B1A2D] dark:text-white">{session.courtName}</div>
-                              <div className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[#0B1A2D] dark:text-[#B7F229]">
-                                <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setRevealedSchoolPinKey(
-                                      revealedSchoolPinKey === session.id ? null : session.id
-                                    )
-                                  }
-                                  className="font-sans font-semibold underline cursor-pointer"
-                                >
-                                  {revealedSchoolPinKey === session.id ? 'Ocultar' : 'Mostrar'}
-                                </button>
-                              </div>
-                            </td>
-
-                            <td className="py-3 px-4">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const coachFound = coachesList.find((c) => c.name === session.coachName);
-                                  if (coachFound) {
-                                    setSelectedCoachDetail(coachFound);
-                                    setSelectedGroupDetail(null);
-                                    setActiveMainTab('coaches');
-                                  }
-                                }}
-                                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer flex items-center gap-1"
-                              >
-                                <span>{session.coachName}</span>
-                              </button>
-                            </td>
-
-                            <td className="py-3 px-4 max-w-xs">
-                              <div className="font-medium text-[#0B1A2D] dark:text-slate-200 line-clamp-2">
-                                {session.topic}
-                              </div>
-                              {session.notes && (
-                                <p className="text-[10px] text-[#64748B] dark:text-slate-300 mt-0.5 line-clamp-1">
-                                  Nota: {session.notes}
-                                </p>
-                              )}
-                            </td>
-
-                            <td className="py-3 px-4">
-                              {hasAbsences ? (
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-1 text-[#0B1A2D] dark:text-white font-bold text-[11px]">
-                                    <AlertTriangle className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                                    <span className="tabular-nums">{session.absences?.length} ausencia(s) notificada(s)</span>
-                                  </div>
-                                  <div className="text-[10px] text-[#64748B] dark:text-slate-400">
-                                    {session.absences?.[0]?.studentName}: &ldquo;{session.absences?.[0]?.reason}&rdquo;
-                                  </div>
-                                  <div className="pt-0.5">
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full text-[9px] font-bold inline-flex items-center gap-1 ${
-                                        session.holdClassAnyway
-                                          ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                          : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
-                                      }`}
-                                    >
-                                      {!session.holdClassAnyway && <Clock className="w-2.5 h-2.5 text-[#8B5CF6]" />}
-                                      {session.holdClassAnyway ? 'Se imparte con los asistentes' : 'Pendiente de quorum'}
-                                    </span>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div className="flex items-center gap-1.5 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[11px]">
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span className="tabular-nums">
-                                    {recordedPresent !== undefined
-                                      ? `${recordedPresent}/${selectedGroupDetail.students.length} asistentes`
-                                      : `Pleno (${selectedGroupDetail.students.length} alumnos)`}
-                                  </span>
-                                </div>
-                              )}
-                            </td>
-
-                            <td className="py-3 px-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleSessionHold(session.id)}
-                                  className={`min-h-[36px] px-3 py-1 rounded-full text-[10px] font-bold transition cursor-pointer border whitespace-nowrap ${
-                                    session.holdClassAnyway
-                                      ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]'
-                                      : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
-                                  }`}
-                                  title="Conmutar impartición de clase si faltan alumnos"
-                                >
-                                  {session.holdClassAnyway ? 'Confirmada' : 'Confirmar'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openRollCallModal(session.id)}
-                                  className="min-h-[36px] px-3 py-1 rounded-full inline-flex items-center justify-center gap-1 shrink-0 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold transition cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
-                                  title="Pasar Lista en esta sesión"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Lista</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              )}
             </div>
             );
           })()}
 
-          {/* CONTENIDO SUBPESTAÑA 2: ALUMNOS */}
+          {/* CONTENIDO SUBPESTAÑA 2: ALUMNOS (sin contenedor envolvente; plazas mostradas solo en la pestaña) */}
           {effectiveGroupTab === 'students' && (
-            <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-6 shadow-xs space-y-4`}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3">
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {isSingleClass
-                      ? `Alumnos apuntados (${selectedGroupDetail.students.length} de ${selectedGroupDetail.maxStudents})`
-                      : isGroup
-                      ? `Alumnos del grupo (${selectedGroupDetail.students.length} de ${selectedGroupDetail.maxStudents})`
-                      : `Alumnos matriculados (${selectedGroupDetail.students.length} de ${selectedGroupDetail.maxStudents})`}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAbsenceStudentName(selectedGroupDetail.students[0] || '');
-                      setAbsenceTargetSessionId(selectedGroupDetail.sessions?.[0]?.id || '');
-                      setIsReportAbsenceModalOpen(true);
-                    }}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
-                  >
-                    <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Registrar ausencia</span>
-                  </button>
-                </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-end gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAbsenceStudentName(selectedGroupDetail.students[0] || '');
+                    setAbsenceTargetSessionId(selectedGroupDetail.sessions?.[0]?.id || '');
+                    setIsReportAbsenceModalOpen(true);
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Registrar ausencia</span>
+                </button>
               </div>
 
-              <div className={`${ADMIN_DIVIDER_LIST_CLASS} text-xs`}>
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
                 {selectedGroupDetail.students.map((studentName, idx) => {
                   const customerMatch = customers.find(
                     (c) => c.name.toLowerCase() === studentName.toLowerCase()
@@ -3298,7 +3588,7 @@ export const AdminSchool: React.FC = () => {
                   const isEditingNote = editingStudentNoteName === studentName;
 
                   return (
-                    <div key={idx} className="p-3.5 sm:p-4 space-y-2.5 group">
+                    <div key={idx} className="py-3.5 sm:py-4 space-y-2.5 group">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <button
                           type="button"
@@ -6015,11 +6305,14 @@ export const AdminSchool: React.FC = () => {
                 onChange={(e) => handleSelectRollCallSession(e.target.value)}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               >
-                {(selectedGroupDetail?.sessions || []).slice(0, 12).map((sess) => (
-                  <option key={sess.id} value={sess.id}>
-                    Clase #{sess.sessionNumber} · {sess.date} ({sess.time}) — {sess.status === 'completed' ? 'Impartida' : sess.status === 'in_progress' ? 'En curso' : 'Programada'}
-                  </option>
-                ))}
+                {(selectedGroupDetail?.sessions || []).slice(0, 12).map((sess) => {
+                  const eff = getEffectiveSessionStatus(sess);
+                  return (
+                    <option key={sess.id} value={sess.id}>
+                      Clase #{sess.sessionNumber} · {sess.date} ({sess.time}) — {eff === 'completed' ? 'Impartida' : eff === 'in_progress' ? 'En curso' : 'Programada'}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           ) : selectedGroupDetail?.type === 'single_class' ? (
