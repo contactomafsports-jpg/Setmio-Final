@@ -24,6 +24,7 @@ import {
   Building2,
   Flag,
   Globe,
+  ArrowLeft,
 } from 'lucide-react';
 import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { formatLevelEs, getRelativeIsoDate } from '../../lib/format';
@@ -92,6 +93,73 @@ const formatCalloutShortDate = (rawDate: string): string => {
   }
   return trimmed;
 };
+
+const formatCountLabel = (count: number, singular: string, plural: string): string =>
+  `${count} ${count === 1 ? singular : plural}`;
+
+const TeamPlayerAvatar: React.FC<{
+  player?: Pick<TeamPlayer, 'name' | 'avatar'>;
+  name: string;
+  sizeClass?: string;
+  ringClass?: string;
+}> = ({ player, name, sizeClass = 'w-7 h-7', ringClass = 'ring-2 ring-white dark:ring-[#0E2239]' }) => {
+  const [hasError, setHasError] = useState(false);
+  const displayName = player?.name || name;
+
+  if (!player?.avatar || hasError) {
+    return (
+      <span
+        title={displayName}
+        className={`${sizeClass} ${ringClass} rounded-full bg-[#0B1A2D] dark:bg-[#1A314D] text-[#B7F229] dark:text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0 select-none`}
+      >
+        {getInitials(displayName)}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={player.avatar}
+      alt={displayName}
+      title={displayName}
+      referrerPolicy="no-referrer"
+      onError={() => setHasError(true)}
+      className={`${sizeClass} ${ringClass} rounded-full object-cover object-top shrink-0 bg-slate-200 dark:bg-[#1A314D]`}
+    />
+  );
+};
+
+const resolvePlayerFromShortLabel = (
+  shortLabel: string,
+  players: TeamPlayer[]
+): TeamPlayer | undefined => {
+  const cleaned = shortLabel.trim().toLowerCase().replace(/\./g, '');
+  if (!cleaned) return undefined;
+  const parts = cleaned.split(/\s+/);
+  if (parts.length < 2) {
+    return players.find((p) => p.name.toLowerCase().includes(cleaned));
+  }
+  const initial = parts[0][0];
+  const lastName = parts.slice(1).join(' ');
+  const exactMatch = players.find((p) => {
+    const pParts = p.name.toLowerCase().split(/\s+/);
+    const pInitial = pParts[0]?.[0];
+    const pLast = pParts.slice(1).join(' ');
+    return pInitial === initial && pLast === lastName;
+  });
+  if (exactMatch) return exactMatch;
+  return players.find((p) => p.name.toLowerCase().includes(lastName));
+};
+
+const getPairPlayers = (pairLabel: string, players: TeamPlayer[]): { name: string; player?: TeamPlayer }[] =>
+  pairLabel
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((name) => ({
+      name,
+      player: resolvePlayerFromShortLabel(name, players),
+    }));
 
 export interface TeamPlayer {
   id: string;
@@ -883,6 +951,7 @@ export const AdminTeams: React.FC = () => {
   const [isAddExtCompModalOpen, setIsAddExtCompModalOpen] = useState(false);
   const [extCompForm, setExtCompForm] = useState({ name: '', url: '' });
   const [extCompError, setExtCompError] = useState<string | null>(null);
+  const [selectedCalloutId, setSelectedCalloutId] = useState<string | null>(null);
 
   // Forms
   const createDefaultNewTeamForm = (venueId: string) => ({
@@ -1367,10 +1436,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
   const openTeamDetail = (team: ClubTeamFull) => {
     saveScrollSnapshot('origin:teams_detail');
     setSelectedTeam(team);
+    setSelectedCalloutId(null);
     setActiveTeamTab('players');
   };
 
   const closeTeamDetail = () => {
+    setSelectedCalloutId(null);
     setSelectedTeam(null);
     requestAnimationFrame(() => consumeScrollSnapshot('origin:teams_detail'));
   };
@@ -1571,7 +1642,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveTeamTab(tab.id as any)}
+                onClick={() => {
+                  setActiveTeamTab(tab.id as any);
+                  if (tab.id !== 'callouts') {
+                    setSelectedCalloutId(null);
+                  } else if (activeTeamTab === 'callouts') {
+                    setSelectedCalloutId(null);
+                  }
+                }}
                 className={`${ADMIN_CHIP_BASE} ${
                   isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
@@ -1866,321 +1944,540 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         {/* ===================================================================
             SUBPESTAÑA 3: PARTIDOS & CALENDARIO
             =================================================================== */}
-        {activeTeamTab === 'matches' && (
-          <div className="space-y-6 mb-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Calendario Oficial de Jornadas y Resultados</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Histórico de enfrentamientos por parejas, canchas asignadas y próximos duelos.
-                </p>
+        {activeTeamTab === 'matches' && (() => {
+          const teamMatches = selectedTeam.matches || [];
+          const isFemaleTeam =
+            selectedTeam.gender === 'femenino' ||
+            (selectedTeam.players.length > 0 && selectedTeam.players.every((p) => isFemalePlayerName(p.name)));
+
+          return (
+            <div className="space-y-4 mb-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                    <Calendar className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span>Calendario de partidos y resultados</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Enfrentamientos, pistas asignadas, parejas y jugadores del equipo.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsNewCalloutModalOpen(true)}
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Programar partido</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsNewCalloutModalOpen(true)}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Programar Partido</span>
-              </button>
-            </div>
+              <div className={`${ADMIN_CARD_CLASS} overflow-hidden`}>
+                {teamMatches.length === 0 ? (
+                  <div className="p-10 text-center space-y-2">
+                    <Calendar className="w-9 h-9 mx-auto text-slate-300 dark:text-slate-600" />
+                    <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                      No hay partidos registrados
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Programa un encuentro para verlo en el calendario del equipo.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                    {teamMatches.map((match) => {
+                      const isPlayed = match.status === 'played';
+                      const isLive = match.status === 'live';
+                      const hasPairs = Boolean(match.pairs && match.pairs.length > 0);
+                      const matchingCallout = !hasPairs
+                        ? selectedTeam.callouts.find((c) => {
+                            const rivalName = c.rivalTeam.trim().toLowerCase();
+                            const matchText = `${match.homeTeam} ${match.awayTeam}`.toLowerCase();
+                            const roundText = match.round.trim().toLowerCase();
+                            const compText = c.competition.toLowerCase();
+                            return (
+                              (rivalName.length > 0 && matchText.includes(rivalName)) ||
+                              (roundText.length > 0 && compText.includes(roundText))
+                            );
+                          })
+                        : undefined;
+                      const fallbackPlayers = matchingCallout
+                        ? matchingCallout.attendance
+                            .filter((a) => a.status === 'confirmed')
+                            .map((a) => {
+                              const found = selectedTeam.players.find((p) => p.id === a.playerId);
+                              return found || { id: a.playerId, name: a.playerName };
+                            })
+                        : selectedTeam.players;
+                      const visibleFallback = fallbackPlayers.slice(0, 5);
+                      const extraFallbackCount = Math.max(0, fallbackPlayers.length - visibleFallback.length);
 
-            <div className="space-y-4 mb-8">
-              {(selectedTeam.matches || []).map((match) => {
-                const isPlayed = match.status === 'played';
-
-                return (
-                  <div
-                    key={match.id}
-                    className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-[#1A314D] pb-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold uppercase">
-                          {match.round}
-                        </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">
-                          {match.date} · {match.time}
-                        </span>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            match.isHome
-                              ? 'bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-                          }`}
-                        >
-                          {match.isHome ? 'Local' : 'Visitante'}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {isPlayed ? (
-                          <span className="px-3 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs tabular-nums">
-                            Resultado: {match.result}
-                          </span>
-                        ) : (
-                          <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs">
-                            Programado
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                      <div className="md:col-span-5 text-left md:text-right space-y-0.5">
-                        <div className="text-xs text-slate-400 uppercase font-bold">Equipo Local</div>
-                        <div className="text-base font-extrabold text-[#0B1A2D] dark:text-white">
-                          {match.homeTeam}
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-2 text-center py-2 px-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
-                        <span className="text-xs font-bold text-slate-400 block">VS</span>
-                        <span className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                          {match.result || 'Próximo'}
-                        </span>
-                      </div>
-
-                      <div className="md:col-span-5 text-left space-y-0.5">
-                        <div className="text-xs text-slate-400 uppercase font-bold">Equipo Visitante</div>
-                        <div className="text-base font-extrabold text-[#0B1A2D] dark:text-white">
-                          {match.awayTeam}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                        <MapPin className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                        <span>
-                          <strong>Instalación:</strong> {match.location} ({match.court})
-                        </span>
-                      </div>
-
-                      {!match.isHome && match.location && (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(match.location)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline"
-                        >
-                          <Navigation className="w-3.5 h-3.5" />
-                          <span>Cómo llegar (GPS)</span>
-                        </a>
-                      )}
-                    </div>
-
-                    {match.pairs && match.pairs.length > 0 && (
-                      <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
-                        <span className="text-[11px] font-bold uppercase text-slate-400 block">
-                          Resultados por Parejas Federadas
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          {match.pairs.map((p) => (
-                            <div
-                              key={p.pairNumber}
-                              className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] space-y-1 text-xs"
-                            >
-                              <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                                <span>Punto {p.pairNumber}</span>
-                                <span className={p.isWon ? 'text-[#0B1A2D] dark:text-[#B7F229] font-extrabold tabular-nums' : 'text-[#64748B] dark:text-slate-400 tabular-nums'}>
-                                  {p.result}
+                      return (
+                        <div key={match.id} className="px-4 py-4 sm:px-5 space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                <span className="font-bold text-[#0B1A2D] dark:text-slate-200">
+                                  {match.round}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">
+                                  {match.date} · {match.time} h
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span
+                                  className={
+                                    match.isHome
+                                      ? 'text-[#0B1A2D] dark:text-[#B7F229] font-bold'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                  }
+                                >
+                                  {match.isHome ? 'Local' : 'Visitante'}
                                 </span>
                               </div>
-                              <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                                {p.ourPair}
+
+                              <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                                {match.homeTeam} <span className="font-semibold text-slate-400">vs</span> {match.awayTeam}
+                              </h3>
+                            </div>
+
+                            <div className="shrink-0 text-right">
+                              {isPlayed ? (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-extrabold text-xs tabular-nums whitespace-nowrap">
+                                  {match.result || 'Finalizado'}
+                                </span>
+                              ) : isLive ? (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#8B5CF6] text-white font-bold text-xs whitespace-nowrap">
+                                  En juego
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs whitespace-nowrap">
+                                  Programado
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="flex items-start gap-1.5 min-w-0">
+                              <MapPin className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0 mt-0.5" />
+                              <span className="leading-snug">
+                                {match.location} · {match.court}
+                              </span>
+                            </div>
+
+                            {!match.isHome && match.location && (
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(match.location)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline shrink-0"
+                              >
+                                <Navigation className="w-3 h-3" />
+                                <span>Cómo llegar</span>
+                              </a>
+                            )}
+                          </div>
+
+                          {hasPairs ? (
+                            <div className="pt-2 space-y-2 border-t border-slate-100/80 dark:border-[#1A314D]/70">
+                              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                                Parejas y resultados
                               </div>
-                              <div className="text-[11px] text-slate-400 truncate">
-                                vs {p.rivalPair}
+                              <div className="divide-y divide-slate-100/70 dark:divide-[#1A314D]/60">
+                                {match.pairs!.map((p) => {
+                                  const pairMembers = getPairPlayers(p.ourPair, selectedTeam.players);
+
+                                  return (
+                                    <div
+                                      key={p.pairNumber}
+                                      className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                                    >
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="flex -space-x-2 shrink-0">
+                                          {pairMembers.map((member, idx) => (
+                                            <TeamPlayerAvatar
+                                              key={`${p.pairNumber}-${member.name}-${idx}`}
+                                              player={member.player}
+                                              name={member.name}
+                                              sizeClass="w-7 h-7"
+                                            />
+                                          ))}
+                                        </div>
+                                        <div className="min-w-0 text-xs leading-snug">
+                                          <div className="font-bold text-[#0B1A2D] dark:text-white">
+                                            <span className="text-slate-400 font-semibold mr-1">
+                                              P{p.pairNumber}
+                                            </span>
+                                            {p.ourPair}
+                                          </div>
+                                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                            vs {p.rivalPair}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <span
+                                        className={`text-xs font-extrabold tabular-nums whitespace-nowrap shrink-0 ${
+                                          p.isWon
+                                            ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                                            : 'text-slate-500 dark:text-slate-400'
+                                        }`}
+                                      >
+                                        {p.result}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
-                          ))}
+                          ) : (
+                            <div className="pt-2 flex items-center justify-between gap-3 border-t border-slate-100/80 dark:border-[#1A314D]/70">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex -space-x-2 shrink-0">
+                                  {visibleFallback.map((pl) => (
+                                    <TeamPlayerAvatar
+                                      key={pl.id}
+                                      player={pl}
+                                      name={pl.name}
+                                      sizeClass="w-7 h-7"
+                                    />
+                                  ))}
+                                  {extraFallbackCount > 0 && (
+                                    <span className="w-7 h-7 rounded-full ring-2 ring-white dark:ring-[#0E2239] bg-slate-100 dark:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
+                                      +{extraFallbackCount}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                                  {matchingCallout
+                                    ? `${formatCountLabel(
+                                        fallbackPlayers.length,
+                                        isFemaleTeam ? 'confirmada' : 'confirmado',
+                                        isFemaleTeam ? 'confirmadas' : 'confirmados'
+                                      )} en convocatoria`
+                                    : `${formatCountLabel(
+                                        fallbackPlayers.length,
+                                        isFemaleTeam ? 'jugadora' : 'jugador',
+                                        isFemaleTeam ? 'jugadoras' : 'jugadores'
+                                      )} en plantilla`}
+                                </span>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    )}
+                      );
+                    })}
                   </div>
-                );
-              })}
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* ===================================================================
             SUBPESTAÑA 4: CONVOCATORIAS ACTIVAS & DESPLAZAMIENTOS
             =================================================================== */}
-        {activeTeamTab === 'callouts' && (
-          <div className="space-y-6 mb-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <Navigation className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Convocatorias Activas, Asistencia y Rutas</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {selectedTeam.gender === 'femenino'
-                    ? 'Control en tiempo real de jugadoras disponibles para los encuentros fuera y dentro de casa.'
-                    : 'Control en tiempo real de jugadores disponibles para los encuentros fuera y dentro de casa.'}
-                </p>
-              </div>
+        {activeTeamTab === 'callouts' && (() => {
+          const isFemaleTeam =
+            selectedTeam.gender === 'femenino' ||
+            (selectedTeam.players.length > 0 && selectedTeam.players.every((p) => isFemalePlayerName(p.name)));
+          const selectedCallout = selectedCalloutId
+            ? selectedTeam.callouts.find((c) => c.id === selectedCalloutId) || null
+            : null;
 
-              <button
-                type="button"
-                onClick={() => setIsNewCalloutModalOpen(true)}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Convocar Encuentro</span>
-              </button>
-            </div>
+          const getAttendanceCounts = (call: MatchCallout) => {
+            const confirmed = call.attendance.filter((a) => a.status === 'confirmed').length;
+            const declined = call.attendance.filter((a) => a.status === 'declined').length;
+            const pending = call.attendance.filter((a) => a.status === 'doubt').length;
+            const total = confirmed + declined + pending;
+            return { confirmed, declined, pending, total };
+          };
 
-            {selectedTeam.callouts.length === 0 ? (
-              <div className="p-12 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-2 mb-8">
-                <Navigation className="w-10 h-10 mx-auto text-slate-400 opacity-60" />
-                <div className="font-bold text-sm">No hay convocatorias activas para este equipo</div>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  {selectedTeam.gender === 'femenino'
-                    ? 'Crea una nueva convocatoria para citar a las jugadoras, compartir la ubicación por WhatsApp y confirmar su asistencia.'
-                    : 'Crea una nueva convocatoria para citar a los jugadores, compartir la ubicación por WhatsApp y confirmar su asistencia.'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6 mb-8">
-                {selectedTeam.callouts.map((call) => {
-                  const confirmed = call.attendance.filter((a) => a.status === 'confirmed');
-                  const doubts = call.attendance.filter((a) => a.status === 'doubt');
-                  const declined = call.attendance.filter((a) => a.status === 'declined');
+          if (selectedCallout) {
+            const counts = getAttendanceCounts(selectedCallout);
 
-                  return (
-                    <div
-                      key={call.id}
-                      className="p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5 shadow-2xs"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1A314D] pb-4">
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
-                              {call.competition}
-                            </span>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                              {call.date} · {call.time}h
-                            </span>
-                          </div>
-                          <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
-                            Rival Oficial: {call.rivalTeam} ({call.rivalClub})
-                          </h3>
-                        </div>
+            return (
+              <div className="space-y-4 mb-8">
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCalloutId(null)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] pr-3 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 transition cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
+                    <span>Volver a convocatorias</span>
+                  </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWhatsAppCallout(call);
-                            setIsWhatsAppModalOpen(true);
-                          }}
-                          className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-2 shadow-2xs transition active:scale-95 cursor-pointer self-start sm:self-auto"
-                        >
-                          <Share2 className="w-4 h-4" />
-                          <span>Compartir por WhatsApp</span>
-                        </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWhatsAppCallout(selectedCallout);
+                      setIsWhatsAppModalOpen(true);
+                    }}
+                    className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                  >
+                    <Share2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Compartir</span>
+                  </button>
+                </div>
+
+                <div className={`${ADMIN_CARD_CLASS} overflow-hidden`}>
+                  <div className="p-4 sm:p-5 space-y-2.5 border-b border-slate-100 dark:border-[#1A314D]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                        {selectedCallout.status === 'finished' ? 'Finalizada' : 'Próxima'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {selectedCallout.date} · {selectedCallout.time} h
+                      </span>
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <h3 className="text-base font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                        {selectedCallout.rivalTeam} ({selectedCallout.rivalClub})
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {selectedCallout.competition}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-start justify-between gap-2 pt-1 text-xs text-slate-600 dark:text-slate-300">
+                      <div className="flex items-start gap-1.5 min-w-0">
+                        <MapPin className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0 mt-0.5" />
+                        <span className="leading-snug">{selectedCallout.address}</span>
                       </div>
 
-                      <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="flex items-start gap-2.5">
-                            <MapPin className="w-5 h-5 text-[#8B5CF6] shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-bold text-[#0B1A2D] dark:text-white block text-xs">
-                                Instalación del Encuentro:
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedCallout.address)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline shrink-0"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Abrir en Maps</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="px-4 py-3 sm:px-5 border-b border-slate-100 dark:border-[#1A314D] flex flex-col gap-1.5">
+                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {formatCountLabel(
+                        counts.total,
+                        isFemaleTeam ? 'convocada' : 'convocado',
+                        isFemaleTeam ? 'convocadas' : 'convocados'
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-[#B7F229]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#84CC16] dark:bg-[#B7F229] shrink-0" />
+                        <span>
+                          {formatCountLabel(
+                            counts.confirmed,
+                            isFemaleTeam ? 'confirmada' : 'confirmado',
+                            isFemaleTeam ? 'confirmadas' : 'confirmados'
+                          )}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
+                        <span>
+                          {formatCountLabel(counts.declined, 'ausencia', 'ausencias')}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[#6D28D9] dark:text-[#C4B5FD]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
+                        <span>
+                          {formatCountLabel(counts.pending, 'pendiente', 'pendientes')}
+                        </span>
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-slate-400">
+                      {isFemaleTeam
+                        ? 'Toca sobre una jugadora para cambiar su estado.'
+                        : 'Toca sobre un jugador para cambiar su estado.'}
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                    {selectedCallout.attendance.map((att) => {
+                      const player = selectedTeam.players.find((p) => p.id === att.playerId);
+                      const isConfirmed = att.status === 'confirmed';
+                      const isPending = att.status === 'doubt';
+                      const statusLabel = isConfirmed
+                        ? isFemaleTeam
+                          ? 'Confirmada'
+                          : 'Confirmado'
+                        : isPending
+                          ? 'Pendiente'
+                          : 'Ausencia notificada';
+                      const statusColorClass = isConfirmed
+                        ? 'text-emerald-700 dark:text-[#B7F229]'
+                        : isPending
+                          ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                          : 'text-slate-500 dark:text-slate-400';
+                      const dotColorClass = isConfirmed
+                        ? 'bg-[#84CC16] dark:bg-[#B7F229]'
+                        : isPending
+                          ? 'bg-[#8B5CF6]'
+                          : 'bg-slate-400 dark:bg-slate-500';
+
+                      return (
+                        <button
+                          key={att.playerId}
+                          type="button"
+                          onClick={() => handleToggleAttendance(selectedCallout.id, att.playerId, att.status)}
+                          className="w-full min-h-[56px] px-4 py-3 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <TeamPlayerAvatar
+                              player={player}
+                              name={att.playerName}
+                              sizeClass="w-9 h-9"
+                              ringClass=""
+                            />
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                                {att.playerName}
+                              </div>
+                              {player && (
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                  Nivel {formatLevelEs(player.level)} · {player.position}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-bold shrink-0 text-right ${statusColorClass}`}
+                          >
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${dotColorClass}`} />
+                            <span>{statusLabel}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-4 mb-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                    <Navigation className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span>Convocatorias y asistencia</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isFemaleTeam
+                      ? 'Abre una convocatoria para revisar y actualizar la asistencia de las jugadoras.'
+                      : 'Abre una convocatoria para revisar y actualizar la asistencia de los jugadores.'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsNewCalloutModalOpen(true)}
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Convocar encuentro</span>
+                </button>
+              </div>
+
+              <div className={`${ADMIN_CARD_CLASS} overflow-hidden`}>
+                {selectedTeam.callouts.length === 0 ? (
+                  <div className="p-10 text-center space-y-2">
+                    <Navigation className="w-9 h-9 mx-auto text-slate-300 dark:text-slate-600" />
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">
+                      No hay convocatorias activas para este equipo
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                      {isFemaleTeam
+                        ? 'Crea una nueva convocatoria para citar a las jugadoras y confirmar su asistencia.'
+                        : 'Crea una nueva convocatoria para citar a los jugadores y confirmar su asistencia.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                    {selectedTeam.callouts.map((call) => {
+                      const counts = getAttendanceCounts(call);
+
+                      return (
+                        <button
+                          key={call.id}
+                          type="button"
+                          onClick={() => setSelectedCalloutId(call.id)}
+                          className="w-full px-4 py-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+                        >
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                              <span className="tabular-nums">
+                                {formatCalloutShortDate(call.date)} · {call.time} h
                               </span>
-                              <span className="text-xs text-slate-600 dark:text-slate-400 block">
-                                {call.address}
+                              <span aria-hidden="true">·</span>
+                              <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
+                                {call.status === 'finished' ? 'Finalizada' : 'Próxima'}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">
+                                {formatCountLabel(
+                                  counts.total,
+                                  isFemaleTeam ? 'convocada' : 'convocado',
+                                  isFemaleTeam ? 'convocadas' : 'convocados'
+                                )}
+                              </span>
+                            </div>
+
+                            <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                              {call.rivalTeam}
+                            </div>
+
+                            <div className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                              {call.competition}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-xs font-semibold tabular-nums">
+                              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-[#B7F229]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#84CC16] dark:bg-[#B7F229] shrink-0" />
+                                <span>
+                                  {formatCountLabel(
+                                    counts.confirmed,
+                                    isFemaleTeam ? 'confirmada' : 'confirmado',
+                                    isFemaleTeam ? 'confirmadas' : 'confirmados'
+                                  )}
+                                </span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
+                                <span>
+                                  {formatCountLabel(counts.declined, 'ausencia', 'ausencias')}
+                                </span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[#6D28D9] dark:text-[#C4B5FD]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
+                                <span>
+                                  {formatCountLabel(counts.pending, 'pendiente', 'pendientes')}
+                                </span>
                               </span>
                             </div>
                           </div>
 
-                          <a
-                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(call.address)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition shrink-0"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Abrir en Google Maps</span>
-                          </a>
-                        </div>
-
-                        <div className="relative h-44 rounded-[16px] overflow-hidden bg-slate-200 dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">
-                          <iframe
-                            title={`Mapa ${call.rivalClub}`}
-                            width="100%"
-                            height="100%"
-                            frameBorder="0"
-                            src={`https://maps.google.com/maps?q=${encodeURIComponent(call.address)}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
-                            className="w-full h-full opacity-95 hover:opacity-100 transition"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-3 pt-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                              Estado:
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs tabular-nums">
-                              {confirmed.length} Confirmados
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs tabular-nums">
-                              {doubts.length} Pendientes
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 font-bold text-xs tabular-nums">
-                              {declined.length} Bajas
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-slate-400">
-                            {selectedTeam.gender === 'femenino'
-                              ? 'Toca sobre una jugadora para cambiar su estado'
-                              : 'Toca sobre un jugador para cambiar su estado'}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-                          {call.attendance.map((att) => {
-                            const isConfirmed = att.status === 'confirmed';
-                            const isDoubt = att.status === 'doubt';
-
-                            return (
-                              <button
-                                key={att.playerId}
-                                type="button"
-                                onClick={() => handleToggleAttendance(call.id, att.playerId, att.status)}
-                                className={`min-h-[44px] p-2.5 rounded-[15px] border flex items-center justify-between gap-2 text-left transition cursor-pointer active:scale-95 ${
-                                  isConfirmed
-                                    ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]/60 text-[#0B1A2D] dark:text-[#B7F229]'
-                                    : isDoubt
-                                    ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border-[#8B5CF6]/35 text-[#0B1A2D] dark:text-white'
-                                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
-                                }`}
-                              >
-                                <span className="font-bold text-xs truncate">{att.playerName}</span>
-                                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 dark:bg-[#071220] shrink-0">
-                                  {isConfirmed ? 'Disponible' : isDoubt ? 'En Duda' : 'Baja'}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          );
+        })()}
 
         {/* ===================================================================
             SUBPESTAÑA 5: ENTRENAMIENTOS & TÁCTICA
