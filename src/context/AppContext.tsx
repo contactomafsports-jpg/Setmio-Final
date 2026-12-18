@@ -845,7 +845,7 @@ export type AdminTab =
   | 'edit_booking'
   | 'new_staff';
 
-export type AllBookingsDatePreset = 'today' | 'tomorrow' | 'week' | 'custom';
+export type AllBookingsDatePreset = 'all' | 'today' | 'tomorrow' | 'week' | 'custom';
 
 export interface AllBookingsFilterState {
   searchTerm: string;
@@ -1346,6 +1346,15 @@ const ROLE_PROFILES: Record<UserRole, UserSession> = {
   },
 };
 
+const INDEPENDENT_COACH_PROFILE: UserSession = {
+  id: 'user-coach-carlos-varela',
+  name: 'Carlos Varela (Entrenador Pro)',
+  email: 'clases@varelacoach.com',
+  role: 'COACH',
+  avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80',
+  playLevel: 5.5,
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Demo Toast (Declared early so all hooks/handlers can reference it)
   const [demoToast, setDemoToast] = useState<DemoNotificationToast | null>(null);
@@ -1603,9 +1612,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedCourtsForBooking, setSelectedCourtsForBooking] = useState<string[]>([]);
-  const [currentUser, setCurrentUser] = useState<UserSession>(
-    initialRoute.view === 'player' ? ROLE_PROFILES.PLAYER : ROLE_PROFILES.TENANT_OWNER
-  );
+  const [currentUser, setCurrentUser] = useState<UserSession>(() => {
+    if (initialRoute.view === 'player') return ROLE_PROFILES.PLAYER;
+    if (initialRoute.view === 'coach') {
+      return initialRoute.clubSlug === 'varelacoach'
+        ? INDEPENDENT_COACH_PROFILE
+        : ROLE_PROFILES.COACH;
+    }
+    return ROLE_PROFILES.TENANT_OWNER;
+  });
   const [adminTab, setAdminTabState] = useState<AdminTab>(initialRoute.admin);
   const [playerTab, setPlayerTabState] = useState<PlayerTab>(initialRoute.player);
   const [newBookingDraft, setNewBookingDraft] = useState<BookingDraft | null>(null);
@@ -1615,12 +1630,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [allBookingsFilters, setAllBookingsFilters] = useState<AllBookingsFilterState>(() => {
     const todayIso = getTodayIso();
     try {
-      const raw = typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_all_bookings_filters_v1') : null;
+      const raw = typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_all_bookings_filters_v2') : null;
       if (raw) {
         const parsed = JSON.parse(raw);
         const rawPreset = parsed?.datePreset;
         const validPreset: AllBookingsDatePreset =
-          rawPreset === 'tomorrow' || rawPreset === 'week' || rawPreset === 'custom' ? rawPreset : 'today';
+          rawPreset === 'all' || rawPreset === 'today' || rawPreset === 'tomorrow' || rawPreset === 'week' || rawPreset === 'custom'
+            ? rawPreset
+            : 'all';
         return {
           searchTerm: typeof parsed?.searchTerm === 'string' ? parsed.searchTerm : '',
           courtFilter: typeof parsed?.courtFilter === 'string' ? parsed.courtFilter : 'all',
@@ -1638,14 +1655,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       courtFilter: 'all',
       statusFilter: 'all',
       paymentFilter: 'all',
-      datePreset: 'today',
+      datePreset: 'all',
       customDate: todayIso,
     };
   });
   useEffect(() => {
     try {
       if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem('setmio_all_bookings_filters_v1', JSON.stringify(allBookingsFilters));
+        window.sessionStorage.setItem('setmio_all_bookings_filters_v2', JSON.stringify(allBookingsFilters));
       }
     } catch {
       // ignore storage errors
@@ -1677,6 +1694,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const baseTenants = [INITIAL_TENANT, ...ADDITIONAL_DEMO_TENANTS];
     const loaded = readDemoState<Tenant[]>('setmio_demo_tenants_v2', baseTenants);
     return loaded.map((item) => {
+      if (item.id === 'tenant-varela-coach') {
+        const baseCoach = ADDITIONAL_DEMO_TENANTS.find((t) => t.id === 'tenant-varela-coach');
+        if (baseCoach && (item.name?.includes('Laura Senra') || item.contactEmail?.includes('laurasenracoach'))) {
+          return {
+            ...baseCoach,
+            settings: {
+              ...baseCoach.settings,
+              ...item.settings,
+              whatsappGreetingMessage: baseCoach.settings.whatsappGreetingMessage,
+            },
+          };
+        }
+      }
       if (item.id !== INITIAL_TENANT.id) return item;
       const mergedBranding = {
         ...INITIAL_TENANT.branding,
@@ -2240,6 +2270,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (route.clubSlug) {
         const target = tenants.find((t) => t.slug === route.clubSlug);
         if (target) setCurrentTenantId(target.id);
+        if (route.view === 'coach') {
+          setCurrentUser(
+            target?.type === 'COACH' || route.clubSlug === 'varelacoach'
+              ? INDEPENDENT_COACH_PROFILE
+              : ROLE_PROFILES.COACH
+          );
+        }
+      } else if (route.view === 'coach') {
+        setCurrentUser(ROLE_PROFILES.COACH);
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -2822,7 +2861,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (role === 'SUPERADMIN' && authenticatedAdminEmail !== 'contactomafsports@gmail.com') {
       return;
     }
-    const profile = ROLE_PROFILES[role] || ROLE_PROFILES.PLAYER;
+    const profile =
+      role === 'COACH' && currentTenant.type === 'COACH'
+        ? INDEPENDENT_COACH_PROFILE
+        : ROLE_PROFILES[role] || ROLE_PROFILES.PLAYER;
     setCurrentUser(profile);
     setIsCorporateLanding(false);
     setSelectedBookingId(null);
@@ -3365,7 +3407,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Profesor · Alumno', 'App del alumno con la marca blanca de Laura Senra.', 'info');
+          triggerDemoToast('Demo Profesor · Alumno', 'App del alumno con la marca blanca de Carlos Varela.', 'info');
         } else if (subRole === 'player' || subRole === 'jugador') {
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.PLAYER);
@@ -3374,9 +3416,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else {
           // Default: Panel de profesor
           setIsWhiteLabelPlayerPreview(false);
-          setCurrentUser(ROLE_PROFILES.COACH);
+          setCurrentUser(INDEPENDENT_COACH_PROFILE);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Profesor · Panel de profesor', 'Gestión personal de bonos y clases privadas de Laura Senra.', 'success');
+          triggerDemoToast('Demo Profesor · Panel de profesor', 'Gestión personal de bonos y clases privadas de Carlos Varela.', 'success');
         }
       } else if (demoId === 'pro_athlete') {
         const proTenant =

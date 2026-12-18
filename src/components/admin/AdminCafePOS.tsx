@@ -1980,7 +1980,7 @@ export const AdminCafePOS: React.FC<{
       {/* ======================================================================
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE + ACCIÓN +48
           ====================================================================== */}
-      {!liveProductDetail && !isCatalogManagementOpen && !transactionsModalOpen && (
+      {!isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="space-y-5">
           <AdminSectionHeader
             title="TPV"
@@ -2826,7 +2826,7 @@ export const AdminCafePOS: React.FC<{
           NIVEL 2: PÁGINA DE DETALLE - PAGOS
           (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
-      {!liveProductDetail && transactionsModalOpen && (
+      {transactionsModalOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="space-y-5">
             <AdminSectionHeader

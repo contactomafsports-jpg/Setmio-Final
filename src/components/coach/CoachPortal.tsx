@@ -213,7 +213,8 @@ export const CoachPortal: React.FC = () => {
   const [searchStudent, setSearchStudent] = useState('');
 
   const isClubCoach = currentTenant.type === 'PADEL_CLUB';
-  const coachDisplayName = currentUser?.name?.split(' (')[0] || 'Laura Senra';
+  const coachDisplayName =
+    currentUser?.name?.split(' (')[0] || (isClubCoach ? 'Laura Senra' : 'Carlos Varela');
   const scopedRoleOptions = getDemoRoleOptions({
     activeDemoAccount,
     currentUserRole: currentUser.role,

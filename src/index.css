@@ -61,9 +61,9 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { min-height: 100%; margin: 0; max-width: 100%; overflow-x: clip; }
-html { background: var(--color-background); scroll-padding-top: 5rem; }
-body { margin: 0; min-width: 320px; background: var(--color-background); color: var(--color-foreground); overflow-x: clip; font-size: 14px; line-height: 1.5; }
+html, body, #root { min-height: 100%; margin: 0; }
+html { background: var(--color-background); scroll-padding-top: 5rem; max-width: 100%; overflow-x: clip; }
+body { margin: 0; min-width: 320px; background: var(--color-background); color: var(--color-foreground); font-size: 14px; line-height: 1.5; }
 @layer base {
   button, input, select, textarea { font: inherit; }
   button { -webkit-tap-highlight-color: transparent; }

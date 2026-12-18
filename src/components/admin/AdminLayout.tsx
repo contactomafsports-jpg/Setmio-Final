@@ -170,7 +170,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
       data-has-dock={showMobileBottomDock ? 'true' : 'false'}
       className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
         showMobileBottomDock ? 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'
-      } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
+      } transition-colors duration-200 w-full max-w-full font-sans`}
     >
       {/* SIDEBAR LATERAL COLAPSABLE (ESCRITORIO / TABLET) */}
       <aside
@@ -468,13 +468,13 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
       </aside>
 
       {/* CONTENEDOR PRINCIPAL */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Cabecera Superior Unificada (o superpuesta sobre hero si heroOverlayHeader) */}
         <div
           className={
             heroOverlayHeader
               ? 'sticky top-0 z-40 h-0 overflow-visible pointer-events-none shrink-0'
-              : 'contents'
+              : 'sticky top-0 z-40 shrink-0'
           }
         >
           <AdminHeader
@@ -484,7 +484,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         </div>
 
         {/* Contenido Dinámico */}
-        <main className="flex-1 px-4 py-5 sm:p-7 lg:p-9 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 px-4 py-5 sm:p-7 lg:p-9 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>

@@ -102,9 +102,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     <header
       data-admin-header="true"
       aria-hidden={isOverlayActive || undefined}
-      className={`flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 transition-[opacity,background-color,border-color] duration-200 shrink-0 ${
-        heroOverlayHeader ? 'relative' : 'sticky top-0 z-40'
-      } ${
+      className={`relative flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 transition-[opacity,background-color,border-color] duration-200 shrink-0 ${
         isOverlayActive
           ? 'opacity-0 pointer-events-none border-b border-transparent'
           : !isBannerBarOpaque

@@ -693,7 +693,7 @@ export const AdminInvoices: React.FC = () => {
       {/* ======================================================================
           4. BUSCADOR Y FILTROS COMPACTOS (STICKY HEADER)
           ====================================================================== */}
-      <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-slate-50/90 dark:bg-[#0B1A2D]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
+      <div className="sticky top-14 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-slate-50/90 dark:bg-[#0B1A2D]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
         <div className="space-y-2.5">
           {/* Fila 1: Buscador + Selectores compactos de Canal y Veri*factu */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">

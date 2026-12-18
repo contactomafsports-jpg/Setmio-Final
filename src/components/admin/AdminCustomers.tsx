@@ -1309,7 +1309,7 @@ export const AdminCustomers: React.FC<{
           />
 
           {/* Cabecera Fija (Sticky) para Búsqueda y Filtros a Ancho Completo */}
-          <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
+          <div className="sticky top-14 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
             <div className="flex flex-col gap-2.5 w-full">
               <div className="relative w-full">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -1552,7 +1552,7 @@ export const AdminCustomers: React.FC<{
               />
 
               {/* Cabecera Fija (Sticky) para Búsqueda y Filtros de Grupo a Ancho Completo */}
-              <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
+              <div className="sticky top-14 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
                 <div className="flex flex-col gap-2.5 w-full">
                   <div className="relative w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />

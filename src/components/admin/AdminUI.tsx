@@ -259,10 +259,12 @@ function useViewportBoundaryObserver(
     const onWindowScroll = () => evaluate();
     const onDocumentScroll = (e: Event) => {
       const target = e.target;
+      const currentEl = targetRef.current;
       if (
         target === document ||
         target === document.documentElement ||
-        target === document.body
+        target === document.body ||
+        (currentEl && target instanceof Node && target.contains(currentEl))
       ) {
         evaluate();
       }
@@ -277,8 +279,8 @@ function useViewportBoundaryObserver(
     if (typeof IntersectionObserver !== 'undefined') {
       io = new IntersectionObserver(scheduleEvaluate, {
         root: null,
-        rootMargin: '-56px 0px 0px 0px',
-        threshold: [0, 0.25, 0.5, 0.75, 1],
+        rootMargin: '-54px 0px 0px 0px',
+        threshold: [0, 0.05, 0.1, 0.25, 0.5, 0.75, 1],
       });
       io.observe(el);
     }
@@ -616,6 +618,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
         backAction: hasBack ? stableBackAction : null,
         hasEmbeddedDetail: variant === 'detalle',
         heroOverlayHeader: false,
+        bannerOverlayHeader: false,
         pageArchetypeOverride: null,
         statusBadge: variant === 'detalle' ? (badgeRef.current ?? null) : null,
       },

@@ -450,7 +450,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     setDraftCourtFilter('all');
     setDraftStatusFilter('all');
     setDraftPaymentFilter('all');
-    setDraftDatePreset('today');
+    setDraftDatePreset('all');
     setDraftCustomDate(todayStr);
   };
 
@@ -652,7 +652,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       : cleanVenueShortName(activeVenueObj?.shortName || activeVenueObj?.name, selectedVenueId);
 
   const periodLabel =
-    datePreset === 'today'
+    datePreset === 'all'
+      ? 'Todas las fechas'
+      : datePreset === 'today'
       ? 'Hoy'
       : datePreset === 'tomorrow'
       ? 'Mañana'
@@ -660,7 +662,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       ? 'Esta semana'
       : customDate
       ? formatShortSpanishDate(customDate)
-      : 'Hoy';
+      : 'Todas las fechas';
 
   const sheetFiltersActiveCount =
     (courtFilter !== 'all' ? 1 : 0) +
@@ -670,9 +672,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const hasActiveFilters =
     searchTerm.trim() !== '' ||
     sheetFiltersActiveCount > 0 ||
-    datePreset !== 'today';
+    datePreset !== 'all';
 
-  const handleSelectDatePreset = (preset: 'today' | 'tomorrow' | 'week') => {
+  const handleSelectDatePreset = (preset: 'all' | 'today' | 'tomorrow' | 'week') => {
     setAllBookingsFilters((prev) => ({
       ...prev,
       datePreset: preset,
@@ -692,7 +694,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const handleClearCustomDate = () => {
     setAllBookingsFilters((prev) => ({
       ...prev,
-      datePreset: 'today',
+      datePreset: 'all',
       customDate: todayStr,
     }));
   };
@@ -704,7 +706,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       courtFilter: 'all',
       statusFilter: 'all',
       paymentFilter: 'all',
-      datePreset: 'today',
+      datePreset: 'all',
       customDate: todayStr,
     }));
   };
@@ -712,13 +714,19 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const emptyStateMessage = (() => {
     const trimmedSearch = searchTerm.trim();
     const datePhrase =
-      datePreset === 'custom' && customDate
+      datePreset === 'all'
+        ? ''
+        : datePreset === 'custom' && customDate
         ? `el ${formatShortSpanishDate(customDate)}`
         : periodLabel.toLowerCase();
     if (trimmedSearch) {
-      return `No encontramos reservas para «${trimmedSearch}» (${datePhrase}) en ${venueScopeLabel}.`;
+      return datePhrase
+        ? `No encontramos reservas para «${trimmedSearch}» (${datePhrase}) en ${venueScopeLabel}.`
+        : `No encontramos reservas para «${trimmedSearch}» en ${venueScopeLabel}.`;
     }
-    return `No hay reservas registradas para ${datePhrase} en ${venueScopeLabel}.`;
+    return datePhrase
+      ? `No hay reservas registradas para ${datePhrase} en ${venueScopeLabel}.`
+      : `No hay reservas registradas en ${venueScopeLabel}.`;
   })();
 
   const isCustomDateActive = datePreset === 'custom' && Boolean(customDate);
@@ -832,6 +840,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         >
           {(
             [
+              { id: 'all', label: 'Todas' },
               { id: 'today', label: 'Hoy' },
               { id: 'tomorrow', label: 'Mañana' },
               { id: 'week', label: '7 días' },
@@ -1133,7 +1142,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               onChange={(e) => {
                 const val = e.target.value;
                 if (!val) {
-                  setDraftDatePreset('today');
+                  setDraftDatePreset('all');
                   setDraftCustomDate(todayStr);
                 } else {
                   setDraftCustomDate(val);

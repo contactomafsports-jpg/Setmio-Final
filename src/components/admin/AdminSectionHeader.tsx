@@ -118,6 +118,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         isTitleCollapsed: computeIsHeaderTitleCollapsed(secondarySentinelRef.current),
         backAction: hasResolvedBack ? stableSecondaryBack : null,
         heroOverlayHeader: false,
+        hasEmbeddedDetail: false,
+        bannerOverlayHeader: false,
         statusBadge: rightDatumRef.current ?? null,
       },
       secondaryOwner
@@ -443,13 +445,13 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           >
             <div className={`flex ${compactHeaderGap ? 'items-center' : 'items-start'} gap-3 min-w-0 flex-1`}>
               {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
-              <div ref={secondarySentinelRef} className="min-w-0 flex-1 space-y-1.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
                 {eyebrow && (
                   <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
                     {eyebrow}
                   </span>
                 )}
-                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <div ref={secondarySentinelRef} className="flex flex-wrap items-center gap-2.5 min-w-0">
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
                     {title}
                   </h1>
