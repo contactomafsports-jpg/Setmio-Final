@@ -1039,6 +1039,30 @@ export const AdminCafePOS: React.FC<{
   }, []);
 
   const [posCatalogSource, setPosCatalogSource] = useState<'tpv' | 'shop'>('tpv');
+  const catalogColumnRef = useRef<HTMLDivElement | null>(null);
+  const handleSwitchCatalogSource = (nextSource: 'tpv' | 'shop') => {
+    if (posCatalogSource === nextSource) return;
+    const col = catalogColumnRef.current;
+    const headerEl =
+      typeof document !== 'undefined'
+        ? (document.querySelector('[data-admin-header="true"]') as HTMLElement | null)
+        : null;
+    const headerHeight = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 56;
+    const colTop = col ? col.getBoundingClientRect().top + window.scrollY : null;
+    const shouldAlignCatalogTop =
+      colTop !== null && window.scrollY > Math.max(0, colTop - headerHeight);
+
+    setPosCatalogSource(nextSource);
+
+    if (shouldAlignCatalogTop && colTop !== null) {
+      requestAnimationFrame(() => {
+        window.scrollTo({
+          top: Math.max(0, Math.round(colTop - headerHeight)),
+          behavior: 'auto',
+        });
+      });
+    }
+  };
   const [posProductSearch, setPosProductSearch] = useState<string>('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [activeShopCategory, setActiveShopCategory] = useState<string>('all');
@@ -2746,19 +2770,19 @@ export const AdminCafePOS: React.FC<{
       {!isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Products Grid */}
-        <div className="lg:col-span-7 space-y-3.5 min-w-0">
-          {/* Selector de origen (TPV / Tienda) + Buscador rápido */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div ref={catalogColumnRef} className="lg:col-span-7 space-y-3.5 min-w-0">
+          {/* Pestañas origen (TPV / Tienda) ancladas bajo la barra superior */}
+          <div className="sticky top-14 z-30 -mx-4 px-4 sm:-mx-7 sm:px-7 lg:mx-0 lg:px-0 py-2 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-[#E5E7EB]/70 dark:border-[#1A314D]/80">
             <div
               role="tablist"
               aria-label="Origen de artículos"
-              className="inline-grid grid-cols-2 p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
+              className="grid grid-cols-2 w-full sm:inline-grid sm:w-auto p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={posCatalogSource === 'tpv'}
-                onClick={() => setPosCatalogSource('tpv')}
+                onClick={() => handleSwitchCatalogSource('tpv')}
                 className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                   posCatalogSource === 'tpv'
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
@@ -2772,7 +2796,7 @@ export const AdminCafePOS: React.FC<{
                 type="button"
                 role="tab"
                 aria-selected={posCatalogSource === 'shop'}
-                onClick={() => setPosCatalogSource('shop')}
+                onClick={() => handleSwitchCatalogSource('shop')}
                 className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                   posCatalogSource === 'shop'
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
@@ -2792,32 +2816,33 @@ export const AdminCafePOS: React.FC<{
                 </span>
               </button>
             </div>
+          </div>
 
-            <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={posProductSearch}
-                onChange={(e) => setPosProductSearch(e.target.value)}
-                placeholder={
-                  posCatalogSource === 'tpv'
-                    ? 'Buscar en TPV o Tienda...'
-                    : 'Buscar en catálogo de Tienda...'
-                }
-                aria-label="Buscar producto para añadir al ticket"
-                className="w-full min-h-[44px] h-[44px] pl-10 pr-9 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-              {posProductSearch && (
-                <button
-                  type="button"
-                  onClick={() => setPosProductSearch('')}
-                  aria-label="Limpiar búsqueda"
-                  className="w-7 h-7 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-400 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+          {/* Buscador rápido */}
+          <div className="relative min-w-0">
+            <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={posProductSearch}
+              onChange={(e) => setPosProductSearch(e.target.value)}
+              placeholder={
+                posCatalogSource === 'tpv'
+                  ? 'Buscar en TPV o Tienda...'
+                  : 'Buscar en catálogo de Tienda...'
+              }
+              aria-label="Buscar producto para añadir al ticket"
+              className="w-full min-h-[44px] h-[44px] pl-10 pr-9 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+            {posProductSearch && (
+              <button
+                type="button"
+                onClick={() => setPosProductSearch('')}
+                aria-label="Limpiar búsqueda"
+                className="w-7 h-7 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-400 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Categories bar */}
@@ -2905,7 +2930,7 @@ export const AdminCafePOS: React.FC<{
               </span>
               <button
                 type="button"
-                onClick={() => setPosCatalogSource('shop')}
+                onClick={() => handleSwitchCatalogSource('shop')}
                 className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] hover:underline whitespace-nowrap cursor-pointer"
               >
                 Ver en Tienda →
@@ -2919,7 +2944,7 @@ export const AdminCafePOS: React.FC<{
               </span>
               <button
                 type="button"
-                onClick={() => setPosCatalogSource('tpv')}
+                onClick={() => handleSwitchCatalogSource('tpv')}
                 className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] hover:underline whitespace-nowrap cursor-pointer"
               >
                 Ver en TPV →
