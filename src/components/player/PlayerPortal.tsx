@@ -266,6 +266,7 @@ export const PlayerPortal: React.FC = () => {
   );
   const hasUnpaidMatch = Boolean(userPendingPaymentMatch);
 
+  const isCoachWhiteLabelStudent = isWhiteLabelPlayerPreview && currentTenant.type === 'COACH';
   const clubDisplayName = currentTenant.name;
   const clubShortName = currentTenant.shortName;
   const clubInitials = currentTenant.name
@@ -455,10 +456,10 @@ export const PlayerPortal: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span className="font-bold text-white truncate">
-              Marca Blanca · <span className="text-emerald-300 font-extrabold">{clubDisplayName}</span>
+              Marca Blanca · <span className="text-emerald-300 font-extrabold">{isCoachWhiteLabelStudent ? clubShortName : clubDisplayName}</span>
             </span>
             <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 hidden md:inline">
-              {currentTenant.type === 'ACADEMY' ? 'Alumno · Escuela' : currentTenant.type === 'COACH' ? 'Alumno · Profesor' : 'Jugador de club'}
+              {currentTenant.type === 'ACADEMY' ? 'Alumno · Escuela' : currentTenant.type === 'COACH' ? `Alumno · ${clubShortName}` : 'Jugador de club'}
             </span>
           </div>
 
@@ -588,7 +589,7 @@ export const PlayerPortal: React.FC = () => {
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {isWhiteLabelPlayerPreview ? (
                   <>
-                    App Marca Blanca de <strong>{currentTenant.name}</strong> ·{' '}
+                    App Marca Blanca de <strong>{currentTenant.type === 'COACH' ? 'Carlos Varela' : currentTenant.name}</strong> ·{' '}
                     {currentTenant.type === 'ACADEMY' || currentTenant.type === 'COACH'
                       ? 'Clases, bonos, seguimiento y reservas'
                       : 'Acceso a pistas, tienda oficial y escuela del club'}{' '}
@@ -638,7 +639,7 @@ export const PlayerPortal: React.FC = () => {
               {[
                 { id: 'booking', label: 'Reservar Pistas', icon: Calendar },
                 { id: 'matches', label: 'Partidos Abiertos', icon: Users, badge: hasUnpaidMatch ? '!' : undefined },
-                { id: 'stats', label: 'Mi Nivel ELO', icon: TrendingUp },
+                { id: 'stats', label: isCoachWhiteLabelStudent ? 'Mi Progreso' : 'Mi Nivel ELO', icon: TrendingUp },
                 { id: 'overview', label: 'Mis Reservas', icon: Clock },
                 { id: 'friends', label: 'Amigos', icon: UserRound },
               ].map((tab) => {
@@ -784,83 +785,162 @@ export const PlayerPortal: React.FC = () => {
             )}
 
             {/* Quick Stats Grid with AUDITED "Nivel" label (No FEP) */}
-            {/* 1. MÓDULO ELO GLOBAL DEL JUGADOR (Requerimiento Setmio Player) */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 to-slate-950 text-white border border-cyan-500/30 shadow-xl space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-emerald-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                    <Trophy className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
-                        ELO del club
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30">
-                        Categoría Oro
-                      </span>
+            {/* 1. MÓDULO SEGUIMIENTO / ELO DEL JUGADOR */}
+            {isCoachWhiteLabelStudent ? (
+              <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 to-slate-950 text-white border border-emerald-500/30 shadow-xl space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                      <GraduationCap className="w-6 h-6" />
                     </div>
-                    <h3 className="text-xl font-black text-white">ELO Global del Jugador</h3>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                          Seguimiento Técnico
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+                          Plan Alumno Activo
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-black text-white">Tu Evolución con Carlos Varela</h3>
+                    </div>
+                  </div>
+
+                  <div className="text-left sm:text-right">
+                    <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 font-mono">
+                      Nivel {currentUser.playLevel.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      Bono de 10 Clases · 4 sesiones disponibles
+                    </div>
                   </div>
                 </div>
 
-                <div className="text-left sm:text-right">
-                  <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400 font-mono">
-                    1.485 pts
+                {/* Métricas de Seguimiento del Profesor */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                    <span className="text-slate-400">Clases Completadas (30 días):</span>
+                    <div className="text-lg font-black text-emerald-400 font-mono">6 sesiones</div>
+                    <span className="text-[10px] text-slate-400">Bono activo · 4 restantes</span>
                   </div>
-                  <div className="text-xs text-slate-400">
-                    Nivel Verificado {currentUser.playLevel.toFixed(2)} · Top 12% Nacional
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                    <span className="text-slate-400">Asistencia y Ritmo:</span>
+                    <div className="text-lg font-black text-amber-400 font-mono">95% Continuidad</div>
+                    <span className="text-[10px] text-slate-400">Próxima clase: Hoy · 17:00</span>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                    <span className="text-slate-400">Foco Técnico Actual:</span>
+                    <div className="text-lg font-black text-cyan-400 font-mono">Bandeja y Red</div>
+                    <span className="text-[10px] text-slate-400">Plan de Carlos Varela Coach</span>
                   </div>
                 </div>
-              </div>
 
-              {/* Métricas y Progresión ELO */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
-                <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                  <span className="text-slate-400">Variación ELO (30 días):</span>
-                  <div className="text-lg font-black text-emerald-400 font-mono">+45 pts</div>
-                  <span className="text-[10px] text-slate-400">7 partidos puntuados</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                  <span className="text-slate-400">Racha Actual:</span>
-                  <div className="text-lg font-black text-amber-400 font-mono">4 Victorias Seguidas</div>
-                  <span className="text-[10px] text-slate-400">Última derrota: 28 Sep</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                  <span className="text-slate-400">Percentil Comunitario:</span>
-                  <div className="text-lg font-black text-cyan-400 font-mono">Percentil 88%</div>
-                  <span className="text-[10px] text-slate-400">Red de clubes</span>
+                {/* Historial Reciente de Clases */}
+                <div className="space-y-2 pt-2 border-t border-white/10 text-xs">
+                  <span className="font-bold text-slate-300">Historial Reciente de Clases y Sesiones:</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
+                      <div>
+                        <div className="font-bold text-white">Clase Individual · Revés</div>
+                        <div className="text-[10px] text-slate-400">Completada · 60 min</div>
+                      </div>
+                      <span className="font-mono font-black text-emerald-400 text-sm">9,2 / 10</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
+                      <div>
+                        <div className="font-bold text-white">Técnica de Volea y Red</div>
+                        <div className="text-[10px] text-slate-400">Completada · 60 min</div>
+                      </div>
+                      <span className="font-mono font-black text-emerald-400 text-sm">8,8 / 10</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
+                      <div>
+                        <div className="font-bold text-white">Salida de Pared y Globo</div>
+                        <div className="text-[10px] text-slate-400">Completada · 60 min</div>
+                      </div>
+                      <span className="font-mono font-black text-emerald-400 text-sm">9,0 / 10</span>
+                    </div>
+                  </div>
                 </div>
               </div>
+            ) : (
+              <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 to-slate-950 text-white border border-cyan-500/30 shadow-xl space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-emerald-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                      <Trophy className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                          ELO del club
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30">
+                          Categoría Oro
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-black text-white">ELO Global del Jugador</h3>
+                    </div>
+                  </div>
 
-              {/* Historial Reciente de ELO */}
-              <div className="space-y-2 pt-2 border-t border-white/10 text-xs">
-                <span className="font-bold text-slate-300">Historial de Partidos y Variación de ELO:</span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
-                    <div>
-                      <div className="font-bold text-white">vs Castro / Vello</div>
-                      <div className="text-[10px] text-slate-400">Victoria 6-4, 7-5</div>
+                  <div className="text-left sm:text-right">
+                    <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400 font-mono">
+                      1.485 pts
                     </div>
-                    <span className="font-mono font-black text-emerald-400 text-sm">+15 pts</span>
+                    <div className="text-xs text-slate-400">
+                      Nivel Verificado {currentUser.playLevel.toFixed(2)} · Top 12% Nacional
+                    </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
-                    <div>
-                      <div className="font-bold text-white">vs Gómez / Permuy</div>
-                      <div className="text-[10px] text-slate-400">Derrota 4-6, 5-7</div>
-                    </div>
-                    <span className="font-mono font-black text-rose-400 text-sm">-8 pts</span>
+                </div>
+
+                {/* Métricas y Progresión ELO */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                    <span className="text-slate-400">Variación ELO (30 días):</span>
+                    <div className="text-lg font-black text-emerald-400 font-mono">+45 pts</div>
+                    <span className="text-[10px] text-slate-400">7 partidos puntuados</span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
-                    <div>
-                      <div className="font-bold text-white">vs Soto / Díaz</div>
-                      <div className="text-[10px] text-slate-400">Victoria 6-2, 6-3</div>
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                    <span className="text-slate-400">Racha Actual:</span>
+                    <div className="text-lg font-black text-amber-400 font-mono">4 Victorias Seguidas</div>
+                    <span className="text-[10px] text-slate-400">Última derrota: 28 Sep</span>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                    <span className="text-slate-400">Percentil Comunitario:</span>
+                    <div className="text-lg font-black text-cyan-400 font-mono">Percentil 88%</div>
+                    <span className="text-[10px] text-slate-400">Red de clubes</span>
+                  </div>
+                </div>
+
+                {/* Historial Reciente de ELO */}
+                <div className="space-y-2 pt-2 border-t border-white/10 text-xs">
+                  <span className="font-bold text-slate-300">Historial de Partidos y Variación de ELO:</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
+                      <div>
+                        <div className="font-bold text-white">vs Castro / Vello</div>
+                        <div className="text-[10px] text-slate-400">Victoria 6-4, 7-5</div>
+                      </div>
+                      <span className="font-mono font-black text-emerald-400 text-sm">+15 pts</span>
                     </div>
-                    <span className="font-mono font-black text-emerald-400 text-sm">+18 pts</span>
+                    <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
+                      <div>
+                        <div className="font-bold text-white">vs Gómez / Permuy</div>
+                        <div className="text-[10px] text-slate-400">Derrota 4-6, 5-7</div>
+                      </div>
+                      <span className="font-mono font-black text-rose-400 text-sm">-8 pts</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/5 flex items-center justify-between border border-white/5">
+                      <div>
+                        <div className="font-bold text-white">vs Soto / Díaz</div>
+                        <div className="text-[10px] text-slate-400">Victoria 6-2, 6-3</div>
+                      </div>
+                      <span className="font-mono font-black text-emerald-400 text-sm">+18 pts</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* 2. MÓDULO BUSCADOR DE PARTIDOS ABIERTOS MULTI-CLUB */}
             <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
@@ -909,7 +989,7 @@ export const PlayerPortal: React.FC = () => {
                     clubName: 'Club Pádel San Mateo',
                     court: 'Pista 1 Central WPT',
                     time: 'Hoy · 19:30 - 21:00',
-                    levelReq: 'Nivel 3.5 - 4.2 · ELO 1.400 - 1.550',
+                    levelReq: isCoachWhiteLabelStudent ? 'Nivel 3.5 - 4.2' : 'Nivel 3.5 - 4.2 · ELO 1.400 - 1.550',
                     freeSlots: 2,
                     price: '7,00 €',
                     mode: 'Competitivo',
@@ -919,7 +999,7 @@ export const PlayerPortal: React.FC = () => {
                     clubName: 'Padel Indoor Narón',
                     court: 'Pista 3 Cristal Pro',
                     time: 'Mañana · 18:00 - 19:30',
-                    levelReq: 'Nivel 3.8 - 4.5 · ELO 1.450 - 1.600',
+                    levelReq: isCoachWhiteLabelStudent ? 'Nivel 3.8 - 4.5' : 'Nivel 3.8 - 4.5 · ELO 1.450 - 1.600',
                     freeSlots: 1,
                     price: '6,50 €',
                     mode: 'Competitivo',
@@ -929,7 +1009,7 @@ export const PlayerPortal: React.FC = () => {
                     clubName: 'Elite Padel Academy',
                     court: 'Pista Panorámica 2',
                     time: 'Viernes · 20:00 - 21:30',
-                    levelReq: 'Nivel 3.2 - 4.0 · ELO 1.350 - 1.500',
+                    levelReq: isCoachWhiteLabelStudent ? 'Nivel 3.2 - 4.0' : 'Nivel 3.2 - 4.0 · ELO 1.350 - 1.500',
                     freeSlots: 3,
                     price: '8,00 €',
                     mode: 'Social & Amistoso',
@@ -939,7 +1019,7 @@ export const PlayerPortal: React.FC = () => {
                     clubName: 'Club Pádel San Mateo',
                     court: 'Pista 4 Cubierta',
                     time: 'Sábado · 11:30 - 13:00',
-                    levelReq: 'Nivel 3.5 - 4.0 · ELO 1.400 - 1.500',
+                    levelReq: isCoachWhiteLabelStudent ? 'Nivel 3.5 - 4.0' : 'Nivel 3.5 - 4.0 · ELO 1.400 - 1.500',
                     freeSlots: 2,
                     price: '7,00 €',
                     mode: 'Competitivo',
@@ -1511,7 +1591,9 @@ export const PlayerPortal: React.FC = () => {
                   <span>Amigos & Compañeros de Juego</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Conecta con jugadores según su nivel ELO y posición en pista para armar partidos y parejas.
+                  {isCoachWhiteLabelStudent
+                    ? 'Conecta con alumnos y compañeros según su nivel de juego y posición en pista para armar partidos y parejas.'
+                    : 'Conecta con jugadores según su nivel ELO y posición en pista para armar partidos y parejas.'}
                 </p>
               </div>
 
@@ -1619,7 +1701,7 @@ export const PlayerPortal: React.FC = () => {
                         <div className="text-right">
                           <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono font-black text-xs">
                             <TrendingUp className="w-3.5 h-3.5" />
-                            <span>{friend.level.toFixed(2)} ELO</span>
+                            <span>{isCoachWhiteLabelStudent ? `Nivel ${friend.level.toFixed(2)}` : `${friend.level.toFixed(2)} ELO`}</span>
                           </div>
                           <div className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">
                             {friend.position}
@@ -1822,7 +1904,7 @@ export const PlayerPortal: React.FC = () => {
                 {[
                   { id: 'booking', label: 'Reservar Pista', icon: Calendar },
                   { id: 'matches', label: 'Partidos Abiertos', icon: Users },
-                  { id: 'stats', label: 'Mi Nivel ELO', icon: TrendingUp },
+                  { id: 'stats', label: isCoachWhiteLabelStudent ? 'Mi Progreso' : 'Mi Nivel ELO', icon: TrendingUp },
                   { id: 'overview', label: 'Mis Reservas', icon: Clock },
                   { id: 'friends', label: 'Amigos & Parejas', icon: UserRound },
                   { id: 'tournaments', label: 'Mis Competiciones', icon: Trophy },
@@ -1900,7 +1982,7 @@ export const PlayerPortal: React.FC = () => {
             icon: Users,
             badge: hasUnpaidMatch ? '!' : undefined,
           },
-          { id: 'stats', label: 'Mi ELO', icon: TrendingUp },
+          { id: 'stats', label: isCoachWhiteLabelStudent ? 'Progreso' : 'Mi ELO', icon: TrendingUp },
           { id: 'overview', label: 'Reservas', icon: Clock },
           { id: 'friends', label: 'Amigos', icon: UserRound },
         ].map((tab) => {
@@ -2018,7 +2100,9 @@ export const PlayerPortal: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-bold mb-1">Nivel ELO:</label>
+                  <label className="block text-slate-600 dark:text-slate-400 font-bold mb-1">
+                    {isCoachWhiteLabelStudent ? 'Nivel de Juego:' : 'Nivel ELO:'}
+                  </label>
                   <select
                     value={newFriendLevel}
                     onChange={(e) => setNewFriendLevel(e.target.value)}

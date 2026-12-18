@@ -1700,14 +1700,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return loaded.map((item) => {
       if (item.id === 'tenant-varela-coach') {
         const baseCoach = ADDITIONAL_DEMO_TENANTS.find((t) => t.id === 'tenant-varela-coach');
-        if (baseCoach && (item.name?.includes('Laura Senra') || item.contactEmail?.includes('laurasenracoach'))) {
+        if (baseCoach) {
+          const hasLegacyCoachIdentity =
+            item.name?.includes('Laura Senra') ||
+            item.contactEmail?.includes('laurasenracoach') ||
+            item.slug !== baseCoach.slug ||
+            item.type !== baseCoach.type;
+          if (hasLegacyCoachIdentity) {
+            return {
+              ...baseCoach,
+              settings: {
+                ...baseCoach.settings,
+                ...item.settings,
+                whatsappGreetingMessage: baseCoach.settings.whatsappGreetingMessage,
+              },
+            };
+          }
           return {
-            ...baseCoach,
-            settings: {
-              ...baseCoach.settings,
-              ...item.settings,
-              whatsappGreetingMessage: baseCoach.settings.whatsappGreetingMessage,
-            },
+            ...item,
+            slug: baseCoach.slug,
+            name: baseCoach.name,
+            shortName: baseCoach.shortName,
+            type: baseCoach.type,
           };
         }
       }
@@ -2295,6 +2309,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
           }
         } else if (route.view === 'player') {
+          setIsWhiteLabelPlayerPreview(Boolean(route.clubSlug));
           setCurrentUser(ROLE_PROFILES.PLAYER);
         }
       } else {
@@ -2305,6 +2320,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
         } else if (route.view === 'player') {
+          setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.PLAYER);
         }
       }
@@ -2747,11 +2763,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const { data: authListener } = sb.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
-      if (event === 'SIGNED_OUT' || !session?.user) {
+      if (event === 'SIGNED_OUT') {
         setHasSupabaseSession(false);
         setAuthenticatedAdminEmail(null);
         clearAdminSession();
         setCurrentUser(ROLE_PROFILES.PLAYER);
+        setAuthSessionChecked(true);
+        return;
+      }
+      if (!session?.user) {
+        setHasSupabaseSession(false);
+        setAuthenticatedAdminEmail(null);
         setAuthSessionChecked(true);
         return;
       }
@@ -3309,7 +3331,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState(false);
+  const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState<boolean>(
+    () => initialRoute.view === 'player' && Boolean(initialRoute.clubSlug)
+  );
+
+  // Garantiza que en modo demo la identidad activa corresponda siempre a la ruta y entidad visibles
+  useEffect(() => {
+    if (isCorporateLanding || hasSupabaseSession) return;
+    if (currentView === 'admin') {
+      if (isWhiteLabelPlayerPreview) {
+        setIsWhiteLabelPlayerPreview(false);
+      }
+      if (currentTenant.type === 'COACH') {
+        if (currentUser.id !== INDEPENDENT_COACH_PROFILE.id) {
+          setCurrentUser(INDEPENDENT_COACH_PROFILE);
+        }
+      } else if (currentTenant.type === 'ACADEMY') {
+        if (currentUser.role !== 'ACADEMY_MANAGER' && currentUser.role !== 'SUPERADMIN') {
+          setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+        }
+      } else if (currentTenant.type === 'PRO_PLAYER') {
+        if (currentUser.role !== 'PROFESSIONAL_PLAYER' && currentUser.role !== 'SUPERADMIN') {
+          setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
+        }
+      } else if (currentTenant.type === 'TOURNAMENT_ORGANIZER') {
+        if (currentUser.role !== 'TOURNAMENT_ORGANIZER' && currentUser.role !== 'SUPERADMIN') {
+          setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
+        }
+      } else {
+        const validClubAdminRoles: UserRole[] = [
+          'TENANT_OWNER',
+          'TENANT_ADMIN',
+          'RECEPTION',
+          'STAFF',
+          'STORE_MANAGER',
+          'TEAM_MANAGER',
+          'SUPERADMIN',
+        ];
+        if (!validClubAdminRoles.includes(currentUser.role) || currentUser.id === INDEPENDENT_COACH_PROFILE.id) {
+          setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
+        }
+      }
+    } else if (currentView === 'coach') {
+      if (isWhiteLabelPlayerPreview) {
+        setIsWhiteLabelPlayerPreview(false);
+      }
+      if (currentTenant.type === 'COACH') {
+        if (currentUser.id !== INDEPENDENT_COACH_PROFILE.id) {
+          setCurrentUser(INDEPENDENT_COACH_PROFILE);
+        }
+      } else if (currentTenant.type === 'PADEL_CLUB') {
+        if (currentUser.role !== 'COACH' || currentUser.id === INDEPENDENT_COACH_PROFILE.id) {
+          setCurrentUser(ROLE_PROFILES.COACH);
+        }
+      }
+    }
+  }, [
+    isCorporateLanding,
+    hasSupabaseSession,
+    currentView,
+    currentTenant.type,
+    currentUser.id,
+    currentUser.role,
+    isWhiteLabelPlayerPreview,
+  ]);
   const enterWhiteLabelPlayerPreview = () => {
     setIsWhiteLabelPlayerPreview(true);
     setCurrentUser(ROLE_PROFILES.PLAYER);

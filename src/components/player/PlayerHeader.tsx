@@ -40,7 +40,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
     currentTenant.type === 'ACADEMY'
       ? 'App Marca Blanca Escuela · Alumno'
       : currentTenant.type === 'COACH'
-      ? 'App Marca Blanca Profesor · Alumno'
+      ? 'App Marca Blanca · Alumno'
       : 'App Marca Blanca Club · Socio';
 
   const hasTopDemoBanner = isWhiteLabelPlayerPreview || activeDemoAccount === 'coach';
@@ -73,12 +73,12 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
                   className="w-8 h-8 rounded-xl text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0 select-none"
                   style={{ backgroundColor: currentTenant.branding?.primaryColor || '#0B1A2D' }}
                 >
-                  {currentTenant.shortName.slice(0, 3).toUpperCase()}
+                  {currentTenant.type === 'COACH' ? 'CV' : currentTenant.shortName.slice(0, 3).toUpperCase()}
                 </div>
                 {/* Texto de la Entidad Marca Blanca */}
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-black text-sm sm:text-base tracking-tight text-slate-900 dark:text-white leading-none truncate">
-                    {currentTenant.name}
+                    {currentTenant.type === 'COACH' ? currentTenant.shortName : currentTenant.name}
                   </span>
                   <span className="hidden sm:inline-flex items-center text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-800 shrink-0">
                     {whiteLabelBadge}

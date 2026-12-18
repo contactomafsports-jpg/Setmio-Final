@@ -54,6 +54,9 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [isLanguageExpanded, setIsLanguageExpanded] = useState(false);
   const [avatarImgError, setAvatarImgError] = useState(false);
+  useEffect(() => {
+    setAvatarImgError(false);
+  }, [currentUser.avatarUrl]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileSheetRef = useRef<HTMLDivElement>(null);
 
