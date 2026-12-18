@@ -253,7 +253,6 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     players: [
       { id: 'p1', name: 'Carlos Méndez', level: 3.85, position: 'Revés', isCaptain: true, phone: '+34 611 22 33 44', avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-9924-M' },
       { id: 'p2', name: 'Diego Soto', level: 3.9, position: 'Drive', phone: '+34 622 33 44 55', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-8831-M' },
-      { id: 'p3', name: 'Mateo Varela', level: 5.5, position: 'Revés', phone: '+34 600 11 22 33', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-1029-M' },
       { id: 'p4', name: 'Javier Fraga', level: 4.1, position: 'Ambas', phone: '+34 644 55 66 77', avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-7712-M' },
       { id: 'p5', name: 'Rubén Loureiro', level: 4.5, position: 'Revés', phone: '+34 666 77 88 99', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-6540-M' },
       { id: 'p6', name: 'David Castro', level: 4.1, position: 'Drive', phone: '+34 677 88 99 00', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-5421-M' },
@@ -281,7 +280,6 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         attendance: [
           { playerId: 'p1', playerName: 'Carlos Méndez', status: 'confirmed' },
           { playerId: 'p2', playerName: 'Diego Soto', status: 'confirmed' },
-          { playerId: 'p3', playerName: 'Mateo Varela', status: 'confirmed' },
           { playerId: 'p4', playerName: 'Javier Fraga', status: 'doubt' },
           { playerId: 'p5', playerName: 'Rubén Loureiro', status: 'confirmed' },
           { playerId: 'p6', playerName: 'David Castro', status: 'declined' },
@@ -805,7 +803,7 @@ export const AdminTeams: React.FC = () => {
 
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_teams_v7');
+      const saved = localStorage.getItem('setmio_demo_teams_v8');
       if (!saved) return INITIAL_TEAMS;
       const parsed = JSON.parse(saved) as ClubTeamFull[];
       if (!Array.isArray(parsed)) return INITIAL_TEAMS;
@@ -899,7 +897,7 @@ export const AdminTeams: React.FC = () => {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_teams_v7', JSON.stringify(teams));
+      localStorage.setItem('setmio_demo_teams_v8', JSON.stringify(teams));
     } catch {
       // Ignore local storage error
     }
@@ -1518,6 +1516,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           const isFemaleTeam =
             selectedTeam.gender === 'femenino' ||
             (selectedTeam.players.length > 0 && selectedTeam.players.every((p) => isFemalePlayerName(p.name)));
+          const captainIsPlayer = isPersonInRoster(selectedTeam, selectedTeam.captainName);
+          const coachIsPlayer = isPersonInRoster(selectedTeam, selectedTeam.coachName);
+          const isCoachFemale = isFemalePlayerName(selectedTeam.coachName);
+          const isCaptainFemale =
+            selectedTeam.gender === 'femenino' || isFemalePlayerName(selectedTeam.captainName);
 
           return (
           <div className="space-y-6 mb-8">
@@ -1542,6 +1545,48 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <Plus className="w-4 h-4" />
                 <span>{isFemaleTeam ? 'Añadir jugadora' : 'Añadir jugador'}</span>
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={`${ADMIN_CARD_CLASS} p-3.5 flex items-center justify-between gap-3`}>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    {isCaptainFemale ? 'Capitana' : 'Capitán'}
+                  </span>
+                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate block">
+                    {selectedTeam.captainName}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                    captainIsPlayer
+                      ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                      : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
+                  }`}
+                >
+                  {captainIsPlayer ? 'Juega en el equipo' : 'No juega en el equipo'}
+                </span>
+              </div>
+
+              <div className={`${ADMIN_CARD_CLASS} p-3.5 flex items-center justify-between gap-3`}>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    {isCoachFemale ? 'Entrenadora' : 'Entrenador'}
+                  </span>
+                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate block">
+                    {selectedTeam.coachName}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                    coachIsPlayer
+                      ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                      : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
+                  }`}
+                >
+                  {coachIsPlayer ? 'Juega en el equipo' : 'No juega en el equipo'}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
@@ -2282,6 +2327,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               href={safeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
                               className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs transition flex items-center justify-center gap-2"
                             >
                               <ExternalLink className="w-4 h-4 shrink-0" />
@@ -2415,7 +2461,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      {coachIsPlayer ? 'También juega en el equipo' : 'No juega en la plantilla'}
+                      {coachIsPlayer ? 'También juega en el equipo' : 'No juega en el equipo'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -2481,7 +2527,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      {captainIsPlayer ? 'También juega en el equipo' : 'No juega en la plantilla'}
+                      {captainIsPlayer ? 'También juega en el equipo' : 'No juega en el equipo'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
