@@ -334,6 +334,58 @@ const getEffectiveSessionStatus = (
   return 'scheduled';
 };
 
+const getSessionAttendanceSummary = (
+  session: SchoolGroupSession,
+  enrolledStudents: string[]
+) => {
+  const total = enrolledStudents.length;
+  const enrolledLowerSet = new Set(enrolledStudents.map((s) => s.toLowerCase()));
+  const rawAbsences = session.absences || [];
+  const enrolledAbsences = rawAbsences.filter((ab) =>
+    enrolledLowerSet.has(ab.studentName.toLowerCase())
+  );
+
+  const absentStudentKeys = new Set<string>();
+  enrolledAbsences.forEach((ab) => {
+    absentStudentKeys.add(ab.studentName.toLowerCase());
+  });
+
+  const records = session.attendanceRecords;
+  if (records) {
+    enrolledStudents.forEach((name) => {
+      const st = records[name];
+      if (st === 'absent' || st === 'excused') {
+        absentStudentKeys.add(name.toLowerCase());
+      }
+    });
+  }
+
+  const notifiedAbsencesCount = absentStudentKeys.size;
+  let attendingCount = Math.max(0, total - notifiedAbsencesCount);
+
+  if (records) {
+    attendingCount = enrolledStudents.filter((name) => {
+      const st = records[name];
+      if (st) return st === 'present';
+      return !absentStudentKeys.has(name.toLowerCase());
+    }).length;
+  } else if (session.attendedCount !== undefined) {
+    attendingCount = Math.min(
+      Math.max(0, session.attendedCount),
+      Math.max(0, total - notifiedAbsencesCount)
+    );
+  }
+
+  return {
+    total,
+    attendingCount,
+    notifiedAbsencesCount,
+    enrolledAbsences,
+    absentStudentKeys,
+    hasRecordedAttendance: Boolean(records || session.attendedCount !== undefined),
+  };
+};
+
 export const generateSessionsForGroup = (
   groupName: string,
   type: 'group' | 'course_monthly' | 'course_quarterly' | 'single_class',
@@ -344,7 +396,8 @@ export const generateSessionsForGroup = (
   classesPerWeek = days.length || 2,
   totalWeeks = type === 'course_quarterly' ? 12 : type === 'single_class' ? 1 : 4,
   enrolledCount = 4,
-  startDateStr?: string
+  startDateStr?: string,
+  studentNames: string[] = []
 ): SchoolGroupSession[] => {
   const pedagogicalTopics = [
     'Control de empuñadura, derecha plana y armado corto',
@@ -412,6 +465,7 @@ export const generateSessionsForGroup = (
     }
   }
 
+  const sampleAbsentStudent = studentNames[0] || '';
   let absenceAssigned = false;
   for (let i = 1; i <= sessionDates.length; i++) {
     const { date: sessionDate, dayName: currentDayName } = sessionDates[i - 1];
@@ -430,7 +484,7 @@ export const generateSessionsForGroup = (
       : 'scheduled';
 
     const shouldAttachSampleAbsence =
-      type !== 'single_class' && !absenceAssigned && !isPast;
+      type !== 'single_class' && !absenceAssigned && !isPast && Boolean(sampleAbsentStudent);
     if (shouldAttachSampleAbsence) {
       absenceAssigned = true;
     }
@@ -450,7 +504,7 @@ export const generateSessionsForGroup = (
         ? [
             {
               id: `abs-init-${i}`,
-              studentName: 'Lucas Ramos',
+              studentName: sampleAbsentStudent,
               reason: 'Viaje de trabajo fuera de la ciudad',
               notifiedAt: 'Hoy, 09:15',
               status: 'accepted',
@@ -489,7 +543,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'group', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 — Panorámica Pro', 'Mateo Varela', 2, 4, 4),
+    sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'group', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 — Panorámica Pro', 'Mateo Varela', 2, 4, 4, undefined, ['Lucas Ramos', 'Sonia Gómez', 'Pedro Míguez', 'Beatriz Castro']),
     groupNotes: [
       {
         id: 'gn-1',
@@ -533,7 +587,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — A Grela WPT', 'Laura Senra', 2, 4, 3),
+    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — A Grela WPT', 'Laura Senra', 2, 4, 3, undefined, ['Carlos Méndez', 'Diego Soto', 'Elena Permuy']),
     groupNotes: [
       {
         id: 'gn-2',
@@ -603,7 +657,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 3,
     totalWeeks: 12,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 1 — Rías Baixas Pro', 'Gonzalo Barreiro', 3, 12, 4),
+    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 1 — Rías Baixas Pro', 'Gonzalo Barreiro', 3, 12, 4, undefined, ['Manuel Permuy Jr.', 'Lucas Dopico', 'Sara Fandiño', 'Alejandro Ramos']),
   },
   {
     id: 'grp-5',
@@ -655,7 +709,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Tecnificación Adultos — Sede Santiago', 'course_monthly', ['Martes', 'Jueves'], '19:30 - 20:30', 'Pista 2 — Tambre Pro', 'Mateo Varela', 2, 4, 4),
+    sessions: generateSessionsForGroup('Tecnificación Adultos — Sede Santiago', 'course_monthly', ['Martes', 'Jueves'], '19:30 - 20:30', 'Pista 2 — Tambre Pro', 'Mateo Varela', 2, 4, 4, undefined, ['Javier Fraga', 'Carla Noche', 'Brais Quintana', 'Nuria Blanco']),
   },
   {
     id: 'grp-7',
@@ -1682,7 +1736,9 @@ export const AdminSchool: React.FC = () => {
       selectedGroupDetail.coachName,
       selectedGroupDetail.classesPerWeek || selectedGroupDetail.days.length || 2,
       selectedGroupDetail.totalWeeks || (selectedGroupDetail.type === 'course_quarterly' ? 12 : 4),
-      selectedGroupDetail.students.length
+      selectedGroupDetail.students.length,
+      undefined,
+      selectedGroupDetail.students
     );
     const updated = { ...selectedGroupDetail, sessions };
     setSelectedGroupDetail(updated);
@@ -1711,9 +1767,32 @@ export const AdminSchool: React.FC = () => {
     const targetId = absenceTargetSessionId || selectedGroupDetail.sessions?.[0]?.id || '';
     const updatedSessions = (selectedGroupDetail.sessions || []).map((s) => {
       if (s.id === targetId || (!targetId && s.status === 'scheduled')) {
+        const nextAbsences = [...(s.absences || []), notice];
+        const nextRecords = s.attendanceRecords
+          ? { ...s.attendanceRecords, [absenceStudentName]: 'excused' as const }
+          : undefined;
+        const nextAttendedCount = nextRecords
+          ? selectedGroupDetail.students.filter((name) => nextRecords[name] === 'present').length
+          : s.attendedCount !== undefined
+          ? Math.max(
+              0,
+              selectedGroupDetail.students.length -
+                new Set(
+                  nextAbsences
+                    .filter((ab) =>
+                      selectedGroupDetail.students.some(
+                        (st) => st.toLowerCase() === ab.studentName.toLowerCase()
+                      )
+                    )
+                    .map((ab) => ab.studentName.toLowerCase())
+                ).size
+            )
+          : undefined;
         return {
           ...s,
-          absences: [...(s.absences || []), notice],
+          absences: nextAbsences,
+          ...(nextRecords ? { attendanceRecords: nextRecords } : {}),
+          ...(nextAttendedCount !== undefined ? { attendedCount: nextAttendedCount } : {}),
         };
       }
       return s;
@@ -2383,6 +2462,20 @@ export const AdminSchool: React.FC = () => {
         const effectiveGroupTab =
           isSingleClass && activeGroupTab === 'sessions' ? 'students' : activeGroupTab;
 
+        const allSessionAbsences = allSessions.flatMap((sess) => {
+          const summary = getSessionAttendanceSummary(sess, selectedGroupDetail.students);
+          return summary.enrolledAbsences.map((ab) => ({
+            ...ab,
+            sessionId: sess.id,
+            sessionNumber: sess.sessionNumber,
+            sessionDate: sess.date,
+            sessionDayOfWeek: sess.dayOfWeek,
+            sessionTime: sess.time,
+          }));
+        });
+        const totalNoticesCount =
+          (selectedGroupDetail.clubNotices?.length || 0) + allSessionAbsences.length;
+
         const conceptBadgeStyle = isGroup
           ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
           : isSingleClass
@@ -2406,14 +2499,11 @@ export const AdminSchool: React.FC = () => {
               : sessionStatus === 'in_progress'
               ? 'bg-[#8B5CF6] text-white'
               : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]';
-          const totalStudents = selectedGroupDetail.students.length;
-          const recordedPresent =
-            selectedSessionDetail.attendanceRecords
-              ? Object.values(selectedSessionDetail.attendanceRecords).filter((v) => v === 'present').length
-              : selectedSessionDetail.attendedCount !== undefined
-              ? Math.min(Math.max(0, selectedSessionDetail.attendedCount), totalStudents)
-              : undefined;
-          const sessionAbsences = selectedSessionDetail.absences || [];
+          const attendanceSummary = getSessionAttendanceSummary(
+            selectedSessionDetail,
+            selectedGroupDetail.students
+          );
+          const sessionAbsences = attendanceSummary.enrolledAbsences;
           const parentKindLabel = isGroup ? 'Grupo' : 'Curso';
 
           return (
@@ -2550,13 +2640,15 @@ export const AdminSchool: React.FC = () => {
                     Asistencia
                   </div>
                   <div className="text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {recordedPresent !== undefined
-                      ? `${recordedPresent} / ${totalStudents}`
-                      : `${totalStudents} / ${selectedGroupDetail.maxStudents}`}
+                    {attendanceSummary.attendingCount} / {attendanceSummary.total}
                   </div>
                   <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {sessionAbsences.length > 0
-                      ? `${sessionAbsences.length} ausencia(s) notificada(s)`
+                    {attendanceSummary.notifiedAbsencesCount > 0
+                      ? `${attendanceSummary.notifiedAbsencesCount} ${
+                          attendanceSummary.notifiedAbsencesCount === 1
+                            ? 'ausencia notificada'
+                            : 'ausencias notificadas'
+                        }`
                       : 'Sin ausencias notificadas'}
                   </div>
                 </div>
@@ -2606,16 +2698,19 @@ export const AdminSchool: React.FC = () => {
                       (s) => s.name.toLowerCase() === studentName.toLowerCase()
                     );
                     const attState = selectedSessionDetail.attendanceRecords?.[studentName];
-                    const hasAbsence = sessionAbsences.some(
+                    const absenceMatch = sessionAbsences.find(
                       (ab) => ab.studentName.toLowerCase() === studentName.toLowerCase()
                     );
+                    const hasAbsence = Boolean(absenceMatch);
                     const statusText =
                       attState === 'present'
                         ? 'Presente'
                         : attState === 'absent'
                         ? 'Ausente'
-                        : attState === 'excused' || hasAbsence
+                        : attState === 'excused'
                         ? 'Justificado'
+                        : hasAbsence
+                        ? 'Ausencia notificada'
                         : sessionStatus === 'completed'
                         ? 'Asistió'
                         : 'Confirmado';
@@ -2640,13 +2735,21 @@ export const AdminSchool: React.FC = () => {
                             name={studentName}
                             src={customerMatch?.avatarUrl || studentRecord?.avatarUrl}
                           />
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-0.5">
                             <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
                               {studentName}
                             </div>
-                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                              Nivel {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 inline-flex items-baseline gap-1 [word-spacing:0.08em]">
+                              <span>Nivel</span>{' '}
+                              <span className="tabular-nums">
+                                {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                              </span>
                             </div>
+                            {absenceMatch?.reason && (
+                              <div className="text-[11px] text-[#8B5CF6] dark:text-violet-300 break-words leading-snug">
+                                {absenceMatch.reason}
+                              </div>
+                            )}
                           </div>
                         </button>
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${pillClass}`}>
@@ -2951,9 +3054,9 @@ export const AdminSchool: React.FC = () => {
                 </div>
               </>
             ) : (
-              /* CONCEPTO CLASE SUELTA: primero fecha y hora concretas, pista y plazas, precio de la clase */
+              /* CONCEPTO CLASE SUELTA: fecha y hora, pista y precio (plazas mostradas una sola vez en el filtro) */
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Fecha y hora
@@ -3001,26 +3104,6 @@ export const AdminSchool: React.FC = () => {
                           </>
                         )}
                       </button>
-                    </div>
-                  </div>
-
-                  <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                        Plazas
-                      </span>
-                      <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap">
-                        {openSpotsCount > 0
-                          ? `${openSpotsCount} ${openSpotsCount === 1 ? 'libre' : 'libres'}`
-                          : 'Completa'}
-                      </span>
-                    </div>
-                    <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length} / {selectedGroupDetail.maxStudents}{' '}
-                      {areAllFemaleNames(selectedGroupDetail.students) ? 'apuntadas' : 'apuntados'}
-                    </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                      {selectedGroupDetail.publishedAsOpen ? 'Publicada en app para reservas' : 'Inscripción interna'}
                     </div>
                   </div>
 
@@ -3255,7 +3338,7 @@ export const AdminSchool: React.FC = () => {
               }`}
             >
               <Bell className="w-3.5 h-3.5 shrink-0" />
-              <span>Avisos ({selectedGroupDetail.clubNotices?.length || 0})</span>
+              <span>Avisos ({totalNoticesCount})</span>
             </button>
           </AdminHorizontalScroll>
 
@@ -3267,14 +3350,8 @@ export const AdminSchool: React.FC = () => {
             const inProgressCount = inProgressSessions.length;
             const upcomingCount = upcomingSessions.length;
             const totalStudentsCount = selectedGroupDetail.students.length;
-            const getBoundedPresent = (sess: SchoolGroupSession) => {
-              if (totalStudentsCount === 0) return 0;
-              if (sess.attendanceRecords) {
-                return Object.values(sess.attendanceRecords).filter((v) => v === 'present').length;
-              }
-              const raw = sess.attendedCount ?? totalStudentsCount;
-              return Math.min(Math.max(0, raw), totalStudentsCount);
-            };
+            const getBoundedPresent = (sess: SchoolGroupSession) =>
+              getSessionAttendanceSummary(sess, selectedGroupDetail.students).attendingCount;
             const avgAttendancePct =
               completedSessions.length > 0 && totalStudentsCount > 0
                 ? Math.min(
@@ -3400,11 +3477,11 @@ export const AdminSchool: React.FC = () => {
                 <div className="space-y-3">
                   {visibleSessions.map((session) => {
                     const effStatus = getEffectiveSessionStatus(session);
-                    const hasAbsences = (session.absences || []).length > 0;
-                    const recordedPresent =
-                      session.attendanceRecords || session.attendedCount !== undefined
-                        ? getBoundedPresent(session)
-                        : undefined;
+                    const attendanceSummary = getSessionAttendanceSummary(
+                      session,
+                      selectedGroupDetail.students
+                    );
+                    const hasAbsences = attendanceSummary.notifiedAbsencesCount > 0;
                     const statusLabel =
                       effStatus === 'completed'
                         ? 'Impartida'
@@ -3505,16 +3582,16 @@ export const AdminSchool: React.FC = () => {
                           className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E5E7EB]/80 dark:border-[#1A314D]"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="text-[11.5px] font-bold min-w-0">
-                            {hasAbsences ? (
-                              <span className="text-[#8B5CF6] tabular-nums">
-                                {session.absences?.length} ausencia(s)
-                              </span>
-                            ) : (
-                              <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                                {recordedPresent !== undefined
-                                  ? `${recordedPresent} / ${selectedGroupDetail.students.length} asistentes`
-                                  : `Pleno (${selectedGroupDetail.students.length})`}
+                          <div className="text-[11.5px] font-bold min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
+                            <span className="text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                              {attendanceSummary.attendingCount} / {attendanceSummary.total} asistentes
+                            </span>
+                            {hasAbsences && (
+                              <span className="text-[#8B5CF6] whitespace-nowrap">
+                                · {attendanceSummary.notifiedAbsencesCount}{' '}
+                                {attendanceSummary.notifiedAbsencesCount === 1
+                                  ? 'ausencia'
+                                  : 'ausencias'}
                               </span>
                             )}
                           </div>
@@ -3609,22 +3686,44 @@ export const AdminSchool: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                              {customerMatch?.isMember
-                                ? `${getMemberRoleLabel(studentName)} oficial`
-                                : isFemalePlayerName(studentName)
-                                  ? 'Alumna regular'
-                                  : 'Alumno regular'}{' '}
-                              · Nivel {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
-                              {!isSingleClass && studentRecord ? ` · ${studentRecord.attendancesCount} asistencias` : ''}
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 [word-spacing:0.08em]">
+                              <span>
+                                {customerMatch?.isMember
+                                  ? `${getMemberRoleLabel(studentName)} oficial`
+                                  : isFemalePlayerName(studentName)
+                                    ? 'Alumna regular'
+                                    : 'Alumno regular'}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-baseline gap-1">
+                                <span>Nivel</span>{' '}
+                                <span className="tabular-nums">
+                                  {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                                </span>
+                              </span>
+                              {!isSingleClass && studentRecord && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="tabular-nums">{studentRecord.attendancesCount} asistencias</span>
+                                </>
+                              )}
                             </div>
                           </div>
                         </button>
 
                         <div className="flex items-center gap-2 flex-wrap sm:justify-end">
-                          <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full whitespace-nowrap">
-                            {isSingleClass ? 'Plaza confirmada' : t('school.studentPaid', 'Al Día')}
-                          </span>
+                          {isSingleClass &&
+                          allSessionAbsences.some(
+                            (ab) => ab.studentName.toLowerCase() === studentName.toLowerCase()
+                          ) ? (
+                            <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-white bg-[#8B5CF6]/15 px-2.5 py-1 rounded-full whitespace-nowrap">
+                              Ausencia notificada
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full whitespace-nowrap">
+                              {isSingleClass ? 'Plaza confirmada' : t('school.studentPaid', 'Al Día')}
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -3778,6 +3877,32 @@ export const AdminSchool: React.FC = () => {
               </div>
 
               <div className="space-y-3">
+                {allSessionAbsences.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B5CF6]">
+                      Ausencias notificadas ({allSessionAbsences.length})
+                    </div>
+                    {allSessionAbsences.map((ab) => (
+                      <div
+                        key={ab.id}
+                        className="p-4 rounded-2xl bg-[#8B5CF6]/8 dark:bg-[#8B5CF6]/15 border border-[#8B5CF6]/25 space-y-1 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-[#0B1A2D] dark:text-white">
+                            {ab.studentName} · Sesión #{ab.sessionNumber}
+                          </span>
+                          <span className="text-[10.5px] font-semibold tabular-nums text-[#64748B] dark:text-slate-300">
+                            {ab.sessionDate} · {ab.notifiedAt}
+                          </span>
+                        </div>
+                        <p className="text-[#64748B] dark:text-slate-200 leading-relaxed">
+                          {ab.reason}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {(selectedGroupDetail.clubNotices || []).length > 0 ? (
                   (selectedGroupDetail.clubNotices || []).map((notice) => (
                     <div
@@ -3793,13 +3918,13 @@ export const AdminSchool: React.FC = () => {
                       <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">{notice.message}</p>
                     </div>
                   ))
-                ) : (
+                ) : allSessionAbsences.length === 0 ? (
                   <div className="text-center py-8 text-[#64748B] dark:text-slate-400 text-xs">
                     {isSingleClass
                       ? 'No se han emitido avisos para esta clase todavía.'
                       : 'No se han emitido avisos todavía.'}
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
           )}
@@ -4510,8 +4635,13 @@ export const AdminSchool: React.FC = () => {
                               <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
                                 {st.name}
                               </div>
-                              <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                                Nivel {formatLevelEs(st.level)} · {st.attendancesCount} sesiones
+                              <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 [word-spacing:0.08em]">
+                                <span className="inline-flex items-baseline gap-1">
+                                  <span>Nivel</span>{' '}
+                                  <span className="tabular-nums">{formatLevelEs(st.level)}</span>
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">{st.attendancesCount} sesiones</span>
                               </div>
                             </div>
                           </button>
