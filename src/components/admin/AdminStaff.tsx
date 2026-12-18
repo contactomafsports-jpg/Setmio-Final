@@ -32,7 +32,7 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
-  AdminCollapsibleTitle,
+  AdminProfileDetailHeader,
   AdminConfirmModal,
   AdminCheckbox,
   AdminFormSheet,
@@ -44,6 +44,7 @@ import {
 import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import { getRoleLabelEs } from '../../lib/adminNavigation';
+import { getInitials } from './modalShared';
 
 export interface StaffMember {
   id: string;
@@ -540,7 +541,13 @@ export const AdminStaff: React.FC<{
   const filteredStaff = useMemo(() => {
     return staffList.filter((s) => {
       const matchesVenue = staffMatchesActiveVenue(s);
-      const matchesRole = roleFilter === 'all' || s.role === roleFilter;
+      const teachesInSchool =
+        (s.assignedGroupIds?.length ?? 0) > 0 ||
+        academyGroups.some((g) => g.coachName === s.name || g.coachId === s.id);
+      const matchesRole =
+        roleFilter === 'all' ||
+        s.role === roleFilter ||
+        (roleFilter === 'COACH' && s.role === ('HEAD_COACH' as any) && teachesInSchool);
       const term = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !term ||
@@ -549,7 +556,7 @@ export const AdminStaff: React.FC<{
         s.roleTitle.toLowerCase().includes(term);
       return matchesVenue && matchesRole && matchesSearch;
     });
-  }, [staffList, isAllVenuesSelected, selectedVenueId, roleFilter, searchQuery]);
+  }, [staffList, academyGroups, isAllVenuesSelected, selectedVenueId, roleFilter, searchQuery]);
 
   // Filtrado de Turnos sincronizado con selector estándar de sede
   const filteredShifts = useMemo(() => {
@@ -971,132 +978,122 @@ export const AdminStaff: React.FC<{
           );
           const detailShifts = shifts.filter((sh) => sh.staffId === selectedStaffDetail.id);
 
+          const statusBadgeNode = (
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${
+                selectedStaffDetail.status === 'active'
+                  ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                  : selectedStaffDetail.status === 'break'
+                    ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
+                    : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+              }`}
+            >
+              {selectedStaffDetail.status === 'active'
+                ? 'En Turno'
+                : selectedStaffDetail.status === 'break'
+                  ? 'Descanso'
+                  : 'Fuera'}
+            </span>
+          );
+
+          const cleanStaffPhoneHref = selectedStaffDetail.phone.replace(/[^\d+]/g, '');
+
           return (
             <div className="space-y-6 sm:space-y-7 mb-8 animate-in fade-in duration-150 motion-reduce:animate-none">
-              <AdminCollapsibleTitle
-                variant="detalle"
-                eyebrow="Personal"
-                title={selectedStaffDetail.name}
+              <AdminProfileDetailHeader
+                name={selectedStaffDetail.name}
+                avatarUrl={selectedStaffDetail.avatarUrl}
+                initials={getInitials(selectedStaffDetail.name)}
                 onBack={closeStaffDetail}
-                badge={
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${
-                      selectedStaffDetail.status === 'active'
-                        ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                        : selectedStaffDetail.status === 'break'
-                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
-                          : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
-                    }`}
-                  >
-                    {selectedStaffDetail.status === 'active'
-                      ? 'En Turno'
-                      : selectedStaffDetail.status === 'break'
-                        ? 'Descanso'
-                        : 'Fuera'}
-                  </span>
+                stickyBadge={statusBadgeNode}
+                roleLine={
+                  <>
+                    <span>{selectedStaffDetail.roleTitle}</span>
+                    <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+                    {statusBadgeNode}
+                  </>
                 }
-                rightSlot={
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSyncStaffToPublicWeb}
-                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>Actualizar web</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenAssignModal(selectedStaffDetail)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <GraduationCap className="w-4 h-4 text-[#64748B] dark:text-[#B7F229]" />
-                      <span className="hidden sm:inline">Asignar Grupos</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenCreateShiftModal(selectedStaffDetail.id)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Nuevo Turno</span>
-                    </button>
-                  </div>
+                metaLine={
+                  <>
+                    <span className="inline-flex items-center gap-1">
+                      <Building2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{selectedStaffDetail.venueName}</span>
+                    </span>
+                    {selectedStaffDetail.certifications && (
+                      <>
+                        <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Award className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
+                          <span>{selectedStaffDetail.certifications}</span>
+                        </span>
+                      </>
+                    )}
+                  </>
                 }
+                actions={[
+                  {
+                    id: 'new-shift',
+                    label: 'Nuevo turno',
+                    icon: Plus,
+                    variant: 'primary',
+                    onClick: () => handleOpenCreateShiftModal(selectedStaffDetail.id),
+                  },
+                  {
+                    id: 'assign-groups',
+                    label: 'Asignar grupos',
+                    icon: GraduationCap,
+                    variant: 'secondary',
+                    onClick: () => handleOpenAssignModal(selectedStaffDetail),
+                  },
+                ]}
+                menuItems={[
+                  {
+                    id: 'sync-web',
+                    label: 'Actualizar web',
+                    icon: RefreshCw,
+                    onClick: handleSyncStaffToPublicWeb,
+                  },
+                  ...(isMultiVenueActive
+                    ? [
+                        {
+                          id: 'edit-venues',
+                          label: 'Editar sedes',
+                          icon: Building2,
+                          onClick: () => handleOpenEditStaffVenues(selectedStaffDetail),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'call-staff',
+                    label: 'Llamar',
+                    icon: Phone,
+                    href: `tel:${cleanStaffPhoneHref}`,
+                  },
+                  {
+                    id: 'status-active',
+                    label: 'En Turno',
+                    icon: UserCheck,
+                    active: selectedStaffDetail.status === 'active',
+                    dividerBefore: true,
+                    sectionTitle: 'Estado operativo',
+                    onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'active'),
+                  },
+                  {
+                    id: 'status-break',
+                    label: 'Descanso',
+                    icon: Clock,
+                    active: selectedStaffDetail.status === 'break',
+                    onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'break'),
+                  },
+                  {
+                    id: 'status-off',
+                    label: 'Fuera',
+                    icon: Shield,
+                    active: selectedStaffDetail.status === 'off',
+                    onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'off'),
+                  },
+                ]}
               />
-
-              {/* Cabecera del Perfil */}
-              <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div className="flex items-center gap-4 min-w-0">
-                  <img
-                    src={selectedStaffDetail.avatarUrl}
-                    alt={selectedStaffDetail.name}
-                    referrerPolicy="no-referrer"
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
-                  />
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
-                      {selectedStaffDetail.roleTitle}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Building2 className="w-3.5 h-3.5" />
-                        {selectedStaffDetail.venueName}
-                      </span>
-                      {isMultiVenueActive && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditStaffVenues(selectedStaffDetail)}
-                          className="text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                        >
-                          Editar sedes
-                        </button>
-                      )}
-                      {selectedStaffDetail.certifications && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Award className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                            {selectedStaffDetail.certifications}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Selector rápido de estado operativo */}
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
-                  {[
-                    { id: 'active', label: 'En Turno' },
-                    { id: 'break', label: 'Descanso' },
-                    { id: 'off', label: 'Fuera' },
-                  ].map((st) => {
-                    const isCurrent = selectedStaffDetail.status === st.id;
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        aria-pressed={isCurrent}
-                        onClick={() => handleToggleStaffStatus(selectedStaffDetail, st.id as StaffMember['status'])}
-                        className={`${ADMIN_CHIP_BASE} ${
-                          isCurrent
-                            ? st.id === 'active'
-                              ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                              : st.id === 'break'
-                              ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
-                              : ADMIN_CHIP_ACTIVE
-                            : ADMIN_CHIP_INACTIVE
-                        }`}
-                      >
-                        {st.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
 
               {/* Detalles contractuales y grupos */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">

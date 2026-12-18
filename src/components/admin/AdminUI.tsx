@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, MoreHorizontal, X, type LucideIcon } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
@@ -617,6 +617,349 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
       </div>
       {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
     </div>
+  );
+};
+
+export interface AdminProfileDetailActionItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  onClick?: () => void;
+  href?: string;
+  target?: string;
+  rel?: string;
+  variant?: 'primary' | 'secondary';
+}
+
+export interface AdminProfileDetailMenuItem {
+  id: string;
+  label: string;
+  icon?: LucideIcon;
+  onClick?: () => void;
+  href?: string;
+  target?: string;
+  rel?: string;
+  active?: boolean;
+  dividerBefore?: boolean;
+  sectionTitle?: string;
+}
+
+export interface AdminProfileDetailHeaderProps {
+  name: string;
+  compactTitle?: string;
+  avatarUrl?: string | null;
+  initials: string;
+  onAvatarClick?: () => void;
+  onAvatarError?: () => void;
+  avatarAriaLabel?: string;
+  onBack: () => void;
+  stickyBadge?: React.ReactNode;
+  roleLine: React.ReactNode;
+  metaLine?: React.ReactNode;
+  actions?: AdminProfileDetailActionItem[];
+  menuItems?: AdminProfileDetailMenuItem[];
+  moreLabel?: string;
+  className?: string;
+}
+
+export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> = ({
+  name,
+  compactTitle,
+  avatarUrl,
+  initials,
+  onAvatarClick,
+  onAvatarError,
+  avatarAriaLabel,
+  onBack,
+  stickyBadge,
+  roleLine,
+  metaLine,
+  actions = [],
+  menuItems = [],
+  moreLabel = 'Más',
+  className = '',
+}) => {
+  const titleTriggerRef = useRef<HTMLHeadingElement>(null);
+  const ownerRef = useRef<symbol | null>(null);
+  if (!ownerRef.current) ownerRef.current = Symbol('AdminProfileDetailHeader');
+  const owner = ownerRef.current;
+
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const stickyBadgeRef = useRef(stickyBadge);
+  stickyBadgeRef.current = stickyBadge;
+  const badgeSig = getReactNodeSignature(stickyBadge);
+  const stableBackAction = useCallback(() => {
+    onBackRef.current();
+  }, []);
+  const { setHeaderSync, clearHeaderSync } = useAdminShell();
+
+  const [imgError, setImgError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAlign, setMenuAlign] = useState<'left' | 'center' | 'right'>('right');
+  const menuWrapperRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [avatarUrl]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuWrapperRef.current && !menuWrapperRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
+
+  useLayoutEffect(() => {
+    setHeaderSync(
+      {
+        stickyTitle: compactTitle || name,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(titleTriggerRef.current),
+        backAction: stableBackAction,
+        hasEmbeddedDetail: true,
+        heroOverlayHeader: false,
+        pageArchetypeOverride: null,
+        statusBadge: stickyBadgeRef.current ?? null,
+      },
+      owner
+    );
+  }, [name, compactTitle, badgeSig, setHeaderSync, stableBackAction, owner]);
+
+  useLayoutEffect(() => {
+    return () => {
+      clearHeaderSync(owner);
+    };
+  }, [clearHeaderSync, owner]);
+
+  const handleCollapseChange = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, owner);
+    },
+    [setHeaderSync, owner]
+  );
+
+  useHeaderCollapseObserver(
+    titleTriggerRef,
+    true,
+    handleCollapseChange,
+    `${name}|${compactTitle || ''}`
+  );
+
+  const toggleMenu = () => {
+    if (!menuOpen && menuButtonRef.current && typeof window !== 'undefined') {
+      const rect = menuButtonRef.current.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const menuWidth = 224;
+      const fitsRightAligned = rect.right >= menuWidth + 12;
+      const fitsLeftAligned = vw - rect.left >= menuWidth + 12;
+      if (fitsRightAligned && !fitsLeftAligned) {
+        setMenuAlign('right');
+      } else if (fitsLeftAligned && !fitsRightAligned) {
+        setMenuAlign('left');
+      } else if (fitsRightAligned && rect.right > vw * 0.65) {
+        setMenuAlign('right');
+      } else if (fitsLeftAligned && rect.left < vw * 0.35) {
+        setMenuAlign('left');
+      } else {
+        setMenuAlign('center');
+      }
+    }
+    setMenuOpen((prev) => !prev);
+  };
+
+  const hasValidAvatar = Boolean(avatarUrl) && !imgError;
+
+  const avatarNode = hasValidAvatar ? (
+    <img
+      src={avatarUrl || ''}
+      alt={name}
+      referrerPolicy="no-referrer"
+      onError={() => {
+        setImgError(true);
+        onAvatarError?.();
+      }}
+      className="w-full h-full object-cover block"
+    />
+  ) : (
+    <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-white dark:text-[#B7F229] select-none">
+      {initials}
+    </span>
+  );
+
+  const avatarContainerClass =
+    'w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0 shadow-2xs';
+
+  return (
+    <header className={`w-full pt-1 pb-1 flex flex-col items-center text-center ${className}`}>
+      {hasValidAvatar && onAvatarClick ? (
+        <button
+          type="button"
+          onClick={onAvatarClick}
+          className={`${avatarContainerClass} cursor-pointer transition hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]`}
+          title={avatarAriaLabel || `Ver foto de ${name}`}
+          aria-label={avatarAriaLabel || `Ver foto de ${name}`}
+        >
+          {avatarNode}
+        </button>
+      ) : (
+        <div className={avatarContainerClass} aria-label={name}>
+          {avatarNode}
+        </div>
+      )}
+
+      <h1
+        ref={titleTriggerRef}
+        className="mt-3.5 text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center break-words max-w-full"
+      >
+        {name}
+      </h1>
+
+      <div className="mt-1.5 space-y-1 max-w-xl mx-auto px-1">
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug">
+          {roleLine}
+        </div>
+        {metaLine && (
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+            {metaLine}
+          </div>
+        )}
+      </div>
+
+      {(actions.length > 0 || menuItems.length > 0) && (
+        <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2 w-full">
+          {actions.map((act) => {
+            const Icon = act.icon;
+            const pillClass =
+              act.variant === 'primary'
+                ? 'min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap'
+                : 'min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
+
+            if (act.href) {
+              return (
+                <a
+                  key={act.id}
+                  href={act.href}
+                  target={act.target}
+                  rel={act.rel}
+                  className={pillClass}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{act.label}</span>
+                </a>
+              );
+            }
+
+            return (
+              <button
+                key={act.id}
+                type="button"
+                onClick={act.onClick}
+                className={pillClass}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{act.label}</span>
+              </button>
+            );
+          })}
+
+          {menuItems.length > 0 && (
+            <div className="relative" ref={menuWrapperRef}>
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={toggleMenu}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="Más opciones"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+              >
+                <MoreHorizontal className="w-4 h-4 shrink-0" />
+                <span>{moreLabel}</span>
+              </button>
+
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className={`absolute top-full mt-2 w-56 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-50 text-left animate-in fade-in zoom-in-95 duration-100 motion-reduce:animate-none ${
+                    menuAlign === 'right'
+                      ? 'right-0'
+                      : menuAlign === 'left'
+                        ? 'left-0'
+                        : 'left-1/2 -translate-x-1/2'
+                  }`}
+                >
+                  {menuItems.map((item) => {
+                    const ItemIcon = item.icon;
+                    const itemClass = `w-full min-h-[44px] px-3.5 py-2 rounded-[14px] text-left text-xs font-bold flex items-center justify-between gap-2.5 transition cursor-pointer ${
+                      item.active
+                        ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
+                    }`;
+
+                    return (
+                      <React.Fragment key={item.id}>
+                        {item.dividerBefore && (
+                          <div className="my-1 border-t border-[#E5E7EB] dark:border-[#1A314D]" />
+                        )}
+                        {item.sectionTitle && (
+                          <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                            {item.sectionTitle}
+                          </div>
+                        )}
+                        {item.href ? (
+                          <a
+                            href={item.href}
+                            target={item.target}
+                            rel={item.rel}
+                            role="menuitem"
+                            onClick={() => setMenuOpen(false)}
+                            className={itemClass}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              {ItemIcon && <ItemIcon className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />}
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {item.active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              item.onClick?.();
+                            }}
+                            className={itemClass}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              {ItemIcon && <ItemIcon className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />}
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {item.active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </button>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </header>
   );
 };
 

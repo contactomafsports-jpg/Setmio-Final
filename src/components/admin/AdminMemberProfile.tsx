@@ -15,6 +15,7 @@ import { extractTimeHmSafe, getInitials, resolvePlayerAvatarUrl } from './modalS
 import {
   ArrowUpRight,
   Calendar,
+  Camera,
   ChevronRight,
   CreditCard,
   Edit3,
@@ -38,7 +39,7 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
-  AdminCollapsibleTitle,
+  AdminProfileDetailHeader,
   AdminCheckbox,
   AdminConfirmModal,
   AdminFormSheet,
@@ -640,119 +641,105 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
   const memberVenueLabel = resolveVenueLabel(liveMember.venueId);
 
+  const memberTypeLabel = liveMember.isMember
+    ? `${isFemaleMember ? 'Socia' : 'Socio'} ${liveMember.memberNum}`
+    : 'Cliente';
+
+  const levelBadgeNode = (
+    <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
+      Nivel {formatNumberEs(liveMember.level, 2)}
+    </span>
+  );
+
   return (
     <div className="max-w-4xl mx-auto pt-1 pb-20 sm:pb-16 space-y-6 sm:space-y-7 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      {/* Cabecera de ficha de cliente en superficie elevada del sistema global */}
-      <header className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-6 shadow-2xs space-y-5">
-        <div className="flex items-start gap-4">
-          <div className="flex flex-col items-center gap-1.5 shrink-0 pt-0.5">
-            {resolvedAvatarUrl && !avatarImgError ? (
-              <button
-                type="button"
-                onClick={() => setIsPhotoViewerOpen(true)}
-                className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] cursor-pointer transition hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]"
-                title={`Ver foto de ${liveMember.name}`}
-                aria-label={`Ver foto de ${liveMember.name} a tamaño completo`}
-              >
-                <img
-                  src={resolvedAvatarUrl}
-                  alt={liveMember.name}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarImgError(true)}
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            ) : (
-              <div
-                className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#E5E7EB] dark:border-[#1A314D] font-extrabold text-lg sm:text-xl flex items-center justify-center select-none"
-                aria-label={liveMember.name}
-              >
-                {getInitials(liveMember.name)}
-              </div>
-            )}
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handlePhotoFileChange}
+        className="hidden"
+        aria-label="Seleccionar nueva foto de cliente"
+      />
 
-            <button
-              type="button"
-              onClick={() => photoInputRef.current?.click()}
-              className="px-2 py-0.5 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer whitespace-nowrap"
-            >
-              Cambiar foto
-            </button>
-
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoFileChange}
-              className="hidden"
-              aria-label="Seleccionar nueva foto de cliente"
-            />
-          </div>
-
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <AdminCollapsibleTitle
-              variant="detalle"
-              eyebrow={
-                liveMember.isMember
-                  ? `${isFemaleMember ? 'Socia' : 'Socio'} ${liveMember.memberNum}`
-                  : 'Cliente'
-              }
-              title={liveMember.name}
-              onBack={() => {
-                pendingMemberProfileRestore = null;
-                onBack();
-              }}
-              badge={
-                <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
-                  Nivel {formatNumberEs(liveMember.level, 2)}
-                </span>
-              }
-            />
-
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-medium text-[#64748B] dark:text-slate-300">
-              <span>
-                {liveMember.position || 'Revés'} · {formatHandLabelByGender(liveMember.hand, liveMember.name)}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-slate-400">
-              <span className="tabular-nums">{liveMember.phone}</span>
-              <span className="text-[#E5E7EB] dark:text-[#1A314D]">·</span>
-              <span className="break-all">{liveMember.email}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Acciones de contacto + 1 botón principal ("Nueva reserva") */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 pt-1">
-          <a
-            href={`tel:${cleanPhoneHref}`}
-            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
-          >
-            <Phone className="w-4 h-4 shrink-0" />
-            <span>Llamar</span>
-          </a>
-
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
-          >
-            <MessageCircle className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
-            <span>WhatsApp</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={handleCreateBookingForMember}
-            className="min-h-[48px] w-full sm:w-auto sm:ml-auto px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-sm font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-xs"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-            <span>Nueva reserva</span>
-          </button>
-        </div>
-      </header>
+      <AdminProfileDetailHeader
+        name={liveMember.name}
+        avatarUrl={resolvedAvatarUrl && !avatarImgError ? resolvedAvatarUrl : null}
+        initials={getInitials(liveMember.name)}
+        onAvatarClick={
+          resolvedAvatarUrl && !avatarImgError ? () => setIsPhotoViewerOpen(true) : undefined
+        }
+        onAvatarError={() => setAvatarImgError(true)}
+        avatarAriaLabel={`Ver foto de ${liveMember.name} a tamaño completo`}
+        onBack={() => {
+          pendingMemberProfileRestore = null;
+          onBack();
+        }}
+        stickyBadge={levelBadgeNode}
+        roleLine={
+          <>
+            <span>{memberTypeLabel}</span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            {levelBadgeNode}
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span>
+              {liveMember.position || 'Revés'} · {formatHandLabelByGender(liveMember.hand, liveMember.name)}
+            </span>
+          </>
+        }
+        metaLine={
+          <>
+            <span className="tabular-nums">{liveMember.phone}</span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span className="min-w-0 max-w-full [overflow-wrap:anywhere]">{liveMember.email}</span>
+          </>
+        }
+        actions={[
+          {
+            id: 'new-booking',
+            label: 'Nueva reserva',
+            icon: Plus,
+            variant: 'primary',
+            onClick: handleCreateBookingForMember,
+          },
+          {
+            id: 'call',
+            label: 'Llamar',
+            icon: Phone,
+            variant: 'secondary',
+            href: `tel:${cleanPhoneHref}`,
+          },
+          {
+            id: 'whatsapp',
+            label: 'WhatsApp',
+            icon: MessageCircle,
+            variant: 'secondary',
+            href: whatsappUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+        ]}
+        menuItems={[
+          {
+            id: 'edit-data',
+            label: 'Editar datos',
+            icon: Edit3,
+            onClick: handleOpenEditDatos,
+          },
+          {
+            id: 'change-photo',
+            label: 'Cambiar foto',
+            icon: Camera,
+            onClick: () => photoInputRef.current?.click(),
+          },
+          {
+            id: 'view-statement',
+            label: 'Ver extracto',
+            icon: FileText,
+            onClick: handleOpenExtracto,
+          },
+        ]}
+      />
 
       {/* Barra resumen unificada */}
       <AdminKPIStrip
