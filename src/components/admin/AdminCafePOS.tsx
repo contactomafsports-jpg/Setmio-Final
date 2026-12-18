@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
-import { CafeProduct, Booking, PaymentChannel, POSTransactionItem } from '../../types/database';
+import { CafeProduct, Booking, PaymentChannel, POSTransactionItem, Product } from '../../types/database';
 import {
   Coffee,
   ShoppingCart,
@@ -71,6 +71,7 @@ import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   computeBookingPaymentBreakdown,
   extractBookingDateIso,
+  getShopProductVenueStock,
   PAYMENT_CHANNEL_LABELS,
   resolveTransactionChannel,
 } from '../../lib/demoMetrics';
@@ -82,6 +83,14 @@ import {
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 const DEFAULT_CAFE_CATEGORIES = ['Bebidas', 'Café', 'Snacks', 'Bocadillos', 'Grip/Pelotas'];
+
+const SHOP_CATEGORY_LABELS: Record<string, string> = {
+  palas: 'Palas',
+  zapatillas: 'Zapatillas',
+  paleteros: 'Paleteros',
+  ropa: 'Ropa',
+  accesorios: 'Accesorios',
+};
 
 const CAFE_PRESET_PRODUCT_IMAGES = [
   { label: 'Bebida / Agua', url: SETMIO_TPV_PLACEHOLDERS.Bebidas },
@@ -98,6 +107,10 @@ interface LinkedChargeMeta {
   isWalletTopup?: boolean;
   memberId?: string;
   memberName?: string;
+  source?: 'tpv' | 'shop';
+  shopProductId?: string;
+  shopBrand?: string;
+  shopCategory?: string;
 }
 
 export type { POSTransactionItem };
@@ -981,6 +994,8 @@ export const AdminCafePOS: React.FC<{
     updateCafeProduct,
     deleteCafeProduct,
     recordCafeSale,
+    products,
+    decrementProductStock,
     posTransactions,
     recordPosTransaction,
     triggerDemoToast,
@@ -1023,7 +1038,11 @@ export const AdminCafePOS: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [posCatalogSource, setPosCatalogSource] = useState<'tpv' | 'shop'>('tpv');
+  const [posProductSearch, setPosProductSearch] = useState<string>('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [activeShopCategory, setActiveShopCategory] = useState<string>('all');
+  const [selectedShopProductDetail, setSelectedShopProductDetail] = useState<Product | null>(null);
   const [posCart, setPosCart] = useState<{ product: CafeProduct; qty: number; meta?: LinkedChargeMeta }[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<string>('card');
   const [sessionSalesTotalOverride, setSessionSalesTotalOverride] = useState<number | null>(null);
@@ -1101,6 +1120,38 @@ export const AdminCafePOS: React.FC<{
     () => concreteVenues.find((v) => v.id === resolvedLocalPosVenueId) || concreteVenues[0] || selectedVenue,
     [concreteVenues, resolvedLocalPosVenueId, selectedVenue]
   );
+
+  // Ajustar líneas de Tienda en ticket si cambia la sede operativa local y varía el stock disponible
+  useEffect(() => {
+    setPosCart((prev) => {
+      let changed = false;
+      const next = prev
+        .map((item) => {
+          if (item.meta?.source !== 'shop' || !item.meta.shopProductId) return item;
+          const shopProd = products.find((p) => p.id === item.meta?.shopProductId);
+          if (!shopProd) return item;
+          const avail = getShopProductVenueStock(shopProd, resolvedLocalPosVenueId, Boolean(isMultiVenue));
+          if (avail < item.qty) {
+            changed = true;
+            return {
+              ...item,
+              qty: avail,
+              product: { ...item.product, stock: avail, price: shopProd.price },
+            };
+          }
+          if (item.product.stock !== avail || item.product.price !== shopProd.price) {
+            changed = true;
+            return {
+              ...item,
+              product: { ...item.product, stock: avail, price: shopProd.price },
+            };
+          }
+          return item;
+        })
+        .filter((item) => item.qty > 0);
+      return changed ? next : prev;
+    });
+  }, [resolvedLocalPosVenueId, products, isMultiVenue]);
 
   const posVenueFilter = consultationVenueId;
 
@@ -1551,25 +1602,174 @@ export const AdminCafePOS: React.FC<{
     setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
   };
 
-  const filteredProducts = cafeProducts.filter((p) => {
-    const matchCategory = activeCategory === 'all' || p.category === activeCategory;
-    const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
-    return matchCategory && matchVenue;
-  });
+  const normalizedPosSearch = posProductSearch.trim().toLowerCase();
+
+  const filteredProducts = useMemo(() => {
+    return cafeProducts.filter((p) => {
+      const matchCategory = activeCategory === 'all' || p.category === activeCategory;
+      const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
+      const matchSearch =
+        !normalizedPosSearch ||
+        p.name.toLowerCase().includes(normalizedPosSearch) ||
+        p.category.toLowerCase().includes(normalizedPosSearch);
+      return matchCategory && matchVenue && matchSearch;
+    });
+  }, [cafeProducts, activeCategory, isAllPosVenues, consultationVenueId, normalizedPosSearch]);
+
+  const shopCatalogWithVenueStock = useMemo(() => {
+    return products.map((p) => ({
+      ...p,
+      venueStockCount: getShopProductVenueStock(p, resolvedLocalPosVenueId, Boolean(isMultiVenue)),
+    }));
+  }, [products, resolvedLocalPosVenueId, isMultiVenue]);
+
+  const shopCategoryOptions = useMemo(() => {
+    const present = Array.from(new Set(products.map((p) => p.category)));
+    return ['all', ...present];
+  }, [products]);
+
+  const filteredShopProducts = useMemo(() => {
+    return shopCatalogWithVenueStock.filter((p) => {
+      const matchCat = activeShopCategory === 'all' || p.category === activeShopCategory;
+      const catLabel = (SHOP_CATEGORY_LABELS[p.category] || p.category).toLowerCase();
+      const matchSearch =
+        !normalizedPosSearch ||
+        p.name.toLowerCase().includes(normalizedPosSearch) ||
+        p.brand.toLowerCase().includes(normalizedPosSearch) ||
+        catLabel.includes(normalizedPosSearch);
+      return matchCat && matchSearch;
+    });
+  }, [shopCatalogWithVenueStock, activeShopCategory, normalizedPosSearch]);
+
+  const tpvSearchMatchesCount = useMemo(() => {
+    if (!normalizedPosSearch) return 0;
+    return cafeProducts.filter((p) => {
+      const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
+      return (
+        matchVenue &&
+        (p.name.toLowerCase().includes(normalizedPosSearch) ||
+          p.category.toLowerCase().includes(normalizedPosSearch))
+      );
+    }).length;
+  }, [cafeProducts, isAllPosVenues, consultationVenueId, normalizedPosSearch]);
+
+  const shopSearchMatchesCount = useMemo(() => {
+    if (!normalizedPosSearch) return 0;
+    return shopCatalogWithVenueStock.filter((p) => {
+      const catLabel = (SHOP_CATEGORY_LABELS[p.category] || p.category).toLowerCase();
+      return (
+        p.name.toLowerCase().includes(normalizedPosSearch) ||
+        p.brand.toLowerCase().includes(normalizedPosSearch) ||
+        catLabel.includes(normalizedPosSearch)
+      );
+    }).length;
+  }, [shopCatalogWithVenueStock, normalizedPosSearch]);
 
   const addItemToPOS = (p: CafeProduct) => {
     setPosCart((prev) => {
-      const exists = prev.find((item) => item.product.id === p.id);
+      const exists = prev.find((item) => item.product.id === p.id && item.meta?.source !== 'shop');
       if (exists) {
         return prev.map((item) =>
-          item.product.id === p.id ? { ...item, qty: item.qty + 1 } : item
+          item.product.id === p.id && item.meta?.source !== 'shop'
+            ? { ...item, qty: item.qty + 1 }
+            : item
         );
       }
       return [...prev, { product: p, qty: 1 }];
     });
   };
 
+  const addShopItemToPOS = (shopProd: Product & { venueStockCount?: number }) => {
+    const venueStockCount =
+      typeof shopProd.venueStockCount === 'number'
+        ? shopProd.venueStockCount
+        : getShopProductVenueStock(shopProd, resolvedLocalPosVenueId, Boolean(isMultiVenue));
+    const cartId = `shop:${shopProd.id}`;
+    const existingQty = posCart.find((item) => item.product.id === cartId)?.qty || 0;
+    const venueNameLabel = formatVenueDisplayName(
+      localPosVenue?.shortName || localPosVenue?.name,
+      resolvedLocalPosVenueId
+    );
+
+    if (venueStockCount <= 0) {
+      triggerDemoToast(
+        'Sin stock en sede',
+        `"${shopProd.name}" no tiene unidades disponibles en ${venueNameLabel}.`,
+        'warning'
+      );
+      return;
+    }
+
+    if (existingQty >= venueStockCount) {
+      triggerDemoToast(
+        'Stock máximo alcanzado',
+        `Solo quedan ${venueStockCount} ud. de "${shopProd.name}" en ${venueNameLabel}.`,
+        'warning'
+      );
+      return;
+    }
+
+    const catLabel = SHOP_CATEGORY_LABELS[shopProd.category] || shopProd.category;
+    const wrappedProduct: CafeProduct = {
+      id: cartId,
+      tenantId: shopProd.tenantId,
+      venueId: resolvedLocalPosVenueId,
+      venueName: venueNameLabel,
+      name: shopProd.name,
+      category: catLabel,
+      price: shopProd.price,
+      stock: venueStockCount,
+      active: true,
+      imageUrl: shopProd.imageUrl,
+    };
+
+    setPosCart((prev) => {
+      const exists = prev.find((item) => item.product.id === cartId);
+      if (exists) {
+        return prev.map((item) =>
+          item.product.id === cartId
+            ? { ...item, qty: item.qty + 1, product: wrappedProduct }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          product: wrappedProduct,
+          qty: 1,
+          meta: {
+            source: 'shop',
+            shopProductId: shopProd.id,
+            shopBrand: shopProd.brand,
+            shopCategory: catLabel,
+          },
+        },
+      ];
+    });
+  };
+
   const updateQty = (id: string, delta: number) => {
+    if (delta > 0) {
+      const targetLine = posCart.find((item) => item.product.id === id);
+      if (targetLine?.meta?.source === 'shop' && targetLine.meta.shopProductId) {
+        const shopProd = products.find((p) => p.id === targetLine.meta?.shopProductId);
+        const avail = shopProd
+          ? getShopProductVenueStock(shopProd, resolvedLocalPosVenueId, Boolean(isMultiVenue))
+          : targetLine.product.stock;
+        if (targetLine.qty + delta > avail) {
+          const venueNameLabel = formatVenueDisplayName(
+            localPosVenue?.shortName || localPosVenue?.name,
+            resolvedLocalPosVenueId
+          );
+          triggerDemoToast(
+            'Stock máximo alcanzado',
+            `Solo hay ${avail} ud. disponibles de "${targetLine.product.name}" en ${venueNameLabel}.`,
+            'warning'
+          );
+          return;
+        }
+      }
+    }
     setPosCart((prev) =>
       prev
         .map((item) => (item.product.id === id ? { ...item, qty: item.qty + delta } : item))
@@ -1577,11 +1777,17 @@ export const AdminCafePOS: React.FC<{
     );
   };
 
-  const cartTotal = posCart.reduce((acc, item) => acc + item.product.price * item.qty, 0);
+  const cartTotal = Math.round(posCart.reduce((acc, item) => acc + item.product.price * item.qty, 0) * 100) / 100;
   const activePaymentMethodObj = availablePaymentMethods.find((m) => m.id === paymentMethod) || availablePaymentMethods[0];
 
   const handleChargeSale = () => {
     if (posCart.length === 0) return;
+
+    const chosenVenueId = resolvedLocalPosVenueId;
+    const chosenVenueName = formatVenueDisplayName(
+      localPosVenue?.shortName || localPosVenue?.name,
+      chosenVenueId
+    );
 
     posCart.forEach((item) => {
       if (item.meta?.bookingId) {
@@ -1596,16 +1802,12 @@ export const AdminCafePOS: React.FC<{
           });
         }
       }
-      if (!item.meta) {
-        recordCafeSale(item.product, item.qty);
+      if (item.meta?.source === 'shop' && item.meta.shopProductId) {
+        decrementProductStock(item.meta.shopProductId, item.qty, chosenVenueId);
+      } else if (!item.meta?.bookingId && !item.meta?.isWalletTopup) {
+        recordCafeSale(item.product, item.qty, { silent: true });
       }
     });
-
-    const chosenVenueId = resolvedLocalPosVenueId;
-    const chosenVenueName = formatVenueDisplayName(
-      localPosVenue?.shortName || localPosVenue?.name,
-      chosenVenueId
-    );
 
     const methodLabel = availablePaymentMethods.find((m) => m.id === paymentMethod)?.label || 'TPV';
     const txChannel: PaymentChannel = paymentMethod === 'push_charge' ? 'app' : 'counter';
@@ -1666,7 +1868,14 @@ export const AdminCafePOS: React.FC<{
         name: i.product.name,
         qty: i.qty,
         unitPrice: i.product.price,
-        category: i.product.category,
+        category: i.meta?.source === 'shop' ? `Tienda · ${i.meta.shopCategory || i.product.category}` : i.product.category,
+        origin: i.meta?.bookingId
+          ? 'Reserva'
+          : i.meta?.isWalletTopup
+          ? 'Monedero'
+          : i.meta?.source === 'shop'
+          ? 'Tienda'
+          : 'TPV',
       })),
     });
 
@@ -1801,7 +2010,11 @@ export const AdminCafePOS: React.FC<{
           ? tx.items.map((item, idx) => ({
               id: `${tx.id}-${idx}`,
               description: item.name,
-              subtitle: item.category || tx.shift,
+              subtitle: item.origin
+                ? item.category?.startsWith(item.origin)
+                  ? item.category
+                  : `${item.origin}${item.category ? ` · ${item.category}` : ''}`
+                : item.category || tx.shift,
               quantity: item.qty,
               unitPrice: item.unitPrice,
               taxPercent: 10,
@@ -2533,133 +2746,402 @@ export const AdminCafePOS: React.FC<{
       {!isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Products Grid */}
-        <div className="lg:col-span-7 space-y-4">
-          {/* Categories bar con botón minimalista para gestionar categorías */}
-          <div className="flex items-center justify-between gap-2.5 pb-1">
-            <AdminHorizontalScroll
-              fadeSurface="page"
-              activeKey={activeCategory}
-              className="min-w-0 flex-1"
-              trackClassName="flex items-center gap-2"
+        <div className="lg:col-span-7 space-y-3.5 min-w-0">
+          {/* Selector de origen (TPV / Tienda) + Buscador rápido */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div
+              role="tablist"
+              aria-label="Origen de artículos"
+              className="inline-grid grid-cols-2 p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
             >
-              {categories.map((c) => {
-                const isActive = activeCategory === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setActiveCategory(c)}
-                    className={`${ADMIN_CHIP_BASE} ${
-                      isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                    }`}
-                  >
-                    {c === 'all' ? 'Todos los Artículos' : c}
-                  </button>
-                );
-              })}
-            </AdminHorizontalScroll>
-
-            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setIsCategoryModalOpen(true)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center gap-1.5 text-sm font-bold transition cursor-pointer shrink-0"
-                title="Gestionar categorías de artículos"
+                role="tab"
+                aria-selected={posCatalogSource === 'tpv'}
+                onClick={() => setPosCatalogSource('tpv')}
+                className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                  posCatalogSource === 'tpv'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                }`}
               >
-                <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span className="hidden sm:inline">Categorías</span>
+                <Coffee className="w-3.5 h-3.5 shrink-0" />
+                <span>Productos TPV</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={posCatalogSource === 'shop'}
+                onClick={() => setPosCatalogSource('shop')}
+                className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                  posCatalogSource === 'shop'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                }`}
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                <span>Tienda</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums ${
+                    posCatalogSource === 'shop'
+                      ? 'bg-white/15 text-white dark:bg-[#0B1A2D]/15 dark:text-[#0B1A2D]'
+                      : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
+                  }`}
+                >
+                  {shopCatalogWithVenueStock.length}
+                </span>
+              </button>
+            </div>
+
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={posProductSearch}
+                onChange={(e) => setPosProductSearch(e.target.value)}
+                placeholder={
+                  posCatalogSource === 'tpv'
+                    ? 'Buscar en TPV o Tienda...'
+                    : 'Buscar en catálogo de Tienda...'
+                }
+                aria-label="Buscar producto para añadir al ticket"
+                className="w-full min-h-[44px] h-[44px] pl-10 pr-9 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+              {posProductSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPosProductSearch('')}
+                  aria-label="Limpiar búsqueda"
+                  className="w-7 h-7 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-400 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Touch item cards con Imagen de Vista Previa Arriba (2 col móvil sin truncar, 3 col tablet/desktop) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {filteredProducts.map((prod) => (
-              <div
-                key={prod.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => addItemToPOS(prod)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    addItemToPOS(prod);
-                  }
-                }}
-                className="p-3 sm:p-3.5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-left transition flex flex-col group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer overflow-hidden select-none min-w-0"
+          {/* Categories bar */}
+          {posCatalogSource === 'tpv' ? (
+            <div className="flex items-center justify-between gap-2.5 pb-1">
+              <AdminHorizontalScroll
+                fadeSurface="page"
+                activeKey={activeCategory}
+                className="min-w-0 flex-1"
+                trackClassName="flex items-center gap-2"
               >
-                {/* 1. Imagen Superior con Badges Superpuestos */}
-                <div className="relative w-full h-24 sm:h-28 rounded-[15px] overflow-hidden bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
-                  <img
-                    src={prod.imageUrl || getFallbackProductImage(prod.category)}
-                    alt={prod.name}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = getFallbackProductImage(prod.category);
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
+                {categories.map((c) => {
+                  const isActive = activeCategory === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setActiveCategory(c)}
+                      className={`${ADMIN_CHIP_BASE} ${
+                        isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                      }`}
+                    >
+                      {c === 'all' ? 'Todos los Artículos' : c}
+                    </button>
+                  );
+                })}
+              </AdminHorizontalScroll>
 
-                  {/* Botón rápido ver detalle */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryModalOpen(true)}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center gap-1.5 text-sm font-bold transition cursor-pointer shrink-0"
+                  title="Gestionar categorías de artículos"
+                >
+                  <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span className="hidden sm:inline">Categorías</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2.5 pb-1">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+                <span className="font-semibold text-[#64748B] dark:text-slate-300 flex items-center gap-1.5 min-w-0">
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                  <span className="truncate">Catálogo de Tienda · Stock en sede</span>
+                </span>
+                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap shrink-0">
+                  {formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId)}
+                </span>
+              </div>
+
+              <AdminHorizontalScroll
+                fadeSurface="page"
+                activeKey={activeShopCategory}
+                className="min-w-0"
+                trackClassName="flex items-center gap-2"
+              >
+                {shopCategoryOptions.map((cat) => {
+                  const isActive = activeShopCategory === cat;
+                  return (
+                    <button
+                      key={`shop-cat-${cat}`}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setActiveShopCategory(cat)}
+                      className={`${ADMIN_CHIP_BASE} ${
+                        isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                      }`}
+                    >
+                      {cat === 'all' ? 'Todo Tienda' : SHOP_CATEGORY_LABELS[cat] || cat}
+                    </button>
+                  );
+                })}
+              </AdminHorizontalScroll>
+            </div>
+          )}
+
+          {/* Sugerencia rápida si hay resultados en la otra pestaña */}
+          {normalizedPosSearch && posCatalogSource === 'tpv' && shopSearchMatchesCount > 0 && (
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border border-[#B7F229]/45 text-xs">
+              <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                {shopSearchMatchesCount} coincidencia{shopSearchMatchesCount === 1 ? '' : 's'} en catálogo de Tienda
+              </span>
+              <button
+                type="button"
+                onClick={() => setPosCatalogSource('shop')}
+                className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] hover:underline whitespace-nowrap cursor-pointer"
+              >
+                Ver en Tienda →
+              </button>
+            </div>
+          )}
+          {normalizedPosSearch && posCatalogSource === 'shop' && tpvSearchMatchesCount > 0 && (
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border border-[#B7F229]/45 text-xs">
+              <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                {tpvSearchMatchesCount} coincidencia{tpvSearchMatchesCount === 1 ? '' : 's'} en productos TPV
+              </span>
+              <button
+                type="button"
+                onClick={() => setPosCatalogSource('tpv')}
+                className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] hover:underline whitespace-nowrap cursor-pointer"
+              >
+                Ver en TPV →
+              </button>
+            </div>
+          )}
+
+          {/* Touch item cards con Imagen de Vista Previa Arriba (2 col móvil sin truncar, 3 col tablet/desktop) */}
+          {posCatalogSource === 'tpv' ? (
+            filteredProducts.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#64748B] dark:text-slate-400 bg-white dark:bg-[#0E2239] rounded-[22px] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+                <Package className="w-8 h-8 mx-auto opacity-40" />
+                <p>No hay artículos de TPV que coincidan con tu búsqueda.</p>
+                {shopSearchMatchesCount > 0 && (
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openProductDetail(prod);
-                    }}
-                    className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10 cursor-pointer"
-                    title="Ver detalle del producto"
+                    onClick={() => setPosCatalogSource('shop')}
+                    className={ADMIN_BTN_SECONDARY}
                   >
-                    <Info className="w-3.5 h-3.5" />
+                    Ver {shopSearchMatchesCount} en Tienda
                   </button>
+                )}
+              </div>
+            ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {filteredProducts.map((prod) => (
+                <div
+                  key={prod.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => addItemToPOS(prod)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      addItemToPOS(prod);
+                    }
+                  }}
+                  className="p-3 sm:p-3.5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-left transition flex flex-col group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer overflow-hidden select-none min-w-0"
+                >
+                  {/* 1. Imagen Superior con Badges Superpuestos */}
+                  <div className="relative w-full h-24 sm:h-28 rounded-[15px] overflow-hidden bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
+                    <img
+                      src={prod.imageUrl || getFallbackProductImage(prod.category)}
+                      alt={prod.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getFallbackProductImage(prod.category);
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
 
-                  {/* Badge de Categoría Superpuesto en esquina superior izquierda (solo tablet+) */}
-                  <span className="hidden sm:inline-block absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs max-w-[68%] leading-tight">
-                    {prod.category}
-                  </span>
-
-                  {/* Badge de Stock en esquina superior derecha */}
-                  <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-2 py-0.5 rounded-md bg-white/95 dark:bg-[#071220]/95 backdrop-blur-xs text-[10px] font-bold text-[#0B1A2D] dark:text-slate-200 shadow-xs whitespace-nowrap tabular-nums">
-                    {prod.stock} ud.
-                  </span>
-                </div>
-
-                {/* 2. Información Inferior: Título completo sin truncar, etiqueta sede si consolidado y Precio/Botón */}
-                <div className="flex flex-col flex-1 justify-between pt-2.5 sm:pt-3 space-y-2 min-w-0">
-                  <div className="space-y-1 min-w-0">
-                    {isAllPosVenues && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap max-w-full">
-                        <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
-                        <span className="truncate">
-                          {formatVenueDisplayName(
-                            prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName,
-                            prod.venueId
-                          )}
-                        </span>
-                      </span>
-                    )}
-                    <div
-                      className="font-bold text-[13px] sm:text-sm text-[#0B1A2D] dark:text-white group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition break-words leading-snug"
-                      title={prod.name}
+                    {/* Botón rápido ver detalle */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openProductDetail(prod);
+                      }}
+                      className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10 cursor-pointer"
+                      title="Ver detalle del producto"
                     >
-                      {prod.name}
+                      <Info className="w-3.5 h-3.5" />
+                    </button>
+
+                    {/* Badge de Categoría Superpuesto en esquina superior izquierda (solo tablet+) */}
+                    <span className="hidden sm:inline-block absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs max-w-[68%] leading-tight">
+                      {prod.category}
+                    </span>
+
+                    {/* Badge de Stock en esquina superior derecha */}
+                    <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-2 py-0.5 rounded-md bg-white/95 dark:bg-[#071220]/95 backdrop-blur-xs text-[10px] font-bold text-[#0B1A2D] dark:text-slate-200 shadow-xs whitespace-nowrap tabular-nums">
+                      {prod.stock} ud.
+                    </span>
+                  </div>
+
+                  {/* 2. Información Inferior: Título completo sin truncar, etiqueta sede si consolidado y Precio/Botón */}
+                  <div className="flex flex-col flex-1 justify-between pt-2.5 sm:pt-3 space-y-2 min-w-0">
+                    <div className="space-y-1 min-w-0">
+                      {isAllPosVenues && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap max-w-full">
+                          <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                          <span className="truncate">
+                            {formatVenueDisplayName(
+                              prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName,
+                              prod.venueId
+                            )}
+                          </span>
+                        </span>
+                      )}
+                      <div
+                        className="font-bold text-[13px] sm:text-sm text-[#0B1A2D] dark:text-white group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition break-words leading-snug"
+                        title={prod.name}
+                      >
+                        {prod.name}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] gap-2">
+                      <span className="font-extrabold text-[14px] sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
+                        {formatEuro(prod.price)}
+                      </span>
+                      <span className="w-8 h-8 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] group-hover:border-[#B7F229] flex items-center justify-center transition-colors shrink-0">
+                        <Plus className="w-4 h-4 stroke-[2.5]" />
+                      </span>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] gap-2">
-                    <span className="font-extrabold text-[14px] sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
-                      {formatEuro(prod.price)}
-                    </span>
-                    <span className="w-8 h-8 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] group-hover:border-[#B7F229] flex items-center justify-center transition-colors shrink-0">
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
-                    </span>
-                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            )
+          ) : filteredShopProducts.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#64748B] dark:text-slate-400 bg-white dark:bg-[#0E2239] rounded-[22px] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+              <ShoppingBag className="w-8 h-8 mx-auto opacity-40" />
+              <p>No hay artículos de Tienda que coincidan con tu búsqueda.</p>
+              {tpvSearchMatchesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPosCatalogSource('tpv')}
+                  className={ADMIN_BTN_SECONDARY}
+                >
+                  Ver {tpvSearchMatchesCount} en Productos TPV
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {filteredShopProducts.map((shopProd) => {
+                const venueStockCount = shopProd.venueStockCount;
+                const isOutOfStock = venueStockCount <= 0;
+                const catLabel = SHOP_CATEGORY_LABELS[shopProd.category] || shopProd.category;
+                return (
+                  <div
+                    key={`shop-card-${shopProd.id}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-disabled={isOutOfStock}
+                    onClick={() => addShopItemToPOS(shopProd)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        addShopItemToPOS(shopProd);
+                      }
+                    }}
+                    className={`p-3 sm:p-3.5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-left transition flex flex-col group shadow-xs overflow-hidden select-none min-w-0 ${
+                      isOutOfStock
+                        ? 'opacity-70 cursor-not-allowed'
+                        : 'hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer'
+                    }`}
+                  >
+                    <div className="relative w-full h-24 sm:h-28 rounded-[15px] overflow-hidden bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
+                      <img
+                        src={shopProd.imageUrl || getFallbackProductImage(catLabel)}
+                        alt={shopProd.name}
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = getFallbackProductImage(catLabel);
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedShopProductDetail(shopProd);
+                        }}
+                        className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10 cursor-pointer"
+                        title="Ver detalle del artículo de Tienda"
+                      >
+                        <Info className="w-3.5 h-3.5" />
+                      </button>
+
+                      <span className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D] text-[10px] font-bold text-[#B7F229] uppercase tracking-wider shadow-xs whitespace-nowrap">
+                        Tienda
+                      </span>
+
+                      <span
+                        className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-2 py-0.5 rounded-md backdrop-blur-xs text-[10px] font-bold shadow-xs whitespace-nowrap tabular-nums ${
+                          isOutOfStock
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-white/95 dark:bg-[#071220]/95 text-[#0B1A2D] dark:text-slate-200'
+                        }`}
+                      >
+                        {isOutOfStock ? 'Agotado' : `${venueStockCount} ud.`}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col flex-1 justify-between pt-2.5 sm:pt-3 space-y-2 min-w-0">
+                      <div className="space-y-1 min-w-0">
+                        <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                          {shopProd.brand} · {catLabel}
+                        </div>
+                        <div
+                          className="font-bold text-[13px] sm:text-sm text-[#0B1A2D] dark:text-white group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition break-words leading-snug"
+                          title={shopProd.name}
+                        >
+                          {shopProd.name}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] gap-2">
+                        <span className="font-extrabold text-[14px] sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
+                          {formatEuro(shopProd.price)}
+                        </span>
+                        <span
+                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
+                            isOutOfStock
+                              ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] group-hover:border-[#B7F229]'
+                          }`}
+                        >
+                          <Plus className="w-4 h-4 stroke-[2.5]" />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Ticket / POS Cart Register & Últimos Pagos */}
@@ -2730,25 +3212,48 @@ export const AdminCafePOS: React.FC<{
                   Ticket vacío. Selecciona artículos del catálogo o pulsa en &quot;Asignar Reserva&quot;.
                 </div>
               ) : (
-                posCart.map(({ product, qty, meta }, index) => (
+                posCart.map(({ product, qty, meta }, index) => {
+                  const isShopOrigin = meta?.source === 'shop';
+                  const originBadgeLabel = meta?.bookingId
+                    ? 'Reserva'
+                    : meta?.isWalletTopup
+                    ? 'Monedero'
+                    : isShopOrigin
+                    ? 'Tienda'
+                    : 'TPV';
+                  const originSubtext = meta?.bookingId
+                    ? 'Reserva vinculada'
+                    : meta?.isWalletTopup
+                    ? 'Recarga de Monedero'
+                    : isShopOrigin
+                    ? `${meta?.shopBrand ? `${meta.shopBrand} · ` : ''}${meta?.shopCategory || product.category}`
+                    : product.category;
+
+                  return (
                   <div
                     key={`${product.id}-${index}`}
                     className="p-3.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-sm min-w-0"
                   >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div
-                        className="font-bold text-[#0B1A2D] dark:text-white break-words"
-                        title={product.name}
-                      >
-                        {product.name}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-start gap-2 min-w-0 flex-wrap">
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
+                            isShopOrigin
+                              ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#0B1A2D] dark:border-[#B7F229]/45'
+                              : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
+                          }`}
+                        >
+                          {originBadgeLabel}
+                        </span>
+                        <span
+                          className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug"
+                          title={product.name}
+                        >
+                          {product.name}
+                        </span>
                       </div>
                       <div className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 break-words tabular-nums">
-                        {meta?.bookingId
-                          ? 'Reserva vinculada'
-                          : meta?.isWalletTopup
-                          ? 'Recarga de Monedero'
-                          : product.category}{' '}
-                        · {formatEuro(product.price)}/ud.
+                        {originSubtext} · {formatEuro(product.price)}/ud.
                       </div>
                     </div>
 
@@ -2776,7 +3281,8 @@ export const AdminCafePOS: React.FC<{
                       </span>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -3383,14 +3889,28 @@ export const AdminCafePOS: React.FC<{
                   selectedPaymentDetail.items.map((item, idx) => (
                     <div key={idx} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {item.name}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {item.origin && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 ${
+                                item.origin === 'Tienda'
+                                  ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229]/20 dark:text-[#B7F229]'
+                                  : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
+                              }`}
+                            >
+                              {item.origin}
+                            </span>
+                          )}
+                          <span className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                            {item.name}
+                          </span>
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          {item.qty} ud. x {formatEuro(item.unitPrice)}
+                        <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
+                          {item.qty} ud. × {formatEuro(item.unitPrice)}
+                          {item.category ? ` · ${item.category}` : ''}
                         </div>
                       </div>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                      <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
                         {formatEuro(item.qty * item.unitPrice)}
                       </div>
                     </div>
@@ -3467,8 +3987,44 @@ export const AdminCafePOS: React.FC<{
         onClose={() => setArqueoModalOpen(false)}
         title="Cierre y Arqueo de Caja"
         subtitle={formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}
+        footer={
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <button
+                type="button"
+                onClick={handleExportArqueoCSV}
+                className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
+              >
+                <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <span>Exportar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintThermalArqueo}
+                className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
+              >
+                <Receipt className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <span>Ver ticket</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSessionSalesTotal(0);
+                setArqueoModalOpen(false);
+                triggerDemoToast('Caja Cerrada', `El turno ha sido cerrado y el contador de caja reiniciado a ${formatEuro(0)}.`, 'success');
+              }}
+              className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[46px] h-[46px]`}
+            >
+              <Check className="w-4 h-4 stroke-[2.5]" />
+              <span>Cerrar turno</span>
+            </button>
+          </div>
+        }
       >
-        <div className="space-y-4">
+        <div className="space-y-4 pb-3">
           {/* Selector de Sede Operativa Única */}
           <div className="relative">
             <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-[#071220] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D]">
@@ -3638,45 +4194,10 @@ export const AdminCafePOS: React.FC<{
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas de Saldo y Material</span>
+                <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas, Material y Tienda</span>
                 <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.topupsMaterial)}</span>
               </div>
             </div>
-          </div>
-
-          <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5">
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={handleExportArqueoCSV}
-                className={ADMIN_BTN_SECONDARY}
-              >
-                <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>Exportar</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handlePrintThermalArqueo}
-                className={ADMIN_BTN_SECONDARY}
-              >
-                <Receipt className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>Ver ticket</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSessionSalesTotal(0);
-                setArqueoModalOpen(false);
-                triggerDemoToast('Caja Cerrada', `El turno ha sido cerrado y el contador de caja reiniciado a ${formatEuro(0)}.`, 'success');
-              }}
-              className={`w-full ${ADMIN_BTN_PRIMARY}`}
-            >
-              <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>Cerrar Turno Oficial</span>
-            </button>
           </div>
         </div>
       </AdminTaskSheet>
@@ -3803,6 +4324,95 @@ export const AdminCafePOS: React.FC<{
           setProductToDelete(prod);
         }}
       />
+
+      {/* ======================================================================
+          SHEET / MODAL: FICHA BREVE DE PRODUCTO DE TIENDA EN TPV
+          ====================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(selectedShopProductDetail)}
+        onClose={() => setSelectedShopProductDetail(null)}
+        title={selectedShopProductDetail?.name || 'Producto de Tienda'}
+        subtitle={
+          selectedShopProductDetail
+            ? `Tienda · ${selectedShopProductDetail.brand} · ${SHOP_CATEGORY_LABELS[selectedShopProductDetail.category] || selectedShopProductDetail.category}`
+            : undefined
+        }
+        footer={
+          selectedShopProductDetail ? (
+            <button
+              type="button"
+              disabled={
+                getShopProductVenueStock(
+                  selectedShopProductDetail,
+                  resolvedLocalPosVenueId,
+                  Boolean(isMultiVenue)
+                ) <= 0
+              }
+              onClick={() => {
+                addShopItemToPOS(selectedShopProductDetail);
+                setSelectedShopProductDetail(null);
+              }}
+              className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[48px] disabled:opacity-50`}
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Añadir al ticket · {formatEuro(selectedShopProductDetail.price)}</span>
+            </button>
+          ) : undefined
+        }
+      >
+        {selectedShopProductDetail && (
+          <div className="space-y-4">
+            <div className="w-full h-48 rounded-[18px] overflow-hidden bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+              <img
+                src={selectedShopProductDetail.imageUrl || getFallbackProductImage(selectedShopProductDetail.category)}
+                alt={selectedShopProductDetail.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block">
+                  Precio Tienda
+                </span>
+                <span className="text-lg font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                  {formatEuro(selectedShopProductDetail.price)}
+                </span>
+              </div>
+              <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block">
+                  Stock en {formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId)}
+                </span>
+                <span className="text-lg font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                  {getShopProductVenueStock(
+                    selectedShopProductDetail,
+                    resolvedLocalPosVenueId,
+                    Boolean(isMultiVenue)
+                  )}{' '}
+                  uds
+                </span>
+              </div>
+            </div>
+
+            {selectedShopProductDetail.description && (
+              <p className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 leading-relaxed">
+                {selectedShopProductDetail.description}
+              </p>
+            )}
+
+            {selectedShopProductDetail.specs && Object.keys(selectedShopProductDetail.specs).length > 0 && (
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5 text-xs">
+                {Object.entries(selectedShopProductDetail.specs).map(([k, v]) => (
+                  <div key={k} className="py-2.5 flex items-center justify-between gap-3">
+                    <span className="font-medium text-[#64748B] dark:text-slate-400">{k}</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white text-right">{v}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
           MODAL: CONFIRMACIÓN PARA ELIMINAR PRODUCTO

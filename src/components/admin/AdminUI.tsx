@@ -2256,7 +2256,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
         </div>
 
         {footer && (
-          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] shrink-0">
+          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(11,26,45,0.08)] shrink-0">
             {footer}
           </div>
         )}

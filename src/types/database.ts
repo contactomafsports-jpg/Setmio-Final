@@ -605,6 +605,7 @@ export interface Product {
   price: number;
   compareAtPrice?: number;
   stock: number;
+  venueStock?: Record<string, number>;
   isFeatured: boolean;
   imageUrl: string;
   images?: string[];
@@ -701,6 +702,7 @@ export interface POSTransactionLineItem {
   qty: number;
   unitPrice: number;
   category?: string;
+  origin?: 'TPV' | 'Tienda' | 'Reserva' | 'Monedero';
 }
 
 export type PaymentChannel = 'counter' | 'online' | 'app';

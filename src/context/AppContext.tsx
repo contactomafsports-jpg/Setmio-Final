@@ -30,7 +30,7 @@ import {
   PaymentChannel,
 } from '../types/database';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../lib/bookingStatus';
-import { resolveTransactionChannel } from '../lib/demoMetrics';
+import { buildProductVenueStockMap, resolveTransactionChannel } from '../lib/demoMetrics';
 import {
   INITIAL_TENANT,
   ADDITIONAL_DEMO_TENANTS,
@@ -1081,6 +1081,7 @@ interface AppContextType {
   products: Product[];
   addProduct: (product: Omit<Product, 'id' | 'tenantId'>) => Product;
   updateProduct: (productId: string, updates: Partial<Product>) => void;
+  decrementProductStock: (productId: string, qty: number, venueId?: string) => void;
   deleteProduct: (productId: string) => void;
   editingShopProductId: string | null;
   setEditingShopProductId: (id: string | null) => void;
@@ -1111,7 +1112,7 @@ interface AppContextType {
   addCafeProduct: (product: Omit<CafeProduct, 'id'>) => void;
   updateCafeProduct: (id: string, updates: Partial<CafeProduct>) => void;
   deleteCafeProduct: (id: string) => void;
-  recordCafeSale: (product: CafeProduct, qty: number) => void;
+  recordCafeSale: (product: CafeProduct, qty: number, options?: { silent?: boolean }) => void;
 
   posTransactions: POSTransactionItem[];
   recordPosTransaction: (tx: Omit<POSTransactionItem, 'id'> & { id?: string }) => POSTransactionItem;
@@ -3204,6 +3205,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [triggerDemoToast]
   );
 
+  const decrementProductStock = useCallback(
+    (productId: string, qty: number, venueId?: string) => {
+      if (qty <= 0) return;
+      setProducts((prev) =>
+        prev.map((p) => {
+          if (p.id !== productId) return p;
+          const currentMap = buildProductVenueStockMap(p);
+          if (venueId && venueId !== 'all') {
+            const currentInVenue = currentMap[venueId] ?? 0;
+            const nextInVenue = Math.max(0, currentInVenue - qty);
+            const nextMap = { ...currentMap, [venueId]: nextInVenue };
+            const deducted = Math.max(0, currentInVenue - nextInVenue);
+            const nextTotal = Math.max(0, (Number(p.stock) || 0) - deducted);
+            return {
+              ...p,
+              stock: nextTotal,
+              venueStock: nextMap,
+            };
+          }
+          return {
+            ...p,
+            stock: Math.max(0, (Number(p.stock) || 0) - qty),
+          };
+        })
+      );
+    },
+    []
+  );
+
   const deleteProduct = useCallback(
     (productId: string) => {
       setProducts((prev) => prev.filter((p) => p.id !== productId));
@@ -4374,17 +4404,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const recordCafeSale = (product: CafeProduct, qty: number) => {
+  const recordCafeSale = (product: CafeProduct, qty: number, options?: { silent?: boolean }) => {
     setCafeProducts((prev) =>
       prev.map((p) =>
         p.id === product.id ? { ...p, stock: Math.max(0, p.stock - qty) } : p
       )
     );
-    triggerDemoToast(
-      'Venta Rápida TPV Registrada',
-      `${qty}x ${product.name} cobrado (${formatEuro(product.price * qty)}). Stock actualizado.`,
-      'success'
-    );
+    if (!options?.silent) {
+      triggerDemoToast(
+        'Venta Rápida TPV Registrada',
+        `${qty}x ${product.name} cobrado (${formatEuro(product.price * qty)}). Stock actualizado.`,
+        'success'
+      );
+    }
   };
 
   const recordPosTransaction = useCallback(
@@ -5432,6 +5464,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         products,
         addProduct,
         updateProduct,
+        decrementProductStock,
         deleteProduct,
         editingShopProductId,
         setEditingShopProductId,

@@ -938,3 +938,52 @@ export const getMemberRoleLabel = (
   const label = isFemale ? 'Socia' : 'Socio';
   return options?.lowercase ? label.toLowerCase() : label;
 };
+
+export const buildProductVenueStockMap = (product: {
+  stock?: number;
+  venueId?: string;
+  venueStock?: Record<string, number>;
+}): Record<string, number> => {
+  if (product.venueStock) {
+    return { ...product.venueStock };
+  }
+  const total = Math.max(0, Number(product.stock) || 0);
+  if (product.venueId) {
+    return {
+      'venue-san-mateo': product.venueId === 'venue-san-mateo' ? total : 0,
+      'venue-coruna': product.venueId === 'venue-coruna' ? total : 0,
+      'venue-santiago': product.venueId === 'venue-santiago' ? total : 0,
+      'venue-vigo': product.venueId === 'venue-vigo' ? total : 0,
+    };
+  }
+  const sanMateo = Math.ceil(total * 0.4);
+  const coruna = Math.floor(total * 0.25);
+  const santiago = Math.floor(total * 0.2);
+  const vigo = Math.max(0, total - sanMateo - coruna - santiago);
+  return {
+    'venue-san-mateo': sanMateo,
+    'venue-coruna': coruna,
+    'venue-santiago': santiago,
+    'venue-vigo': vigo,
+  };
+};
+
+export const getShopProductVenueStock = (
+  product: { stock?: number; venueId?: string; venueStock?: Record<string, number> },
+  venueId?: string,
+  isMultiVenue: boolean = true
+): number => {
+  const total = Math.max(0, Number(product.stock) || 0);
+  if (!isMultiVenue || !venueId || venueId === 'all') {
+    return total;
+  }
+  const venueMap = buildProductVenueStockMap(product);
+  if (typeof venueMap[venueId] === 'number') {
+    return Math.max(0, venueMap[venueId]);
+  }
+  if (product.venueId) {
+    return product.venueId === venueId ? total : 0;
+  }
+  return total;
+};
+
