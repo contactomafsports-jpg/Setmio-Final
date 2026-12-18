@@ -5183,7 +5183,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         [...prev].reverse().find((i) => i.verifactu_status === 'synced' && i.verifactu_hash)
           ?.verifactu_hash || '';
       const next = prev.map((inv) => {
-        if (inv.verifactu_status === 'synced') return inv;
+        if (inv.verifactu_status !== 'pending') return inv;
         count++;
         const hash = buildVerifactuHash(inv, VERIFACTU_EMITTER_NIF, chainHash);
         chainHash = hash;
@@ -5251,10 +5251,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       total: invoiceData.total || 28.0,
       paymentMethod: invoiceData.paymentMethod || 'online',
       paymentDate: new Date().toISOString(),
-      verifactu_status: 'pending',
+      verifactu_status: 'opt_out',
       ...invoiceData,
       venueId: resolvedVenueId,
     };
+    const isSpainTenant = (() => {
+      const countryRaw = (currentTenant?.country || '').trim().toLowerCase();
+      return !countryRaw || countryRaw === 'españa' || countryRaw === 'spain' || countryRaw === 'es';
+    })();
+    if (!isSpainTenant && newInv.verifactu_status === 'pending') {
+      newInv.verifactu_status = 'opt_out';
+    }
     setInvoices((prev) => {
       const safeNumber =
         !invoiceData.number && prev.some((i) => i.number === newInv.number)
@@ -5266,11 +5273,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     triggerDemoToast(
       'Factura Emitida',
-      `Factura ${newInv.number} generada para ${newInv.customerName}. Pendiente de sincronización Veri*factu.`,
+      isSpainTenant && newInv.verifactu_status === 'pending'
+        ? `Factura ${newInv.number} generada para ${newInv.customerName}. Pendiente de sincronización Veri*factu.`
+        : `Factura ${newInv.number} emitida para ${newInv.customerName}.`,
       'success'
     );
     return newInv;
-  }, [currentTenant.id, invoices, triggerDemoToast]);
+  }, [currentTenant.id, currentTenant.country, invoices, operationalVenueId, triggerDemoToast]);
 
   const markInvoicePaid = useCallback((invoiceId: string) => {
     setInvoices((prev) => {
@@ -5294,13 +5303,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }, 0);
       return `REC-2026-${String(maxNum + 1).padStart(5, '0')}`;
     };
+    const isSpainTenant = (() => {
+      const countryRaw = (currentTenant?.country || '').trim().toLowerCase();
+      return !countryRaw || countryRaw === 'españa' || countryRaw === 'spain' || countryRaw === 'es';
+    })();
     setInvoices((prev) => {
       const orig = prev.find((inv) => inv.id === originalInvoiceId);
       if (!orig) return prev;
       const recNumber = nextRecNumber(prev);
-      const prevHash =
-        [...prev].reverse().find((i) => i.verifactu_status === 'synced' && i.verifactu_hash)
-          ?.verifactu_hash || '';
+      const prevHash = isSpainTenant
+        ? [...prev].reverse().find((i) => i.verifactu_status === 'synced' && i.verifactu_hash)
+            ?.verifactu_hash || ''
+        : '';
       const baseRec: Invoice = {
         id: `inv-rec-${Date.now()}`,
         tenantId: orig.tenantId,
@@ -5329,16 +5343,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         total: -orig.total,
         paymentMethod: orig.paymentMethod,
         paymentDate: new Date().toISOString(),
-        verifactu_status: 'synced',
-        verifactu_synced_at: new Date().toISOString(),
+        verifactu_status: isSpainTenant ? 'synced' : 'opt_out',
+        verifactu_synced_at: isSpainTenant ? new Date().toISOString() : undefined,
         notes: `Rectifica a la factura original ${orig.number}. Motivo: ${reason}`,
       };
-      const hash = buildVerifactuHash(baseRec, VERIFACTU_EMITTER_NIF, prevHash);
-      createdRec = {
-        ...baseRec,
-        verifactu_hash: hash,
-        verifactu_qr_data: buildVerifactuQrUrl(baseRec, VERIFACTU_EMITTER_NIF, hash),
-      };
+      if (isSpainTenant) {
+        const hash = buildVerifactuHash(baseRec, VERIFACTU_EMITTER_NIF, prevHash);
+        createdRec = {
+          ...baseRec,
+          verifactu_hash: hash,
+          verifactu_qr_data: buildVerifactuQrUrl(baseRec, VERIFACTU_EMITTER_NIF, hash),
+        };
+      } else {
+        createdRec = baseRec;
+      }
       const updatedOrig = { ...orig, status: 'rectified' as const };
       const next = [...prev.map((i) => (i.id === originalInvoiceId ? updatedOrig : i)), createdRec];
       saveDemoState('setmio_demo_invoices_v5', next);
@@ -5346,11 +5364,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     triggerDemoToast(
       'Factura Rectificativa Emitida',
-      `Se ha emitido la factura rectificativa con importe negativo y sincronización Veri*factu.`,
+      isSpainTenant
+        ? 'Se ha emitido la factura rectificativa con importe negativo y sincronización Veri*factu.'
+        : 'Se ha emitido la factura rectificativa con importe negativo.',
       'success'
     );
     return createdRec!;
-  }, [triggerDemoToast]);
+  }, [currentTenant.country, triggerDemoToast]);
 
   const syncSaasInvoiceVerifactu = useCallback((invoiceId: string) => {
     setSaasInvoices((prev) => {

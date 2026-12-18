@@ -85,17 +85,12 @@ export const AdminInvoices: React.FC = () => {
     );
   };
 
-  // Validación geográfica y fiscal: Veri*factu / AEAT aplica exclusivamente a sedes/clubes en España
+  // Validación geográfica y fiscal: Veri*factu / AEAT solo existe si el país del club es España (por defecto si no existe)
   const isSpainClub = useMemo(() => {
     const countryRaw = (currentTenant?.country || '').trim().toLowerCase();
-    if (countryRaw) {
-      return countryRaw === 'españa' || countryRaw === 'spain' || countryRaw === 'es';
-    }
-    const venueCityRaw = (selectedVenue?.city || '').trim().toLowerCase();
-    return ['narón', 'coruña', 'santiago', 'vigo', 'madrid', 'barcelona', 'españa'].some((k) =>
-      venueCityRaw.includes(k)
-    );
-  }, [currentTenant?.country, selectedVenue?.city]);
+    if (!countryRaw) return true;
+    return countryRaw === 'españa' || countryRaw === 'spain' || countryRaw === 'es';
+  }, [currentTenant?.country]);
 
   // Filters state
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending' | 'rectified'>('all');
@@ -127,6 +122,16 @@ export const AdminInvoices: React.FC = () => {
   const [newVenueId, setNewVenueId] = useState<string>(
     selectedVenueId && selectedVenueId !== 'all' ? selectedVenueId : realVenues[0]?.id || 'venue-san-mateo'
   );
+  const [newRegisterVerifactu, setNewRegisterVerifactu] = useState(false);
+
+  React.useEffect(() => {
+    if (!isSpainClub) {
+      setVerifactuFilter('all');
+      setShowVerifactuModal(null);
+      setSyncConfirmTarget(null);
+      setNewRegisterVerifactu(false);
+    }
+  }, [isSpainClub]);
 
   React.useEffect(() => {
     if (!isAllVenues && selectedVenueId && selectedVenueId !== 'all') {
@@ -236,6 +241,14 @@ export const AdminInvoices: React.FC = () => {
     return venueScopedInvoices.filter((inv) => inv.verifactu_status === 'pending').length;
   }, [venueScopedInvoices]);
 
+  const syncedVerifactuCount = useMemo(() => {
+    return venueScopedInvoices.filter((inv) => inv.verifactu_status === 'synced').length;
+  }, [venueScopedInvoices]);
+
+  const verifactuEligibleCount = useMemo(() => {
+    return venueScopedInvoices.filter((inv) => inv.verifactu_status !== 'opt_out').length;
+  }, [venueScopedInvoices]);
+
   // Payment channel & reconciliation breakdown (paid channels + Transferencia pendiente + Rectificativa)
   const channelBreakdown = useMemo(() => {
     const online = Number(
@@ -295,7 +308,7 @@ export const AdminInvoices: React.FC = () => {
 
     createInvoice({
       customerName: newCustomerName,
-      customerNif: newCustomerNif || VERIFACTU_DEFAULT_COMPANY_NIF,
+      customerNif: newCustomerNif || (isSpainClub ? VERIFACTU_DEFAULT_COMPANY_NIF : ''),
       customerEmail: newCustomerEmail || `${newCustomerName.toLowerCase().replace(/\s+/g, '.')}@email.es`,
       concept: newConcept,
       category: newCategory,
@@ -304,6 +317,7 @@ export const AdminInvoices: React.FC = () => {
       paymentMethod: newPaymentMethod,
       status: newStatus,
       venueId: newVenueId || realVenues[0]?.id || 'venue-san-mateo',
+      verifactu_status: isSpainClub && newRegisterVerifactu ? 'pending' : 'opt_out',
     });
 
     setShowNewInvoiceModal(false);
@@ -311,6 +325,7 @@ export const AdminInvoices: React.FC = () => {
     setNewCustomerNif('');
     setNewCustomerEmail('');
     setNewAmount(28.0);
+    setNewRegisterVerifactu(false);
   };
 
   // Handler for rectifying invoice
@@ -372,14 +387,16 @@ export const AdminInvoices: React.FC = () => {
       issuer: {
         label: 'Emisor',
         name: currentTenant.name,
-        taxId: `CIF: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
+        taxId: `${isSpainClub ? 'CIF' : 'ID fiscal'}: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
         address: currentTenant.address,
         email: currentTenant.contactEmail,
       },
       recipient: {
         label: 'Cliente / Receptor',
         name: selectedInvoice.customerName,
-        taxId: selectedInvoice.customerNif ? `NIF/CIF: ${selectedInvoice.customerNif}` : undefined,
+        taxId: selectedInvoice.customerNif
+          ? `${isSpainClub ? 'NIF/CIF' : 'ID fiscal'}: ${selectedInvoice.customerNif}`
+          : undefined,
         address: selectedInvoice.customerAddress || 'Cliente registrado en club',
         email: selectedInvoice.customerEmail,
       },
@@ -395,15 +412,19 @@ export const AdminInvoices: React.FC = () => {
       taxLabel: 'Cuota IVA',
       taxAmount: selectedInvoice.taxAmount,
       total: selectedInvoice.total,
-      notes: selectedInvoice.notes,
-      verifactu: isSpainClub
-        ? {
-            enabled: true,
-            synced: selectedInvoice.verifactu_status === 'synced',
-            hash: selectedInvoice.verifactu_hash,
-            syncedAt: selectedInvoice.verifactu_synced_at,
-          }
-        : undefined,
+      notes:
+        isSpainClub || !selectedInvoice.notes || !/veri\*?factu|aeat/i.test(selectedInvoice.notes)
+          ? selectedInvoice.notes
+          : undefined,
+      verifactu:
+        isSpainClub && selectedInvoice.verifactu_status !== 'opt_out'
+          ? {
+              enabled: true,
+              synced: selectedInvoice.verifactu_status === 'synced',
+              hash: selectedInvoice.verifactu_hash,
+              syncedAt: selectedInvoice.verifactu_synced_at,
+            }
+          : undefined,
       shareRecipientHint: selectedInvoice.customerEmail || selectedInvoice.customerName,
     };
   }, [
@@ -440,10 +461,13 @@ export const AdminInvoices: React.FC = () => {
         rightSlot={
           <button
             type="button"
-            onClick={() => setShowNewInvoiceModal(true)}
+            onClick={() => {
+              setNewRegisterVerifactu(false);
+              setShowNewInvoiceModal(true);
+            }}
             className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-            title="Nueva factura"
-            aria-label="Nueva factura"
+            title="Emitir factura"
+            aria-label="Emitir factura"
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
@@ -518,7 +542,7 @@ export const AdminInvoices: React.FC = () => {
           isSpainClub
             ? {
                 label: 'Veri*factu AEAT',
-                value: `${venueScopedInvoices.length - pendingVerifactuCount} / ${venueScopedInvoices.length}`,
+                value: `${syncedVerifactuCount} / ${verifactuEligibleCount}`,
                 hint:
                   rectifiedInvoices.length > 0
                     ? `Rectif. ${formatEuro(totalRectified)}`
@@ -701,7 +725,7 @@ export const AdminInvoices: React.FC = () => {
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Buscar por número, cliente o NIF"
+                placeholder={isSpainClub ? 'Buscar por número, cliente o NIF' : 'Buscar por número, cliente o ID fiscal'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
@@ -756,6 +780,7 @@ export const AdminInvoices: React.FC = () => {
                   <option value="all">Veri*factu: Todos</option>
                   <option value="synced">Sincronizado AEAT</option>
                   <option value="pending">Pendiente envío</option>
+                  <option value="opt_out">Sin Veri*factu</option>
                 </select>
               )}
             </div>
@@ -840,7 +865,9 @@ export const AdminInvoices: React.FC = () => {
                         {inv.customerName}
                       </div>
                       {inv.customerNif && (
-                        <div className="text-[11px] text-slate-400 tabular-nums">NIF: {inv.customerNif}</div>
+                        <div className="text-[11px] text-slate-400 tabular-nums">
+                          {isSpainClub ? 'NIF' : 'ID'}: {inv.customerNif}
+                        </div>
                       )}
                     </div>
 
@@ -891,6 +918,10 @@ export const AdminInvoices: React.FC = () => {
                           <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                           <span>Veri*factu OK</span>
                         </button>
+                      ) : inv.verifactu_status === 'opt_out' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]">
+                          <span>Sin Veri*factu</span>
+                        </span>
                       ) : (
                         <button
                           type="button"
@@ -950,7 +981,7 @@ export const AdminInvoices: React.FC = () => {
               <tr className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Nº Factura</th>
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Fecha</th>
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Cliente / NIF</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{isSpainClub ? 'Cliente / NIF' : 'Cliente / ID fiscal'}</th>
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Concepto</th>
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Canal</th>
                 <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">Importe</th>
@@ -1005,7 +1036,7 @@ export const AdminInvoices: React.FC = () => {
                         </div>
                         {inv.customerNif && (
                           <div className="text-[10px] text-slate-400 tabular-nums">
-                            NIF: {inv.customerNif}
+                            {isSpainClub ? 'NIF' : 'ID'}: {inv.customerNif}
                           </div>
                         )}
                       </td>
@@ -1110,6 +1141,10 @@ export const AdminInvoices: React.FC = () => {
                               <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                               <span>Sincronizada</span>
                             </button>
+                          ) : inv.verifactu_status === 'opt_out' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]">
+                              <span>No registrada</span>
+                            </span>
                           ) : (
                             <button
                               type="button"
@@ -1213,10 +1248,14 @@ export const AdminInvoices: React.FC = () => {
         onClose={() => setSelectedInvoice(null)}
         documentData={selectedInvoiceDoc}
         onOpenVerifactuQr={
-          isSpainClub && selectedInvoice ? () => setShowVerifactuModal(selectedInvoice) : undefined
+          isSpainClub && selectedInvoice && selectedInvoice.verifactu_status === 'synced'
+            ? () => setShowVerifactuModal(selectedInvoice)
+            : undefined
         }
         onSyncVerifactu={
-          isSpainClub && selectedInvoice ? () => setSyncConfirmTarget(selectedInvoice) : undefined
+          isSpainClub && selectedInvoice && selectedInvoice.verifactu_status === 'pending'
+            ? () => setSyncConfirmTarget(selectedInvoice)
+            : undefined
         }
         extraFooterSlot={
           selectedInvoice && selectedInvoice.status === 'paid' ? (
@@ -1364,13 +1403,16 @@ export const AdminInvoices: React.FC = () => {
           ========================================================================= */}
       <AdminFormSheet
         isOpen={showNewInvoiceModal}
-        onClose={() => setShowNewInvoiceModal(false)}
-        title="Emitir nueva factura"
+        onClose={() => {
+          setShowNewInvoiceModal(false);
+          setNewRegisterVerifactu(false);
+        }}
+        title="Emitir factura"
         eyebrow="Facturación"
         formId="new-invoice-form"
         summaryLeft={newConcept.trim() || 'Factura manual'}
         summaryRight={formatEuro(Number(newAmount) || 0)}
-        submitLabel="Emitir y Registrar Factura"
+        submitLabel="Emitir factura"
         maxWidthClass="sm:max-w-xl"
       >
         <form id="new-invoice-form" onSubmit={handleCreateInvoiceSubmit} className="space-y-4">
@@ -1391,7 +1433,7 @@ export const AdminInvoices: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                NIF / CIF Receptor
+                {isSpainClub ? 'NIF / CIF Receptor' : 'ID Fiscal Receptor'}
               </label>
               <input
                 type="text"
@@ -1505,11 +1547,32 @@ export const AdminInvoices: React.FC = () => {
           )}
 
           {isSpainClub && (
-            <div className={`${ADMIN_FORM_HELPER_CLASS} p-3 rounded-[16px] bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border border-[#B7F229]/45 text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2`}>
-              <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-              <span>
-                Al emitir esta factura se generará automáticamente el registro contable inalterable con numeración correlativa y preparación Veri*factu.
-              </span>
+            <div className="space-y-2.5">
+              <label className="flex items-start gap-3 p-3.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer transition hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40">
+                <input
+                  type="checkbox"
+                  checked={newRegisterVerifactu}
+                  onChange={(e) => setNewRegisterVerifactu(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#64748B] accent-[#0B1A2D] dark:accent-[#B7F229] shrink-0 cursor-pointer"
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <span className="block text-xs font-bold text-[#0B1A2D] dark:text-white">
+                    Registrar en Veri*factu (AEAT)
+                  </span>
+                  <span className={`${ADMIN_FORM_HELPER_CLASS} block`}>
+                    Opcional. Desmarcado por defecto: puedes emitir la factura sin enviarla a Veri*factu.
+                  </span>
+                </div>
+              </label>
+
+              {newRegisterVerifactu && (
+                <div className="p-3.5 rounded-[16px] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/18 border border-[#8B5CF6]/35 text-xs text-[#0B1A2D] dark:text-slate-100 flex items-start gap-2.5 leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5" />
+                  <span>
+                    La factura quedará bloqueada al registrarse en Veri*factu y no podrá editarse ni eliminarse. Cualquier corrección posterior deberá realizarse mediante factura rectificativa.
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </form>

@@ -251,6 +251,7 @@ export const AdminSettings: React.FC = () => {
 
   // General Club Identity & Fiscal Fields
   const [clubName, setClubName] = useState(currentTenant.name || 'Centro de Pádel San Mateo');
+  const [country, setCountry] = useState(currentTenant.country || 'España');
   const [taxId, setTaxId] = useState(currentTenant.taxId || VERIFACTU_EMITTER_NIF);
   const [address, setAddress] = useState(currentTenant.address || '');
   const [contactPhone, setContactPhone] = useState(currentTenant.contactPhone || '');
@@ -259,6 +260,7 @@ export const AdminSettings: React.FC = () => {
 
   useEffect(() => {
     setClubName(currentTenant.name || 'Centro de Pádel San Mateo');
+    setCountry(currentTenant.country || 'España');
     setTaxId(currentTenant.taxId || VERIFACTU_EMITTER_NIF);
     setAddress(currentTenant.address || '');
     setContactPhone(currentTenant.contactPhone || '');
@@ -267,6 +269,7 @@ export const AdminSettings: React.FC = () => {
   }, [
     currentTenant.id,
     currentTenant.name,
+    currentTenant.country,
     currentTenant.taxId,
     currentTenant.address,
     currentTenant.contactPhone,
@@ -534,8 +537,11 @@ export const AdminSettings: React.FC = () => {
           ]
         : openDays.map((d) => ({ days: d.day, hours: `${d.openTime} - ${d.closeTime}` }));
 
+    const resolvedCountry = country.trim() || 'España';
+
     updateCurrentTenant({
       name: clubName.trim() || currentTenant.name,
+      country: resolvedCountry,
       taxId: taxId.trim().toUpperCase() || VERIFACTU_EMITTER_NIF,
       address: address.trim(),
       contactPhone: contactPhone.trim(),
@@ -552,7 +558,7 @@ export const AdminSettings: React.FC = () => {
 
     triggerDemoToast(
       'Configuración guardada',
-      `Datos generales, moneda (${currency}), IVA (${defaultVat}%) y horarios actualizados.`,
+      `Datos generales, país (${resolvedCountry}), moneda (${currency}), IVA (${defaultVat}%) y horarios actualizados.`,
       'success'
     );
   };
@@ -1224,8 +1230,59 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
+                <label htmlFor="club-country" className={LABEL_CLASS}>
+                  País del club
+                </label>
+                <select
+                  id="club-country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  {[
+                    'España',
+                    'Portugal',
+                    'Francia',
+                    'Italia',
+                    'Alemania',
+                    'Reino Unido',
+                    'Andorra',
+                    'México',
+                    'Argentina',
+                    'Estados Unidos',
+                    'Otro',
+                  ]
+                    .concat(
+                      country &&
+                        ![
+                          'España',
+                          'Portugal',
+                          'Francia',
+                          'Italia',
+                          'Alemania',
+                          'Reino Unido',
+                          'Andorra',
+                          'México',
+                          'Argentina',
+                          'Estados Unidos',
+                          'Otro',
+                        ].includes(country)
+                        ? [country]
+                        : []
+                    )
+                    .map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="club-tax-id" className={LABEL_CLASS}>
-                  NIF / CIF
+                  {['españa', 'spain', 'es'].includes((country || 'España').trim().toLowerCase())
+                    ? 'NIF / CIF'
+                    : 'ID fiscal / Tax ID'}
                 </label>
                 <input
                   id="club-tax-id"
