@@ -44,6 +44,7 @@ import {
 import {
   computeLiveCourtOccupancy,
   computeTodayBookingMetrics,
+  computeTodayCollectionsByChannel,
   getAdminMemberRoleLabel,
 } from '../../lib/demoMetrics';
 
@@ -55,6 +56,7 @@ export const ClubDashboard: React.FC = () => {
     bookings,
     openMatches,
     customers,
+    posTransactions,
     setAdminTab,
     setSelectedCustomerId,
     openBookingDetail,
@@ -190,6 +192,11 @@ export const ClubDashboard: React.FC = () => {
   } = React.useMemo(
     () => computeTodayBookingMetrics(bookings, courts, scopedVenueKey, todayIso),
     [bookings, courts, scopedVenueKey, todayIso]
+  );
+
+  const todayCollections = React.useMemo(
+    () => computeTodayCollectionsByChannel(posTransactions, scopedVenueKey, todayIso),
+    [posTransactions, scopedVenueKey, todayIso]
   );
 
   const incompleteOpenMatches = React.useMemo(() => {
@@ -510,8 +517,15 @@ export const ClubDashboard: React.FC = () => {
                 {
                   id: 'revenue',
                   label: adminT(adminLanguage, 'dash.metric.todayCollections'),
-                  value: formatAdminCurrency(adminLanguage, paidTodaySum, currentTenant.currency || 'EUR'),
-                  hint: adminT(adminLanguage, 'dash.metric.collectedCount', { count: paidFullCount }),
+                  value: formatAdminCurrency(
+                    adminLanguage,
+                    todayCollections.totalAmount,
+                    currentTenant.currency || 'EUR'
+                  ),
+                  hint:
+                    todayCollections.transactionsCount === 1
+                      ? '1 cobro hoy'
+                      : `${todayCollections.transactionsCount} cobros hoy`,
                   icon: Euro,
                   onClick: () => navigateAdmin('pos_cafe', '/gestion/tpv'),
                 },

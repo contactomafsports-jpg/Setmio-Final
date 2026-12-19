@@ -47,6 +47,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     variant === 'admin' ? adminLanguage : undefined
   );
   const isClubStaffCoach = variant === 'coach' && currentTenant.type === 'PADEL_CLUB';
+  const isClubReception = variant === 'admin' && navConfig.isReception;
   const canOpenSettings =
     variant === 'player' ||
     (!isClubStaffCoach && canAccessAdminTab('settings', navConfig));
@@ -61,6 +62,29 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   const canJumpToNotification = (notif: NotificationItem) => {
     if (isClubStaffCoach) return false;
     return canAccessAdminTab(resolveNotifOrigin(notif), navConfig);
+  };
+  const ECONOMIC_METADATA_KEY_RE =
+    /tarifa|precio|importe|premio|inscripci|coste|cuota|ingreso|factur|saldo|monedero/i;
+  const COACH_HIDDEN_TEXT_RE =
+    /cobro|tpv|caja|factur|suscripci|premio|bolsa\s+premios|inscripci[oó]n|\b\d[\d.,]*\s*€|\beur\b/i;
+  const isTodayTimestamp = (ts?: string) => {
+    const clean = (ts || '').trim().toLowerCase();
+    if (!clean) return false;
+    return (
+      clean.startsWith('hoy') ||
+      clean.startsWith('ahora') ||
+      /^hace\s+\d+\s*(min|h)/i.test(clean)
+    );
+  };
+  const getVisibleMetadataEntries = (notif: NotificationItem) => {
+    if (!notif.metadata) return [];
+    const entries = Object.entries(notif.metadata);
+    if (!isClubStaffCoach) return entries;
+    return entries.filter(([key, val]) => {
+      if (ECONOMIC_METADATA_KEY_RE.test(key)) return false;
+      if (/€|\beur\b/i.test(String(val))) return false;
+      return true;
+    });
   };
 
   const nt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
@@ -93,14 +117,49 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   const visibleNotifications = notifications
     .filter((item, index, self) => self.findIndex((n) => n.id === item.id) === index)
     .filter((item) => {
+      const combinedText = `${item.title} ${item.message} ${item.originLabel || ''}`;
       if (
         item.type === 'system' &&
-        /dom[oó]tica|shelly|iot|rel[eé]/i.test(
-          `${item.title} ${item.message} ${item.originLabel || ''}`
-        )
+        /dom[oó]tica|shelly|iot|rel[eé]/i.test(combinedText)
       ) {
         return false;
       }
+
+      if (isClubStaffCoach) {
+        const origin = resolveNotifOrigin(item);
+        if (item.type === 'payment') return false;
+        if (
+          origin === 'pos_cafe' ||
+          origin === 'invoicing' ||
+          origin === 'subscription' ||
+          origin === 'settings' ||
+          origin === 'shop'
+        ) {
+          return false;
+        }
+        if (COACH_HIDDEN_TEXT_RE.test(combinedText)) return false;
+        if (item.type === 'tournament') {
+          const metaText = Object.entries(item.metadata || {})
+            .map(([k, v]) => `${k} ${v}`)
+            .join(' ');
+          if (/premio|€|eur|inscripci/i.test(metaText)) return false;
+        }
+      }
+
+      if (isClubReception) {
+        const origin = resolveNotifOrigin(item);
+        if (!isTodayTimestamp(item.timestamp)) return false;
+        const allowedReceptionOrigins = new Set([
+          'agenda',
+          'all_bookings',
+          'matches',
+          'pos_cafe',
+          'customers',
+        ]);
+        if (!allowedReceptionOrigins.has(origin)) return false;
+        if (item.type === 'tournament') return false;
+      }
+
       return true;
     });
 
@@ -351,7 +410,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 { id: 'all', label: nt('notif.filter.all') },
                 { id: 'booking', label: nt('notif.filter.booking') },
                 { id: 'match', label: nt('notif.filter.match') },
-                { id: 'system', label: nt('notif.filter.system') },
+                ...(!isClubStaffCoach && !isClubReception
+                  ? [{ id: 'system', label: nt('notif.filter.system') }]
+                  : []),
               ].map((f) => (
                 <button
                   key={f.id}
@@ -533,13 +594,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 </div>
 
                 {/* Metadatos relevantes en cuadrícula */}
-                {selectedNotification.metadata && Object.keys(selectedNotification.metadata).length > 0 && (
+                {getVisibleMetadataEntries(selectedNotification).length > 0 && (
                   <div className="space-y-2">
                     <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                       {nt('notif.detail.metadataTitle')}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                      {Object.entries(selectedNotification.metadata).map(([key, val]) => (
+                      {getVisibleMetadataEntries(selectedNotification).map(([key, val]) => (
                         <div
                           key={key}
                           className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between"

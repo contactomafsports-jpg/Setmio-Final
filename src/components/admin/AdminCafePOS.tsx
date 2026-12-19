@@ -72,8 +72,10 @@ import { isSpainCountry } from '../../lib/countryFiscal';
 import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag, localizeAdminDemoText, localizeSpanishDateText } from '../../lib/adminI18n';
 import {
   computeBookingPaymentBreakdown,
+  computeTodayCollectionsByChannel,
   extractBookingDateIso,
   getShopProductVenueStock,
+  isTransactionFromToday,
   resolveTransactionChannel,
 } from '../../lib/demoMetrics';
 import {
@@ -2310,14 +2312,22 @@ export const AdminCafePOS: React.FC<{
     [isAllPosVenues, selectedVenue, consultationVenueId, adminLanguage]
   );
 
+  const todayCollections = useMemo(
+    () =>
+      computeTodayCollectionsByChannel(
+        posTransactions,
+        posVenueFilter,
+        getTodayIso(),
+        concreteVenues[0]?.id || 'venue-san-mateo'
+      ),
+    [posTransactions, posVenueFilter, concreteVenues]
+  );
+
   const posVenuePayments = useMemo(() => {
     const todayIso = getTodayIso();
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
-      if (isReception) {
-        const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
-        if (!isToday) return false;
-      }
+      if (isReception && !isTransactionFromToday(tx, todayIso)) return false;
       if (posVenueFilter === 'all') return true;
       return (tx.venueId || defaultVenueId) === posVenueFilter;
     });
@@ -3730,7 +3740,11 @@ export const AdminCafePOS: React.FC<{
               items={[
                 {
                   label: isReception ? pt('pos.payments.kpiToday') : pt('pos.payments.kpiTotal'),
-                  value: fmtMoney(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
+                  value: fmtMoney(
+                    isReception
+                      ? todayCollections.totalAmount
+                      : filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)
+                  ),
                   hint: isReception ? pt('pos.payments.kpiTodayHint') : pt('pos.payments.kpiTotalHint'),
                   icon: Euro,
                   accent: true,
@@ -3779,23 +3793,36 @@ export const AdminCafePOS: React.FC<{
               ]}
             />
 
-            {/* Cuadre del día en reservas por canal */}
+            {/* Cuadre del día por canal */}
             <div className="px-4 py-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-[#0B1A2D] dark:text-white">
-                {pt('pos.payments.bookingsToday')}{' '}
+                {isReception ? 'Cobros de hoy por canal:' : pt('pos.payments.bookingsToday')}{' '}
                 <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {fmtMoney(bookingPaymentBreakdown.collectedBookingsTotal)}
+                  {fmtMoney(
+                    isReception
+                      ? todayCollections.totalAmount
+                      : bookingPaymentBreakdown.collectedBookingsTotal
+                  )}
                 </span>
               </span>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#132A45]">
-                  {pt('pos.channel.counter')} {fmtMoney(bookingPaymentBreakdown.counterAmount)}
+                  {pt('pos.channel.counter')}{' '}
+                  {fmtMoney(
+                    isReception ? todayCollections.counterAmount : bookingPaymentBreakdown.counterAmount
+                  )}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/25 text-sky-800 dark:text-sky-200">
-                  {pt('pos.channel.online')} {fmtMoney(bookingPaymentBreakdown.onlineAmount)}
+                  {pt('pos.channel.online')}{' '}
+                  {fmtMoney(
+                    isReception ? todayCollections.onlineAmount : bookingPaymentBreakdown.onlineAmount
+                  )}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
-                  {pt('pos.channel.app')} {fmtMoney(bookingPaymentBreakdown.appAmount)}
+                  {pt('pos.channel.app')}{' '}
+                  {fmtMoney(
+                    isReception ? todayCollections.appAmount : bookingPaymentBreakdown.appAmount
+                  )}
                 </span>
               </div>
             </div>

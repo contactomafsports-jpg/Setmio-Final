@@ -301,6 +301,62 @@ export const computeBookingPaymentBreakdown = (
   };
 };
 
+export interface TodayCollectionsByChannelResult {
+  transactions: POSTransactionItem[];
+  transactionsCount: number;
+  totalAmount: number;
+  counterAmount: number;
+  onlineAmount: number;
+  appAmount: number;
+}
+
+export const isTransactionFromToday = (
+  tx: POSTransactionItem,
+  todayIso: string = getTodayIso()
+): boolean => {
+  return tx.date === 'Hoy' || tx.dateIso === todayIso || (!tx.date && !tx.dateIso);
+};
+
+export const computeTodayCollectionsByChannel = (
+  transactions: POSTransactionItem[],
+  venueId: string = 'all',
+  todayIso: string = getTodayIso(),
+  defaultVenueId: string = 'venue-san-mateo'
+): TodayCollectionsByChannelResult => {
+  const isAll = !venueId || venueId === 'all';
+  const todayTxs = transactions.filter((tx) => {
+    if (!isTransactionFromToday(tx, todayIso)) return false;
+    if (isAll) return true;
+    return (tx.venueId || defaultVenueId) === venueId;
+  });
+
+  let counterAmount = 0;
+  let onlineAmount = 0;
+  let appAmount = 0;
+
+  for (const tx of todayTxs) {
+    const ch = resolveTransactionChannel(tx);
+    const amt = Number(tx.amount || 0);
+    if (ch === 'counter') counterAmount += amt;
+    else if (ch === 'online') onlineAmount += amt;
+    else appAmount += amt;
+  }
+
+  counterAmount = Math.round(counterAmount * 100) / 100;
+  onlineAmount = Math.round(onlineAmount * 100) / 100;
+  appAmount = Math.round(appAmount * 100) / 100;
+  const totalAmount = Math.round((counterAmount + onlineAmount + appAmount) * 100) / 100;
+
+  return {
+    transactions: todayTxs,
+    transactionsCount: todayTxs.length,
+    totalAmount,
+    counterAmount,
+    onlineAmount,
+    appAmount,
+  };
+};
+
 // ==========================================
 // VALIDACIÓN DE SOLAPES (PISTA + JUGADORES)
 // ==========================================

@@ -560,7 +560,9 @@ export const AdminCustomers: React.FC<{
     saveScrollSnapshot,
     consumeScrollSnapshot,
     adminLanguage,
+    currentUser,
   } = useApp();
+  const isReception = currentUser?.role === 'RECEPTION';
   const tt = (key: string, params?: Record<string, string | number>) =>
     adminT(adminLanguage, key, params);
   const fmtCurrency = (val: number) =>
@@ -1374,13 +1376,19 @@ export const AdminCustomers: React.FC<{
                   ),
                 }),
               },
-              {
-                id: 'crm-wallet',
-                label: tt('cust.kpi.wallet'),
-                value: fmtCurrency(venueScopedCustomers.reduce((sum, c) => sum + (c.balance || 0), 0)),
-                icon: Wallet,
-                accent: true,
-              },
+              ...(!isReception
+                ? [
+                    {
+                      id: 'crm-wallet',
+                      label: tt('cust.kpi.wallet'),
+                      value: fmtCurrency(
+                        venueScopedCustomers.reduce((sum, c) => sum + (c.balance || 0), 0)
+                      ),
+                      icon: Wallet,
+                      accent: true,
+                    },
+                  ]
+                : []),
               {
                 id: 'crm-level',
                 label: tt('cust.kpi.avgLevel'),
