@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
-import { adminT, translateAdminPageTitle } from '../../lib/adminI18n';
+import {
+  adminT,
+  formatAdminNumber,
+  formatAdminTime,
+  translateAdminPageTitle,
+} from '../../lib/adminI18n';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   AdminCollapsibleTitle,
@@ -325,13 +330,25 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
             : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
         }`}
-        title="Conmutar estado de apertura de la sede"
+        title={adminT(adminLanguage, 'venue.toggleOpen')}
       >
-        <span>{isClubOpen ? adminT(adminLanguage, 'venue.openUntil') : adminT(adminLanguage, 'venue.closed')}</span>
+        <span>
+          {isClubOpen
+            ? adminT(adminLanguage, 'venue.openUntil', {
+                time: formatAdminTime(adminLanguage, '23:30'),
+              })
+            : adminT(adminLanguage, 'venue.closed')}
+        </span>
       </button>
     ) : (
       <span className="text-xs font-bold tabular-nums text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0">
-        {adminT(adminLanguage, 'venue.venuesCount', { count: activeVenuesCount })} · {adminT(adminLanguage, 'venue.courtsCount', { count: courts.length })}
+        {adminT(adminLanguage, 'venue.venuesCount', {
+          count: formatAdminNumber(adminLanguage, activeVenuesCount),
+        })}{' '}
+        ·{' '}
+        {adminT(adminLanguage, 'venue.courtsCount', {
+          count: formatAdminNumber(adminLanguage, courts.length),
+        })}
       </span>
     )
   ) : null;

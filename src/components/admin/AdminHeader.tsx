@@ -69,6 +69,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     currentUserRole: currentUser.role,
     currentView,
     isWhiteLabelPlayerPreview,
+    language: currentTenant?.type === 'PADEL_CLUB' ? adminLanguage : undefined,
   });
 
   useEffect(() => {

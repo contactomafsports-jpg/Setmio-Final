@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { adminT } from '../../lib/adminI18n';
+import { adminT, formatAdminNumber } from '../../lib/adminI18n';
 import {
   Bell,
   Smartphone,
@@ -376,7 +376,7 @@ export const AdminNotificationSettings: React.FC = () => {
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400 tabular-nums">
-              {adminT(adminLanguage, 'settings.notif.eventsTitle', { count: templates.length })}
+              {adminT(adminLanguage, 'settings.notif.eventsTitle', { count: formatAdminNumber(adminLanguage, templates.length) })}
             </h3>
           </div>
 

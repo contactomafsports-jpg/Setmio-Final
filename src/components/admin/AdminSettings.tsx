@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ClubVenue, useApp } from '../../context/AppContext';
 import { DiscountCoupon, ClassVoucher, VenueSettingsOverride } from '../../types/database';
-import { formatEuro, formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
+import { getRelativeIsoDate } from '../../lib/format';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   ADMIN_CATALOG_LANGUAGES,
   AdminLanguageCode,
   adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminNumber,
+  formatAdminPercent,
+  formatAdminTime,
   getClubActiveLanguages,
   getClubDefaultLanguage,
 } from '../../lib/adminI18n';
@@ -668,7 +673,7 @@ export const AdminSettings: React.FC = () => {
       adminT(adminLanguage, 'settings.general.toastIdentityDesc', {
         country: resolvedCountry,
         currency: resolvedCurrency,
-        vat: resolvedVat,
+        vat: formatAdminPercent(adminLanguage, resolvedVat),
       }),
       'success'
     );
@@ -766,15 +771,24 @@ export const AdminSettings: React.FC = () => {
     setCourtBlocks((prev) => [created, ...prev]);
     setIsLockoutModalOpen(false);
     triggerDemoToast(
-      'Bloqueo programado',
-      `${created.courtName} bloqueada del ${formatDateDdMmYyyy(created.startDate)} (${created.startTime} - ${created.endTime}).`,
+      adminT(adminLanguage, 'settings.general.lockoutToastTitle'),
+      adminT(adminLanguage, 'settings.general.lockoutToastDesc', {
+        court: created.courtName,
+        date: formatAdminDate(adminLanguage, created.startDate),
+        from: formatAdminTime(adminLanguage, created.startTime),
+        to: formatAdminTime(adminLanguage, created.endTime),
+      }),
       'warning'
     );
   };
 
   const handleRemoveCourtBlock = (id: string) => {
     setCourtBlocks((prev) => prev.filter((b) => b.id !== id));
-    triggerDemoToast('Bloqueo eliminado', 'La pista vuelve a estar disponible.', 'info');
+    triggerDemoToast(
+      adminT(adminLanguage, 'settings.general.lockoutRemovedTitle'),
+      adminT(adminLanguage, 'settings.general.lockoutRemovedDesc'),
+      'info'
+    );
   };
 
   const handlePairTerminal = () => {
@@ -1175,8 +1189,8 @@ export const AdminSettings: React.FC = () => {
               </p>
               <p className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums pt-1">
                 {adminT(adminLanguage, 'settings.lang.summary', {
-                  active: activeClubLangCodes.length,
-                  total: ADMIN_CATALOG_LANGUAGES.length,
+                  active: formatAdminNumber(adminLanguage, activeClubLangCodes.length),
+                  total: formatAdminNumber(adminLanguage, ADMIN_CATALOG_LANGUAGES.length),
                   primary: adminT(
                     adminLanguage,
                     `settings.lang.name.${primaryClubLangCode}`,
@@ -1288,9 +1302,11 @@ export const AdminSettings: React.FC = () => {
               })}
             </div>
 
-            <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
-              {adminT(adminLanguage, 'settings.lang.pendingNote')}
-            </p>
+            {ADMIN_CATALOG_LANGUAGES.some((l) => !l.translated) && (
+              <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
+                {adminT(adminLanguage, 'settings.lang.pendingNote')}
+              </p>
+            )}
           </section>
         </div>
       )}
@@ -1357,9 +1373,9 @@ export const AdminSettings: React.FC = () => {
                         {v.city} · {v.address} ·{' '}
                         <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">
                           {adminT(adminLanguage, 'settings.venues.courtsDetail', {
-                            total: v.courtsCount,
-                            indoor: v.indoorCourts,
-                            outdoor: v.outdoorCourts,
+                            total: formatAdminNumber(adminLanguage, v.courtsCount),
+                            indoor: formatAdminNumber(adminLanguage, v.indoorCourts),
+                            outdoor: formatAdminNumber(adminLanguage, v.outdoorCourts),
                           })}
                         </span>
                       </p>
@@ -1825,10 +1841,10 @@ export const AdminSettings: React.FC = () => {
                       }
                       className={`${INPUT_CLASS} tabular-nums`}
                     >
-                      <option value={21}>{adminT(adminLanguage, 'settings.general.vat21')}</option>
-                      <option value={10}>{adminT(adminLanguage, 'settings.general.vat10')}</option>
-                      <option value={4}>{adminT(adminLanguage, 'settings.general.vat4')}</option>
-                      <option value={0}>{adminT(adminLanguage, 'settings.general.vat0')}</option>
+                      <option value={21}>{adminT(adminLanguage, 'settings.general.vat21', { rate: formatAdminPercent(adminLanguage, 21) })}</option>
+                      <option value={10}>{adminT(adminLanguage, 'settings.general.vat10', { rate: formatAdminPercent(adminLanguage, 10) })}</option>
+                      <option value={4}>{adminT(adminLanguage, 'settings.general.vat4', { rate: formatAdminPercent(adminLanguage, 4) })}</option>
+                      <option value={0}>{adminT(adminLanguage, 'settings.general.vat0', { rate: formatAdminPercent(adminLanguage, 0) })}</option>
                     </select>
                   </div>
                 </div>
@@ -1866,7 +1882,7 @@ export const AdminSettings: React.FC = () => {
                   { label: adminT(adminLanguage, 'settings.general.phone'), value: contactPhone || adminT(adminLanguage, 'common.unspecified'), tabular: true },
                   { label: adminT(adminLanguage, 'settings.general.email'), value: contactEmail || adminT(adminLanguage, 'common.unspecified') },
                   { label: adminT(adminLanguage, 'settings.general.currency'), value: CURRENCY_LABELS[currency] || currency },
-                  { label: adminT(adminLanguage, 'settings.general.defaultVat'), value: adminT(adminLanguage, `settings.general.vat${defaultVat}`, undefined, `${defaultVat} %`), tabular: true },
+                  { label: adminT(adminLanguage, 'settings.general.defaultVat'), value: adminT(adminLanguage, `settings.general.vat${defaultVat}`, { rate: formatAdminPercent(adminLanguage, defaultVat) }, formatAdminPercent(adminLanguage, defaultVat)), tabular: true },
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -2227,14 +2243,17 @@ export const AdminSettings: React.FC = () => {
                         prev.map((d) => ({ ...d, openTime: base.openTime, closeTime: base.closeTime }))
                       );
                       triggerDemoToast(
-                        'Horarios copiados',
-                        `Aplicado ${base.openTime} - ${base.closeTime} al borrador semanal.`,
+                        adminT(adminLanguage, 'settings.general.copyMondayToastTitle'),
+                        adminT(adminLanguage, 'settings.general.copyMondayToastDesc', {
+                          from: formatAdminTime(adminLanguage, base.openTime),
+                          to: formatAdminTime(adminLanguage, base.closeTime),
+                        }),
                         'info'
                       );
                     }}
                     className="min-h-[38px] px-4 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer whitespace-nowrap"
                   >
-                    Copiar lunes a toda la semana
+                    {adminT(adminLanguage, 'settings.general.copyMonday')}
                   </button>
                 </div>
 
@@ -2246,7 +2265,7 @@ export const AdminSettings: React.FC = () => {
                     >
                       <div className="flex items-center justify-between sm:justify-start gap-4 sm:w-44">
                         <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                          {item.day}
+                          {adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}
                         </span>
                         <button
                           type="button"
@@ -2261,17 +2280,17 @@ export const AdminSettings: React.FC = () => {
                               : 'border-slate-200 dark:border-[#1A314D] text-slate-400'
                           }`}
                         >
-                          {item.isOpen ? 'Abierto' : 'Cerrado'}
+                          {item.isOpen ? adminT(adminLanguage, 'settings.general.open') : adminT(adminLanguage, 'settings.general.closed')}
                         </button>
                       </div>
 
                       {item.isOpen ? (
                         <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-400 shrink-0">De</span>
+                            <span className="text-[11px] text-slate-400 shrink-0">{adminT(adminLanguage, 'settings.general.from')}</span>
                             <input
                               type="time"
-                              aria-label={`Apertura ${item.day}`}
+                              aria-label={`${adminT(adminLanguage, 'settings.general.open')} ${adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}`}
                               value={item.openTime}
                               onChange={(e) => {
                                 const updated = [...scheduleDraft];
@@ -2282,10 +2301,10 @@ export const AdminSettings: React.FC = () => {
                             />
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-400 shrink-0">a</span>
+                            <span className="text-[11px] text-slate-400 shrink-0">{adminT(adminLanguage, 'settings.general.to')}</span>
                             <input
                               type="time"
-                              aria-label={`Cierre ${item.day}`}
+                              aria-label={`${adminT(adminLanguage, 'settings.general.closed')} ${adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}`}
                               value={item.closeTime}
                               onChange={(e) => {
                                 const updated = [...scheduleDraft];
@@ -2297,7 +2316,7 @@ export const AdminSettings: React.FC = () => {
                           </div>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">Sin actividad programada</span>
+                        <span className="text-xs text-slate-400">{adminT(adminLanguage, 'settings.general.noActivity')}</span>
                       )}
                     </div>
                   ))}
@@ -2337,7 +2356,9 @@ export const AdminSettings: React.FC = () => {
                           : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
-                      {item.isOpen ? `${item.openTime} – ${item.closeTime}` : adminT(adminLanguage, 'settings.general.closed')}
+                      {item.isOpen
+                        ? `${formatAdminTime(adminLanguage, item.openTime)} – ${formatAdminTime(adminLanguage, item.closeTime)}`
+                        : adminT(adminLanguage, 'settings.general.closed')}
                     </dd>
                   </div>
                 ))}
@@ -2385,8 +2406,8 @@ export const AdminSettings: React.FC = () => {
                           {' '}·{' '}
                         </span>
                         <span className="tabular-nums text-slate-600 dark:text-slate-300">
-                          {formatDateDdMmYyyy(blk.startDate)}
-                          {blk.startDate !== blk.endDate && ` - ${formatDateDdMmYyyy(blk.endDate)}`} ({blk.startTime} – {blk.endTime})
+                          {formatAdminDate(adminLanguage, blk.startDate)}
+                          {blk.startDate !== blk.endDate && ` - ${formatAdminDate(adminLanguage, blk.endDate)}`} ({formatAdminTime(adminLanguage, blk.startTime)} – {formatAdminTime(adminLanguage, blk.endTime)})
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -2828,8 +2849,8 @@ export const AdminSettings: React.FC = () => {
                           </div>
                           <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                             {cp.discountType === 'percent'
-                              ? `-${cp.discountValue} %`
-                              : `-${formatEuro(cp.discountValue)}`}
+                              ? `-${formatAdminPercent(adminLanguage, cp.discountValue)}`
+                              : `-${formatAdminCurrency(adminLanguage, cp.discountValue, currency)}`}
                           </span>
                         </div>
 
@@ -2889,8 +2910,8 @@ export const AdminSettings: React.FC = () => {
                             </td>
                             <td className="py-3.5 px-4 font-extrabold tabular-nums text-sm text-[#0B1A2D] dark:text-[#B7F229]">
                               {cp.discountType === 'percent'
-                                ? `-${cp.discountValue} %`
-                                : `-${formatEuro(cp.discountValue)}`}
+                                ? `-${formatAdminPercent(adminLanguage, cp.discountValue)}`
+                                : `-${formatAdminCurrency(adminLanguage, cp.discountValue, currency)}`}
                             </td>
                             <td className="py-3.5 px-4 text-[#64748B] dark:text-slate-300 font-semibold">
                               {scopeLabel}
@@ -2993,14 +3014,14 @@ export const AdminSettings: React.FC = () => {
                         <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
                           {v.classesCount} clases {'·'} Validez {v.validityDays} días {'·'}{' '}
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                            {formatEuro(v.price / Math.max(1, v.classesCount))} / clase
+                            {formatAdminCurrency(adminLanguage, v.price / Math.max(1, v.classesCount), currency)} / clase
                           </span>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0">
                         <span className="text-base font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          {formatEuro(v.price)}
+                          {formatAdminCurrency(adminLanguage, v.price, currency)}
                         </span>
                         <div className="flex items-center gap-2">
                           <button

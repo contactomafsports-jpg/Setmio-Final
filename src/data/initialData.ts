@@ -194,7 +194,8 @@ export const INITIAL_TENANT: Tenant = {
   status: 'active',
   isDemo: true,
   demo_locked: true, // Section 10: Locked demo tenant properties
-  supportedLanguages: ['es', 'gl', 'en'],
+  supportedLanguages: ['es', 'gl', 'en', 'it', 'pt', 'sv'],
+  defaultLanguage: 'es',
   country: 'España',
   city: 'Narón',
   region: 'Galicia',

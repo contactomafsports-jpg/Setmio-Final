@@ -33,6 +33,7 @@ import { cleanCourtDisplayName, cleanVenueShortName } from '../lib/bookingStatus
 import { buildProductVenueStockMap, resolveTransactionChannel } from '../lib/demoMetrics';
 import {
   AdminLanguageCode,
+  ADMIN_DEFAULT_ACTIVE_LANGUAGES,
   getClubActiveLanguages,
   getClubDefaultLanguage,
   normalizeAdminLanguage,
@@ -1800,9 +1801,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? item.branding.heroImageUrl
             : INITIAL_TENANT.branding.heroImageUrl,
       };
+      let shouldUpgradeLangs = false;
+      try {
+        if (typeof window !== 'undefined' && !localStorage.getItem('setmio_admin_langs_22b')) {
+          shouldUpgradeLangs = true;
+          localStorage.setItem('setmio_admin_langs_22b', '1');
+        }
+      } catch {
+        // Ignore storage errors
+      }
       return {
         ...INITIAL_TENANT,
         ...item,
+        supportedLanguages: shouldUpgradeLangs
+          ? [...ADMIN_DEFAULT_ACTIVE_LANGUAGES]
+          : item.supportedLanguages,
+        defaultLanguage: shouldUpgradeLangs
+          ? 'es'
+          : item.defaultLanguage || 'es',
         taxId: item.taxId || INITIAL_TENANT.taxId,
         branding: mergedBranding,
         settings: {

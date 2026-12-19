@@ -120,6 +120,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     currentUserRole: currentUser.role,
     currentView,
     isWhiteLabelPlayerPreview,
+    language: isClubAdminVariant ? adminLanguage : undefined,
   });
 
   const applyThemeMode = (mode: 'light' | 'dark') => {
@@ -190,7 +191,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1.5 p-1 rounded-full border border-transparent hover:border-slate-200 dark:hover:border-[#1A314D] hover:bg-slate-100/70 dark:hover:bg-[#0E2239] transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer"
-        aria-label="Menú de usuario"
+        aria-label={isClubAdminVariant ? adminT(adminLanguage, 'nav.userMenu') : 'Menú de usuario'}
         aria-expanded={isOpen}
       >
         <div
@@ -249,7 +250,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               </div>
               <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 truncate mt-0.5">
                 {variant === 'admin' && currentTenant?.shortName
-                  ? `${currentTenant.shortName} · ${isReceptionRole ? 'Recepción' : currentUser.email || 'Admin'}`
+                  ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || 'Admin'}`
                   : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
               </div>
             </div>
@@ -370,7 +371,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                           option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
                         }`}
                       >
-                        · Marca blanca
+                        · {isClubAdminVariant ? option.brandLabel : option.brand}
                       </span>
                     )}
                   </button>
@@ -460,7 +461,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                       {variant === 'admin' && currentTenant?.shortName
-                        ? `${currentTenant.shortName} · ${isReceptionRole ? 'Recepción' : currentUser.email || 'Admin'}`
+                        ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || 'Admin'}`
                         : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
                     </div>
                   </div>
@@ -598,7 +599,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                                 option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
                               }`}
                             >
-                              · Marca blanca
+                              · {isClubAdminVariant ? option.brandLabel : option.brand}
                             </span>
                           )}
                         </button>

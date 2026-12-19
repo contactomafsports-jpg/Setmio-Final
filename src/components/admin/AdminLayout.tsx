@@ -114,6 +114,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     currentUserRole: currentUser.role,
     currentView,
     isWhiteLabelPlayerPreview,
+    language: isClubAdmin ? adminLanguage : undefined,
   });
 
   const handleSelectTab = (tab: AdminTab) => {
@@ -778,7 +779,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                               option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
                             }`}
                           >
-                            · Marca blanca
+                            · {option.brandLabel}
                           </span>
                         )}
                       </button>

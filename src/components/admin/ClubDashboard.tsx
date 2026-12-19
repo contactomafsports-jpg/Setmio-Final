@@ -25,7 +25,13 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll } from './AdminUI';
 import { AdminOpenMatchCard } from './AdminOpenMatchCard';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
-import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
+import { getTodayIso } from '../../lib/format';
+import {
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminPercent,
+  formatAdminTime,
+} from '../../lib/adminI18n';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 import {
   buildClubAdminPath,
@@ -61,6 +67,7 @@ export const ClubDashboard: React.FC = () => {
     selectedVenue,
     isConsolidatedView,
     isMultiVenue,
+    adminLanguage,
   } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
@@ -265,8 +272,8 @@ export const ClubDashboard: React.FC = () => {
         courtId: b.courtId,
         courtName: cleanCourtDisplayName(b.courtName || court?.name),
         courtType: court?.courtType || 'Indoor Cristal Pro',
-        sport: bDate !== todayIso ? formatDateDdMmYyyy(bDate) : '',
-        timeSlot: `${startHm}–${endHm}`,
+        sport: bDate !== todayIso ? formatAdminDate(adminLanguage, bDate) : '',
+        timeSlot: `${formatAdminTime(adminLanguage, startHm)}–${formatAdminTime(adminLanguage, endHm)}`,
         startTime: b.startTime,
         endTime: b.endTime,
         creatorName: b.creatorName,
@@ -479,7 +486,7 @@ export const ClubDashboard: React.FC = () => {
                 {
                   id: 'occupancy',
                   label: 'Actividad del turno',
-                  value: `${occupancyPercentage}%`,
+                  value: formatAdminPercent(adminLanguage, occupancyPercentage),
                   hint: `${occupiedCourtsCount}/${totalCourtsCount} pistas ahora · ${todayActiveBookings.length} reservas hoy`,
                   icon: Activity,
                   onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
@@ -488,7 +495,7 @@ export const ClubDashboard: React.FC = () => {
                 {
                   id: 'revenue',
                   label: 'Cobros de hoy',
-                  value: formatEuro(paidTodaySum),
+                  value: formatAdminCurrency(adminLanguage, paidTodaySum, currentTenant.currency || 'EUR'),
                   hint: `${paidFullCount} reservas cobradas`,
                   icon: Euro,
                   onClick: () => navigateAdmin('pos_cafe', '/gestion/tpv'),
@@ -496,7 +503,7 @@ export const ClubDashboard: React.FC = () => {
                 {
                   id: 'pending',
                   label: 'Pendiente hoy',
-                  value: formatEuro(pendingTodaySum),
+                  value: formatAdminCurrency(adminLanguage, pendingTodaySum, currentTenant.currency || 'EUR'),
                   hint: pendingTodaySum > 0 ? `${pendingTodayCount} por cobrar hoy` : 'Al día hoy',
                   icon: Clock,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
@@ -506,7 +513,7 @@ export const ClubDashboard: React.FC = () => {
                 {
                   id: 'occupancy',
                   label: 'Ocupación actual',
-                  value: `${occupancyPercentage}%`,
+                  value: formatAdminPercent(adminLanguage, occupancyPercentage),
                   hint: `${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`,
                   icon: Activity,
                   onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
@@ -515,15 +522,15 @@ export const ClubDashboard: React.FC = () => {
                 {
                   id: 'bookings',
                   label: 'Reservas hoy',
-                  value: formatEuro(totalTodayBookingsAmount),
-                  hint: `Cobrado ${formatEuro(paidTodaySum)} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`,
+                  value: formatAdminCurrency(adminLanguage, totalTodayBookingsAmount, currentTenant.currency || 'EUR'),
+                  hint: `Cobrado ${formatAdminCurrency(adminLanguage, paidTodaySum, currentTenant.currency || 'EUR')} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`,
                   icon: Euro,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
                 },
                 {
                   id: 'pending',
                   label: 'Pendiente cobro',
-                  value: formatEuro(pendingTodaySum),
+                  value: formatAdminCurrency(adminLanguage, pendingTodaySum, currentTenant.currency || 'EUR'),
                   hint: pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy',
                   icon: Clock,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
