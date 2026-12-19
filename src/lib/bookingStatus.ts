@@ -1,4 +1,5 @@
 import { Booking } from '../types/database';
+import { adminT } from './adminI18n';
 
 export type UnifiedBookingStatusCode =
   | 'confirmed'
@@ -46,14 +47,40 @@ export const PAYMENT_STATUS_FILTER_OPTIONS: { value: 'all' | UnifiedPaymentStatu
   { value: 'refunded', label: 'Reembolsado' },
 ];
 
+export function getBookingStatusFilterOptions(
+  lang?: string | null
+): { value: 'all' | UnifiedBookingStatusCode; label: string }[] {
+  return [
+    { value: 'all', label: adminT(lang, 'status.booking.all', undefined, 'Todos los estados') },
+    { value: 'confirmed', label: adminT(lang, 'status.booking.confirmed', undefined, 'Programada') },
+    { value: 'in_progress', label: adminT(lang, 'status.booking.in_progress', undefined, 'En curso') },
+    { value: 'completed', label: adminT(lang, 'status.booking.completed', undefined, 'Finalizada') },
+    { value: 'canceled', label: adminT(lang, 'status.booking.canceled', undefined, 'Cancelada') },
+    { value: 'no_show', label: adminT(lang, 'status.booking.no_show', undefined, 'No presentada') },
+  ];
+}
+
+export function getPaymentStatusFilterOptions(
+  lang?: string | null
+): { value: 'all' | UnifiedPaymentStatusCode; label: string }[] {
+  return [
+    { value: 'all', label: adminT(lang, 'status.payment.all', undefined, 'Todos los pagos') },
+    { value: 'paid', label: adminT(lang, 'status.payment.paid', undefined, 'Pagado') },
+    { value: 'pending', label: adminT(lang, 'status.payment.pending', undefined, 'Pendiente') },
+    { value: 'partially_paid', label: adminT(lang, 'status.payment.partially_paid', undefined, 'Pago parcial') },
+    { value: 'refunded', label: adminT(lang, 'status.payment.refunded', undefined, 'Reembolsado') },
+  ];
+}
+
 export function resolveBookingStatus(
   booking: { status: Booking['status']; startTime: string; endTime?: string },
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  lang?: string | null
 ): ResolvedBookingStatus {
   if (booking.status === 'canceled') {
     return {
       code: 'canceled',
-      label: 'Cancelada',
+      label: lang ? adminT(lang, 'status.booking.canceled', undefined, 'Cancelada') : 'Cancelada',
       badgeClass:
         'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-400 dark:border-[#1A314D]',
       dotClass: 'bg-[#64748B]',
@@ -63,7 +90,7 @@ export function resolveBookingStatus(
   if (booking.status === 'no_show') {
     return {
       code: 'no_show',
-      label: 'No presentada',
+      label: lang ? adminT(lang, 'status.booking.no_show', undefined, 'No presentada') : 'No presentada',
       badgeClass:
         'bg-[#0B1A2D]/8 text-[#0B1A2D] border-[#0B1A2D]/20 dark:bg-white/10 dark:text-slate-200 dark:border-white/20',
       dotClass: 'bg-[#0B1A2D] dark:bg-slate-300',
@@ -83,7 +110,7 @@ export function resolveBookingStatus(
   ) {
     return {
       code: 'completed',
-      label: 'Finalizada',
+      label: lang ? adminT(lang, 'status.booking.completed', undefined, 'Finalizada') : 'Finalizada',
       badgeClass:
         'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-300 dark:border-[#1A314D]',
       dotClass: 'bg-[#64748B]',
@@ -100,7 +127,7 @@ export function resolveBookingStatus(
   ) {
     return {
       code: 'in_progress',
-      label: 'En curso',
+      label: lang ? adminT(lang, 'status.booking.in_progress', undefined, 'En curso') : 'En curso',
       badgeClass:
         'bg-[#8B5CF6]/15 text-[#8B5CF6] border-[#8B5CF6]/35 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/45',
       dotClass: 'bg-[#8B5CF6]',
@@ -109,7 +136,7 @@ export function resolveBookingStatus(
 
   return {
     code: 'confirmed',
-    label: 'Programada',
+    label: lang ? adminT(lang, 'status.booking.confirmed', undefined, 'Programada') : 'Programada',
     badgeClass:
       'bg-[#F5F7F8] text-[#0B1A2D] border-slate-200 dark:bg-[#0E2239] dark:text-white dark:border-[#1A314D]',
     dotClass: 'bg-[#B7F229]',
@@ -122,14 +149,15 @@ export function resolvePaymentStatus(
     paymentStatus: Booking['paymentStatus'];
     totalPrice: number;
     participants?: Array<{ paid: boolean; amount?: number }>;
-  }
+  },
+  lang?: string | null
 ): ResolvedPaymentStatus {
   const total = Math.max(0, Number(booking.totalPrice || 0));
 
   if (booking.paymentStatus === 'refunded') {
     return {
       code: 'refunded',
-      label: 'Reembolsado',
+      label: lang ? adminT(lang, 'status.payment.refunded', undefined, 'Reembolsado') : 'Reembolsado',
       badgeClass:
         'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-300 dark:border-[#1A314D]',
       dotClass: 'bg-[#64748B]',
@@ -141,7 +169,7 @@ export function resolvePaymentStatus(
   if (booking.status === 'canceled') {
     return {
       code: 'pending',
-      label: 'Sin cobro',
+      label: lang ? adminT(lang, 'status.payment.noCharge', undefined, 'Sin cobro') : 'Sin cobro',
       badgeClass:
         'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-400 dark:border-[#1A314D]',
       dotClass: 'bg-[#64748B]',
@@ -153,7 +181,7 @@ export function resolvePaymentStatus(
   if (booking.paymentStatus === 'paid') {
     return {
       code: 'paid',
-      label: 'Pagado',
+      label: lang ? adminT(lang, 'status.payment.paid', undefined, 'Pagado') : 'Pagado',
       badgeClass:
         'bg-[#B7F229]/22 text-[#0B1A2D] border-[#B7F229]/55 dark:bg-[#B7F229]/15 dark:text-[#B7F229] dark:border-[#B7F229]/35',
       dotClass: 'bg-[#B7F229]',
@@ -183,7 +211,7 @@ export function resolvePaymentStatus(
 
     return {
       code: 'partially_paid',
-      label: 'Pendiente',
+      label: lang ? adminT(lang, 'status.payment.pending', undefined, 'Pendiente') : 'Pendiente',
       badgeClass:
         'bg-[#8B5CF6]/12 text-[#0B1A2D] border-[#8B5CF6]/30 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/40',
       dotClass: 'bg-[#8B5CF6]',
@@ -194,7 +222,7 @@ export function resolvePaymentStatus(
 
   return {
     code: 'pending',
-    label: 'Pendiente',
+    label: lang ? adminT(lang, 'status.payment.pending', undefined, 'Pendiente') : 'Pendiente',
     badgeClass:
       'bg-[#8B5CF6]/12 text-[#0B1A2D] border-[#8B5CF6]/30 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/40',
     dotClass: 'bg-[#8B5CF6]',

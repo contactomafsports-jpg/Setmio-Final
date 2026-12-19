@@ -66,8 +66,18 @@ import {
   useHeaderCollapseObserver,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatLevelEs, formatNumberEs, formatTime24h } from '../../lib/format';
-import { areAllFemaleNames, getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
+import { formatTime24h } from '../../lib/format';
+import { getAdminMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminDateFull,
+  formatAdminLevel,
+  formatAdminNumber,
+  formatAdminPercent,
+  getAdminLocaleTag,
+} from '../../lib/adminI18n';
 import {
   isCoachStaffRole,
   readStoredStaffList,
@@ -239,16 +249,104 @@ const parseFlexibleDate = (raw?: string): Date | null => {
   return null;
 };
 
-const formatSpanishFullDate = (raw?: string): string => {
+const formatSchoolDate = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
   const dt = parseFlexibleDate(raw);
-  if (!dt) return raw?.trim() || '';
-  const formatted = dt.toLocaleDateString('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+  return dt ? formatAdminDate(lang, dt) : raw.trim();
+};
+
+const translateSchoolWeekday = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  const clean = raw.trim().toLowerCase();
+  const keyMap: Record<string, string> = {
+    lunes: 'school.day.monday',
+    martes: 'school.day.tuesday',
+    miércoles: 'school.day.wednesday',
+    miercoles: 'school.day.wednesday',
+    jueves: 'school.day.thursday',
+    viernes: 'school.day.friday',
+    sábado: 'school.day.saturday',
+    sabado: 'school.day.saturday',
+    domingo: 'school.day.sunday',
+    'día extra': 'school.day.extra',
+    'dia extra': 'school.day.extra',
+    'sesión única': 'school.day.single',
+    'sesion unica': 'school.day.single',
+    sesión: 'school.day.session',
+    sesion: 'school.day.session',
+  };
+  const key = keyMap[clean];
+  return key ? adminT(lang, key) : raw;
+};
+
+const translateSchoolLevelLabel = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  let text = normalizeSchoolLevelLabel(raw);
+  text = text
+    .replace(/\bCompetición FEP\b/gi, adminT(lang, 'school.level.competition'))
+    .replace(/\bMedio-Alto\b/gi, adminT(lang, 'school.level.midHigh'))
+    .replace(/\bAbierto\b/gi, adminT(lang, 'school.level.open'))
+    .replace(/\b(Nivel|Nivell)\b/gi, adminT(lang, 'school.level.label'));
+  text = text.replace(/\d+[.,]\d+/g, (m) => {
+    const num = parseFloat(m.replace(',', '.'));
+    return Number.isFinite(num) ? formatAdminLevel(lang, num, 2) : m;
   });
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+  return text;
+};
+
+const translateSchoolDurationLabel = (
+  group: Pick<SchoolGroupItem, 'type' | 'durationLabel' | 'days' | 'sessions' | 'classesPerWeek' | 'totalWeeks'>,
+  lang: string
+): string => {
+  if (group.type === 'single_class') {
+    return adminT(lang, 'school.duration.singleClass');
+  }
+  const totalCount =
+    group.sessions?.length ||
+    (group.totalWeeks || (group.type === 'course_quarterly' ? 12 : 4)) *
+      (group.classesPerWeek || group.days.length || 2);
+  if (group.type === 'group') {
+    const localizedDays = group.days.map((d) => translateSchoolWeekday(d, lang));
+    const andWord = adminT(lang, 'school.duration.and');
+    const daysJoined =
+      localizedDays.length > 1
+        ? `${localizedDays.slice(0, -1).join(', ')} ${andWord} ${localizedDays[localizedDays.length - 1]}`
+        : localizedDays[0] || '';
+    return adminT(lang, 'school.duration.groupContinuous', { days: daysJoined });
+  }
+  if (group.type === 'course_quarterly') {
+    return adminT(lang, 'school.duration.quarterly', { count: totalCount });
+  }
+  return adminT(lang, 'school.duration.monthly', { count: totalCount });
+};
+
+const translateSchoolSessionLabel = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (/^clase única$/i.test(trimmed)) {
+    return adminT(lang, 'school.session.singleClassLabel');
+  }
+  const sesMatch = trimmed.match(/^sesión\s*#(\d+)$/i);
+  if (sesMatch) {
+    return adminT(lang, 'school.session.title', { num: sesMatch[1] });
+  }
+  const clsMatch = trimmed.match(/^clase\s*#(\d+)\s*\(([^)]+)\)$/i);
+  if (clsMatch) {
+    return `${adminT(lang, 'school.session.title', { num: clsMatch[1] })} (${formatSchoolDate(clsMatch[2], lang)})`;
+  }
+  return raw;
+};
+
+const translateSchoolPaymentMethod = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  const clean = raw.trim();
+  const map: Record<string, string> = {
+    'Transferencia bancaria SEPA': 'school.coachPay.methodSepa',
+    'Remesa Nómina / Proveedores': 'school.coachPay.methodPayroll',
+    'Efectivo en Caja Club': 'school.coachPay.methodCash',
+    'Cheque / Pagaré': 'school.coachPay.methodCheck',
+  };
+  return map[clean] ? adminT(lang, map[clean]) : clean;
 };
 
 const extractTimeRange = (raw?: string): string => {
@@ -258,14 +356,15 @@ const extractTimeRange = (raw?: string): string => {
 };
 
 const getSingleClassDisplayInfo = (
-  group: Pick<SchoolGroupItem, 'startDate' | 'schedule' | 'days' | 'sessions'>
+  group: Pick<SchoolGroupItem, 'startDate' | 'schedule' | 'days' | 'sessions'>,
+  lang = 'es'
 ): { fullDate: string; timeRange: string; fullDateTime: string; isoDate: string } => {
   const rawDate = group.startDate || group.sessions?.[0]?.date || '';
   const parsed = parseFlexibleDate(rawDate);
   const isoDate = parsed
     ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`
     : '';
-  const fullDate = parsed ? formatSpanishFullDate(isoDate) : (group.days?.[0] || '').trim();
+  const fullDate = parsed ? formatAdminDateFull(lang, parsed) : translateSchoolWeekday(group.days?.[0] || '', lang);
   const timeRange = extractTimeRange(group.schedule);
   const fullDateTime = [fullDate, timeRange].filter(Boolean).join(' · ');
   return { fullDate, timeRange, fullDateTime, isoDate };
@@ -968,8 +1067,34 @@ export const AdminSchool: React.FC = () => {
     isConsolidatedView,
     saveScrollSnapshot,
     consumeScrollSnapshot,
-    t,
+    adminLanguage,
   } = useApp();
+
+  const tt = useCallback(
+    (key: string, params?: Record<string, string | number>, fallback?: string) =>
+      adminT(adminLanguage, key, params, fallback),
+    [adminLanguage]
+  );
+  const fmtMoney = useCallback(
+    (amount: number | string | null | undefined, decimals = 2) =>
+      formatAdminCurrency(adminLanguage, amount, 'EUR', decimals),
+    [adminLanguage]
+  );
+  const fmtLevel = useCallback(
+    (lvl: number | string | null | undefined, decimals = 2) =>
+      formatAdminLevel(adminLanguage, lvl, decimals),
+    [adminLanguage]
+  );
+  const fmtNum = useCallback(
+    (val: number | string | null | undefined, decimals = 0) =>
+      formatAdminNumber(adminLanguage, val, decimals),
+    [adminLanguage]
+  );
+  const fmtPct = useCallback(
+    (val: number | string | null | undefined, decimals = 0) =>
+      formatAdminPercent(adminLanguage, val, decimals),
+    [adminLanguage]
+  );
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
@@ -1143,12 +1268,12 @@ export const AdminSchool: React.FC = () => {
       const effStatus = getEffectiveSessionStatus(selectedSessionDetail);
       const statusLabel =
         effStatus === 'completed'
-          ? 'Impartida'
+          ? tt('school.sessionStatus.completed')
           : effStatus === 'in_progress'
-          ? 'En curso'
+          ? tt('school.sessionStatus.inProgress')
           : effStatus === 'cancelled'
-          ? 'Cancelada'
-          : 'Programada';
+          ? tt('school.sessionStatus.cancelled')
+          : tt('school.sessionStatus.scheduled');
       const statusBadgeClass =
         effStatus === 'completed'
           ? 'bg-[#B7F229] text-[#0B1A2D]'
@@ -1159,7 +1284,7 @@ export const AdminSchool: React.FC = () => {
         {
           pageArchetypeOverride: 'detalle',
           heroOverlayHeader: true,
-          stickyTitle: `Sesión #${selectedSessionDetail.sessionNumber}`,
+          stickyTitle: tt('school.session.title', { num: selectedSessionDetail.sessionNumber }),
           isTitleCollapsed: computeIsHeaderTitleCollapsed(schoolDetailTitleRef.current),
           backAction: () => closeSessionDetailRef.current(),
           statusBadge: (
@@ -1176,7 +1301,11 @@ export const AdminSchool: React.FC = () => {
     }
     const kind = getSchoolConceptKind(selectedGroupDetail);
     const conceptLabel =
-      kind === 'single_class' ? 'Clase suelta' : kind === 'group' ? 'Grupo' : 'Curso';
+      kind === 'single_class'
+        ? tt('school.kind.singleClass')
+        : kind === 'group'
+        ? tt('school.kind.group')
+        : tt('school.kind.course');
     const badgeClass =
       kind === 'group'
         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
@@ -1211,6 +1340,7 @@ export const AdminSchool: React.FC = () => {
     setHeaderSync,
     clearHeaderSync,
     schoolDetailOwner,
+    tt,
   ]);
 
   const handleSchoolDetailCollapse = useCallback(
@@ -1279,7 +1409,7 @@ export const AdminSchool: React.FC = () => {
   // New Modals for Sessions, Absences, Club Notices & Coach Payments
   const [isReportAbsenceModalOpen, setIsReportAbsenceModalOpen] = useState(false);
   const [absenceStudentName, setAbsenceStudentName] = useState('');
-  const [absenceReason, setAbsenceReason] = useState('Motivos de salud / Lesión muscular');
+  const [absenceReason, setAbsenceReason] = useState(() => adminT(adminLanguage, 'school.absence.reasonHealth'));
   const [absenceTargetSessionId, setAbsenceTargetSessionId] = useState<string>('');
 
   const [isClubNoticeModalOpen, setIsClubNoticeModalOpen] = useState(false);
@@ -1290,12 +1420,12 @@ export const AdminSchool: React.FC = () => {
   const [isCoachPaymentModalOpen, setIsCoachPaymentModalOpen] = useState(false);
   const [coachPaymentCoach, setCoachPaymentCoach] = useState<SchoolCoachItem | null>(null);
   const [coachPaymentAmount, setCoachPaymentAmount] = useState<number>(0);
-  const [coachPaymentConcept, setCoachPaymentConcept] = useState('Liquidación honorarios de docencia');
+  const [coachPaymentConcept, setCoachPaymentConcept] = useState(() => adminT(adminLanguage, 'school.coachPay.defaultConcept'));
   const [coachPaymentMethod, setCoachPaymentMethod] = useState('Transferencia bancaria SEPA');
 
   const [isAddSessionModalOpen, setIsAddSessionModalOpen] = useState(false);
   const [sessionFormData, setSessionFormData] = useState({
-    topic: 'Clínica táctica de lectura y defensa en cruzado',
+    topic: adminT(adminLanguage, 'school.addSession.defaultTopic'),
     date: '19/12/2026',
     time: '19:00 - 20:00',
     courtName: courts[0]?.name || 'Pista 1 — Panorámica WPT',
@@ -1396,7 +1526,7 @@ export const AdminSchool: React.FC = () => {
       groupName: studentFormData.groupName,
       paymentStatus: studentFormData.paymentStatus,
       attendancesCount: 0,
-      joinDate: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      joinDate: new Date().toLocaleDateString(getAdminLocaleTag(adminLanguage), { day: '2-digit', month: '2-digit', year: 'numeric' }),
     };
 
     setStudentsList((prev) => [newStudent, ...prev]);
@@ -1429,8 +1559,11 @@ export const AdminSchool: React.FC = () => {
     }
 
     triggerDemoToast(
-      'Alumno Matriculado',
-      `${newStudent.name} ha sido inscrito en ${studentFormData.groupName || 'la escuela'}.`,
+      tt('school.toast.studentAddedTitle'),
+      tt('school.toast.studentAddedDesc', {
+        name: newStudent.name,
+        group: studentFormData.groupName || tt('school.toast.schoolFallback'),
+      }),
       'success'
     );
     setStudentFormData({
@@ -1509,26 +1642,26 @@ export const AdminSchool: React.FC = () => {
 
     setCoachesList((prev) => [...prev, newCoach]);
     triggerDemoToast(
-      'Profesor Dado de Alta',
-      `${newCoach.name} ha sido registrado como ${newCoach.roleTitle} en el club y sincronizado con Personal.`,
+      tt('school.toast.coachAddedTitle'),
+      tt('school.toast.coachAddedDesc', { name: newCoach.name, role: newCoach.roleTitle }),
       'success'
     );
     setCoachFormData({
       name: '',
-      roleTitle: 'Monitor de Pistas & Tecnificación',
-      certification: 'Monitor Titulado FEP / FGP',
+      roleTitle: tt('school.coachForm.defaultRole'),
+      certification: tt('school.coachForm.defaultCert'),
       phone: '+34 600 00 00 00',
       email: '',
       hourlyRate: 30.0,
       weeklyHours: 20,
-      bio: 'Entrenador oficial con experiencia en iniciación y competición escolar.',
+      bio: tt('school.coachForm.defaultBio'),
     });
     setIsNewCoachModalOpen(false);
   };
 
   const openEditGroupOrCourse = (group: SchoolGroupItem) => {
     if (group.type === 'single_class') {
-      const info = getSingleClassDisplayInfo(group);
+      const info = getSingleClassDisplayInfo(group, adminLanguage);
       setEditingSingleClass(group);
       setClassFormData({
         name: group.name,
@@ -1628,8 +1761,10 @@ export const AdminSchool: React.FC = () => {
       }
 
       triggerDemoToast(
-        isEditingAsGroup ? 'Grupo Actualizado' : t('school.groupUpdated', 'Curso Actualizado'),
-        `${isEditingAsGroup ? 'El grupo' : 'El curso'} "${groupFormData.name}" ha sido actualizado con éxito.`,
+        isEditingAsGroup ? tt('school.toast.groupUpdatedTitle') : tt('school.toast.courseUpdatedTitle'),
+        tt(isEditingAsGroup ? 'school.toast.groupUpdatedDesc' : 'school.toast.courseUpdatedDesc', {
+          name: groupFormData.name,
+        }),
         'success'
       );
     } else {
@@ -1671,8 +1806,11 @@ export const AdminSchool: React.FC = () => {
 
       setGroups((prev) => [newGroup, ...prev]);
       triggerDemoToast(
-        isEditingAsGroup ? 'Grupo Creado' : t('school.groupCreated', 'Curso Creado'),
-        `${isEditingAsGroup ? 'Nuevo grupo' : 'Nuevo curso'} "${groupFormData.name}" programado con ${totalClassesCount} sesiones.`,
+        isEditingAsGroup ? tt('school.toast.groupCreatedTitle') : tt('school.toast.courseCreatedTitle'),
+        tt(isEditingAsGroup ? 'school.toast.groupCreatedDesc' : 'school.toast.courseCreatedDesc', {
+          name: groupFormData.name,
+          count: totalClassesCount,
+        }),
         'success'
       );
     }
@@ -1688,10 +1826,8 @@ export const AdminSchool: React.FC = () => {
       if (s.id === sessionId) {
         const next = !s.holdClassAnyway;
         triggerDemoToast(
-          next ? 'Clase Confirmada' : 'Aviso de Ausencias Activo',
-          next
-            ? 'La sesión se impartirá con normalidad aunque haya alumnos con falta de asistencia.'
-            : 'Se notificará al monitor y a secretaría para gestionar las ausencias pendientes.',
+          next ? tt('school.toast.holdOnTitle') : tt('school.toast.holdOffTitle'),
+          next ? tt('school.toast.holdOnDesc') : tt('school.toast.holdOffDesc'),
           next ? 'success' : 'info'
         );
         return { ...s, holdClassAnyway: next };
@@ -1716,10 +1852,8 @@ export const AdminSchool: React.FC = () => {
     setSelectedGroupDetail(updatedGroup);
     setGroups((prev) => prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)));
     triggerDemoToast(
-      'Política de Impartición Actualizada',
-      next
-        ? 'Todas las clases del grupo se imparten siempre con los alumnos que asistan.'
-        : 'Las clases requerirán confirmación si hay más de 2 ausencias.',
+      tt('school.toast.policyTitle'),
+      next ? tt('school.toast.policyOnDesc') : tt('school.toast.policyOffDesc'),
       'info'
     );
   };
@@ -1744,8 +1878,8 @@ export const AdminSchool: React.FC = () => {
     setSelectedGroupDetail(updated);
     setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
     triggerDemoToast(
-      'Calendario de Clases Regenerado',
-      `Se han recalculado automáticamente ${sessions.length} clases con fechas correlativas.`,
+      tt('school.toast.regenTitle'),
+      tt('school.toast.regenDesc', { count: sessions.length }),
       'success'
     );
   };
@@ -1803,8 +1937,8 @@ export const AdminSchool: React.FC = () => {
     setGroups((prev) => prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)));
 
     triggerDemoToast(
-      'Ausencia Notificada',
-      `Falta de ${absenceStudentName} registrada para la sesión. Motivo: ${absenceReason}.`,
+      tt('school.toast.absenceTitle'),
+      tt('school.toast.absenceDesc', { name: absenceStudentName, reason: absenceReason }),
       'info'
     );
     setIsReportAbsenceModalOpen(false);
@@ -1818,7 +1952,7 @@ export const AdminSchool: React.FC = () => {
 
     const newNotice: SchoolClubNotice = {
       id: `notice-${Date.now()}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      date: formatAdminDate(adminLanguage, new Date()),
       title: clubNoticeTitle,
       message: clubNoticeMessage,
       channel: clubNoticeChannel,
@@ -1830,8 +1964,12 @@ export const AdminSchool: React.FC = () => {
     setGroups((prev) => prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)));
 
     triggerDemoToast(
-      'Comunicado Emitido a los Alumnos',
-      `Notificación enviada a los ${selectedGroupDetail.students.length} alumnos de ${selectedGroupDetail.name} vía ${clubNoticeChannel.toUpperCase()}.`,
+      tt('school.toast.noticeSentTitle'),
+      tt('school.toast.noticeSentDesc', {
+        count: selectedGroupDetail.students.length,
+        name: selectedGroupDetail.name,
+        channel: clubNoticeChannel.toUpperCase(),
+      }),
       'success'
     );
     setIsClubNoticeModalOpen(false);
@@ -1865,8 +2003,8 @@ export const AdminSchool: React.FC = () => {
     setGroups((prev) => prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)));
 
     triggerDemoToast(
-      'Clase Adicional Creada',
-      `Sesión #${nextNumber} agregada manualmente al calendario del grupo.`,
+      tt('school.toast.manualSessionTitle'),
+      tt('school.toast.manualSessionDesc', { num: nextNumber }),
       'success'
     );
     setIsAddSessionModalOpen(false);
@@ -1876,7 +2014,7 @@ export const AdminSchool: React.FC = () => {
   const handleOpenCoachPayment = (coach: SchoolCoachItem) => {
     setCoachPaymentCoach(coach);
     setCoachPaymentAmount(coach.accumulatedFees || (coach.weeklyHours * coach.hourlyRate));
-    setCoachPaymentConcept(`Liquidación honorarios docencia (${coach.weeklyHours}h)`);
+    setCoachPaymentConcept(tt('school.coachPay.defaultConceptHours', { hours: coach.weeklyHours }));
     setIsCoachPaymentModalOpen(true);
   };
 
@@ -1886,7 +2024,7 @@ export const AdminSchool: React.FC = () => {
 
     const paymentRecord: CoachPaymentRecord = {
       id: `pay-${Date.now()}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      date: formatAdminDate(adminLanguage, new Date()),
       amount: Number(coachPaymentAmount),
       concept: coachPaymentConcept,
       method: coachPaymentMethod,
@@ -1917,8 +2055,12 @@ export const AdminSchool: React.FC = () => {
     }
 
     triggerDemoToast(
-      'Liquidación Registrada',
-      `Se ha abonado ${formatEuro(coachPaymentAmount)} a ${coachPaymentCoach.name} mediante ${coachPaymentMethod}.`,
+      tt('school.toast.coachPaidTitle'),
+      tt('school.toast.coachPaidDesc', {
+        amount: fmtMoney(coachPaymentAmount),
+        name: coachPaymentCoach.name,
+        method: translateSchoolPaymentMethod(coachPaymentMethod, adminLanguage),
+      }),
       'success'
     );
     setIsCoachPaymentModalOpen(false);
@@ -1981,8 +2123,8 @@ export const AdminSchool: React.FC = () => {
       setEditingSingleClass(null);
       setIsNewClassModalOpen(false);
       triggerDemoToast(
-        'Clase actualizada',
-        `Los datos de "${updatedClass.name}" se han guardado correctamente.`,
+        tt('school.toast.classUpdatedTitle'),
+        tt('school.toast.classUpdatedDesc', { name: updatedClass.name }),
         'success'
       );
       return;
@@ -2025,8 +2167,8 @@ export const AdminSchool: React.FC = () => {
     setGroups((prev) => [newClass, ...prev]);
     setIsNewClassModalOpen(false);
     triggerDemoToast(
-      t('school.classCreated', 'Clase Suelta Creada'),
-      `La sesión "${classFormData.name}" está disponible para reservas.`,
+      tt('school.toast.classCreatedTitle'),
+      tt('school.toast.classCreatedDesc', { name: classFormData.name }),
       'success'
     );
   };
@@ -2038,14 +2180,18 @@ export const AdminSchool: React.FC = () => {
 
     const channelName =
       inviteChannel === 'whatsapp'
-        ? t('school.inviteChannelWhatsApp', 'WhatsApp')
+        ? tt('school.inviteChannelWhatsApp')
         : inviteChannel === 'email'
-        ? t('school.inviteChannelEmail', 'Correo Electrónico')
-        : t('school.inviteChannelPush', 'Notificación Push');
+        ? tt('school.inviteChannelEmail')
+        : tt('school.inviteChannelPush');
 
     triggerDemoToast(
-      t('school.inviteSent', 'Invitación Enviada'),
-      `Invitación enviada a ${inviteSelectedUser} mediante ${channelName} para el grupo "${inviteModalGroup.name}".`,
+      tt('school.toast.inviteSentTitle'),
+      tt('school.toast.inviteSentDesc', {
+        user: inviteSelectedUser,
+        channel: channelName,
+        group: inviteModalGroup.name,
+      }),
       'success'
     );
     setInviteModalGroup(null);
@@ -2060,8 +2206,8 @@ export const AdminSchool: React.FC = () => {
       )
     );
     triggerDemoToast(
-      t('school.publishedSpots', 'Plazas Publicadas'),
-      `Hueco libre ofertado en la app para jugadores externos y notificado a la lista de espera.`,
+      tt('school.toast.publishedTitle'),
+      tt('school.toast.publishedDesc'),
       'success'
     );
     setConfirmPublishClass(null);
@@ -2082,11 +2228,17 @@ export const AdminSchool: React.FC = () => {
 
     const targetGroupId = bestMatchingGroup ? bestMatchingGroup.id : playerGroups[0]?.id || '';
     const scheduleLabel =
-      group.type === 'single_class' ? getSingleClassDisplayInfo(group).fullDateTime : group.schedule;
+      group.type === 'single_class' ? getSingleClassDisplayInfo(group, adminLanguage).fullDateTime : group.schedule;
     setSelectedGroupIdForClass(targetGroupId);
-    setClassConvocatoriaSubject(`Plaza disponible en ${group.name} (${scheduleLabel})`);
+    setClassConvocatoriaSubject(tt('school.notify.defaultSubject', { name: group.name, schedule: scheduleLabel }));
     setClassConvocatoriaMessage(
-      `¡Hola! Quedan ${vacantCount} plaza(s) disponible(s) en la sesión "${group.name}" impartida por ${group.coachName} en ${group.courtName}. Horario: ${scheduleLabel}. Reserva tu plaza y gestiona el pago de forma inmediata:`
+      tt('school.notify.defaultMessage', {
+        count: vacantCount,
+        name: group.name,
+        coach: group.coachName,
+        court: group.courtName,
+        schedule: scheduleLabel,
+      })
     );
     setClassChannels({ push: true, whatsapp: true, email: false });
   };
@@ -2122,8 +2274,13 @@ export const AdminSchool: React.FC = () => {
 
     setNotifyGroupSchoolItem(null);
     triggerDemoToast(
-      'Convocatoria Enviada',
-      `Notificación enviada a los ${targetGroup.memberCount} socios de "${targetGroup.name}" vía ${activeChannels.map((c) => c.toUpperCase()).join(' + ') || 'Push'}. ${vacantCount} plaza(s) convocada(s).`,
+      tt('school.toast.convocatoriaTitle'),
+      tt('school.toast.convocatoriaDesc', {
+        count: targetGroup.memberCount,
+        group: targetGroup.name,
+        channels: activeChannels.map((c) => c.toUpperCase()).join(' + ') || 'Push',
+        spots: vacantCount,
+      }),
       'success'
     );
   };
@@ -2137,8 +2294,10 @@ export const AdminSchool: React.FC = () => {
       setSelectedGroupDetail(null);
     }
     triggerDemoToast(
-      t('school.groupDeleted', isSingle ? 'Clase Eliminada' : 'Curso Eliminado'),
-      `${isSingle ? 'La clase' : 'El curso'} "${confirmDeleteGroup.name}" ha sido eliminad${isSingle ? 'a' : 'o'}.`,
+      isSingle ? tt('school.toast.classDeletedTitle') : tt('school.toast.courseDeletedTitle'),
+      tt(isSingle ? 'school.toast.classDeletedDesc' : 'school.toast.courseDeletedDesc', {
+        name: confirmDeleteGroup.name,
+      }),
       'info'
     );
     setConfirmDeleteGroup(null);
@@ -2151,7 +2310,7 @@ export const AdminSchool: React.FC = () => {
     const kind = getSchoolConceptKind(selectedGroupDetail);
     const entry: SchoolNoteEntry = {
       id: `gn-${Date.now()}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      date: formatAdminDate(adminLanguage, new Date()),
       author: selectedGroupDetail.coachName,
       text: groupNoteDraft.trim(),
     };
@@ -2164,11 +2323,11 @@ export const AdminSchool: React.FC = () => {
     setGroupNoteDraft('');
     triggerDemoToast(
       kind === 'single_class'
-        ? 'Nota de la clase guardada'
+        ? tt('school.toast.groupNoteClassTitle')
         : kind === 'group'
-        ? 'Nota del grupo guardada'
-        : 'Nota del curso guardada',
-      `Nota añadida al seguimiento de ${selectedGroupDetail.name}.`,
+        ? tt('school.toast.groupNoteGroupTitle')
+        : tt('school.toast.groupNoteCourseTitle'),
+      tt('school.toast.groupNoteDesc', { name: selectedGroupDetail.name }),
       'success'
     );
   };
@@ -2179,8 +2338,8 @@ export const AdminSchool: React.FC = () => {
     if (!clean) return;
     const entry: SchoolNoteEntry = {
       id: `sn-${Date.now()}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-      author: selectedGroupDetail?.coachName || 'Dirección Técnica',
+      date: formatAdminDate(adminLanguage, new Date()),
+      author: selectedGroupDetail?.coachName || tt('school.kpi.coachesHint'),
       text: clean,
     };
 
@@ -2204,7 +2363,7 @@ export const AdminSchool: React.FC = () => {
         email: `${studentName.toLowerCase().replace(/\s+/g, '.')}@email.es`,
         level: '3.0',
         type: 'regular',
-        groupName: selectedGroupDetail?.name || 'Escuela Club',
+        groupName: selectedGroupDetail?.name || tt('school.title'),
         paymentStatus: 'paid',
         attendancesCount: 1,
         joinDate: entry.date,
@@ -2216,7 +2375,11 @@ export const AdminSchool: React.FC = () => {
 
     setStudentNoteDraft('');
     setEditingStudentNoteName(null);
-    triggerDemoToast('Nota individual guardada', `Seguimiento actualizado para ${studentName}.`, 'success');
+    triggerDemoToast(
+      tt('school.toast.studentNoteTitle'),
+      tt('school.toast.studentNoteDesc', { name: studentName }),
+      'success'
+    );
   };
 
   // Abrir hoja interactiva de Pasar Lista para una sesión o la sesión activa del grupo
@@ -2281,7 +2444,7 @@ export const AdminSchool: React.FC = () => {
     const presentCount = presentNames.length;
     const cleanNote = rollCallNote.trim();
 
-    let targetSessionLabel = 'Sesión del grupo';
+    let targetSessionLabel = tt('school.rollCall.sessionGroupLabel');
     let wasAlreadyCompleted = false;
 
     const existingSessions = selectedGroupDetail.sessions || [];
@@ -2305,7 +2468,7 @@ export const AdminSchool: React.FC = () => {
             {
               id: `sess-roll-${Date.now()}`,
               sessionNumber: 1,
-              date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+              date: formatAdminDate(adminLanguage, new Date()),
               dayOfWeek: selectedGroupDetail.days[0] || 'Sesión',
               time: selectedGroupDetail.schedule,
               courtName: selectedGroupDetail.courtName,
@@ -2322,7 +2485,7 @@ export const AdminSchool: React.FC = () => {
       ? [
           {
             id: `gn-roll-${Date.now()}`,
-            date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+            date: formatAdminDate(adminLanguage, new Date()),
             author: selectedGroupDetail.coachName,
             text: cleanNote,
             sessionLabel: targetSessionLabel,
@@ -2352,8 +2515,12 @@ export const AdminSchool: React.FC = () => {
 
     setIsRollCallModalOpen(false);
     triggerDemoToast(
-      'Asistencia Registrada',
-      `${targetSessionLabel}: ${presentCount} presente(s) de ${selectedGroupDetail.students.length}.`,
+      tt('school.toast.rollCallTitle'),
+      tt('school.toast.rollCallDesc', {
+        label: translateSchoolSessionLabel(targetSessionLabel, adminLanguage),
+        present: presentCount,
+        total: selectedGroupDetail.students.length,
+      }),
       'success'
     );
   };
@@ -2448,8 +2615,12 @@ export const AdminSchool: React.FC = () => {
         const isSingleClass = conceptKind === 'single_class';
         const isGroup = conceptKind === 'group';
         const isCourse = conceptKind === 'course';
-        const singleClassInfo = isSingleClass ? getSingleClassDisplayInfo(selectedGroupDetail) : null;
-        const conceptBadgeLabel = isSingleClass ? 'Clase suelta' : isGroup ? 'Grupo' : 'Curso';
+        const singleClassInfo = isSingleClass ? getSingleClassDisplayInfo(selectedGroupDetail, adminLanguage) : null;
+        const conceptBadgeLabel = isSingleClass
+          ? tt('school.kind.singleClass')
+          : isGroup
+          ? tt('school.kind.group')
+          : tt('school.kind.course');
         const detailVenueLabel = getVenueLabelByCourtName(selectedGroupDetail.courtName, selectedGroupDetail.venueId);
         const openSpotsCount = Math.max(
           0,
@@ -2487,12 +2658,12 @@ export const AdminSchool: React.FC = () => {
           const sessionStatus = getEffectiveSessionStatus(selectedSessionDetail);
           const sessionStatusLabel =
             sessionStatus === 'completed'
-              ? 'Impartida'
+              ? tt('school.sessionStatus.completed')
               : sessionStatus === 'in_progress'
-              ? 'En curso'
+              ? tt('school.sessionStatus.inProgress')
               : sessionStatus === 'cancelled'
-              ? 'Cancelada'
-              : 'Programada';
+              ? tt('school.sessionStatus.cancelled')
+              : tt('school.sessionStatus.scheduled');
           const sessionStatusBadgeClass =
             sessionStatus === 'completed'
               ? 'bg-[#B7F229]/30 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229]'
@@ -2504,7 +2675,7 @@ export const AdminSchool: React.FC = () => {
             selectedGroupDetail.students
           );
           const sessionAbsences = attendanceSummary.enrolledAbsences;
-          const parentKindLabel = isGroup ? 'Grupo' : 'Curso';
+          const parentKindLabel = isGroup ? tt('school.kind.group') : tt('school.kind.course');
 
           return (
             <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
@@ -2513,12 +2684,12 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={closeSessionDetail}
-                    aria-label="Volver al curso"
-                    title="Volver"
+                    aria-label={tt('school.action.backToCourse')}
+                    title={tt('school.action.back')}
                     className="min-h-[44px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-2 transition active:scale-95 cursor-pointer shrink-0 shadow-2xs text-xs font-bold"
                   >
                     <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-                    <span>Volver</span>
+                    <span>{tt('school.action.back')}</span>
                   </button>
 
                   <span
@@ -2544,11 +2715,11 @@ export const AdminSchool: React.FC = () => {
                     ref={schoolDetailTitleRef}
                     className="text-[22px] sm:text-[26px] leading-[1.2] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
                   >
-                    Sesión #{selectedSessionDetail.sessionNumber}
+                    {tt('school.session.title', { num: selectedSessionDetail.sessionNumber })}
                   </h1>
 
                   <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
-                    {selectedSessionDetail.dayOfWeek} · {selectedSessionDetail.date} · {selectedSessionDetail.time} · {selectedSessionDetail.courtName}
+                    {translateSchoolWeekday(selectedSessionDetail.dayOfWeek, adminLanguage)} · {formatSchoolDate(selectedSessionDetail.date, adminLanguage)} · {selectedSessionDetail.time} · {selectedSessionDetail.courtName}
                   </p>
                 </div>
 
@@ -2559,7 +2730,7 @@ export const AdminSchool: React.FC = () => {
                     className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-[13.5px] shadow-xs transition inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Pasar lista</span>
+                    <span>{tt('school.action.rollCall')}</span>
                   </button>
 
                   <button
@@ -2571,7 +2742,9 @@ export const AdminSchool: React.FC = () => {
                         : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                     }`}
                   >
-                    {selectedSessionDetail.holdClassAnyway ? 'Confirmada' : 'Confirmar sesión'}
+                    {selectedSessionDetail.holdClassAnyway
+                      ? tt('school.session.confirmed')
+                      : tt('school.session.confirmSession')}
                   </button>
                 </div>
               </header>
@@ -2580,10 +2753,11 @@ export const AdminSchool: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                   <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Fecha y hora
+                    {tt('school.session.dateTime')}
                   </div>
                   <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                    {selectedSessionDetail.dayOfWeek} · <span className="tabular-nums">{selectedSessionDetail.date}</span>
+                    {translateSchoolWeekday(selectedSessionDetail.dayOfWeek, adminLanguage)} ·{' '}
+                    <span className="tabular-nums">{formatSchoolDate(selectedSessionDetail.date, adminLanguage)}</span>
                   </div>
                   <div className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                     {selectedSessionDetail.time}
@@ -2592,13 +2766,13 @@ export const AdminSchool: React.FC = () => {
 
                 <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1.5`}>
                   <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Pista y acceso
+                    {tt('school.session.courtAccess')}
                   </div>
                   <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
                     {selectedSessionDetail.courtName}
                   </div>
                   <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-2 font-mono font-bold flex-wrap">
-                    <span>PIN: {revealedSchoolPinKey === selectedSessionDetail.id ? '4821#' : '••••'}</span>{' '}
+                    <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === selectedSessionDetail.id ? '4821#' : '••••'}</span>{' '}
                     <button
                       type="button"
                       onClick={() =>
@@ -2611,12 +2785,12 @@ export const AdminSchool: React.FC = () => {
                       {revealedSchoolPinKey === selectedSessionDetail.id ? (
                         <>
                           <EyeOff className="w-3 h-3" />
-                          <span>Ocultar</span>
+                          <span>{tt('school.action.hide')}</span>
                         </>
                       ) : (
                         <>
                           <Eye className="w-3 h-3" />
-                          <span>Mostrar</span>
+                          <span>{tt('school.action.show')}</span>
                         </>
                       )}
                     </button>
@@ -2625,31 +2799,34 @@ export const AdminSchool: React.FC = () => {
 
                 <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                   <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    {isFemalePlayerName(selectedSessionDetail.coachName) ? 'Profesora' : 'Profesor'}
+                    {isFemalePlayerName(selectedSessionDetail.coachName)
+                      ? tt('school.session.coachFemale')
+                      : tt('school.session.coachMale')}
                   </div>
                   <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
                     {selectedSessionDetail.coachName}
                   </div>
                   <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                    {detailVenueLabel || 'Sede activa'}
+                    {detailVenueLabel || tt('school.kpi.activeVenue')}
                   </div>
                 </div>
 
                 <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                   <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Asistencia
+                    {tt('school.session.attendance')}
                   </div>
                   <div className="text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                     {attendanceSummary.attendingCount} / {attendanceSummary.total}
                   </div>
                   <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                     {attendanceSummary.notifiedAbsencesCount > 0
-                      ? `${attendanceSummary.notifiedAbsencesCount} ${
+                      ? tt(
                           attendanceSummary.notifiedAbsencesCount === 1
-                            ? 'ausencia notificada'
-                            : 'ausencias notificadas'
-                        }`
-                      : 'Sin ausencias notificadas'}
+                            ? 'school.session.absenceOne'
+                            : 'school.session.absenceMany',
+                          { count: attendanceSummary.notifiedAbsencesCount }
+                        )
+                      : tt('school.session.noAbsences')}
                   </div>
                 </div>
               </div>
@@ -2657,14 +2834,14 @@ export const AdminSchool: React.FC = () => {
               {/* Contenido y notas */}
               <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 shadow-2xs space-y-2`}>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Contenido de la sesión
+                  {tt('school.session.content')}
                 </h2>
                 <p className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                   {selectedSessionDetail.topic}
                 </p>
                 {selectedSessionDetail.notes && (
                   <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed pt-1 border-t border-[#E5E7EB]/80 dark:border-[#1A314D]">
-                    Nota: {selectedSessionDetail.notes}
+                    {tt('school.session.notePrefix', { note: selectedSessionDetail.notes })}
                   </p>
                 )}
               </div>
@@ -2673,19 +2850,20 @@ export const AdminSchool: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Alumnos de la sesión
+                    {tt('school.session.studentsTitle')}
                   </h2>
                   <button
                     type="button"
                     onClick={() => {
                       setAbsenceStudentName(selectedGroupDetail.students[0] || '');
                       setAbsenceTargetSessionId(selectedSessionDetail.id);
+                      setAbsenceReason(tt('school.absence.reasonHealth'));
                       setIsReportAbsenceModalOpen(true);
                     }}
                     className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs transition cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Registrar ausencia</span>
+                    <span>{tt('school.action.registerAbsence')}</span>
                   </button>
                 </div>
 
@@ -2704,16 +2882,16 @@ export const AdminSchool: React.FC = () => {
                     const hasAbsence = Boolean(absenceMatch);
                     const statusText =
                       attState === 'present'
-                        ? 'Presente'
+                        ? tt('school.att.present')
                         : attState === 'absent'
-                        ? 'Ausente'
+                        ? tt('school.att.absent')
                         : attState === 'excused'
-                        ? 'Justificado'
+                        ? tt('school.att.excused')
                         : hasAbsence
-                        ? 'Ausencia notificada'
+                        ? tt('school.att.notifiedAbsence')
                         : sessionStatus === 'completed'
-                        ? 'Asistió'
-                        : 'Confirmado';
+                        ? tt('school.att.attended')
+                        : tt('school.att.confirmed');
                     const pillClass =
                       attState === 'absent'
                         ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
@@ -2740,9 +2918,9 @@ export const AdminSchool: React.FC = () => {
                               {studentName}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 inline-flex items-baseline gap-1 [word-spacing:0.08em]">
-                              <span>Nivel</span>{' '}
+                              <span>{tt('school.level.label')}</span>{' '}
                               <span className="tabular-nums">
-                                {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                                {fmtLevel(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
                               </span>
                             </div>
                             {absenceMatch?.reason && (
@@ -2773,8 +2951,8 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={closeGroupDetail}
-                aria-label="Volver"
-                title="Volver"
+                aria-label={tt('school.action.back')}
+                title={tt('school.action.back')}
                 className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 shadow-2xs"
               >
                 <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
@@ -2784,20 +2962,20 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openEditGroupOrCourse(selectedGroupDetail)}
-                  title={isSingleClass ? 'Editar clase' : isGroup ? 'Editar grupo' : 'Editar curso'}
-                  aria-label={isSingleClass ? 'Editar clase' : isGroup ? 'Editar grupo' : 'Editar curso'}
+                  title={isSingleClass ? tt('school.card.editClass') : isGroup ? tt('school.card.editGroup') : tt('school.card.editCourse')}
+                  aria-label={isSingleClass ? tt('school.card.editClass') : isGroup ? tt('school.card.editGroup') : tt('school.card.editCourse')}
                   className="min-h-[42px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   <Edit2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isSingleClass ? 'Editar clase' : 'Editar'}</span>
+                  <span>{isSingleClass ? tt('school.card.editClass') : tt('school.card.editShort')}</span>
                 </button>
 
                 <div className="relative" ref={detailActionsMenuRef}>
                   <button
                     type="button"
                     onClick={() => setIsDetailActionsMenuOpen((prev) => !prev)}
-                    aria-label="Más acciones"
-                    title="Más acciones"
+                    aria-label={tt('school.action.moreActions')}
+                    title={tt('school.action.moreActions')}
                     aria-haspopup="menu"
                     aria-expanded={isDetailActionsMenuOpen}
                     className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] inline-flex items-center justify-center transition cursor-pointer shadow-2xs shrink-0"
@@ -2817,12 +2995,13 @@ export const AdminSchool: React.FC = () => {
                           setIsDetailActionsMenuOpen(false);
                           setAbsenceStudentName(selectedGroupDetail.students[0] || '');
                           setAbsenceTargetSessionId(selectedGroupDetail.sessions?.[0]?.id || '');
+                          setAbsenceReason(tt('school.absence.reasonHealth'));
                           setIsReportAbsenceModalOpen(true);
                         }}
                         className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                       >
                         <UserMinus className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                        <span>Registrar ausencia</span>
+                        <span>{tt('school.action.registerAbsence')}</span>
                       </button>
 
                       <button
@@ -2830,18 +3009,18 @@ export const AdminSchool: React.FC = () => {
                         role="menuitem"
                         onClick={() => {
                           setIsDetailActionsMenuOpen(false);
-                          setClubNoticeTitle(`Aviso sobre ${selectedGroupDetail.name}`);
+                          setClubNoticeTitle(tt('school.notices.defaultTitle', { name: selectedGroupDetail.name }));
                           setClubNoticeMessage(
                             isSingleClass
-                              ? 'Recordatorio importante para los alumnos apuntados a esta clase: '
-                              : 'Recordatorio importante para el alumnado: '
+                              ? tt('school.notices.defaultClassMsg')
+                              : tt('school.notices.defaultGroupMsg')
                           );
                           setIsClubNoticeModalOpen(true);
                         }}
                         className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                       >
                         <Send className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        <span>Enviar aviso</span>
+                        <span>{tt('school.action.sendNotice')}</span>
                       </button>
                     </div>
                   )}
@@ -2862,7 +3041,7 @@ export const AdminSchool: React.FC = () => {
                   </span>
                 )}
                 <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 text-[11px] font-semibold whitespace-nowrap [word-spacing:0.08em]">
-                  {normalizeSchoolLevelLabel(selectedGroupDetail.levelCategory)}
+                  {translateSchoolLevelLabel(selectedGroupDetail.levelCategory, adminLanguage)}
                 </span>
               </div>
 
@@ -2888,7 +3067,7 @@ export const AdminSchool: React.FC = () => {
                 className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-[14px] shadow-xs transition inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap active:scale-[0.99]"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Pasar lista</span>
+                <span>{tt('school.action.rollCall')}</span>
               </button>
             </div>
           </header>
@@ -2902,16 +3081,16 @@ export const AdminSchool: React.FC = () => {
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                        Alumnos y ocupación
+                        {tt('school.detail.studentsOccupancy')}
                       </span>
                       <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap">
                         {openSpotsCount > 0
-                          ? `${openSpotsCount} ${openSpotsCount === 1 ? 'plaza libre' : 'plazas libres'}`
-                          : 'Completo'}
+                          ? tt(openSpotsCount === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: openSpotsCount })
+                          : tt('school.spots.full')}
                       </span>
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length} / {selectedGroupDetail.maxStudents} plazas
+                      {tt('school.spots.ofTotal', { current: selectedGroupDetail.students.length, max: selectedGroupDetail.maxStudents })}
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#132A45] overflow-hidden">
                       <div
@@ -2928,51 +3107,51 @@ export const AdminSchool: React.FC = () => {
                     </div>
                     {selectedGroupDetail.waitingList.length > 0 && (
                       <div className="text-[11px] font-semibold text-[#8B5CF6] tabular-nums">
-                        {selectedGroupDetail.waitingList.length} en lista de espera
+                        {tt('school.detail.waitingCount', { count: selectedGroupDetail.waitingList.length })}
                       </div>
                     )}
                   </div>
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Horario habitual
+                      {tt('school.detail.regularSchedule')}
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.days.join(', ')}
+                      {selectedGroupDetail.days.map((d) => translateSchoolWeekday(d, adminLanguage)).join(', ')}
                     </div>
                     <div className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                       {selectedGroupDetail.schedule}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {selectedGroupDetail.classesPerWeek || selectedGroupDetail.days.length} clases por semana
+                      {tt('school.detail.classesPerWeek', { count: selectedGroupDetail.classesPerWeek || selectedGroupDetail.days.length })}
                     </div>
                   </div>
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Nivel del grupo
+                      {tt('school.detail.groupLevel')}
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white [word-spacing:0.08em]">
-                      {normalizeSchoolLevelLabel(selectedGroupDetail.levelCategory)}
+                      {translateSchoolLevelLabel(selectedGroupDetail.levelCategory, adminLanguage)}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                      Grupo estable con seguimiento continuo
+                      {tt('school.detail.groupContinuousHint')}
                     </div>
                   </div>
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Cuota mensual
+                      {tt('school.detail.monthlyFee')}
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                      {formatEuro(selectedGroupDetail.memberFee)} / mes
+                      {tt('school.detail.perMonth', { price: fmtMoney(selectedGroupDetail.memberFee) })}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-300 tabular-nums whitespace-nowrap">
-                      No socio: {formatEuro(selectedGroupDetail.nonMemberFee)} / mes
+                      {tt('school.detail.nonMemberPerMonth', { price: fmtMoney(selectedGroupDetail.nonMemberFee) })}
                     </div>
                     {selectedGroupDetail.registrationFee !== undefined && selectedGroupDetail.registrationFee > 0 && (
                       <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap">
-                        Matrícula: {formatEuro(selectedGroupDetail.registrationFee)}
+                        {tt('school.detail.registrationFee', { price: fmtMoney(selectedGroupDetail.registrationFee) })}
                       </div>
                     )}
                   </div>
@@ -2984,41 +3163,46 @@ export const AdminSchool: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Programa
+                      {tt('school.detail.program')}
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
-                      {selectedGroupDetail.durationLabel}
+                      {translateSchoolDurationLabel(selectedGroupDetail, adminLanguage)}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {selectedGroupDetail.days.join(' · ')} · {selectedGroupDetail.schedule}
+                      {selectedGroupDetail.days.map((d) => translateSchoolWeekday(d, adminLanguage)).join(' · ')} · {selectedGroupDetail.schedule}
                     </div>
                   </div>
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Sesiones totales
+                      {tt('school.detail.totalSessions')}
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {allSessions.length} sesiones
+                      {tt('school.detail.totalSessionsCount', { count: allSessions.length })}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums leading-relaxed">
-                      {completedSessionsCount} impartidas · {inProgressSessionsCount} en curso · {upcomingSessionsCount} programadas
+                      {tt('school.detail.sessionsBreakdown', {
+                        completed: completedSessionsCount,
+                        inProgress: inProgressSessionsCount,
+                        upcoming: upcomingSessionsCount,
+                      })}
                     </div>
                   </div>
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Precio del curso
+                      {tt('school.detail.coursePrice')}
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                      {formatEuro(selectedGroupDetail.memberFee)} <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">socio</span>
+                      {fmtMoney(selectedGroupDetail.memberFee)}{' '}
+                      <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">{tt('school.detail.memberWord')}</span>
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-300 tabular-nums whitespace-nowrap">
-                      No socio: {formatEuro(selectedGroupDetail.nonMemberFee)}
+                      {tt('school.detail.nonMemberPrice', { price: fmtMoney(selectedGroupDetail.nonMemberFee) })}
                     </div>
                     {selectedGroupDetail.registrationFee !== undefined && selectedGroupDetail.registrationFee > 0 && (
                       <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap">
-                        Matrícula: {formatEuro(selectedGroupDetail.registrationFee)}
+                        {tt('school.detail.registrationFee', { price: fmtMoney(selectedGroupDetail.registrationFee) })}
                       </div>
                     )}
                   </div>
@@ -3026,16 +3210,16 @@ export const AdminSchool: React.FC = () => {
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-2`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                        Plazas
+                        {tt('school.detail.spots')}
                       </span>
                       <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap">
                         {openSpotsCount > 0
-                          ? `${openSpotsCount} ${openSpotsCount === 1 ? 'libre' : 'libres'}`
-                          : 'Completo'}
+                          ? tt(openSpotsCount === 1 ? 'school.spots.shortFreeOne' : 'school.spots.shortFreeMany', { count: openSpotsCount })
+                          : tt('school.spots.full')}
                       </span>
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.students.length} / {selectedGroupDetail.maxStudents} plazas
+                      {tt('school.spots.ofTotal', { current: selectedGroupDetail.students.length, max: selectedGroupDetail.maxStudents })}
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#132A45] overflow-hidden">
                       <div
@@ -3059,28 +3243,28 @@ export const AdminSchool: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Fecha y hora
+                      {tt('school.session.dateTime')}
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
-                      {singleClassInfo?.fullDate || selectedGroupDetail.days[0]}
+                      {singleClassInfo?.fullDate || translateSchoolWeekday(selectedGroupDetail.days[0], adminLanguage)}
                     </div>
                     <div className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                       {singleClassInfo?.timeRange || selectedGroupDetail.schedule}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                      {selectedGroupDetail.durationLabel}
+                      {translateSchoolDurationLabel(selectedGroupDetail, adminLanguage)}
                     </div>
                   </div>
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1.5`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Pista
+                      {tt('school.session.court')}
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedGroupDetail.courtName}
                     </div>
                     <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-2 font-mono font-bold flex-wrap">
-                      <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
+                      <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
                       <button
                         type="button"
                         onClick={() =>
@@ -3095,12 +3279,12 @@ export const AdminSchool: React.FC = () => {
                         {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? (
                           <>
                             <EyeOff className="w-3 h-3" />
-                            <span>Ocultar</span>
+                            <span>{tt('school.action.hide')}</span>
                           </>
                         ) : (
                           <>
                             <Eye className="w-3 h-3" />
-                            <span>Mostrar</span>
+                            <span>{tt('school.action.show')}</span>
                           </>
                         )}
                       </button>
@@ -3109,13 +3293,14 @@ export const AdminSchool: React.FC = () => {
 
                   <div className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs space-y-1`}>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Precio de la clase
+                      {tt('school.detail.classPrice')}
                     </div>
                     <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                      {formatEuro(selectedGroupDetail.memberFee)} <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">socio</span>
+                      {fmtMoney(selectedGroupDetail.memberFee)}{' '}
+                      <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">{tt('school.detail.memberWord')}</span>
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-300 tabular-nums whitespace-nowrap">
-                      No socio: {formatEuro(selectedGroupDetail.nonMemberFee)}
+                      {tt('school.detail.nonMemberPrice', { price: fmtMoney(selectedGroupDetail.nonMemberFee) })}
                     </div>
                   </div>
                 </div>
@@ -3134,7 +3319,11 @@ export const AdminSchool: React.FC = () => {
                   }
                 }}
                 className={`${ADMIN_CARD_CLASS} p-4 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition group`}
-                title={isFemalePlayerName(selectedGroupDetail.coachName) ? 'Ver perfil de la profesora' : 'Ver perfil del profesor'}
+                title={
+                  isFemalePlayerName(selectedGroupDetail.coachName)
+                    ? tt('school.session.viewCoachFemale')
+                    : tt('school.session.viewCoachMale')
+                }
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center justify-center shrink-0">
@@ -3142,7 +3331,9 @@ export const AdminSchool: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">
-                      {isFemalePlayerName(selectedGroupDetail.coachName) ? 'Profesora' : 'Profesor'}
+                      {isFemalePlayerName(selectedGroupDetail.coachName)
+                        ? tt('school.session.coachFemale')
+                        : tt('school.session.coachMale')}
                     </div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition truncate">
                       {selectedGroupDetail.coachName}
@@ -3158,9 +3349,11 @@ export const AdminSchool: React.FC = () => {
                     <Award className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Nivel recomendado</div>
+                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">
+                      {tt('school.detail.recommendedLevel')}
+                    </div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white break-words [word-spacing:0.08em]">
-                      {normalizeSchoolLevelLabel(selectedGroupDetail.levelCategory)}
+                      {translateSchoolLevelLabel(selectedGroupDetail.levelCategory, adminLanguage)}
                     </div>
                   </div>
                 </div>
@@ -3170,10 +3363,12 @@ export const AdminSchool: React.FC = () => {
                     <MapPin className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Pista y control de acceso</div>
+                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">
+                      {tt('school.session.courtAccessFull')}
+                    </div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{selectedGroupDetail.courtName}</div>
                     <div className="text-[10.5px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-2 font-mono font-bold flex-wrap">
-                      <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
+                      <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
                       <button
                         type="button"
                         onClick={() =>
@@ -3188,16 +3383,18 @@ export const AdminSchool: React.FC = () => {
                         {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? (
                           <>
                             <EyeOff className="w-3 h-3" />
-                            <span>Ocultar</span>
+                            <span>{tt('school.action.hide')}</span>
                           </>
                         ) : (
                           <>
                             <Eye className="w-3 h-3" />
-                            <span>Mostrar</span>
+                            <span>{tt('school.action.show')}</span>
                           </>
                         )}
                       </button>{' '}
-                      <span className="text-[9.5px] font-sans bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 px-1.5 py-0.5 rounded-xs">Domótica Activa</span>
+                      <span className="text-[9.5px] font-sans bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 px-1.5 py-0.5 rounded-xs">
+                        {tt('school.session.smartAccessActive')}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -3213,22 +3410,22 @@ export const AdminSchool: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                     {isSingleClass
-                      ? 'Notas de la clase'
+                      ? tt('school.notes.classTitle')
                       : isGroup
-                      ? 'Notas del grupo'
-                      : 'Notas del curso'}
+                      ? tt('school.notes.groupTitle')
+                      : tt('school.notes.courseTitle')}
                   </h3>
                   <p className="text-[11px] text-[#64748B] dark:text-slate-400">
                     {isSingleClass
-                      ? 'Objetivos de la sesión, material necesario y observaciones técnicas'
+                      ? tt('school.notes.classDesc')
                       : isGroup
-                      ? 'Evolución técnica del grupo, objetivos semanales y anotaciones del profesorado'
-                      : 'Objetivos del programa, seguimiento y anotaciones del profesorado'}
+                      ? tt('school.notes.groupDesc')
+                      : tt('school.notes.courseDesc')}
                   </p>
                 </div>
               </div>
               <span className="text-[11px] font-bold tabular-nums text-[#64748B] dark:text-slate-400">
-                {(selectedGroupDetail.groupNotes || []).length} nota(s) registrada(s)
+                {tt('school.notes.count', { count: (selectedGroupDetail.groupNotes || []).length })}
               </span>
             </div>
 
@@ -3245,10 +3442,10 @@ export const AdminSchool: React.FC = () => {
                 onChange={(e) => setGroupNoteDraft(e.target.value)}
                 placeholder={
                   isSingleClass
-                    ? 'Añadir nota técnica de esta clase...'
+                    ? tt('school.notes.classPlaceholder')
                     : isGroup
-                    ? 'Añadir nota técnica del grupo...'
-                    : 'Añadir nota técnica del curso...'
+                    ? tt('school.notes.groupPlaceholder')
+                    : tt('school.notes.coursePlaceholder')
                 }
                 className={`${ADMIN_INPUT_CLASS} flex-1`}
               />
@@ -3257,7 +3454,7 @@ export const AdminSchool: React.FC = () => {
                 disabled={!groupNoteDraft.trim()}
                 className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap disabled:opacity-45 shrink-0"
               >
-                Guardar nota
+                {tt('school.action.saveNote')}
               </button>
             </form>
 
@@ -3272,12 +3469,12 @@ export const AdminSchool: React.FC = () => {
                     <div className="flex items-center gap-2 shrink-0 text-[10px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
                       {!isSingleClass && gn.sessionLabel && (
                         <span className="px-2 py-0.5 rounded-full bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
-                          {gn.sessionLabel}
+                          {translateSchoolSessionLabel(gn.sessionLabel, adminLanguage)}
                         </span>
                       )}
                       <span>{gn.author}</span>
                       <span>·</span>
-                      <span>{gn.date}</span>
+                      <span>{formatSchoolDate(gn.date, adminLanguage)}</span>
                     </div>
                   </div>
                 ))}
@@ -3285,10 +3482,10 @@ export const AdminSchool: React.FC = () => {
             ) : (
               <p className="text-xs text-[#64748B] dark:text-slate-400">
                 {isSingleClass
-                  ? 'Todavía no hay notas registradas para esta clase.'
+                  ? tt('school.notes.classEmpty')
                   : isGroup
-                  ? 'Todavía no hay notas registradas para este grupo.'
-                  : 'Todavía no hay notas registradas para este curso.'}
+                  ? tt('school.notes.groupEmpty')
+                  : tt('school.notes.courseEmpty')}
               </p>
             )}
           </div>
@@ -3311,7 +3508,7 @@ export const AdminSchool: React.FC = () => {
                 }`}
               >
                 <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                <span>Sesiones ({allSessions.length})</span>
+                <span>{tt('school.subtab.sessions', { count: allSessions.length })}</span>
               </button>
             )}
             <button
@@ -3325,7 +3522,9 @@ export const AdminSchool: React.FC = () => {
             >
               <Users className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {isSingleClass ? 'Alumnos apuntados' : 'Alumnos'} ({selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents})
+                {isSingleClass
+                  ? tt('school.subtab.enrolled', { current: selectedGroupDetail.students.length, max: selectedGroupDetail.maxStudents })
+                  : tt('school.subtab.students', { current: selectedGroupDetail.students.length, max: selectedGroupDetail.maxStudents })}
               </span>
             </button>
             <button
@@ -3338,7 +3537,7 @@ export const AdminSchool: React.FC = () => {
               }`}
             >
               <Bell className="w-3.5 h-3.5 shrink-0" />
-              <span>Avisos ({totalNoticesCount})</span>
+              <span>{tt('school.subtab.notices', { count: totalNoticesCount })}</span>
             </button>
           </AdminHorizontalScroll>
 
@@ -3381,11 +3580,16 @@ export const AdminSchool: React.FC = () => {
                   <div>
                     <span className="font-bold text-[#0B1A2D] dark:text-white block">
                       {isGroup
-                        ? `Sesiones del grupo (${completedSessions.length} de ${allSessions.length} impartidas)`
-                        : `Historial del curso y sesiones (${completedSessions.length} de ${allSessions.length} impartidas)`}
+                        ? tt('school.sessions.groupHeading', { completed: completedSessions.length, total: allSessions.length })
+                        : tt('school.sessions.courseHeading', { completed: completedSessions.length, total: allSessions.length })}
                     </span>
                     <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {completedSessions.length} impartidas · {inProgressCount} en curso · {upcomingCount} programadas · Asistencia media {avgAttendancePct}%
+                      {tt('school.sessions.stats', {
+                        completed: completedSessions.length,
+                        inProgress: inProgressCount,
+                        upcoming: upcomingCount,
+                        pct: fmtPct(avgAttendancePct),
+                      })}
                     </span>
                   </div>
                 </div>
@@ -3399,10 +3603,16 @@ export const AdminSchool: React.FC = () => {
                         ? 'bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
                         : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
                     }`}
-                    title="Permite que el monitor imparta la sesión con los alumnos que asistan"
+                    title={tt('school.sessions.holdAnywayTitle')}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Impartir si faltan alumnos: {selectedGroupDetail.holdClassAnywayGlobal ? 'SÍ' : 'NO'}</span>
+                    <span>
+                      {tt('school.sessions.holdAnywayLabel', {
+                        value: selectedGroupDetail.holdClassAnywayGlobal
+                          ? tt('school.sessions.yes')
+                          : tt('school.sessions.no'),
+                      })}
+                    </span>
                   </button>
 
                   <button
@@ -3411,7 +3621,7 @@ export const AdminSchool: React.FC = () => {
                     className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Regenerar fechas</span>
+                    <span>{tt('school.sessions.regenerate')}</span>
                   </button>
 
                   <button
@@ -3420,7 +3630,7 @@ export const AdminSchool: React.FC = () => {
                     className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Añadir sesión manual</span>
+                    <span>{tt('school.sessions.addManual')}</span>
                   </button>
                 </div>
               </div>
@@ -3434,7 +3644,7 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Todas ({allSessions.length})
+                  {tt('school.sessions.filterAll', { count: allSessions.length })}
                 </button>
                 <button
                   type="button"
@@ -3444,7 +3654,7 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'history' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Historial impartidas ({completedSessions.length})
+                  {tt('school.sessions.filterCompleted', { count: completedSessions.length })}
                 </button>
                 <button
                   type="button"
@@ -3454,7 +3664,7 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'in_progress' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  En curso ({inProgressCount})
+                  {tt('school.sessions.filterInProgress', { count: inProgressCount })}
                 </button>
                 <button
                   type="button"
@@ -3464,14 +3674,14 @@ export const AdminSchool: React.FC = () => {
                     sessionHistoryFilter === 'upcoming' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Programadas ({upcomingCount})
+                  {tt('school.sessions.filterUpcoming', { count: upcomingCount })}
                 </button>
               </AdminHorizontalScroll>
 
               {/* Lista de sesiones: cada sesión en su propia tarjeta blanca separada sobre el fondo de la página */}
               {visibleSessions.length === 0 ? (
                 <div className={`${ADMIN_CARD_CLASS} p-8 text-center text-xs text-[#64748B] dark:text-slate-400 shadow-2xs`}>
-                  No hay sesiones en este estado.
+                  {tt('school.sessions.empty')}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -3484,10 +3694,10 @@ export const AdminSchool: React.FC = () => {
                     const hasAbsences = attendanceSummary.notifiedAbsencesCount > 0;
                     const statusLabel =
                       effStatus === 'completed'
-                        ? 'Impartida'
+                        ? tt('school.sessionStatus.completed')
                         : effStatus === 'in_progress'
-                        ? 'En curso'
-                        : 'Programada';
+                        ? tt('school.sessionStatus.inProgress')
+                        : tt('school.sessionStatus.scheduled');
 
                     return (
                       <div
@@ -3512,7 +3722,8 @@ export const AdminSchool: React.FC = () => {
                             </span>
                             <div className="min-w-0 space-y-0.5">
                               <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug">
-                                {session.dayOfWeek} · <span className="tabular-nums">{session.date}</span>
+                                {translateSchoolWeekday(session.dayOfWeek, adminLanguage)} ·{' '}
+                                <span className="tabular-nums">{formatSchoolDate(session.date, adminLanguage)}</span>
                               </div>
                               <div className="text-[11.5px] font-medium tabular-nums text-[#64748B] dark:text-slate-400 break-words">
                                 {session.time} · {session.courtName}
@@ -3538,7 +3749,7 @@ export const AdminSchool: React.FC = () => {
                           </div>
                           {session.notes && (
                             <p className="text-[11.5px] text-[#64748B] dark:text-slate-300 break-words">
-                              Nota: {session.notes}
+                              {tt('school.session.notePrefix', { note: session.notes })}
                             </p>
                           )}
                         </div>
@@ -3563,7 +3774,7 @@ export const AdminSchool: React.FC = () => {
                           </button>
 
                           <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#0B1A2D] dark:text-[#B7F229]">
-                            <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>{' '}
+                            <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>{' '}
                             <button
                               type="button"
                               onClick={() =>
@@ -3573,7 +3784,7 @@ export const AdminSchool: React.FC = () => {
                               }
                               className="font-sans font-semibold underline cursor-pointer"
                             >
-                              {revealedSchoolPinKey === session.id ? 'Ocultar' : 'Mostrar'}
+                              {revealedSchoolPinKey === session.id ? tt('school.action.hide') : tt('school.action.show')}
                             </button>
                           </div>
                         </div>
@@ -3584,14 +3795,20 @@ export const AdminSchool: React.FC = () => {
                         >
                           <div className="text-[11.5px] font-bold min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
                             <span className="text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                              {attendanceSummary.attendingCount} / {attendanceSummary.total} asistentes
+                              {tt('school.session.attendingCount', {
+                                attending: attendanceSummary.attendingCount,
+                                total: attendanceSummary.total,
+                              })}
                             </span>
                             {hasAbsences && (
                               <span className="text-[#8B5CF6] whitespace-nowrap">
-                                · {attendanceSummary.notifiedAbsencesCount}{' '}
-                                {attendanceSummary.notifiedAbsencesCount === 1
-                                  ? 'ausencia'
-                                  : 'ausencias'}
+                                ·{' '}
+                                {tt(
+                                  attendanceSummary.notifiedAbsencesCount === 1
+                                    ? 'school.session.absenceShortOne'
+                                    : 'school.session.absenceShortMany',
+                                  { count: attendanceSummary.notifiedAbsencesCount }
+                                )}
                               </span>
                             )}
                           </div>
@@ -3605,7 +3822,7 @@ export const AdminSchool: React.FC = () => {
                                   : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
                               }`}
                             >
-                              {session.holdClassAnyway ? 'Confirmada' : 'Confirmar'}
+                              {session.holdClassAnyway ? tt('school.session.confirmed') : tt('school.session.confirm')}
                             </button>
                             <button
                               type="button"
@@ -3613,11 +3830,11 @@ export const AdminSchool: React.FC = () => {
                               className="min-h-[36px] px-3 py-1 rounded-full inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer whitespace-nowrap"
                             >
                               <Check className="w-3.5 h-3.5" />
-                              <span>Lista</span>
+                              <span>{tt('school.action.rollCallShort')}</span>
                             </button>
                             <button
                               type="button"
-                              aria-label={`Ver detalle de sesión ${session.sessionNumber}`}
+                              aria-label={tt('school.session.viewAria', { num: session.sessionNumber })}
                               onClick={() => openSessionDetail(session)}
                               className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] cursor-pointer"
                             >
@@ -3643,12 +3860,13 @@ export const AdminSchool: React.FC = () => {
                   onClick={() => {
                     setAbsenceStudentName(selectedGroupDetail.students[0] || '');
                     setAbsenceTargetSessionId(selectedGroupDetail.sessions?.[0]?.id || '');
+                    setAbsenceReason(tt('school.absence.reasonHealth'));
                     setIsReportAbsenceModalOpen(true);
                   }}
                   className="min-h-[40px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                 >
                   <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Registrar ausencia</span>
+                  <span>{tt('school.action.registerAbsence')}</span>
                 </button>
               </div>
 
@@ -3671,7 +3889,7 @@ export const AdminSchool: React.FC = () => {
                           type="button"
                           onClick={() => navigateToPlayerProfile(studentName, 'academy')}
                           className="flex items-center gap-3 text-left cursor-pointer transition min-w-0"
-                          title="Ver Perfil de Usuario en CRM"
+                          title={tt('school.student.viewProfileCrmTitle')}
                         >
                           <SchoolStudentAvatar
                             name={studentName}
@@ -3682,29 +3900,33 @@ export const AdminSchool: React.FC = () => {
                               <span className="break-words">{studentName}</span>
                               {individualNotes.length > 0 && (
                                 <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] tabular-nums shrink-0">
-                                  {individualNotes.length} nota{individualNotes.length > 1 ? 's' : ''}
+                                  {tt(individualNotes.length === 1 ? 'school.notes.badgeOne' : 'school.notes.badgeMany', {
+                                    count: individualNotes.length,
+                                  })}
                                 </span>
                               )}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 [word-spacing:0.08em]">
                               <span>
                                 {customerMatch?.isMember
-                                  ? `${getMemberRoleLabel(studentName)} oficial`
+                                  ? tt('school.studentMemberOfficial', { role: getAdminMemberRoleLabel(studentName, adminLanguage) })
                                   : isFemalePlayerName(studentName)
-                                    ? 'Alumna regular'
-                                    : 'Alumno regular'}
+                                    ? tt('school.studentRegularFemale')
+                                    : tt('school.studentRegularMale')}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="inline-flex items-baseline gap-1">
-                                <span>Nivel</span>{' '}
+                                <span>{tt('school.level.label')}</span>{' '}
                                 <span className="tabular-nums">
-                                  {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
+                                  {fmtLevel(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
                                 </span>
                               </span>
                               {!isSingleClass && studentRecord && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="tabular-nums">{studentRecord.attendancesCount} asistencias</span>
+                                  <span className="tabular-nums">
+                                    {tt('school.studentAttendancesCount', { count: studentRecord.attendancesCount })}
+                                  </span>
                                 </>
                               )}
                             </div>
@@ -3717,11 +3939,11 @@ export const AdminSchool: React.FC = () => {
                             (ab) => ab.studentName.toLowerCase() === studentName.toLowerCase()
                           ) ? (
                             <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-white bg-[#8B5CF6]/15 px-2.5 py-1 rounded-full whitespace-nowrap">
-                              Ausencia notificada
+                              {tt('school.att.notifiedAbsence')}
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full whitespace-nowrap">
-                              {isSingleClass ? 'Plaza confirmada' : t('school.studentPaid', 'Al Día')}
+                              {isSingleClass ? tt('school.studentConfirmedSpot') : tt('school.studentPaid')}
                             </span>
                           )}
                           <button
@@ -3738,25 +3960,26 @@ export const AdminSchool: React.FC = () => {
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           >
                             <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                            <span>Nota individual</span>
+                            <span>{tt('school.notes.individual')}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => {
                               setAbsenceStudentName(studentName);
                               setAbsenceTargetSessionId(selectedGroupDetail.sessions?.[0]?.id || '');
+                              setAbsenceReason(tt('school.absence.reasonHealth'));
                               setIsReportAbsenceModalOpen(true);
                             }}
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
                           >
-                            Avisar ausencia
+                            {tt('school.action.reportAbsence')}
                           </button>
                           <button
                             type="button"
                             onClick={() => navigateToPlayerProfile(studentName, 'academy')}
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           >
-                            <span>Perfil</span>
+                            <span>{tt('school.action.profile')}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -3764,7 +3987,7 @@ export const AdminSchool: React.FC = () => {
 
                       {latestNote && !isEditingNote && (
                         <div className="pl-12 text-[11px] text-[#64748B] dark:text-slate-300">
-                          <span className="font-bold text-[#0B1A2D] dark:text-white">Última nota: </span>
+                          <span className="font-bold text-[#0B1A2D] dark:text-white">{tt('school.notes.latest')} </span>
                           {latestNote}
                         </div>
                       )}
@@ -3780,7 +4003,7 @@ export const AdminSchool: React.FC = () => {
                                 >
                                   <span className="text-[#0B1A2D] dark:text-slate-200">{entry.text}</span>
                                   <span className="text-[10px] text-[#64748B] dark:text-slate-400 shrink-0 tabular-nums">
-                                    {entry.date}
+                                    {formatSchoolDate(entry.date, adminLanguage)}
                                   </span>
                                 </div>
                               ))}
@@ -3791,7 +4014,7 @@ export const AdminSchool: React.FC = () => {
                               type="text"
                               value={studentNoteDraft}
                               onChange={(e) => setStudentNoteDraft(e.target.value)}
-                              placeholder={`Escribe una nota individual para ${studentName}...`}
+                              placeholder={tt('school.notes.individualPlaceholder', { name: studentName })}
                               className={`${ADMIN_INPUT_CLASS} flex-1`}
                             />
                             <button
@@ -3800,7 +4023,7 @@ export const AdminSchool: React.FC = () => {
                               onClick={() => handleSaveStudentIndividualNote(studentName, studentNoteDraft)}
                               className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[11px] transition cursor-pointer whitespace-nowrap disabled:opacity-45 shrink-0"
                             >
-                              Guardar nota
+                              {tt('school.action.saveNote')}
                             </button>
                           </div>
                         </div>
@@ -3814,7 +4037,7 @@ export const AdminSchool: React.FC = () => {
                 <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
                   <span className="text-xs font-bold text-[#8B5CF6] flex items-center gap-1.5 tabular-nums">
                     <Clock className="w-3.5 h-3.5" />
-                    {t('school.waitingListCount', 'En Lista de Espera')} ({selectedGroupDetail.waitingList.length})
+                    {tt('school.waitingListCount')} ({selectedGroupDetail.waitingList.length})
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {selectedGroupDetail.waitingList.map((waitStudent, wIdx) => (
@@ -3827,14 +4050,14 @@ export const AdminSchool: React.FC = () => {
                           type="button"
                           onClick={() =>
                             triggerDemoToast(
-                              'Alumno Admitido',
-                              `${waitStudent} ha sido incorporado al grupo.`,
+                              tt('school.toast.admittedTitle'),
+                              tt('school.toast.admittedDesc', { name: waitStudent }),
                               'success'
                             )
                           }
                           className="text-[10px] font-bold uppercase text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                         >
-                          Admitir
+                          {tt('school.action.admit')}
                         </button>
                       </div>
                     ))}
@@ -3850,29 +4073,27 @@ export const AdminSchool: React.FC = () => {
               <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3 gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Historial de avisos
+                    {tt('school.notices.title')}
                   </h3>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    {isSingleClass
-                      ? 'Mensajes enviados a los alumnos apuntados sobre pista o material'
-                      : 'Mensajes enviados a los alumnos sobre cambios de pista, material o convocatorias'}
+                    {isSingleClass ? tt('school.notices.classDesc') : tt('school.notices.groupDesc')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
-                    setClubNoticeTitle(`Aviso sobre ${selectedGroupDetail.name}`);
+                    setClubNoticeTitle(tt('school.notices.defaultTitle', { name: selectedGroupDetail.name }));
                     setClubNoticeMessage(
                       isSingleClass
-                        ? 'Recordatorio importante para los alumnos apuntados a esta clase: '
-                        : 'Recordatorio importante para el alumnado: '
+                        ? tt('school.notices.defaultClassMsg')
+                        : tt('school.notices.defaultGroupMsg')
                     );
                     setIsClubNoticeModalOpen(true);
                   }}
                   className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Enviar aviso</span>
+                  <span>{tt('school.action.sendNotice')}</span>
                 </button>
               </div>
 
@@ -3880,7 +4101,7 @@ export const AdminSchool: React.FC = () => {
                 {allSessionAbsences.length > 0 && (
                   <div className="space-y-2">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B5CF6]">
-                      Ausencias notificadas ({allSessionAbsences.length})
+                      {tt('school.notices.absencesTitle', { count: allSessionAbsences.length })}
                     </div>
                     {allSessionAbsences.map((ab) => (
                       <div
@@ -3889,10 +4110,10 @@ export const AdminSchool: React.FC = () => {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-[#0B1A2D] dark:text-white">
-                            {ab.studentName} · Sesión #{ab.sessionNumber}
+                            {tt('school.notices.absenceHeader', { name: ab.studentName, num: ab.sessionNumber })}
                           </span>
                           <span className="text-[10.5px] font-semibold tabular-nums text-[#64748B] dark:text-slate-300">
-                            {ab.sessionDate} · {ab.notifiedAt}
+                            {formatSchoolDate(ab.sessionDate, adminLanguage)} · {ab.notifiedAt}
                           </span>
                         </div>
                         <p className="text-[#64748B] dark:text-slate-200 leading-relaxed">
@@ -3912,7 +4133,10 @@ export const AdminSchool: React.FC = () => {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-[#0B1A2D] dark:text-white">{notice.title}</span>
                         <span className="text-[10px] tabular-nums text-[#64748B] dark:text-slate-400">
-                          {notice.date} · Vía {notice.channel.toUpperCase()}
+                          {tt('school.notices.viaChannel', {
+                            date: formatSchoolDate(notice.date, adminLanguage),
+                            channel: notice.channel.toUpperCase(),
+                          })}
                         </span>
                       </div>
                       <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">{notice.message}</p>
@@ -3920,9 +4144,7 @@ export const AdminSchool: React.FC = () => {
                   ))
                 ) : allSessionAbsences.length === 0 ? (
                   <div className="text-center py-8 text-[#64748B] dark:text-slate-400 text-xs">
-                    {isSingleClass
-                      ? 'No se han emitido avisos para esta clase todavía.'
-                      : 'No se han emitido avisos todavía.'}
+                    {isSingleClass ? tt('school.notices.classEmpty') : tt('school.notices.empty')}
                   </div>
                 ) : null}
               </div>
@@ -3937,7 +4159,7 @@ export const AdminSchool: React.FC = () => {
         <div className="space-y-5">
           <AdminCollapsibleTitle
             variant="detalle"
-            eyebrow={isFemalePlayerName(selectedCoachDetail.name) ? 'Profesoras' : 'Profesores'}
+            eyebrow={isFemalePlayerName(selectedCoachDetail.name) ? tt('school.coach.eyebrowFemale') : tt('school.coach.eyebrowMale')}
             title={selectedCoachDetail.name}
             compactTitle={selectedCoachDetail.name}
             onBack={closeCoachDetail}
@@ -3950,7 +4172,7 @@ export const AdminSchool: React.FC = () => {
                 }`}
               >
                 {selectedCoachDetail.paymentStatus === 'paid' ? <Check className="w-3 h-3" /> : <Clock className="w-3 h-3 text-[#8B5CF6]" />}
-                {selectedCoachDetail.paymentStatus === 'paid' ? 'Honorarios al Día' : 'Pendiente de Liquidar'}
+                {selectedCoachDetail.paymentStatus === 'paid' ? tt('school.coach.feesPaid') : tt('school.coach.feesPending')}
               </span>
             }
             rightSlot={
@@ -3960,7 +4182,7 @@ export const AdminSchool: React.FC = () => {
                 className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <DollarSign className="w-4 h-4" />
-                <span>Registrar Liquidación</span>
+                <span>{tt('school.coach.registerPayment')}</span>
               </button>
             }
           />
@@ -3996,30 +4218,30 @@ export const AdminSchool: React.FC = () => {
               density="compact"
               items={[
                 {
-                  label: 'Tarifa hora',
-                  value: formatEuro(selectedCoachDetail.hourlyRate),
-                  hint: 'Base docencia',
+                  label: tt('school.coach.hourlyRate'),
+                  value: fmtMoney(selectedCoachDetail.hourlyRate),
+                  hint: tt('school.coach.teachingBase'),
                   icon: Euro,
                 },
                 {
-                  label: 'Horas semanales',
+                  label: tt('school.coach.weeklyHours'),
                   value: `${selectedCoachDetail.weeklyHours}h`,
-                  hint: 'Carga asignada',
+                  hint: tt('school.coach.assignedLoad'),
                   icon: Clock,
                 },
                 {
-                  label: 'Honorarios',
-                  value: formatEuro(
+                  label: tt('school.coach.fees'),
+                  value: fmtMoney(
                     selectedCoachDetail.accumulatedFees ||
                       selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate
                   ),
-                  hint: 'Acumulados',
+                  hint: tt('school.coach.accumulated'),
                   icon: Wallet,
                 },
                 {
-                  label: 'Valoración',
-                  value: `${formatNumberEs(selectedCoachDetail.rating, 1)} ★`,
-                  hint: `${selectedCoachDetail.reviewsCount} reseñas`,
+                  label: tt('school.coach.rating'),
+                  value: `${fmtNum(selectedCoachDetail.rating, 1)} ★`,
+                  hint: tt('school.coach.reviewsCount', { count: selectedCoachDetail.reviewsCount }),
                   icon: Award,
                   accent: true,
                 },
@@ -4028,7 +4250,7 @@ export const AdminSchool: React.FC = () => {
 
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                Cursos y Clases a su Cargo
+                {tt('school.coach.assignedGroups')}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {groups
@@ -4044,13 +4266,24 @@ export const AdminSchool: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
-                          {grp.type === 'single_class' ? 'Clase suelta' : grp.type === 'group' ? 'Grupo' : 'Curso'}
+                          {grp.type === 'single_class'
+                            ? tt('school.kind.singleClass')
+                            : grp.type === 'group'
+                            ? tt('school.kind.group')
+                            : tt('school.kind.course')}
                         </div>
                         <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition break-words">
                           {grp.name}
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                          {grp.type === 'single_class' ? getSingleClassDisplayInfo(grp).fullDateTime : grp.schedule} · {grp.courtName} · {grp.students.length} alumnos
+                          {tt('school.coach.assignedMeta', {
+                            schedule:
+                              grp.type === 'single_class'
+                                ? getSingleClassDisplayInfo(grp, adminLanguage).fullDateTime
+                                : grp.schedule,
+                            court: grp.courtName,
+                            count: grp.students.length,
+                          })}
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -4062,9 +4295,9 @@ export const AdminSchool: React.FC = () => {
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                  Calendario de Sesiones Programadas
+                  {tt('school.coach.scheduledCalendar')}
                 </h3>
-                <span className="text-xs text-[#64748B] dark:text-slate-400">Sesiones asignadas en la academia</span>
+                <span className="text-xs text-[#64748B] dark:text-slate-400">{tt('school.coach.assignedInAcademy')}</span>
               </div>
 
               <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden text-xs">
@@ -4077,14 +4310,16 @@ export const AdminSchool: React.FC = () => {
                       <div key={sIdx} className="p-3.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                            {sess.date} · {sess.time}
+                            {formatSchoolDate(sess.date, adminLanguage)} · {sess.time}
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0">
-                            Confirmada
+                            {tt('school.session.confirmed')}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{sess.dayOfWeek}</span>
+                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                            {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
+                          </span>
                           <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{sess.courtName}</span>
                         </div>
                         <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug break-words">
@@ -4099,12 +4334,12 @@ export const AdminSchool: React.FC = () => {
                   <table className="w-full text-left">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[10px] uppercase">
                       <tr>
-                        <th className="py-2.5 px-3">Fecha</th>
-                        <th className="py-2.5 px-3">Horario</th>
-                        <th className="py-2.5 px-3">Día</th>
-                        <th className="py-2.5 px-3">Pista</th>
-                        <th className="py-2.5 px-3">Tema Técnico</th>
-                        <th className="py-2.5 px-3 text-right">Estado</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableDate')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableSchedule')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableDay')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableCourt')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableTopic')}</th>
+                        <th className="py-2.5 px-3 text-right">{tt('school.coach.tableStatus')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
@@ -4113,14 +4348,18 @@ export const AdminSchool: React.FC = () => {
                         .flatMap((g) => (g.sessions || []).slice(0, 5))
                         .map((sess, sIdx) => (
                           <tr key={sIdx} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03]">
-                            <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">{sess.date}</td>
+                            <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                              {formatSchoolDate(sess.date, adminLanguage)}
+                            </td>
                             <td className="py-2.5 px-3 tabular-nums text-[#64748B] dark:text-slate-300">{sess.time}</td>
-                            <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">{sess.dayOfWeek}</td>
+                            <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">
+                              {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
+                            </td>
                             <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-[#B7F229] font-bold">{sess.courtName}</td>
                             <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
                             <td className="py-2.5 px-3 text-right">
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
-                                Confirmada
+                                {tt('school.session.confirmed')}
                               </span>
                             </td>
                           </tr>
@@ -4135,9 +4374,9 @@ export const AdminSchool: React.FC = () => {
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                    Historial de Liquidaciones y Pagos
+                    {tt('school.coach.paymentHistory')}
                   </h3>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">Registro contable de transferencias y pagos devengados</p>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">{tt('school.coach.paymentHistoryDesc')}</p>
                 </div>
                 <button
                   type="button"
@@ -4145,7 +4384,7 @@ export const AdminSchool: React.FC = () => {
                   className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <DollarSign className="w-3.5 h-3.5" />
-                  <span>Abonar Liquidación</span>
+                  <span>{tt('school.coach.paySettlement')}</span>
                 </button>
               </div>
 
@@ -4159,12 +4398,14 @@ export const AdminSchool: React.FC = () => {
                           {pay.concept}
                         </div>
                         <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                          {formatEuro(pay.amount)}
+                          {fmtMoney(pay.amount)}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                        <span>{pay.date} · {pay.method}</span>
-                        <span>Ref. {pay.reference}</span>
+                        <span>
+                          {formatSchoolDate(pay.date, adminLanguage)} · {translateSchoolPaymentMethod(pay.method, adminLanguage)}
+                        </span>
+                        <span>{tt('school.coach.refPrefix', { ref: pay.reference })}</span>
                       </div>
                     </div>
                   ))}
@@ -4175,22 +4416,26 @@ export const AdminSchool: React.FC = () => {
                   <table className="w-full text-left">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[10px] uppercase">
                       <tr>
-                        <th className="py-2.5 px-3">Fecha</th>
-                        <th className="py-2.5 px-3">Concepto</th>
-                        <th className="py-2.5 px-3">Método</th>
-                        <th className="py-2.5 px-3">Referencia</th>
-                        <th className="py-2.5 px-3 text-right">Importe Abonado</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableDate')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableConcept')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableMethod')}</th>
+                        <th className="py-2.5 px-3">{tt('school.coach.tableReference')}</th>
+                        <th className="py-2.5 px-3 text-right">{tt('school.coach.tableAmountPaid')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
                       {(selectedCoachDetail.paymentHistory || []).map((pay) => (
                         <tr key={pay.id} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03]">
-                          <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">{pay.date}</td>
+                          <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                            {formatSchoolDate(pay.date, adminLanguage)}
+                          </td>
                           <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-slate-200">{pay.concept}</td>
-                          <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400">{pay.method}</td>
+                          <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400">
+                            {translateSchoolPaymentMethod(pay.method, adminLanguage)}
+                          </td>
                           <td className="py-2.5 px-3 tabular-nums text-[11px] text-[#64748B] dark:text-slate-400">{pay.reference}</td>
                           <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                            {formatEuro(pay.amount)}
+                            {fmtMoney(pay.amount)}
                           </td>
                         </tr>
                       ))}
@@ -4207,7 +4452,7 @@ export const AdminSchool: React.FC = () => {
            ===================================================================== */
         <>
           <AdminSectionHeader
-            title="Escuela"
+            title={tt('school.title')}
             allowAllVenues={true}
             rightSlot={
               <div className="relative shrink-0" ref={actionMenuRef}>
@@ -4215,8 +4460,8 @@ export const AdminSchool: React.FC = () => {
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
                   className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                  title="Añadir curso, clase suelta, alumno o profesor"
-                  aria-label="Añadir curso, clase suelta, alumno o profesor"
+                  title={tt('school.addMenuAria')}
+                  aria-label={tt('school.addMenuAria')}
                   aria-expanded={isActionMenuOpen}
                 >
                   <Plus className="w-5 h-5 stroke-[2.5]" />
@@ -4233,7 +4478,7 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
-                      <span>Nuevo Curso</span>
+                      <span>{tt('school.menu.newCourse')}</span>
                     </button>
                     <button
                       type="button"
@@ -4257,7 +4502,7 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
-                      <span>Nueva Clase Suelta</span>
+                      <span>{tt('school.menu.newClass')}</span>
                     </button>
                     <button
                       type="button"
@@ -4267,7 +4512,7 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
-                      <span>Nuevo Alumno</span>
+                      <span>{tt('school.menu.newStudent')}</span>
                     </button>
                     <button
                       type="button"
@@ -4277,7 +4522,7 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
-                      <span>Nuevo Profesor</span>
+                      <span>{tt('school.menu.newCoach')}</span>
                     </button>
                   </div>
                 )}
@@ -4289,22 +4534,24 @@ export const AdminSchool: React.FC = () => {
             mobileColumns={3}
             items={[
               {
-                label: 'Cursos',
+                label: tt('school.kpi.courses'),
                 value: venueScopedCourses.length,
-                hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
+                hint: isAllVenues
+                  ? tt('school.kpi.allVenues')
+                  : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || tt('school.kpi.activeVenue'),
                 icon: GraduationCap,
               },
               {
-                label: 'Alumnos',
+                label: tt('school.kpi.students'),
                 value: venueScopedStudents.length,
-                hint: `${freeCourseSpotsCount} ${freeCourseSpotsCount === 1 ? 'plaza libre' : 'plazas libres'}`,
+                hint: tt(freeCourseSpotsCount === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: freeCourseSpotsCount }),
                 icon: Users,
                 accent: true,
               },
               {
-                label: 'Profesores',
+                label: tt('school.kpi.coaches'),
                 value: venueScopedCoaches.length,
-                hint: 'Equipo técnico',
+                hint: tt('school.kpi.coachesHint'),
                 icon: UserCheck,
               },
             ]}
@@ -4316,7 +4563,7 @@ export const AdminSchool: React.FC = () => {
               <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Buscar nombre, profe o pista"
+                placeholder={tt('school.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={ADMIN_SEARCH_INPUT_CLASS}
@@ -4338,7 +4585,7 @@ export const AdminSchool: React.FC = () => {
                   activeMainTab === 'courses' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                {t('school.tabs.courses', 'Cursos')}
+                {tt('school.tabs.courses')}
               </button>
               <button
                 type="button"
@@ -4349,7 +4596,7 @@ export const AdminSchool: React.FC = () => {
                   activeMainTab === 'classes' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                {t('school.tabs.classes', 'Clases')}
+                {tt('school.tabs.classes')}
               </button>
               <button
                 type="button"
@@ -4360,7 +4607,7 @@ export const AdminSchool: React.FC = () => {
                   activeMainTab === 'students' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                {t('school.tabs.students', 'Alumnos')}
+                {tt('school.tabs.students')}
               </button>
               <button
                 type="button"
@@ -4371,7 +4618,7 @@ export const AdminSchool: React.FC = () => {
                   activeMainTab === 'coaches' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                {t('school.tabs.coaches', 'Profesores')}
+                {tt('school.tabs.coaches')}
               </button>
             </AdminHorizontalScroll>
           </div>
@@ -4387,12 +4634,12 @@ export const AdminSchool: React.FC = () => {
                 const isSingleClass = group.type === 'single_class';
                 const courseTypeLabel =
                   group.type === 'group'
-                    ? 'Grupo'
+                    ? tt('school.type.group')
                     : group.type === 'course_quarterly'
-                    ? 'Trimestral'
+                    ? tt('school.type.quarterly')
                     : group.type === 'course_monthly'
-                    ? 'Mensual'
-                    : 'Clase suelta';
+                    ? tt('school.type.monthly')
+                    : tt('school.type.singleClass');
 
                 return (
                   <div
@@ -4407,7 +4654,9 @@ export const AdminSchool: React.FC = () => {
                               {courseTypeLabel}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="whitespace-nowrap [word-spacing:0.08em]">{normalizeSchoolLevelLabel(group.levelCategory)}</span>
+                            <span className="whitespace-nowrap [word-spacing:0.08em]">
+                              {translateSchoolLevelLabel(group.levelCategory, adminLanguage)}
+                            </span>
                             {isMultiVenueActive && isAllVenues && getVenueLabelByCourtName(group.courtName, group.venueId) && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                                 <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
@@ -4425,17 +4674,17 @@ export const AdminSchool: React.FC = () => {
 
                         <div className="text-right shrink-0">
                           <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-white leading-none whitespace-nowrap">
-                            {formatEuro(group.memberFee)}
+                            {fmtMoney(group.memberFee)}
                           </div>
                           <div className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-400 tabular-nums mt-1.5 whitespace-nowrap">
-                            Socio · {formatEuro(group.nonMemberFee)} ext.
+                            {tt('school.card.memberExt', { price: fmtMoney(group.nonMemberFee) })}
                           </div>
                         </div>
                       </div>
 
                       {isSingleClass ? (
                         (() => {
-                          const singleInfo = getSingleClassDisplayInfo(group);
+                          const singleInfo = getSingleClassDisplayInfo(group, adminLanguage);
                           return (
                             <div className="py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] space-y-2 text-xs">
                               <div className="flex items-start gap-2 font-semibold text-[#0B1A2D] dark:text-slate-100">
@@ -4477,7 +4726,8 @@ export const AdminSchool: React.FC = () => {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-[#64748B] dark:text-slate-400 font-medium tabular-nums">
-                            Alumnos: <strong className="text-[#0B1A2D] dark:text-white">{group.currentStudents}</strong>/{group.maxStudents}
+                            {tt('school.card.studentsRatio')}{' '}
+                            <strong className="text-[#0B1A2D] dark:text-white">{group.currentStudents}</strong>/{group.maxStudents}
                           </span>
                           <span
                             className={`text-[11px] font-bold tabular-nums ${
@@ -4487,8 +4737,8 @@ export const AdminSchool: React.FC = () => {
                             }`}
                           >
                             {openSpots > 0
-                              ? `${openSpots} ${openSpots === 1 ? 'plaza libre' : 'plazas libres'}`
-                              : 'Completo'}
+                              ? tt(openSpots === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: openSpots })
+                              : tt('school.spots.full')}
                           </span>
                         </div>
 
@@ -4510,28 +4760,28 @@ export const AdminSchool: React.FC = () => {
                             type="button"
                             onClick={() => handleOpenNotifyGroupForClass(group)}
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-                            title="Convocatoria instantánea a grupos de jugadores"
+                            title={tt('school.card.notifyGroupTitle')}
                           >
                             <Megaphone className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                            <span>Notificar Grupo</span>
+                            <span>{tt('school.card.notifyGroup')}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmPublishClass(group)}
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-                            title="Ofertar hueco a jugadores externos"
+                            title={tt('school.card.publishTitle')}
                           >
                             <Bell className="w-3 h-3" />
-                            <span>{group.publishedAsOpen ? t('school.publishedSpots', 'Plaza Publicada') : t('school.publishSpots', 'Publicar')}</span>
+                            <span>{group.publishedAsOpen ? tt('school.publishedSpots') : tt('school.publishSpots')}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setInviteModalGroup(group)}
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-                            title="Invitar a socios registrados"
+                            title={tt('school.card.inviteTitle')}
                           >
                             <UserPlus className="w-3 h-3" />
-                            <span>{t('school.inviteToCover', 'Invitar')}</span>
+                            <span>{tt('school.inviteToCover')}</span>
                           </button>
                         </div>
                       )}
@@ -4542,7 +4792,20 @@ export const AdminSchool: React.FC = () => {
                             type="button"
                             onClick={() => openEditGroupOrCourse(group)}
                             className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 transition cursor-pointer"
-                            title={isSingleClass ? 'Editar clase' : group.type === 'group' ? 'Editar grupo' : 'Editar curso'}
+                            title={
+                              isSingleClass
+                                ? tt('school.card.editClass')
+                                : group.type === 'group'
+                                ? tt('school.card.editGroup')
+                                : tt('school.card.editCourse')
+                            }
+                            aria-label={
+                              isSingleClass
+                                ? tt('school.card.editClass')
+                                : group.type === 'group'
+                                ? tt('school.card.editGroup')
+                                : tt('school.card.editCourse')
+                            }
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -4550,7 +4813,8 @@ export const AdminSchool: React.FC = () => {
                             type="button"
                             onClick={() => setConfirmDeleteGroup(group)}
                             className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                            title="Eliminar"
+                            title={tt('school.card.delete')}
+                            aria-label={tt('school.card.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -4560,9 +4824,21 @@ export const AdminSchool: React.FC = () => {
                           type="button"
                           onClick={() => openGroupDetail(group)}
                           className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] hover:bg-[#132A45] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-                          title={`Ver detalles de ${isSingleClass ? 'la clase suelta' : group.type === 'group' ? 'este grupo' : 'este curso'}`}
+                          title={
+                            isSingleClass
+                              ? tt('school.card.viewClassTitle')
+                              : group.type === 'group'
+                              ? tt('school.card.viewGroupTitle')
+                              : tt('school.card.viewCourseTitle')
+                          }
                         >
-                          <span>{isSingleClass ? 'Ver Clase' : group.type === 'group' ? 'Ver Grupo' : 'Ver Curso'}</span>
+                          <span>
+                            {isSingleClass
+                              ? tt('school.card.viewClass')
+                              : group.type === 'group'
+                              ? tt('school.card.viewGroup')
+                              : tt('school.card.viewCourse')}
+                          </span>
                           <ChevronRight className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
                         </button>
                       </div>
@@ -4587,7 +4863,7 @@ export const AdminSchool: React.FC = () => {
                     studentFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {t('school.filterAllStudents', 'Todos los Alumnos')} ({venueScopedStudents.length})
+                  {tt('school.filterAllStudents')} ({venueScopedStudents.length})
                 </button>
                 <button
                   type="button"
@@ -4597,7 +4873,7 @@ export const AdminSchool: React.FC = () => {
                     studentFilter === 'regular' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {t('school.filterGroupStudents', 'Alumnos en Cursos')}
+                  {tt('school.filterGroupStudents')}
                 </button>
                 <button
                   type="button"
@@ -4607,7 +4883,7 @@ export const AdminSchool: React.FC = () => {
                     studentFilter === 'single' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {t('school.filterSingleStudents', 'Alumnos Clases Sueltas')}
+                  {tt('school.filterSingleStudents')}
                 </button>
               </AdminHorizontalScroll>
 
@@ -4637,34 +4913,38 @@ export const AdminSchool: React.FC = () => {
                               </div>
                               <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 [word-spacing:0.08em]">
                                 <span className="inline-flex items-baseline gap-1">
-                                  <span>Nivel</span>{' '}
-                                  <span className="tabular-nums">{formatLevelEs(st.level)}</span>
+                                  <span>{tt('school.level.label')}</span>{' '}
+                                  <span className="tabular-nums">{fmtLevel(st.level)}</span>
                                 </span>
                                 <span aria-hidden="true">·</span>
-                                <span className="tabular-nums">{st.attendancesCount} sesiones</span>
+                                <span className="tabular-nums">
+                                  {tt('school.studentSessionsCount', { count: st.attendancesCount })}
+                                </span>
                               </div>
                             </div>
                           </button>
                           {st.paymentStatus === 'paid' ? (
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0 inline-flex items-center gap-1">
                               <Check className="w-3 h-3" />
-                              {t('school.studentPaid', 'Al Día')}
+                              {tt('school.studentPaid')}
                             </span>
                           ) : st.paymentStatus === 'pending' ? (
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 shrink-0 inline-flex items-center gap-1">
                               <Clock className="w-3 h-3 text-[#8B5CF6]" />
-                              {t('school.studentPending', 'Cuota Pendiente')}
+                              {tt('school.studentPending')}
                             </span>
                           ) : (
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
-                              {isFemalePlayerName(st.name) ? 'Becada' : 'Becado'}
+                              {isFemalePlayerName(st.name) ? tt('school.studentScholarshipFemale') : tt('school.studentScholarshipMale')}
                             </span>
                           )}
                         </div>
 
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{st.groupName}</span>
-                          <span>· {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
+                          <span>
+                            · {st.type === 'regular' ? tt('school.studentModalityRegular') : tt('school.studentModalitySingle')}
+                          </span>
                           {isMultiVenueActive && isAllVenues && (() => {
                             const matchedGroup = groups.find((g) => g.name.toLowerCase() === st.groupName.toLowerCase() || g.students.includes(st.name));
                             const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId);
@@ -4688,19 +4968,20 @@ export const AdminSchool: React.FC = () => {
                               className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                              <span>Notas ({st.individualNotes?.length || 0})</span>
+                              <span>{tt('school.notes.buttonCount', { count: st.individualNotes?.length || 0 })}</span>
                             </button>
                             <button
                               type="button"
                               onClick={() =>
                                 triggerDemoToast(
-                                  'Contacto WhatsApp',
-                                  `Enviando mensaje a ${st.name} (${st.phone}).`,
+                                  tt('school.toast.whatsappTitle'),
+                                  tt('school.toast.whatsappDesc', { name: st.name, phone: st.phone }),
                                   'info'
                                 )
                               }
                               className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
-                              title="Contactar"
+                              title={tt('school.action.contact')}
+                              aria-label={tt('school.action.contact')}
                             >
                               <MessageCircle className="w-4 h-4" />
                             </button>
@@ -4710,7 +4991,7 @@ export const AdminSchool: React.FC = () => {
                             onClick={() => navigateToPlayerProfile(st.name, 'academy')}
                             className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                           >
-                            <span>Perfil</span>
+                            <span>{tt('school.action.profile')}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -4724,12 +5005,12 @@ export const AdminSchool: React.FC = () => {
                   <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                       <tr>
-                        <th className="py-3 px-4">Alumno</th>
-                        <th className="py-3 px-4">Nivel</th>
-                        <th className="py-3 px-4">Modalidad & Curso</th>
-                        <th className="py-3 px-4">Estado Cuota</th>
-                        <th className="py-3 px-4">Asistencias</th>
-                        <th className="py-3 px-4 text-right">Acciones</th>
+                        <th className="py-3 px-4">{tt('school.table.student')}</th>
+                        <th className="py-3 px-4">{tt('school.table.level')}</th>
+                        <th className="py-3 px-4">{tt('school.table.modalityCourse')}</th>
+                        <th className="py-3 px-4">{tt('school.table.feeStatus')}</th>
+                        <th className="py-3 px-4">{tt('school.table.attendances')}</th>
+                        <th className="py-3 px-4 text-right">{tt('school.table.actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
@@ -4751,7 +5032,7 @@ export const AdminSchool: React.FC = () => {
                                 type="button"
                                 onClick={() => navigateToPlayerProfile(st.name, 'academy')}
                                 className="flex items-center gap-3 text-left cursor-pointer transition"
-                                title="Ver Perfil de Usuario"
+                                title={tt('school.student.viewProfileTitle')}
                               >
                                 <SchoolStudentAvatar name={st.name} src={avatarUrl} />
                                 <div>
@@ -4764,13 +5045,15 @@ export const AdminSchool: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                                {formatLevelEs(st.level)}
+                                {fmtLevel(st.level)}
                               </span>
                             </td>
                             <td className="py-3 px-4">
                               <div className="text-[#0B1A2D] dark:text-white font-medium">{st.groupName}</div>
                               <div className="text-[10px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <span>{st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
+                                <span>
+                                  {st.type === 'regular' ? tt('school.studentModalityRegular') : tt('school.studentModalitySingle')}
+                                </span>
                                 {isMultiVenueActive && isAllVenues && (() => {
                                   const matchedGroup = groups.find((g) => g.name.toLowerCase() === st.groupName.toLowerCase() || g.students.includes(st.name));
                                   const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName, matchedGroup?.venueId);
@@ -4787,21 +5070,21 @@ export const AdminSchool: React.FC = () => {
                               {st.paymentStatus === 'paid' ? (
                                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] inline-flex items-center gap-1">
                                   <Check className="w-3 h-3" />
-                                  {t('school.studentPaid', 'Al Día')}
+                                  {tt('school.studentPaid')}
                                 </span>
                               ) : st.paymentStatus === 'pending' ? (
                                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 inline-flex items-center gap-1">
                                   <Clock className="w-3 h-3 text-[#8B5CF6]" />
-                                  {t('school.studentPending', 'Cuota Pendiente')}
+                                  {tt('school.studentPending')}
                                 </span>
                               ) : (
                                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
-                                  {isFemalePlayerName(st.name) ? 'Becada' : 'Becado'}
+                                  {isFemalePlayerName(st.name) ? tt('school.studentScholarshipFemale') : tt('school.studentScholarshipMale')}
                                 </span>
                               )}
                             </td>
                             <td className="py-3 px-4 tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                              {st.attendancesCount} sesiones
+                              {tt('school.studentSessionsCount', { count: st.attendancesCount })}
                             </td>
                             <td className="py-3 px-4 text-right">
                               <div className="flex items-center justify-end gap-1.5">
@@ -4812,31 +5095,32 @@ export const AdminSchool: React.FC = () => {
                                     setStudentNoteDraft('');
                                   }}
                                   className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
-                                  title="Ver y añadir notas individuales"
+                                  title={tt('school.notes.buttonTitle')}
                                 >
                                   <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                                  <span>Notas ({st.individualNotes?.length || 0})</span>
+                                  <span>{tt('school.notes.buttonCount', { count: st.individualNotes?.length || 0 })}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => navigateToPlayerProfile(st.name, 'academy')}
                                   className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
-                                  title="Ver Perfil de Usuario"
+                                  title={tt('school.student.viewProfileTitle')}
                                 >
-                                  <span>Perfil</span>
+                                  <span>{tt('school.action.profile')}</span>
                                   <ChevronRight className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() =>
                                     triggerDemoToast(
-                                      'Contacto WhatsApp',
-                                      `Enviando mensaje a ${st.name} (${st.phone}).`,
+                                      tt('school.toast.whatsappTitle'),
+                                      tt('school.toast.whatsappDesc', { name: st.name, phone: st.phone }),
                                       'info'
                                     )
                                   }
                                   className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
-                                  title="Contactar"
+                                  title={tt('school.action.contact')}
+                                  aria-label={tt('school.action.contact')}
                                 >
                                   <MessageCircle className="w-4 h-4" />
                                 </button>
@@ -4873,7 +5157,7 @@ export const AdminSchool: React.FC = () => {
                       !coachCalendarView ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                     }`}
                   >
-                    Fichas de Profesores ({venueScopedCoaches.length})
+                    {tt('school.coach.cardsTab', { count: venueScopedCoaches.length })}
                   </button>
                   <button
                     type="button"
@@ -4884,19 +5168,19 @@ export const AdminSchool: React.FC = () => {
                     }`}
                   >
                     <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                    <span>Calendario General por Profesor</span>
+                    <span>{tt('school.coach.calendarTab')}</span>
                   </button>
                 </AdminHorizontalScroll>
 
                 {coachCalendarView && (
                   <div className="flex items-center gap-2 pr-1">
-                    <span className="font-bold text-[#64748B] dark:text-slate-400">Profesor:</span>{' '}
+                    <span className="font-bold text-[#64748B] dark:text-slate-400">{tt('school.coach.filterLabel')}</span>{' '}
                     <select
                       value={selectedCoachFilter}
                       onChange={(e) => setSelectedCoachFilter(e.target.value)}
                       className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
                     >
-                      <option value="all">Todos los Profesores</option>
+                      <option value="all">{tt('school.coach.filterAll')}</option>
                       {venueScopedCoaches.map((c) => (
                         <option key={c.id} value={c.name}>
                           {c.name}
@@ -4929,7 +5213,7 @@ export const AdminSchool: React.FC = () => {
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
                               <Star className="w-3 h-3 fill-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]" />
-                              <span className="text-[#0B1A2D] dark:text-white">{formatNumberEs(coach.rating, 1)}</span>
+                              <span className="text-[#0B1A2D] dark:text-white">{fmtNum(coach.rating, 1)}</span>
                               <span>({coach.reviewsCount})</span>
                               {isMultiVenueActive && isAllVenues && (() => {
                                 const assigned = coach.venueIds?.length
@@ -4939,7 +5223,7 @@ export const AdminSchool: React.FC = () => {
                                   : [];
                                 let vLabel = '';
                                 if (assigned.includes('all')) {
-                                  vLabel = 'Todas las sedes';
+                                  vLabel = tt('school.kpi.allVenues');
                                 } else if (assigned.length > 0) {
                                   vLabel = assigned
                                     .map((vId) => {
@@ -4969,13 +5253,17 @@ export const AdminSchool: React.FC = () => {
 
                         <div className="py-2.5 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3 text-xs">
                           <div>
-                            <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Tarifa</span>
+                            <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
+                              {tt('school.coach.rateShort')}
+                            </span>
                             <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                              {formatEuro(coach.hourlyRate)}/h
+                              {fmtMoney(coach.hourlyRate)}/h
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Carga Semanal</span>
+                            <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
+                              {tt('school.coach.weeklyLoad')}
+                            </span>
                             <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
                               {coach.weeklyHours}h
                             </span>
@@ -4989,13 +5277,14 @@ export const AdminSchool: React.FC = () => {
                           onClick={() => openCoachDetail(coach)}
                           className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center whitespace-nowrap"
                         >
-                          {t('school.coachProfile', 'Ver Perfil y Cursos')}
+                          {tt('school.coachProfile')}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenCoachPayment(coach)}
                           className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold transition cursor-pointer"
-                          title="Abonar liquidación"
+                          title={tt('school.coach.paySettlementTitle')}
+                          aria-label={tt('school.coach.paySettlementTitle')}
                         >
                           <DollarSign className="w-4 h-4" />
                         </button>
@@ -5008,9 +5297,11 @@ export const AdminSchool: React.FC = () => {
                   <div className="p-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                        Agenda de Sesiones de la Escuela {selectedCoachFilter !== 'all' ? `· ${selectedCoachFilter}` : '· Todos los Profesores'}
+                        {tt('school.coach.agendaTitle', {
+                          filter: selectedCoachFilter !== 'all' ? selectedCoachFilter : tt('school.coach.filterAll'),
+                        })}
                       </h3>
-                      <p className="text-xs text-[#64748B] dark:text-slate-400">Sesiones asignadas por profesor y pista</p>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400">{tt('school.coach.agendaSubtitle')}</p>
                     </div>
                   </div>
                   {/* Móvil: Tarjetas de agenda por profesor */}
@@ -5040,7 +5331,7 @@ export const AdminSchool: React.FC = () => {
                               </div>
                             </div>
                             <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white shrink-0">
-                              {sess.date}
+                              {formatSchoolDate(sess.date, adminLanguage)}
                             </span>
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -5055,7 +5346,7 @@ export const AdminSchool: React.FC = () => {
                               onClick={() => openGroupDetail(sess.groupItem)}
                               className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer"
                             >
-                              {sess.groupItem.type === 'single_class' ? 'Ver Clase' : 'Ver Curso'}
+                              {sess.groupItem.type === 'single_class' ? tt('school.card.viewClass') : tt('school.card.viewCourse')}
                             </button>
                           </div>
                         </div>
@@ -5067,12 +5358,12 @@ export const AdminSchool: React.FC = () => {
                     <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
                       <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                         <tr>
-                          <th className="py-3 px-4">Profesor</th>
-                          <th className="py-3 px-4">Fecha & Hora</th>
-                          <th className="py-3 px-4">Curso / Clase</th>
-                          <th className="py-3 px-4">Pista</th>
-                          <th className="py-3 px-4">Tema Pedagógico</th>
-                          <th className="py-3 px-4 text-right">Acción</th>
+                          <th className="py-3 px-4">{tt('school.coach.agendaColCoach')}</th>
+                          <th className="py-3 px-4">{tt('school.coach.agendaColDateTime')}</th>
+                          <th className="py-3 px-4">{tt('school.coach.agendaColCourse')}</th>
+                          <th className="py-3 px-4">{tt('school.coach.agendaColCourt')}</th>
+                          <th className="py-3 px-4">{tt('school.coach.agendaColTopic')}</th>
+                          <th className="py-3 px-4 text-right">{tt('school.coach.agendaColAction')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
@@ -5095,7 +5386,9 @@ export const AdminSchool: React.FC = () => {
                                 <span>{sess.coachName}</span>
                               </td>
                               <td className="py-3 px-4">
-                                <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">{sess.date}</div>
+                                <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                                  {formatSchoolDate(sess.date, adminLanguage)}
+                                </div>
                                 <div className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">{sess.time}</div>
                               </td>
                               <td className="py-3 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229]">
@@ -5111,7 +5404,7 @@ export const AdminSchool: React.FC = () => {
                                   }}
                                   className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition cursor-pointer"
                                 >
-                                  {sess.groupItem.type === 'single_class' ? 'Ver Clase' : 'Ver Curso'}
+                                  {sess.groupItem.type === 'single_class' ? tt('school.card.viewClass') : tt('school.card.viewCourse')}
                                 </button>
                               </td>
                             </tr>
@@ -5138,26 +5431,29 @@ export const AdminSchool: React.FC = () => {
         title={
           editingGroup
             ? groupFormData.periodicity === 'group'
-              ? 'Editar grupo'
-              : t('school.modals.editGroupTitle', 'Editar Curso de Escuela')
-            : t('school.modals.newGroupTitle', 'Crear Nuevo Curso de Escuela')
+              ? tt('school.modals.editGroupOnlyTitle')
+              : tt('school.modals.editGroupTitle')
+            : tt('school.modals.newGroupTitle')
         }
-        eyebrow={groupFormData.periodicity === 'group' ? 'Escuela · Grupo' : 'Escuela · Cursos'}
+        eyebrow={groupFormData.periodicity === 'group' ? tt('school.groupForm.eyebrowGroup') : tt('school.groupForm.eyebrowCourse')}
         formId="school-group-form"
-        summaryLeft={groupFormData.name.trim() || 'Nuevo curso'}
-        summaryRight={`${formatEuro(groupFormData.memberFee)}/mes · ${groupFormData.maxStudents} plazas`}
-        submitLabel={editingGroup ? 'Guardar Cambios' : 'Crear Curso'}
+        summaryLeft={groupFormData.name.trim() || tt('school.groupForm.newPlaceholder')}
+        summaryRight={tt('school.groupForm.summaryRight', {
+          price: fmtMoney(groupFormData.memberFee),
+          max: groupFormData.maxStudents,
+        })}
+        submitLabel={editingGroup ? tt('school.action.saveChanges') : tt('school.groupForm.submitCreate')}
         maxWidthClass="sm:max-w-xl"
       >
         <form id="school-group-form" onSubmit={handleGroupSubmit} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              {groupFormData.periodicity === 'group' ? 'Nombre del Grupo *' : 'Nombre del Curso *'}
+              {groupFormData.periodicity === 'group' ? tt('school.groupForm.nameGroup') : tt('school.groupForm.nameCourse')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej: Iniciación Técnica Adultos Nivel 2,50"
+              placeholder={tt('school.groupForm.namePlaceholder')}
               value={groupFormData.name}
               onChange={(e) => setGroupFormData({ ...groupFormData, name: e.target.value })}
               className={`${ADMIN_INPUT_CLASS} font-bold`}
@@ -5167,7 +5463,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Tipo / Periodicidad
+                {tt('school.groupForm.periodicity')}
               </label>
               <select
                 value={groupFormData.periodicity}
@@ -5179,15 +5475,15 @@ export const AdminSchool: React.FC = () => {
                 }
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="group">Grupo continuo (cuota mensual)</option>
-                <option value="course_monthly">Curso mensual (1 mes)</option>
-                <option value="course_quarterly">Curso trimestral (3 meses)</option>
+                <option value="group">{tt('school.groupForm.optGroup')}</option>
+                <option value="course_monthly">{tt('school.groupForm.optMonthly')}</option>
+                <option value="course_quarterly">{tt('school.groupForm.optQuarterly')}</option>
               </select>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nivel Recomendado
+                {tt('school.groupForm.level')}
               </label>
               <input
                 type="text"
@@ -5201,7 +5497,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Profesor Asignado
+                {tt('school.groupForm.coach')}
               </label>
               <select
                 value={groupFormData.coachName}
@@ -5218,7 +5514,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Pista Asignada
+                {tt('school.groupForm.court')}
               </label>
               <select
                 value={groupFormData.courtName}
@@ -5237,7 +5533,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Horario de Clase
+                {tt('school.groupForm.schedule')}
               </label>
               <input
                 type="text"
@@ -5250,7 +5546,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Cupo Máximo Alumnos
+                {tt('school.groupForm.maxStudents')}
               </label>
               <input
                 type="number"
@@ -5265,12 +5561,12 @@ export const AdminSchool: React.FC = () => {
 
           <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
             <span className="font-bold text-[12px] text-[#64748B] dark:text-slate-400 block">
-              Matrícula y Cuotas Periódicas
+              {tt('school.groupForm.feesSection')}
             </span>
             <div className="grid grid-cols-3 gap-2.5">
               <div>
                 <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                  Matrícula (€)
+                  {tt('school.groupForm.regFee')}
                 </label>
                 <input
                   type="number"
@@ -5282,7 +5578,7 @@ export const AdminSchool: React.FC = () => {
               </div>
               <div>
                 <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                  Cuota Socio (€)
+                  {tt('school.groupForm.memberFee')}
                 </label>
                 <input
                   type="number"
@@ -5294,7 +5590,7 @@ export const AdminSchool: React.FC = () => {
               </div>
               <div>
                 <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                  Cuota No Socio (€)
+                  {tt('school.groupForm.nonMemberFee')}
                 </label>
                 <input
                   type="number"
@@ -5320,25 +5616,28 @@ export const AdminSchool: React.FC = () => {
         }}
         title={
           editingSingleClass
-            ? 'Editar clase'
-            : t('school.modals.newClassTitle', 'Crear Nueva Clase Suelta')
+            ? tt('school.classForm.editTitle')
+            : tt('school.modals.newClassTitle')
         }
-        eyebrow="Escuela · Clase suelta"
+        eyebrow={tt('school.classForm.eyebrow')}
         formId="school-class-form"
-        summaryLeft={classFormData.name.trim() || (editingSingleClass ? 'Editar clase' : 'Nueva clase suelta')}
-        summaryRight={`${formatEuro(classFormData.memberFee)} socio`}
-        submitLabel={editingSingleClass ? 'Guardar cambios' : 'Publicar Clase Suelta'}
+        summaryLeft={
+          classFormData.name.trim() ||
+          (editingSingleClass ? tt('school.classForm.editTitle') : tt('school.classForm.newPlaceholder'))
+        }
+        summaryRight={tt('school.classForm.summaryRight', { price: fmtMoney(classFormData.memberFee) })}
+        submitLabel={editingSingleClass ? tt('school.classForm.submitEdit') : tt('school.classForm.submitCreate')}
         maxWidthClass="sm:max-w-xl"
       >
         <form id="school-class-form" onSubmit={handleClassSubmit} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Temática o Título de la Clase *
+              {tt('school.classForm.nameLabel')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej: Clínica de víbora y remate"
+              placeholder={tt('school.classForm.namePlaceholder')}
               value={classFormData.name}
               onChange={(e) => setClassFormData({ ...classFormData, name: e.target.value })}
               className={`${ADMIN_INPUT_CLASS} font-bold`}
@@ -5348,7 +5647,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Fecha de la clase *
+                {tt('school.classForm.dateLabel')}
               </label>
               <input
                 type="date"
@@ -5361,7 +5660,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Horario
+                {tt('school.classForm.scheduleLabel')}
               </label>
               <input
                 type="text"
@@ -5375,7 +5674,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nivel recomendado
+                {tt('school.classForm.levelLabel')}
               </label>
               <input
                 type="text"
@@ -5387,7 +5686,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Plazas máximas
+                {tt('school.classForm.maxSpotsLabel')}
               </label>
               <input
                 type="number"
@@ -5403,7 +5702,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Profesor Asignado
+                {tt('school.classForm.coachLabel')}
               </label>
               <select
                 value={classFormData.coachName}
@@ -5420,7 +5719,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Pista Asignada
+                {tt('school.classForm.courtLabel')}
               </label>
               <select
                 value={classFormData.courtName}
@@ -5439,7 +5738,7 @@ export const AdminSchool: React.FC = () => {
           <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3.5">
             <div>
               <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                Precio de la clase Socio (€)
+                {tt('school.classForm.memberPriceLabel')}
               </label>
               <input
                 type="number"
@@ -5452,7 +5751,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                Precio de la clase No Socio (€)
+                {tt('school.classForm.nonMemberPriceLabel')}
               </label>
               <input
                 type="number"
@@ -5466,11 +5765,11 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Notas de la clase
+              {tt('school.classForm.notesLabel')}
             </label>
             <input
               type="text"
-              placeholder="Ej: Llevar pala habitual, enfoque en bandeja y salida de pared"
+              placeholder={tt('school.classForm.notesPlaceholder')}
               value={classFormData.notes}
               onChange={(e) => setClassFormData({ ...classFormData, notes: e.target.value })}
               className={ADMIN_INPUT_CLASS}
@@ -5484,7 +5783,7 @@ export const AdminSchool: React.FC = () => {
                 onChange={(e) => setClassFormData({ ...classFormData, publishedAsOpen: e.target.checked })}
                 size="sm"
               />
-              <span className="font-semibold text-[13px]">Publicar plazas abiertas en la app para jugadores externos</span>
+              <span className="font-semibold text-[13px]">{tt('school.classForm.publishOpenLabel')}</span>
             </label>
           </div>
         </form>
@@ -5496,14 +5795,17 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(inviteModalGroup)}
         onClose={() => setInviteModalGroup(null)}
-        title={t('school.inviteModalTitle', 'Enviar Invitación para Cubrir Plaza')}
+        title={tt('school.inviteModalTitle')}
         subtitle={
           inviteModalGroup
-            ? `${inviteModalGroup.name} · ${inviteModalGroup.maxStudents - inviteModalGroup.currentStudents} huecos libres (${
-                inviteModalGroup.type === 'single_class'
-                  ? getSingleClassDisplayInfo(inviteModalGroup).fullDateTime
-                  : inviteModalGroup.schedule
-              })`
+            ? tt('school.inviteModalSubtitle', {
+                name: inviteModalGroup.name,
+                spots: inviteModalGroup.maxStudents - inviteModalGroup.currentStudents,
+                schedule:
+                  inviteModalGroup.type === 'single_class'
+                    ? getSingleClassDisplayInfo(inviteModalGroup, adminLanguage).fullDateTime
+                    : inviteModalGroup.schedule,
+              })
             : undefined
         }
         maxWidthClass="sm:max-w-md"
@@ -5514,11 +5816,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setInviteModalGroup(null)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-invite-form" className={ADMIN_BTN_PRIMARY}>
               <Send className="w-3.5 h-3.5" />
-              <span>{t('school.sendDirectInvite', 'Enviar Invitación')}</span>
+              <span>{tt('school.sendDirectInvite')}</span>
             </button>
           </div>
         }
@@ -5526,25 +5828,33 @@ export const AdminSchool: React.FC = () => {
         <form id="school-invite-form" onSubmit={handleSendDirectInvite} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Seleccionar Socio / Cliente Registrado
+              {tt('school.invite.selectUser')}
             </label>
             <select
               value={inviteSelectedUser}
               onChange={(e) => setInviteSelectedUser(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              <option value="Carlos Méndez">Carlos Méndez (Nivel 3,85 · Socio)</option>
-              <option value="Diego Soto">Diego Soto (Nivel 3,90 · Socio)</option>
-              <option value="Javier Fraga">Javier Fraga (Nivel 4,10 · No Socio)</option>
-              <option value="Elena Permuy">Elena Permuy (Nivel 3,50 · Socia)</option>
-              <option value="Rodrigo Suárez">Rodrigo Suárez (En Lista de Espera)</option>
-              <option value="Marta Carballo">Marta Carballo (En Lista de Espera)</option>
+              <option value="Carlos Méndez">
+                Carlos Méndez ({tt('school.level.value', { level: fmtLevel(3.85) })} · {tt('school.invite.memberTag')})
+              </option>
+              <option value="Diego Soto">
+                Diego Soto ({tt('school.level.value', { level: fmtLevel(3.9) })} · {tt('school.invite.memberTag')})
+              </option>
+              <option value="Javier Fraga">
+                Javier Fraga ({tt('school.level.value', { level: fmtLevel(4.1) })} · {tt('school.invite.nonMemberTag')})
+              </option>
+              <option value="Elena Permuy">
+                Elena Permuy ({tt('school.level.value', { level: fmtLevel(3.5) })} · {tt('school.invite.memberTagFem')})
+              </option>
+              <option value="Rodrigo Suárez">Rodrigo Suárez ({tt('school.invite.waitlistTag')})</option>
+              <option value="Marta Carballo">Marta Carballo ({tt('school.invite.waitlistTag')})</option>
             </select>
           </div>
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Canal de Envío
+              {tt('school.invite.channelLabel')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -5556,7 +5866,7 @@ export const AdminSchool: React.FC = () => {
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                App Push
+                {tt('school.invite.channelAppPush')}
               </button>
               <button
                 type="button"
@@ -5567,7 +5877,7 @@ export const AdminSchool: React.FC = () => {
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                WhatsApp
+                {tt('school.inviteChannelWhatsApp')}
               </button>
               <button
                 type="button"
@@ -5578,7 +5888,7 @@ export const AdminSchool: React.FC = () => {
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                Email
+                {tt('school.invite.channelEmailShort')}
               </button>
             </div>
           </div>
@@ -5593,13 +5903,16 @@ export const AdminSchool: React.FC = () => {
         onClose={() => setConfirmPublishClass(null)}
         onConfirm={executePublishClass}
         tone="primary"
-        title={t('school.publishSpots', 'Publicar Plazas Libres')}
+        title={tt('school.publishSpotsTitle')}
         description={
           confirmPublishClass
-            ? `El grupo ${confirmPublishClass.name} tiene ${confirmPublishClass.maxStudents - confirmPublishClass.currentStudents} huecos libres. Al publicarlo, cualquier jugador registrado o externo podrá contratar la plaza suelta desde la app de reservas.`
+            ? tt('school.publish.desc', {
+                name: confirmPublishClass.name,
+                spots: confirmPublishClass.maxStudents - confirmPublishClass.currentStudents,
+              })
             : ''
         }
-        confirmLabel="Confirmar y Publicar"
+        confirmLabel={tt('school.publish.confirm')}
       />
 
       {/* =====================================================================
@@ -5608,8 +5921,8 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(notifyGroupSchoolItem)}
         onClose={() => setNotifyGroupSchoolItem(null)}
-        title="Notificar a Grupo de Jugadores"
-        subtitle="Sustituto oficial de WhatsApp con enlace directo a la inscripción y cobro"
+        title={tt('school.notify.title')}
+        subtitle={tt('school.notify.subtitle')}
         maxWidthClass="sm:max-w-lg"
         footer={
           <div className="grid grid-cols-2 gap-3">
@@ -5618,11 +5931,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setNotifyGroupSchoolItem(null)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-notify-group-form" className={ADMIN_BTN_PRIMARY}>
               <Megaphone className="w-4 h-4" />
-              <span>Enviar Convocatoria</span>
+              <span>{tt('school.notify.submit')}</span>
             </button>
           </div>
         }
@@ -5636,26 +5949,31 @@ export const AdminSchool: React.FC = () => {
                   <span className="truncate">
                     {notifyGroupSchoolItem.name} ·{' '}
                     {notifyGroupSchoolItem.type === 'single_class'
-                      ? getSingleClassDisplayInfo(notifyGroupSchoolItem).fullDateTime
+                      ? getSingleClassDisplayInfo(notifyGroupSchoolItem, adminLanguage).fullDateTime
                       : notifyGroupSchoolItem.schedule}
                   </span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] tabular-nums shrink-0">
-                  {notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.currentStudents} plazas libres
+                  {tt('school.notify.freeSpots', {
+                    count: notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.currentStudents,
+                  })}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-[12px] text-[#64748B] dark:text-slate-300 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                <span>Profesor: <strong className="text-[#0B1A2D] dark:text-white">{notifyGroupSchoolItem.coachName}</strong> ({notifyGroupSchoolItem.courtName})</span>
+                <span>
+                  {tt('school.notify.coachPrefix')}{' '}
+                  <strong className="text-[#0B1A2D] dark:text-white">{notifyGroupSchoolItem.coachName}</strong> ({notifyGroupSchoolItem.courtName})
+                </span>
                 <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                  {formatEuro(notifyGroupSchoolItem.memberFee)}/sesión
+                  {tt('school.notify.perSession', { price: fmtMoney(notifyGroupSchoolItem.memberFee) })}
                 </span>
               </div>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Seleccionar Grupo de Jugadores Destinatario *
+                {tt('school.notify.selectGroup')}
               </label>
               <select
                 value={selectedGroupIdForClass}
@@ -5664,18 +5982,22 @@ export const AdminSchool: React.FC = () => {
               >
                 {playerGroups.map((g) => (
                   <option key={g.id} value={g.id}>
-                    {g.name} ({g.memberCount} socios · {g.category.toUpperCase()})
+                    {tt('school.notify.groupOption', {
+                      name: g.name,
+                      count: g.memberCount,
+                      category: g.category.toUpperCase(),
+                    })}
                   </option>
                 ))}
               </select>
               <span className={`${ADMIN_FORM_HELPER_CLASS} mt-1 block`}>
-                El sistema pre-selecciona automáticamente la lista más afín a la escuela o nivel de la clase.
+                {tt('school.notify.groupHelper')}
               </span>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Asunto de la Notificación *
+                {tt('school.notify.subjectLabel')}
               </label>
               <input
                 type="text"
@@ -5688,7 +6010,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Mensaje para los Alumnos / Socios *
+                {tt('school.notify.messageLabel')}
               </label>
               <textarea
                 rows={3}
@@ -5701,7 +6023,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Enlace Directo de Inscripción / Pago
+                {tt('school.notify.linkLabel')}
               </label>
               <input
                 type="text"
@@ -5713,7 +6035,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Canales de Envío Simultáneos
+                {tt('school.notify.channelsLabel')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer text-[11px] font-bold">
@@ -5722,7 +6044,7 @@ export const AdminSchool: React.FC = () => {
                     onChange={(e) => setClassChannels({ ...classChannels, push: e.target.checked })}
                     size="sm"
                   />
-                  <span>Notificación Push</span>
+                  <span>{tt('school.notify.channelPush')}</span>
                 </label>
                 <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer text-[11px] font-bold">
                   <AdminCheckbox
@@ -5730,7 +6052,7 @@ export const AdminSchool: React.FC = () => {
                     onChange={(e) => setClassChannels({ ...classChannels, whatsapp: e.target.checked })}
                     size="sm"
                   />
-                  <span>WhatsApp SMS</span>
+                  <span>{tt('school.notify.channelWhatsapp')}</span>
                 </label>
                 <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer text-[11px] font-bold">
                   <AdminCheckbox
@@ -5738,7 +6060,7 @@ export const AdminSchool: React.FC = () => {
                     onChange={(e) => setClassChannels({ ...classChannels, email: e.target.checked })}
                     size="sm"
                   />
-                  <span>Email Club</span>
+                  <span>{tt('school.notify.channelEmail')}</span>
                 </label>
               </div>
             </div>
@@ -5754,13 +6076,17 @@ export const AdminSchool: React.FC = () => {
         onClose={() => setConfirmDeleteGroup(null)}
         onConfirm={executeDelete}
         tone="danger"
-        title="Confirmar Eliminación de Grupo"
+        title={tt('school.delete.title')}
         description={
           confirmDeleteGroup
-            ? `¿Estás seguro de que deseas eliminar permanentemente el grupo ${confirmDeleteGroup.name}? Esta acción no se puede deshacer.`
+            ? tt('school.delete.desc', { name: confirmDeleteGroup.name })
             : ''
         }
-        confirmLabel={confirmDeleteGroup?.type === 'single_class' ? 'Sí, Eliminar Clase' : 'Sí, Eliminar Curso'}
+        confirmLabel={
+          confirmDeleteGroup?.type === 'single_class'
+            ? tt('school.delete.confirmClass')
+            : tt('school.delete.confirmCourse')
+        }
       />
 
       {/* =====================================================================
@@ -5769,23 +6095,23 @@ export const AdminSchool: React.FC = () => {
       <AdminFormSheet
         isOpen={isNewStudentModalOpen}
         onClose={() => setIsNewStudentModalOpen(false)}
-        title="Matricular Nuevo Alumno"
-        eyebrow="Escuela · Alumnos"
+        title={tt('school.studentForm.title')}
+        eyebrow={tt('school.studentForm.eyebrow')}
         formId="school-student-form"
-        summaryLeft={studentFormData.name.trim() || 'Nuevo alumno'}
-        summaryRight={`Nivel ${formatLevelEs(studentFormData.level)}`}
-        submitLabel="Matricular Alumno"
+        summaryLeft={studentFormData.name.trim() || tt('school.studentForm.newPlaceholder')}
+        summaryRight={tt('school.level.value', { level: fmtLevel(studentFormData.level) })}
+        submitLabel={tt('school.studentForm.submit')}
         maxWidthClass="sm:max-w-lg"
       >
         <form id="school-student-form" onSubmit={handleStudentSubmit} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre Completo *
+              {tt('school.studentForm.nameLabel')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej. Carlos Martínez Alarcón"
+              placeholder={tt('school.studentForm.namePlaceholder')}
               value={studentFormData.name}
               onChange={(e) => setStudentFormData({ ...studentFormData, name: e.target.value })}
               className={ADMIN_INPUT_CLASS}
@@ -5795,7 +6121,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Teléfono / WhatsApp
+                {tt('school.studentForm.phoneLabel')}
               </label>
               <input
                 type="text"
@@ -5807,7 +6133,7 @@ export const AdminSchool: React.FC = () => {
             </div>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Correo Electrónico
+                {tt('school.studentForm.emailLabel')}
               </label>
               <input
                 type="email"
@@ -5822,7 +6148,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nivel de Juego (Escala ELO)
+                {tt('school.studentForm.levelLabel')}
               </label>
               <select
                 value={studentFormData.level}
@@ -5831,7 +6157,12 @@ export const AdminSchool: React.FC = () => {
               >
                 {[1.0, 1.5, 2.0, 2.5, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5, 6.0].map((lvl) => (
                   <option key={lvl} value={lvl.toFixed(1)}>
-                    Nivel {formatLevelEs(lvl)} {lvl <= 2.5 ? '· Iniciación' : lvl <= 4.0 ? '· Intermedio' : '· Avanzado / Competición'}
+                    {tt('school.level.value', { level: fmtLevel(lvl) })} ·{' '}
+                    {lvl <= 2.5
+                      ? tt('school.level.beginner')
+                      : lvl <= 4.0
+                      ? tt('school.level.intermediate')
+                      : tt('school.level.advanced')}
                   </option>
                 ))}
               </select>
@@ -5839,7 +6170,7 @@ export const AdminSchool: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Modalidad
+                {tt('school.studentForm.modalityLabel')}
               </label>
               <select
                 value={studentFormData.type}
@@ -5851,8 +6182,8 @@ export const AdminSchool: React.FC = () => {
                 }
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="regular">Curso Regular (Cuota Mensual / Trimestral)</option>
-                <option value="single">Clase Suelta / Sesión Individual</option>
+                <option value="regular">{tt('school.studentForm.optRegular')}</option>
+                <option value="single">{tt('school.studentForm.optSingle')}</option>
               </select>
             </div>
           </div>
@@ -5860,7 +6191,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Curso o Clase Asignada
+                {tt('school.studentForm.groupLabel')}
               </label>
               <select
                 value={studentFormData.groupName}
@@ -5869,16 +6200,20 @@ export const AdminSchool: React.FC = () => {
               >
                 {groups.map((g) => (
                   <option key={g.id} value={g.name}>
-                    {g.name} ({g.students.length}/{g.maxStudents} plazas)
+                    {tt('school.studentForm.groupOption', {
+                      name: g.name,
+                      current: g.students.length,
+                      max: g.maxStudents,
+                    })}
                   </option>
                 ))}
-                <option value="Clases Particulares">Clases Particulares (Sin grupo)</option>
+                <option value="Clases Particulares">{tt('school.studentForm.privateClasses')}</option>
               </select>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Estado de Cuota
+                {tt('school.studentForm.feeStatusLabel')}
               </label>
               <select
                 value={studentFormData.paymentStatus}
@@ -5890,9 +6225,9 @@ export const AdminSchool: React.FC = () => {
                 }
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="paid">Al Día / Pagado</option>
-                <option value="pending">Cuota Pendiente</option>
-                <option value="scholarship">Beca Deportiva Club (0€)</option>
+                <option value="paid">{tt('school.studentForm.feePaid')}</option>
+                <option value="pending">{tt('school.studentForm.feePending')}</option>
+                <option value="scholarship">{tt('school.studentForm.feeScholarship')}</option>
               </select>
             </div>
           </div>
@@ -5905,23 +6240,23 @@ export const AdminSchool: React.FC = () => {
       <AdminFormSheet
         isOpen={isNewCoachModalOpen}
         onClose={() => setIsNewCoachModalOpen(false)}
-        title="Alta de Nuevo Profesor"
-        eyebrow="Escuela · Profesores"
+        title={tt('school.coachForm.title')}
+        eyebrow={tt('school.coachForm.eyebrow')}
         formId="school-coach-form"
-        summaryLeft={coachFormData.name.trim() || 'Nuevo profesor'}
-        summaryRight={`${formatEuro(coachFormData.hourlyRate)}/h`}
-        submitLabel="Dar de Alta Profesor"
+        summaryLeft={coachFormData.name.trim() || tt('school.coachForm.newPlaceholder')}
+        summaryRight={`${fmtMoney(coachFormData.hourlyRate)}/h`}
+        submitLabel={tt('school.coachForm.submit')}
         maxWidthClass="sm:max-w-lg"
       >
         <form id="school-coach-form" onSubmit={handleCoachSubmit} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre Completo del Profesor *
+              {tt('school.coachForm.nameLabel')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej. Lucas Domínguez"
+              placeholder={tt('school.coachForm.namePlaceholder')}
               value={coachFormData.name}
               onChange={(e) => setCoachFormData({ ...coachFormData, name: e.target.value })}
               className={ADMIN_INPUT_CLASS}
@@ -5931,11 +6266,11 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Cargo / Especialidad
+                {tt('school.coachForm.roleLabel')}
               </label>
               <input
                 type="text"
-                placeholder="Ej. Monitor de Tecnificación"
+                placeholder={tt('school.coachForm.rolePlaceholder')}
                 value={coachFormData.roleTitle}
                 onChange={(e) => setCoachFormData({ ...coachFormData, roleTitle: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -5943,11 +6278,11 @@ export const AdminSchool: React.FC = () => {
             </div>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Titulación Oficial
+                {tt('school.coachForm.certLabel')}
               </label>
               <input
                 type="text"
-                placeholder="Ej. Monitor Nacional Nivel 2 FEP"
+                placeholder={tt('school.coachForm.certPlaceholder')}
                 value={coachFormData.certification}
                 onChange={(e) => setCoachFormData({ ...coachFormData, certification: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -5958,7 +6293,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Teléfono de Contacto
+                {tt('school.coachForm.phoneLabel')}
               </label>
               <input
                 type="text"
@@ -5970,7 +6305,7 @@ export const AdminSchool: React.FC = () => {
             </div>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Correo Electrónico
+                {tt('school.coachForm.emailLabel')}
               </label>
               <input
                 type="email"
@@ -5985,7 +6320,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Tarifa Horaria (€/hora)
+                {tt('school.coachForm.rateLabel')}
               </label>
               <input
                 type="number"
@@ -5998,7 +6333,7 @@ export const AdminSchool: React.FC = () => {
             </div>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Horas Semanales Asignadas
+                {tt('school.coachForm.hoursLabel')}
               </label>
               <input
                 type="number"
@@ -6013,11 +6348,11 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Biografía & Trayectoria
+              {tt('school.coachForm.bioLabel')}
             </label>
             <textarea
               rows={2}
-              placeholder="Breve reseña sobre experiencia docente y torneos..."
+              placeholder={tt('school.coachForm.bioPlaceholder')}
               value={coachFormData.bio}
               onChange={(e) => setCoachFormData({ ...coachFormData, bio: e.target.value })}
               className={`${ADMIN_INPUT_CLASS} min-h-[72px] resize-none`}
@@ -6032,8 +6367,8 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={isReportAbsenceModalOpen}
         onClose={() => setIsReportAbsenceModalOpen(false)}
-        title="Notificar Ausencia de Alumno"
-        subtitle="Registra la falta con antelación para que el profesor organice la sesión"
+        title={tt('school.absence.title')}
+        subtitle={tt('school.absence.subtitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="grid grid-cols-2 gap-3">
@@ -6042,11 +6377,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setIsReportAbsenceModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-absence-form" className={ADMIN_BTN_PRIMARY}>
               <Check className="w-3.5 h-3.5" />
-              <span>Registrar Notificación</span>
+              <span>{tt('school.absence.submit')}</span>
             </button>
           </div>
         }
@@ -6054,7 +6389,7 @@ export const AdminSchool: React.FC = () => {
         <form id="school-absence-form" onSubmit={handleSubmitAbsence} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Alumno que no asistirá *
+              {tt('school.absence.studentLabel')}
             </label>
             <select
               value={absenceStudentName}
@@ -6072,7 +6407,7 @@ export const AdminSchool: React.FC = () => {
           {selectedGroupDetail?.type !== 'single_class' ? (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Sesión afectada *
+                {tt('school.absence.sessionLabel')}
               </label>
               <select
                 value={absenceTargetSessionId}
@@ -6081,35 +6416,43 @@ export const AdminSchool: React.FC = () => {
               >
                 {(selectedGroupDetail?.sessions || []).slice(0, 8).map((sess) => (
                   <option key={sess.id} value={sess.id}>
-                    Clase #{sess.sessionNumber} · {sess.date} ({sess.dayOfWeek} {sess.time})
+                    {tt('school.session.absenceOptionLabel', {
+                      num: sess.sessionNumber,
+                      date: formatSchoolDate(sess.date, adminLanguage),
+                      day: translateSchoolWeekday(sess.dayOfWeek, adminLanguage),
+                      time: sess.time,
+                    })}
                   </option>
                 ))}
               </select>
             </div>
           ) : (
             <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-              Clase: {getSingleClassDisplayInfo(selectedGroupDetail).fullDateTime} · {selectedGroupDetail.courtName}
+              {tt('school.absence.singleSummary', {
+                datetime: getSingleClassDisplayInfo(selectedGroupDetail, adminLanguage).fullDateTime,
+                court: selectedGroupDetail.courtName,
+              })}
             </div>
           )}
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Motivo de la Ausencia *
+              {tt('school.absence.reasonLabel')}
             </label>
             <select
               value={absenceReason}
               onChange={(e) => setAbsenceReason(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              <option value="Motivos de salud / Lesión muscular">Motivos de salud / Lesión muscular</option>
-              <option value="Compromiso laboral / Viaje de empresa">Compromiso laboral / Viaje de empresa</option>
-              <option value="Cuestiones familiares / Personales">Cuestiones familiares / Personales</option>
-              <option value="Aviso preventivo con más de 24h">Aviso preventivo con más de 24h</option>
+              <option value={tt('school.absence.reasonHealth')}>{tt('school.absence.reasonHealth')}</option>
+              <option value={tt('school.absence.reasonWork')}>{tt('school.absence.reasonWork')}</option>
+              <option value={tt('school.absence.reasonFamily')}>{tt('school.absence.reasonFamily')}</option>
+              <option value={tt('school.absence.reasonPreventive')}>{tt('school.absence.reasonPreventive')}</option>
             </select>
           </div>
 
           <div className={`${ADMIN_FORM_HELPER_CLASS} p-3 bg-[#F5F7F8] dark:bg-[#071220] rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D]`}>
-            Al registrar la ausencia, la clase permanecerá activa y el monitor podrá dictar la clase con los alumnos restantes.
+            {tt('school.absence.helper')}
           </div>
         </form>
       </AdminTaskSheet>
@@ -6120,13 +6463,13 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={isClubNoticeModalOpen}
         onClose={() => setIsClubNoticeModalOpen(false)}
-        title="Enviar aviso a alumnos"
+        title={tt('school.clubNotice.title')}
         subtitle={
           selectedGroupDetail?.type === 'single_class'
-            ? 'Aviso directo a los alumnos apuntados a esta clase'
+            ? tt('school.clubNotice.subClass')
             : selectedGroupDetail?.type === 'group'
-            ? 'Aviso directo a los alumnos de este grupo'
-            : 'Aviso directo a los alumnos matriculados en este curso'
+            ? tt('school.clubNotice.subGroup')
+            : tt('school.clubNotice.subCourse')
         }
         maxWidthClass="sm:max-w-md"
         footer={
@@ -6136,11 +6479,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setIsClubNoticeModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-notice-form" className={ADMIN_BTN_PRIMARY}>
               <Send className="w-3.5 h-3.5" />
-              <span>Enviar aviso</span>
+              <span>{tt('school.action.sendNotice')}</span>
             </button>
           </div>
         }
@@ -6148,12 +6491,12 @@ export const AdminSchool: React.FC = () => {
         <form id="school-notice-form" onSubmit={handleSubmitClubNotice} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Título del aviso *
+              {tt('school.clubNotice.headingLabel')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej: Cambio de pista para la clase"
+              placeholder={tt('school.clubNotice.headingPlaceholder')}
               value={clubNoticeTitle}
               onChange={(e) => setClubNoticeTitle(e.target.value)}
               className={`${ADMIN_INPUT_CLASS} font-bold`}
@@ -6162,15 +6505,15 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Mensaje *
+              {tt('school.clubNotice.messageLabel')}
             </label>
             <textarea
               rows={3}
               required
               placeholder={
                 selectedGroupDetail?.type === 'single_class'
-                  ? 'Escribe el mensaje que recibirán los alumnos apuntados...'
-                  : 'Escribe el mensaje que recibirán los alumnos...'
+                  ? tt('school.clubNotice.messagePlaceholderClass')
+                  : tt('school.clubNotice.messagePlaceholder')
               }
               value={clubNoticeMessage}
               onChange={(e) => setClubNoticeMessage(e.target.value)}
@@ -6180,7 +6523,7 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Canal de Notificación
+              {tt('school.clubNotice.channelLabel')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -6192,7 +6535,7 @@ export const AdminSchool: React.FC = () => {
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                WhatsApp SMS
+                {tt('school.notify.channelWhatsapp')}
               </button>
               <button
                 type="button"
@@ -6203,7 +6546,7 @@ export const AdminSchool: React.FC = () => {
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                App Push
+                {tt('school.invite.channelAppPush')}
               </button>
               <button
                 type="button"
@@ -6214,7 +6557,7 @@ export const AdminSchool: React.FC = () => {
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                Email
+                {tt('school.invite.channelEmailShort')}
               </button>
             </div>
           </div>
@@ -6227,10 +6570,10 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(isCoachPaymentModalOpen && coachPaymentCoach)}
         onClose={() => setIsCoachPaymentModalOpen(false)}
-        title="Liquidar Honorarios a Profesor"
+        title={tt('school.coachPay.title')}
         subtitle={
           coachPaymentCoach
-            ? `${coachPaymentCoach.name} · ${formatEuro(coachPaymentCoach.hourlyRate)}/h`
+            ? `${coachPaymentCoach.name} · ${fmtMoney(coachPaymentCoach.hourlyRate)}/h`
             : undefined
         }
         maxWidthClass="sm:max-w-md"
@@ -6241,11 +6584,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setIsCoachPaymentModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-coach-payment-form" className={ADMIN_BTN_PRIMARY}>
               <Check className="w-3.5 h-3.5" />
-              <span>Confirmar y Abonar</span>
+              <span>{tt('school.coachPay.submit')}</span>
             </button>
           </div>
         }
@@ -6253,7 +6596,7 @@ export const AdminSchool: React.FC = () => {
         <form id="school-coach-payment-form" onSubmit={handleSubmitCoachPayment} className="space-y-3.5 text-xs">
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Importe a Liquidar (€) *
+              {tt('school.coachPay.amountLabel')}
             </label>
             <input
               type="number"
@@ -6267,7 +6610,7 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Concepto Contable *
+              {tt('school.coachPay.conceptLabel')}
             </label>
             <input
               type="text"
@@ -6280,17 +6623,17 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Método de Pago *
+              {tt('school.coachPay.methodLabel')}
             </label>
             <select
               value={coachPaymentMethod}
               onChange={(e) => setCoachPaymentMethod(e.target.value)}
               className={`${ADMIN_INPUT_CLASS} font-bold`}
             >
-              <option value="Transferencia bancaria SEPA">Transferencia bancaria SEPA</option>
-              <option value="Remesa Nómina / Proveedores">Remesa Nómina / Proveedores</option>
-              <option value="Efectivo en Caja Club">Efectivo en Caja Club</option>
-              <option value="Cheque / Pagaré">Cheque / Pagaré</option>
+              <option value="Transferencia bancaria SEPA">{tt('school.coachPay.methodSepa')}</option>
+              <option value="Remesa Nómina / Proveedores">{tt('school.coachPay.methodPayroll')}</option>
+              <option value="Efectivo en Caja Club">{tt('school.coachPay.methodCash')}</option>
+              <option value="Cheque / Pagaré">{tt('school.coachPay.methodCheck')}</option>
             </select>
           </div>
         </form>
@@ -6302,7 +6645,7 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(isAddSessionModalOpen && selectedGroupDetail)}
         onClose={() => setIsAddSessionModalOpen(false)}
-        title="Añadir Clase Manual al Grupo"
+        title={tt('school.addSession.title')}
         subtitle={selectedGroupDetail?.name}
         maxWidthClass="sm:max-w-md"
         footer={
@@ -6312,11 +6655,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setIsAddSessionModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-add-session-form" className={ADMIN_BTN_PRIMARY}>
               <Plus className="w-3.5 h-3.5" />
-              <span>Añadir Clase</span>
+              <span>{tt('school.addSession.submit')}</span>
             </button>
           </div>
         }
@@ -6324,7 +6667,7 @@ export const AdminSchool: React.FC = () => {
         <form id="school-add-session-form" onSubmit={handleSubmitAddSession} className="space-y-3.5 text-xs">
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Temática de la Sesión *
+              {tt('school.addSession.topicLabel')}
             </label>
             <input
               type="text"
@@ -6338,7 +6681,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Fecha (DD/MM/YYYY) *
+                {tt('school.addSession.dateLabel')}
               </label>
               <input
                 type="text"
@@ -6350,7 +6693,7 @@ export const AdminSchool: React.FC = () => {
             </div>
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Horario *
+                {tt('school.addSession.timeLabel')}
               </label>
               <input
                 type="text"
@@ -6365,7 +6708,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Pista Asignada *
+                {tt('school.addSession.courtLabel')}
               </label>
               <select
                 value={sessionFormData.courtName}
@@ -6381,7 +6724,7 @@ export const AdminSchool: React.FC = () => {
             </div>
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Profesor / Sustituto *
+                {tt('school.addSession.coachLabel')}
               </label>
               <select
                 value={sessionFormData.coachName}
@@ -6405,7 +6748,7 @@ export const AdminSchool: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(isRollCallModalOpen && selectedGroupDetail)}
         onClose={() => setIsRollCallModalOpen(false)}
-        title="Pasar Lista de Asistencia"
+        title={tt('school.rollCall.title')}
         subtitle={selectedGroupDetail ? `${selectedGroupDetail.name} · ${selectedGroupDetail.coachName}` : undefined}
         maxWidthClass="sm:max-w-lg"
         footer={
@@ -6415,11 +6758,11 @@ export const AdminSchool: React.FC = () => {
               onClick={() => setIsRollCallModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('school.action.cancel')}
             </button>
             <button type="submit" form="school-roll-call-form" className={ADMIN_BTN_PRIMARY}>
               <CheckCircle2 className="w-4 h-4" />
-              <span>Guardar Lista</span>
+              <span>{tt('school.rollCall.submit')}</span>
             </button>
           </div>
         }
@@ -6428,7 +6771,7 @@ export const AdminSchool: React.FC = () => {
           {selectedGroupDetail?.type !== 'single_class' && (selectedGroupDetail?.sessions || []).length > 0 ? (
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                {selectedGroupDetail?.type === 'group' ? 'Sesión del Grupo' : 'Sesión del Curso'}
+                {selectedGroupDetail?.type === 'group' ? tt('school.rollCall.sessionGroupLabel') : tt('school.rollCall.sessionCourseLabel')}
               </label>
               <select
                 value={rollCallSessionId}
@@ -6439,7 +6782,17 @@ export const AdminSchool: React.FC = () => {
                   const eff = getEffectiveSessionStatus(sess);
                   return (
                     <option key={sess.id} value={sess.id}>
-                      Clase #{sess.sessionNumber} · {sess.date} ({sess.time}) — {eff === 'completed' ? 'Impartida' : eff === 'in_progress' ? 'En curso' : 'Programada'}
+                      {tt('school.session.optionLabel', {
+                        num: sess.sessionNumber,
+                        date: formatSchoolDate(sess.date, adminLanguage),
+                        time: sess.time,
+                        status:
+                          eff === 'completed'
+                            ? tt('school.sessionStatus.completed')
+                            : eff === 'in_progress'
+                            ? tt('school.sessionStatus.inProgress')
+                            : tt('school.sessionStatus.scheduled'),
+                      })}
                     </option>
                   );
                 })}
@@ -6447,17 +6800,22 @@ export const AdminSchool: React.FC = () => {
             </div>
           ) : selectedGroupDetail?.type === 'single_class' ? (
             <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-              {getSingleClassDisplayInfo(selectedGroupDetail).fullDateTime} · {selectedGroupDetail.courtName}
+              {getSingleClassDisplayInfo(selectedGroupDetail, adminLanguage).fullDateTime} · {selectedGroupDetail.courtName}
             </div>
           ) : null}
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold text-[#0B1A2D] dark:text-slate-200">
-                {selectedGroupDetail?.type === 'single_class' ? 'Alumnos apuntados' : 'Alumnado'} ({selectedGroupDetail?.students.length || 0})
+                {selectedGroupDetail?.type === 'single_class'
+                  ? tt('school.rollCall.studentsEnrolled')
+                  : tt('school.rollCall.studentsGroup')}{' '}
+                ({selectedGroupDetail?.students.length || 0})
               </span>
               <span className="text-[11px] font-bold tabular-nums text-[#64748B] dark:text-slate-400">
-                Presentes: {selectedGroupDetail?.students.filter((st) => rollCallRecords[st] === 'present').length || 0}
+                {tt('school.rollCall.presentCount', {
+                  count: selectedGroupDetail?.students.filter((st) => rollCallRecords[st] === 'present').length || 0,
+                })}
               </span>
             </div>
 
@@ -6473,9 +6831,9 @@ export const AdminSchool: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       {(
                         [
-                          { id: 'present', label: 'Presente' },
-                          { id: 'absent', label: 'Falta' },
-                          { id: 'excused', label: 'Justificada' },
+                          { id: 'present', label: tt('school.att.present') },
+                          { id: 'absent', label: tt('school.att.absentShort') },
+                          { id: 'excused', label: tt('school.att.excusedFem') },
                         ] as const
                       ).map((opt) => {
                         const active = status === opt.id;
@@ -6512,13 +6870,13 @@ export const AdminSchool: React.FC = () => {
 
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Nota de clase / observaciones (opcional)
+              {tt('school.rollCall.noteLabel')}
             </label>
             <textarea
               rows={2}
               value={rollCallNote}
               onChange={(e) => setRollCallNote(e.target.value)}
-              placeholder="Ej. Excelente ritmo en volea; repasar salida de pared lateral en la próxima clase."
+              placeholder={tt('school.rollCall.notePlaceholder')}
               className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
             />
           </div>
@@ -6534,8 +6892,12 @@ export const AdminSchool: React.FC = () => {
           setActiveStudentNotesModal(null);
           setStudentNoteDraft('');
         }}
-        title={activeStudentNotesModal ? `Notas individuales · ${activeStudentNotesModal}` : 'Notas del alumno'}
-        subtitle="Seguimiento técnico y observaciones privadas del profesorado"
+        title={
+          activeStudentNotesModal
+            ? tt('school.studentNotes.title', { name: activeStudentNotesModal })
+            : tt('school.studentNotes.titleFallback')
+        }
+        subtitle={tt('school.studentNotes.subtitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="grid grid-cols-2 gap-3">
@@ -6547,7 +6909,7 @@ export const AdminSchool: React.FC = () => {
               }}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cerrar
+              {tt('school.action.close')}
             </button>
             <button
               type="button"
@@ -6560,7 +6922,7 @@ export const AdminSchool: React.FC = () => {
               className={`${ADMIN_BTN_PRIMARY} disabled:opacity-45`}
             >
               <Check className="w-4 h-4" />
-              <span>Guardar nota</span>
+              <span>{tt('school.action.saveNote')}</span>
             </button>
           </div>
         }
@@ -6574,20 +6936,20 @@ export const AdminSchool: React.FC = () => {
             <div className="space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                  Nueva nota individual
+                  {tt('school.studentNotes.newLabel')}
                 </label>
                 <textarea
                   rows={3}
                   value={studentNoteDraft}
                   onChange={(e) => setStudentNoteDraft(e.target.value)}
-                  placeholder="Progreso técnico, objetivos individuales, material recomendado..."
+                  placeholder={tt('school.studentNotes.placeholder')}
                   className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
                 />
               </div>
 
               <div className="space-y-2">
                 <span className="font-bold text-[#0B1A2D] dark:text-white block">
-                  Historial de notas ({entries.length})
+                  {tt('school.studentNotes.historyTitle', { count: entries.length })}
                 </span>
                 {entries.length > 0 ? (
                   entries.map((entry) => (
@@ -6597,14 +6959,14 @@ export const AdminSchool: React.FC = () => {
                     >
                       <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
                         <span>{entry.author}</span>
-                        <span>{entry.date}</span>
+                        <span>{formatSchoolDate(entry.date, adminLanguage)}</span>
                       </div>
                       <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">{entry.text}</p>
                     </div>
                   ))
                 ) : (
                   <p className="text-[#64748B] dark:text-slate-400">
-                    Este alumno todavía no tiene notas individuales registradas.
+                    {tt('school.studentNotes.empty')}
                   </p>
                 )}
               </div>

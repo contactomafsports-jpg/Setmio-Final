@@ -44,16 +44,27 @@ import {
   useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatDateDdMmYyyy, formatLevelEs, formatTime24h, getTodayIso } from '../../lib/format';
+import { getTodayIso } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   areAllFemaleNames,
   extractBookingDateIso,
   extractBookingTimeHm,
   findScheduleOverlaps,
-  formatPlayersCountEs,
+  formatAdminPlayersCount,
   inferSpanishGenderByName,
 } from '../../lib/demoMetrics';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminDateShort,
+  formatAdminLevel,
+  formatAdminMonthShort,
+  formatAdminNumber,
+  formatAdminTime,
+  formatAdminWeekdayShort,
+} from '../../lib/adminI18n';
 import {
   PlayerAvatar,
   WhatsAppMark,
@@ -106,9 +117,10 @@ export const AdminMatches: React.FC = () => {
     clearPendingMatchDetail,
     clearMatchDetailReturnTab,
     setAdminTab,
-    t,
+    adminLanguage,
   } = useApp();
 
+  const mt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
   const { isSidebarCollapsed } = useAdminShell();
 
   const clubHostname =
@@ -364,17 +376,16 @@ export const AdminMatches: React.FC = () => {
   const formatMatchTimeWithDuration = (startTimeStr: string, durationMinutes: number = 90) =>
     formatMatchTimeWithDurationSafe(startTimeStr, durationMinutes);
 
-  // Helper simplificado para fechas legibles estilo "Jue, 1 oct · 19:30" (sin "Invalid Date")
+  // Helper simplificado para fechas legibles según idioma activo (sin "Invalid Date")
   const formatSimplifiedMatchDate = (startTimeStr: string) => {
     const { hasExplicitDate, dateObj } = parseSafeDateParts(startTimeStr);
-    const timePart = extractTimeHmSafe(startTimeStr, '19:30');
-    const weekday = dateObj.toLocaleDateString('es-ES', { weekday: 'short' });
+    const timePart = formatAdminTime(adminLanguage, extractTimeHmSafe(startTimeStr, '19:30'));
+    const weekday = formatAdminWeekdayShort(adminLanguage, dateObj);
     const capWeekday = (weekday.charAt(0).toUpperCase() + weekday.slice(1)).replace('.', '');
-    const month = dateObj.toLocaleDateString('es-ES', { month: 'short' });
-    const cleanMonth = month.toLowerCase().replace('.', '');
+    const cleanMonth = formatAdminMonthShort(adminLanguage, dateObj).toLowerCase().replace('.', '');
     const dayNum = dateObj.getDate();
     if (!hasExplicitDate) {
-      return `Hoy · ${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
+      return `${mt('matches.today')} · ${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
     }
     return `${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
   };
@@ -454,20 +465,23 @@ export const AdminMatches: React.FC = () => {
     () =>
       customers.slice(0, 16).map((c) => {
         const isFemale = inferSpanishGenderByName(c.name) === 'f';
+        const num = (c.memberNum || '').replace(/^#/, '') || mt('matches.addModal.clubTag');
         const roleTag = c.isMember
-          ? `${isFemale ? 'Socia' : 'Socio'} #${(c.memberNum || '').replace(/^#/, '') || 'Club'}`
-          : isFemale
-          ? 'Invitada'
-          : 'Invitado';
+          ? mt(isFemale ? 'matches.addModal.memberTagFemale' : 'matches.addModal.memberTagMale', { num })
+          : mt(isFemale ? 'matches.addModal.guestTagFemale' : 'matches.addModal.guestTagMale');
         return {
           name: c.name,
           level: Number(c.level || 3.5),
           memberNum: c.isMember ? `#${(c.memberNum || '').replace(/^#/, '')}` : 'Inv',
           isMember: Boolean(c.isMember),
-          label: `${c.name} (${roleTag} · Nivel ${formatLevelEs(Number(c.level || 3.5))})`,
+          label: mt('matches.addModal.memberOptionLabel', {
+            name: c.name,
+            role: roleTag,
+            level: formatAdminLevel(adminLanguage, Number(c.level || 3.5)),
+          }),
         };
       }),
-    [customers]
+    [customers, adminLanguage]
   );
 
   // Source of matches: if openMatches happens to be empty, always ensure fallback to INITIAL_OPEN_MATCHES
@@ -600,7 +614,7 @@ export const AdminMatches: React.FC = () => {
         const titularPrice = titularCust?.isMember ? memberPricePerPlayer : pricePerPlayer;
         initialPlayers.push({
           id: `p-${Date.now()}-titular`,
-          name: titularCust?.name || 'Jugador Titular',
+          name: titularCust?.name || mt('matches.titularPlayerFallback'),
           level: titularCust?.level || 4.0,
           position: slot1Pos,
           paid: true,
@@ -658,9 +672,10 @@ export const AdminMatches: React.FC = () => {
       bookings,
       openMatches,
       courts,
+      lang: adminLanguage,
     });
     if (overlapCheck.hasOverlap) {
-      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      triggerDemoToast(mt('matches.conflictTitle'), overlapCheck.message, 'warning');
       return;
     }
 
@@ -669,8 +684,15 @@ export const AdminMatches: React.FC = () => {
       if (cust) {
         const slotPrice = cust.isMember ? memberPricePerPlayer : pricePerPlayer;
         sendNotification({
-          title: 'Convocatoria de Partida: Plaza Asignada',
-          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para confirmar y abonar tu plaza.`,
+          title: mt('matches.notif.title'),
+          message: mt('matches.notif.body', {
+            organizer: finalCreatorName,
+            date: formatAdminDate(adminLanguage, matchDate),
+            time: formatAdminTime(adminLanguage, matchTime),
+            duration: matchDuration,
+            court: court.name,
+            price: formatAdminCurrency(adminLanguage, slotPrice),
+          }),
           type: 'match',
           actionUrl: '/admin/partidas',
         });
@@ -713,12 +735,20 @@ export const AdminMatches: React.FC = () => {
     setSlot4PlayerId('none');
 
     triggerDemoToast(
-      t('matches.toastCreatedTitle', 'Partida Publicada con Éxito'),
+      mt('matches.toast.createdTitle'),
       notifiedPlayerNames.length > 0
-        ? `Partida creada en ${court.name} (${matchDuration} min). Notificación automática remitida a ${notifiedPlayerNames.join(', ')} para confirmar su plaza.`
+        ? mt('matches.toast.createdNotified', {
+            court: court.name,
+            duration: matchDuration,
+            names: notifiedPlayerNames.join(', '),
+          })
         : isClubCreator && adminCreationMode === 'empty'
-          ? `Partida 100% abierta creada en ${court.name} (${matchDuration} min, 4 plazas disponibles). El admin no ocupa plaza.`
-          : `Partida en ${court.name} (${matchDuration} min, ${gender === 'male' ? 'Masculina' : gender === 'female' ? 'Femenina' : 'Mixta'}).`,
+          ? mt('matches.toast.createdOpen', { court: court.name, duration: matchDuration })
+          : mt('matches.toast.createdGeneric', {
+              court: court.name,
+              duration: matchDuration,
+              gender: mt(`matches.gender.${gender}`),
+            }),
       'success'
     );
   };
@@ -728,8 +758,8 @@ export const AdminMatches: React.FC = () => {
     const court = courts.find((c) => c.id === selectedCourtId) || courts[0];
     const startISO = `${matchDate}T${matchTime}:00`;
     const finalCreatorName = isClubCreator
-      ? `${currentTenant.name} (Club Oficial)`
-      : creatorName.trim() || 'Organizador';
+      ? `${currentTenant.name} ${mt('matches.officialClubFullSuffix')}`
+      : creatorName.trim() || mt('matches.organizerFallback');
 
     const initialPlayers: OpenMatch['players'] = [];
 
@@ -739,7 +769,7 @@ export const AdminMatches: React.FC = () => {
         const titularPrice = titularCust?.isMember ? memberPricePerPlayer : pricePerPlayer;
         initialPlayers.push({
           id: `p-${Date.now()}-titular`,
-          name: titularCust?.name || 'Jugador Titular',
+          name: titularCust?.name || mt('matches.titularPlayerFallback'),
           level: titularCust?.level || 4.0,
           position: slot1Pos,
           paid: true,
@@ -795,9 +825,10 @@ export const AdminMatches: React.FC = () => {
       bookings,
       openMatches,
       courts,
+      lang: adminLanguage,
     });
     if (overlapCheck.hasOverlap) {
-      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      triggerDemoToast(mt('matches.conflictTitle'), overlapCheck.message, 'warning');
       return;
     }
 
@@ -806,8 +837,15 @@ export const AdminMatches: React.FC = () => {
       if (cust) {
         const slotPrice = cust.isMember ? memberPricePerPlayer : pricePerPlayer;
         sendNotification({
-          title: 'Convocatoria de Partida: Plaza Asignada',
-          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para confirmar y abonar tu plaza.`,
+          title: mt('matches.notif.title'),
+          message: mt('matches.notif.body', {
+            organizer: finalCreatorName,
+            date: formatAdminDate(adminLanguage, matchDate),
+            time: formatAdminTime(adminLanguage, matchTime),
+            duration: matchDuration,
+            court: court.name,
+            price: formatAdminCurrency(adminLanguage, slotPrice),
+          }),
           type: 'match',
           actionUrl: '/admin/partidas',
         });
@@ -846,10 +884,17 @@ export const AdminMatches: React.FC = () => {
     setSlot4PlayerId('none');
 
     triggerDemoToast(
-      t('matches.toastCreatedTitle', 'Partida Publicada con Éxito'),
+      mt('matches.toast.createdTitle'),
       notifiedPlayerNames.length > 0
-        ? `Partida creada en ${court.name} (${matchDuration} min). Notificación automática remitida a ${notifiedPlayerNames.join(', ')}.`
-        : `Partida creada en ${court.name} (${matchDuration} min). Configura la convocatoria para el grupo o equipo.`,
+        ? mt('matches.toast.createdNotifiedShort', {
+            court: court.name,
+            duration: matchDuration,
+            names: notifiedPlayerNames.join(', '),
+          })
+        : mt('matches.toast.createdConfigureGroup', {
+            court: court.name,
+            duration: matchDuration,
+          }),
       'success'
     );
     handleOpenNotifyGroup(newMatchData);
@@ -888,9 +933,10 @@ export const AdminMatches: React.FC = () => {
         bookings,
         openMatches,
         courts,
+        lang: adminLanguage,
       });
       if (playerOverlap.hasOverlap) {
-        triggerDemoToast('Conflicto de horario', playerOverlap.message, 'warning');
+        triggerDemoToast(mt('matches.conflictTitle'), playerOverlap.message, 'warning');
         return;
       }
     }
@@ -920,14 +966,23 @@ export const AdminMatches: React.FC = () => {
     if (inviteTab === 'external') {
       const shareUrl = `https://${clubHostname}/partida/${selectedMatchForAdd.id}`;
       triggerDemoToast(
-        'Invitación Enviada',
-        `Se ha generado la reserva y enviado invitación por ${externalChannel === 'whatsapp' ? 'WhatsApp' : 'Correo'} a ${finalName} (${externalContact}): ${shareUrl}`,
+        mt('matches.toast.inviteSentTitle'),
+        mt('matches.toast.inviteSentDesc', {
+          channel: externalChannel === 'whatsapp' ? 'WhatsApp' : mt('matches.hub.chEmail'),
+          name: finalName,
+          contact: externalContact,
+          url: shareUrl,
+        }),
         'success'
       );
     } else {
       triggerDemoToast(
-        t('matches.toastPlayerAddedTitle', 'Jugador Añadido a la Partida'),
-        `${finalName} añadido a ${selectedMatchForAdd.courtName} (Cuota: ${formatEuro(customFee)}).`,
+        mt('matches.toast.playerAddedTitle'),
+        mt('matches.toast.playerAddedDesc', {
+          name: finalName,
+          court: selectedMatchForAdd.courtName,
+          price: formatAdminCurrency(adminLanguage, customFee),
+        }),
         'success'
       );
     }
@@ -968,9 +1023,10 @@ export const AdminMatches: React.FC = () => {
       bookings,
       openMatches,
       courts,
+      lang: adminLanguage,
     });
     if (overlapCheck.hasOverlap) {
-      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      triggerDemoToast(mt('matches.conflictTitle'), overlapCheck.message, 'warning');
       return;
     }
     const newStartTime = `${editFormData.date}T${editFormData.time}:00`;
@@ -986,7 +1042,7 @@ export const AdminMatches: React.FC = () => {
       mode: editFormData.mode,
     });
     setEditingMatch(null);
-    triggerDemoToast('Partida Actualizada', 'Los datos de la partida han sido actualizados con éxito.', 'success');
+    triggerDemoToast(mt('matches.toast.updatedTitle'), mt('matches.toast.updatedDesc'), 'success');
   };
 
   // Submit slot request by level
@@ -1001,7 +1057,7 @@ export const AdminMatches: React.FC = () => {
       playerPhone: reqPlayerPhone.trim(),
       position: reqPlayerPosition,
       status: 'pending',
-      requestedAt: 'Ahora mismo',
+      requestedAt: mt('matches.reqModal.justNow'),
       paid: false,
     };
 
@@ -1011,8 +1067,12 @@ export const AdminMatches: React.FC = () => {
     });
 
     triggerDemoToast(
-      'Solicitud de Plaza Registrada',
-      `Solicitud de ${reqPlayerName} (Nivel ${formatLevelEs(reqPlayerLevel)}) enviada al organizador para ${slotRequestTargetMatch.courtName}.`,
+      mt('matches.toast.reqCreatedTitle'),
+      mt('matches.toast.reqCreatedDesc', {
+        name: reqPlayerName,
+        level: formatAdminLevel(adminLanguage, reqPlayerLevel),
+        court: slotRequestTargetMatch.courtName,
+      }),
       'success'
     );
 
@@ -1029,7 +1089,7 @@ export const AdminMatches: React.FC = () => {
 
     // Check if slots available
     if (match.players.length >= 4) {
-      triggerDemoToast('Partida Completa', 'No hay plazas libres para aceptar esta solicitud.', 'warning');
+      triggerDemoToast(mt('matches.toast.fullTitle'), mt('matches.toast.fullDesc'), 'warning');
       return;
     }
 
@@ -1046,9 +1106,10 @@ export const AdminMatches: React.FC = () => {
         bookings,
         openMatches,
         courts,
+        lang: adminLanguage,
       });
       if (playerOverlap.hasOverlap) {
-        triggerDemoToast('Conflicto de horario', playerOverlap.message, 'warning');
+        triggerDemoToast(mt('matches.conflictTitle'), playerOverlap.message, 'warning');
         return;
       }
     }
@@ -1076,8 +1137,8 @@ export const AdminMatches: React.FC = () => {
     });
 
     triggerDemoToast(
-      'Solicitud Aceptada',
-      `${request.playerName} ha sido incorporado a la partida. Se le ha notificado con botón "Pagar mi parte".`,
+      mt('matches.toast.reqAcceptedTitle'),
+      mt('matches.toast.reqAcceptedDesc', { name: request.playerName }),
       'success'
     );
   };
@@ -1092,7 +1153,7 @@ export const AdminMatches: React.FC = () => {
     );
 
     updateOpenMatch(matchId, { slotRequests: updatedRequests });
-    triggerDemoToast('Solicitud Declinada', 'La petición ha sido rechazada.', 'info');
+    triggerDemoToast(mt('matches.toast.reqRejectedTitle'), mt('matches.toast.reqRejectedDesc'), 'info');
   };
 
   // Pay player's share
@@ -1106,8 +1167,11 @@ export const AdminMatches: React.FC = () => {
 
     updateOpenMatch(matchId, { players: updatedPlayers });
     triggerDemoToast(
-      'Pago Confirmado',
-      `Pago de la plaza de ${playerName} (${formatEuro(match.pricePerPlayer)}) procesado con éxito en el monedero/TPV del club.`,
+      mt('matches.toast.paidTitle'),
+      mt('matches.toast.paidDesc', {
+        name: playerName,
+        price: formatAdminCurrency(adminLanguage, match.pricePerPlayer),
+      }),
       'success'
     );
   };
@@ -1117,10 +1181,10 @@ export const AdminMatches: React.FC = () => {
     const url = `https://${clubHostname}/partida/${matchId}`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => {
-        triggerDemoToast(t('matches.linkCopied', 'Enlace copiado al portapapeles'), url, 'success');
+        triggerDemoToast(mt('matches.toast.linkCopied'), url, 'success');
       });
     } else {
-      triggerDemoToast(t('matches.linkCopied', 'Enlace copiado'), url, 'success');
+      triggerDemoToast(mt('matches.toast.linkCopiedShort'), url, 'success');
     }
   };
 
@@ -1140,14 +1204,25 @@ export const AdminMatches: React.FC = () => {
     setSelectedGroupIdForNotification(targetGroupId);
 
     const openSlots = Math.max(1, 4 - match.players.length);
-    const dateFormatted = match.startTime ? formatDateDdMmYyyy(match.startTime) : 'Hoy';
-    const timeFormatted = match.startTime ? formatTime24h(match.startTime) : '19:30';
+    const dateFormatted = match.startTime ? formatAdminDate(adminLanguage, match.startTime) : mt('matches.today');
+    const timeFormatted = match.startTime ? formatAdminTime(adminLanguage, match.startTime) : formatAdminTime(adminLanguage, '19:30');
 
     setConvocatoriaCustomSubject(
-      `🏆 Convocatoria de Pádel: ${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''} en ${match.courtName}`
+      mt(openSlots === 1 ? 'matches.share.subjectOne' : 'matches.share.subjectMany', {
+        count: openSlots,
+        court: match.courtName,
+      })
     );
     setConvocatoriaCustomMessage(
-      `Partida abierta nivel ${formatLevelEs(match.minLevel)} - ${formatLevelEs(match.maxLevel)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} ${openSlots === 1 ? 'plaza disponible' : 'plazas disponibles'}. Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
+      mt(openSlots === 1 ? 'matches.share.bodyOne' : 'matches.share.bodyMany', {
+        min: formatAdminLevel(adminLanguage, match.minLevel),
+        max: formatAdminLevel(adminLanguage, match.maxLevel),
+        date: dateFormatted,
+        time: timeFormatted,
+        court: match.courtName,
+        count: openSlots,
+        price: formatAdminCurrency(adminLanguage, match.pricePerPlayer),
+      })
     );
     setConvocatoriaChannels(['push', 'email', 'whatsapp']);
   };
@@ -1179,7 +1254,12 @@ export const AdminMatches: React.FC = () => {
   const handleMatchWhatsAppShare = () => {
     if (!notifyGroupMatch) return;
     const actionUrl = `https://${clubHostname}/partida/${notifyGroupMatch.id}`;
-    const text = `🎾 *CONVOCATORIA OFICIAL DE PARTIDA EN ${currentTenant.name.toUpperCase()}*\n\n📢 *${convocatoriaCustomSubject}*\n${convocatoriaCustomMessage}\n\n👉 *Reserva y paga tu plaza directamente aquí:* ${actionUrl}`;
+    const text = mt('matches.share.waFullText', {
+      club: currentTenant.name.toUpperCase(),
+      subject: convocatoriaCustomSubject,
+      body: convocatoriaCustomMessage,
+      url: actionUrl,
+    });
     const encoded = encodeURIComponent(text);
     if (typeof window !== 'undefined') {
       window.open(`https://wa.me/?text=${encoded}`, '_blank');
@@ -1204,14 +1284,25 @@ export const AdminMatches: React.FC = () => {
     setSelectedIndividualPlayer(CLUB_PLAYERS_LIST[0]?.name || 'Carlos Méndez');
 
     const openSlots = Math.max(1, 4 - match.players.length);
-    const dateFormatted = formatModalDateEs(match.startTime, { compact: true });
-    const timeFormatted = extractTimeHmSafe(match.startTime, '19:30');
+    const dateFormatted = formatModalDateEs(match.startTime, { compact: true, language: adminLanguage });
+    const timeFormatted = formatAdminTime(adminLanguage, extractTimeHmSafe(match.startTime, '19:30'));
 
     setHubSubject(
-      `🏆 Convocatoria de Pádel: ${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''} en ${match.courtName}`
+      mt(openSlots === 1 ? 'matches.share.subjectOne' : 'matches.share.subjectMany', {
+        count: openSlots,
+        court: match.courtName,
+      })
     );
     setHubMessage(
-      `Partida abierta nivel ${formatLevelEs(match.minLevel)} - ${formatLevelEs(match.maxLevel)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} ${openSlots === 1 ? 'plaza disponible' : 'plazas disponibles'}. Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
+      mt(openSlots === 1 ? 'matches.share.bodyOne' : 'matches.share.bodyMany', {
+        min: formatAdminLevel(adminLanguage, match.minLevel),
+        max: formatAdminLevel(adminLanguage, match.maxLevel),
+        date: dateFormatted,
+        time: timeFormatted,
+        court: match.courtName,
+        count: openSlots,
+        price: formatAdminCurrency(adminLanguage, match.pricePerPlayer),
+      })
     );
   };
 
@@ -1224,38 +1315,48 @@ export const AdminMatches: React.FC = () => {
     let recipientsCount = 1;
 
     if (segmentType === 'individual') {
-      targetSummary = `Jugador: ${selectedIndividualPlayer}`;
+      targetSummary = mt('matches.hub.targetPlayer', { name: selectedIndividualPlayer });
       recipientsCount = 1;
     } else if (segmentType === 'group') {
       const grp = playerGroups.find((g) => g.id === selectedGroupId) || playerGroups[0];
-      targetSummary = `Grupo: ${grp?.name || 'Grupo de socios'}`;
+      targetSummary = mt('matches.hub.targetGroup', { name: grp?.name || mt('matches.hub.targetGroupFallback') });
       recipientsCount = grp?.memberCount || 12;
     } else {
-      targetSummary = `Nivel ${formatLevelEs(shareNotifyMatch.minLevel)} - ${formatLevelEs(shareNotifyMatch.maxLevel)} (ELO ${(shareNotifyMatch.minLevel * 350).toFixed(0)} - ${(shareNotifyMatch.maxLevel * 350).toFixed(0)})`;
+      targetSummary = mt('matches.hub.targetLevel', {
+        min: formatAdminLevel(adminLanguage, shareNotifyMatch.minLevel),
+        max: formatAdminLevel(adminLanguage, shareNotifyMatch.maxLevel),
+        eloMin: formatAdminNumber(adminLanguage, Math.round(shareNotifyMatch.minLevel * 350)),
+        eloMax: formatAdminNumber(adminLanguage, Math.round(shareNotifyMatch.maxLevel * 350)),
+      });
       recipientsCount = 18;
     }
 
     if (shareChannel === 'whatsapp') {
-      const text = `🎾 *CONVOCATORIA EN ${currentTenant.name.toUpperCase()}*\n\n📢 *${hubSubject}*\n${hubMessage}\n\n👉 *Reserva y paga tu plaza a 1/4:* ${actionUrl}`;
+      const text = mt('matches.share.waHubText', {
+        club: currentTenant.name.toUpperCase(),
+        subject: hubSubject,
+        body: hubMessage,
+        url: actionUrl,
+      });
       const encoded = encodeURIComponent(text);
       if (typeof window !== 'undefined') {
         window.open(`https://wa.me/?text=${encoded}`, '_blank');
       }
       triggerDemoToast(
-        'WhatsApp Enviado',
-        `Convocatoria enviada vía WhatsApp a ${targetSummary} (${recipientsCount} destinatarios).`,
+        mt('matches.hub.toastWaTitle'),
+        mt('matches.hub.toastWaDesc', { target: targetSummary, count: recipientsCount }),
         'success'
       );
     } else if (shareChannel === 'email') {
       triggerDemoToast(
-        'Email Corporativo Enviado',
-        `Plantilla oficial del club enviada a ${targetSummary} (${recipientsCount} destinatarios).`,
+        mt('matches.hub.toastEmailTitle'),
+        mt('matches.hub.toastEmailDesc', { target: targetSummary, count: recipientsCount }),
         'success'
       );
     } else {
       triggerDemoToast(
-        'Notificación Push Emitida',
-        `Aviso instantáneo push enviado a la app de los socios de ${targetSummary}.`,
+        mt('matches.hub.toastPushTitle'),
+        mt('matches.hub.toastPushDesc', { target: targetSummary }),
         'success'
       );
     }
@@ -1290,12 +1391,12 @@ export const AdminMatches: React.FC = () => {
           const openSlotsCount = Math.max(0, 4 - liveDetailMatch.players.length);
           const matchStatusLabel =
             liveDetailMatch.status === 'canceled'
-              ? 'Cancelada'
+              ? mt('matches.status.canceled')
               : liveFinished
-                ? 'Finalizada'
+                ? mt('matches.status.finished')
                 : isMatchFull
-                  ? 'Completa'
-                  : 'Abierta';
+                  ? mt('matches.status.full')
+                  : mt('matches.status.open');
           const matchStatusToneClass =
             liveDetailMatch.status === 'canceled'
               ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
@@ -1304,7 +1405,7 @@ export const AdminMatches: React.FC = () => {
                 : isMatchFull
                   ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                   : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]';
-          const matchStartHour = extractTimeHmSafe(liveDetailMatch.startTime);
+          const matchStartHour = formatAdminTime(adminLanguage, extractTimeHmSafe(liveDetailMatch.startTime));
           const matchedCourt = courts.find(
             (c) => c.id === liveDetailMatch.courtId || c.name === liveDetailMatch.courtName
           );
@@ -1317,39 +1418,38 @@ export const AdminMatches: React.FC = () => {
               matchedVenue?.name,
             resolvedVenueId
           );
-          const detailGenderLabel =
-            liveDetailMatch.gender === 'female'
-              ? 'Femenina'
-              : liveDetailMatch.gender === 'mixed'
-                ? 'Mixta'
-                : 'Masculina';
-          const detailModeLabel = liveDetailMatch.mode === 'friendly' ? 'Amistoso' : 'Competitivo';
+          const detailGenderLabel = mt(`matches.gender.${liveDetailMatch.gender || 'male'}`);
+          const detailModeLabel = mt(`matches.mode.${liveDetailMatch.mode === 'friendly' ? 'friendly' : 'competitive'}`);
           const allPlayersFemale =
             liveDetailMatch.gender === 'female' ||
             (liveDetailMatch.players.length > 0 &&
               liveDetailMatch.players.every((pl) => inferSpanishGenderByName(pl.name) === 'f'));
-          const playersNoun = allPlayersFemale ? 'jugadoras' : 'jugadores';
+          const playersNoun = mt(allPlayersFemale ? 'matches.detail.playersNounFemale' : 'matches.detail.playersNounMale');
 
           const matchConditions: string[] = [];
           if (liveDetailMatch.visibility === 'group') {
-            matchConditions.push(`Solo grupo: ${liveDetailMatch.restrictedGroupName || 'Grupo del club'}`);
+            matchConditions.push(
+              mt('matches.detail.condGroupOnly', {
+                name: liveDetailMatch.restrictedGroupName || mt('matches.detail.condGroupFallback'),
+              })
+            );
           } else if (liveDetailMatch.visibility === 'private') {
-            matchConditions.push('Partida privada');
+            matchConditions.push(mt('matches.detail.condPrivate'));
           }
           if (liveDetailMatch.paymentPolicy === 'online_only') {
-            matchConditions.push('Pago online obligatorio');
+            matchConditions.push(mt('matches.detail.condOnlineOnly'));
           } else if (liveDetailMatch.paymentPolicy === 'counter_only') {
-            matchConditions.push('Pago en club');
+            matchConditions.push(mt('matches.detail.condCounterOnly'));
           }
           if (liveDetailMatch.paymentMode === 'single') {
-            matchConditions.push('Pago único');
+            matchConditions.push(mt('matches.detail.condSinglePay'));
           }
 
           return (
             <div className="max-w-3xl mx-auto space-y-6 pb-28">
               <AdminCollapsibleTitle
                 variant="detalle"
-                eyebrow="Partida abierta"
+                eyebrow={mt('matches.eyebrowOpenMatch')}
                 title={liveDetailMatch.courtName}
                 compactTitle={liveDetailMatch.courtName}
                 onBack={closeMatchDetail}
@@ -1364,7 +1464,7 @@ export const AdminMatches: React.FC = () => {
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Partido
+                    {mt('matches.detail.matchSection')}
                   </h3>
                   <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-400">
                     {detailGenderLabel} · {detailModeLabel}
@@ -1374,23 +1474,23 @@ export const AdminMatches: React.FC = () => {
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3.5">
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Fecha
+                      {mt('matches.detail.date')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {formatModalDateEs(liveDetailMatch.startTime)}
+                      {formatModalDateEs(liveDetailMatch.startTime, { language: adminLanguage })}
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Hora
+                      {mt('matches.detail.time')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {matchStartHour} h
+                      {matchStartHour}
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Pista
+                      {mt('matches.detail.court')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words">
                       {liveDetailMatch.courtName}
@@ -1398,7 +1498,7 @@ export const AdminMatches: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Sede
+                      {mt('matches.detail.venue')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5">
                       {detailVenueLabel}
@@ -1406,18 +1506,18 @@ export const AdminMatches: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Duración
+                      {mt('matches.detail.duration')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {liveDetailMatch.durationMinutes} min
+                      {mt('matches.minShort', { min: liveDetailMatch.durationMinutes })}
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Nivel
+                      {mt('matches.detail.level')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {formatLevelEs(liveDetailMatch.minLevel)} – {formatLevelEs(liveDetailMatch.maxLevel)}
+                      {formatAdminLevel(adminLanguage, liveDetailMatch.minLevel)} – {formatAdminLevel(adminLanguage, liveDetailMatch.maxLevel)}
                     </dd>
                   </div>
                 </dl>
@@ -1426,30 +1526,30 @@ export const AdminMatches: React.FC = () => {
               {/* Bloque 2: Precio (sin tarjetas por dato ni contenedor envolvente) */}
               <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Precio
+                  {mt('matches.detail.priceSection')}
                 </h3>
 
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3.5">
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      Socio
+                      {mt('matches.detail.member')}
                     </dt>
                     <dd className="text-[15px] tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5">
-                      {formatEuro(matchDetailSocioPrice)}
+                      {formatAdminCurrency(adminLanguage, matchDetailSocioPrice)}
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      No socio
+                      {mt('matches.detail.nonMember')}
                     </dt>
                     <dd className="text-[15px] tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {formatEuro(liveDetailMatch.pricePerPlayer)}
+                      {formatAdminCurrency(adminLanguage, liveDetailMatch.pricePerPlayer)}
                     </dd>
                   </div>
                   {matchConditions.length > 0 && (
                     <div className="col-span-2 sm:col-span-1 min-w-0">
                       <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                        Condiciones
+                        {mt('matches.detail.conditions')}
                       </dt>
                       <dd className="text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-0.5 leading-snug">
                         {matchConditions.join(' · ')}
@@ -1463,12 +1563,16 @@ export const AdminMatches: React.FC = () => {
               <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                    Plazas y jugadores
+                    {mt('matches.detail.slotsTitle')}
                   </h3>
                   <span className="text-[12.5px] font-bold text-[#64748B] dark:text-slate-300 tabular-nums shrink-0">
                     {isMatchFull
-                      ? `${liveDetailMatch.players.length}/4 ${playersNoun}`
-                      : `${liveDetailMatch.players.length}/4 · ${openSlotsCount} ${openSlotsCount === 1 ? 'plaza libre' : 'plazas libres'}`}
+                      ? mt('matches.detail.slotsFull', { count: liveDetailMatch.players.length, noun: playersNoun })
+                      : mt('matches.detail.slotsOpen', {
+                          count: liveDetailMatch.players.length,
+                          free: openSlotsCount,
+                          slotNoun: mt(openSlotsCount === 1 ? 'matches.detail.slotWordOne' : 'matches.detail.slotWordMany'),
+                        })}
                   </span>
                 </div>
 
@@ -1500,7 +1604,7 @@ export const AdminMatches: React.FC = () => {
                         </button>
 
                         <span className="mt-0.5 text-[12px] font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-                          Nivel {formatLevelEs(p.level)}
+                          {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, p.level) })}
                         </span>
 
                         {!p.paid && (
@@ -1508,10 +1612,10 @@ export const AdminMatches: React.FC = () => {
                             type="button"
                             onClick={() => handlePayPlayerShare(liveDetailMatch.id, p.name)}
                             className="mt-2 min-h-[32px] px-3 py-1 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1"
-                            title="Cobrar cuota en TPV o saldo"
+                            title={mt('matches.detail.chargeTitle')}
                           >
                             <Wallet className="w-3 h-3" />
-                            <span>Cobrar</span>
+                            <span>{mt('matches.detail.charge')}</span>
                           </button>
                         )}
 
@@ -1525,7 +1629,7 @@ export const AdminMatches: React.FC = () => {
                               }}
                               className="hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer py-1"
                             >
-                              Cambiar
+                              {mt('matches.detail.change')}
                             </button>
                             <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
                             <button
@@ -1533,7 +1637,7 @@ export const AdminMatches: React.FC = () => {
                               onClick={() => leaveOpenMatch(liveDetailMatch.id, p.name)}
                               className="hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer py-1"
                             >
-                              Quitar
+                              {mt('matches.detail.remove')}
                             </button>
                           </div>
                         )}
@@ -1552,10 +1656,10 @@ export const AdminMatches: React.FC = () => {
                             <Plus className="w-5 h-5" />
                           </span>
                           <span className="mt-2 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                            Añadir
+                            {mt('matches.detail.add')}
                           </span>
                           <span className="mt-0.5 text-[12px] font-medium text-[#64748B] dark:text-slate-400">
-                            Plaza libre
+                            {mt('matches.detail.freeSlot')}
                           </span>
                         </button>
                       ))}
@@ -1569,7 +1673,7 @@ export const AdminMatches: React.FC = () => {
                     <div className="flex items-center gap-1.5 min-w-0">
                       <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-white truncate tabular-nums">
-                        Solicitudes pendientes ({pendingRequests.length})
+                        {mt('matches.detail.pendingReqs', { count: pendingRequests.length })}
                       </span>
                     </div>
                     {!isMatchFull && (
@@ -1578,7 +1682,7 @@ export const AdminMatches: React.FC = () => {
                         onClick={() => setSlotRequestTargetMatch(liveDetailMatch)}
                         className="text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer shrink-0"
                       >
-                        + Nueva solicitud
+                        {mt('matches.detail.newRequest')}
                       </button>
                     )}
                   </div>
@@ -1608,7 +1712,7 @@ export const AdminMatches: React.FC = () => {
                               {req.playerName}
                             </button>
                             <div className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
-                              Nivel {formatLevelEs(req.playerLevel)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'} · {req.requestedAt}
+                              {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, req.playerLevel) })} · {mt(`matches.pos.${req.position === 'reves' ? 'reves' : req.position === 'both' ? 'both' : 'drive'}`)} · {req.requestedAt}
                             </div>
                           </div>
                         </div>
@@ -1619,14 +1723,14 @@ export const AdminMatches: React.FC = () => {
                             onClick={() => handleAcceptSlotRequest(liveDetailMatch.id, req.id)}
                             className="min-h-[40px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
                           >
-                            Aceptar
+                            {mt('matches.detail.accept')}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleRejectSlotRequest(liveDetailMatch.id, req.id)}
                             className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
                           >
-                            Rechazar
+                            {mt('matches.detail.reject')}
                           </button>
                         </div>
                       </div>
@@ -1639,7 +1743,7 @@ export const AdminMatches: React.FC = () => {
                 <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Solicitudes de nivel ({matchDetailRequests.length})
+                      {mt('matches.detail.levelReqs', { count: matchDetailRequests.length })}
                     </span>
                     {!isMatchFull && (
                       <button
@@ -1647,14 +1751,14 @@ export const AdminMatches: React.FC = () => {
                         onClick={() => setSlotRequestTargetMatch(liveDetailMatch)}
                         className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
                       >
-                        + Solicitar nivel
+                        {mt('matches.detail.requestLevel')}
                       </button>
                     )}
                   </div>
 
                   {matchDetailRequests.filter((r) => r.status !== 'pending').length === 0 ? (
                     <p className="text-[12px] text-[#64748B] dark:text-slate-400">
-                      No hay solicitudes pendientes.
+                      {mt('matches.detail.noPendingReqs')}
                     </p>
                   ) : (
                     <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
@@ -1665,17 +1769,17 @@ export const AdminMatches: React.FC = () => {
                             <div className="min-w-0">
                               <span className="font-semibold text-[#0B1A2D] dark:text-white line-clamp-2 break-words block" title={req.playerName}>{req.playerName}</span>
                               <span className="text-[11px] text-[#64748B] tabular-nums">
-                                Nivel {formatLevelEs(req.playerLevel)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
+                                {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, req.playerLevel) })} · {mt(`matches.pos.${req.position === 'reves' ? 'reves' : req.position === 'both' ? 'both' : 'drive'}`)}
                               </span>
                             </div>
                             {req.status === 'accepted' ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
                                 <Check className="w-3 h-3 stroke-[2.5]" />
-                                <span>Aceptada</span>
+                                <span>{mt('matches.detail.reqAccepted')}</span>
                               </span>
                             ) : (
                               <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#0E2239] text-[#64748B] text-[11px] font-bold">
-                                Rechazada
+                                {mt('matches.detail.reqRejected')}
                               </span>
                             )}
                           </div>
@@ -1697,19 +1801,35 @@ export const AdminMatches: React.FC = () => {
                     onClick={() => {
                       const m = liveDetailMatch;
                       const openSlotsCount = Math.max(1, 4 - m.players.length);
-                      const timeStr = extractTimeHmSafe(m.startTime, '19:30');
-                      const dateStr = formatModalDateEs(m.startTime, { compact: true });
+                      const timeStr = formatAdminTime(adminLanguage, extractTimeHmSafe(m.startTime, '19:30'));
+                      const dateStr = formatModalDateEs(m.startTime, { compact: true, language: adminLanguage });
                       const url = `https://${clubHostname}/partida/${m.id}`;
-                      const text = `🎾 *PARTIDA EN ${currentTenant.name.toUpperCase()}*\n📍 ${m.courtName}\n🗓 ${dateStr} · ${timeStr} h\n🎯 Nivel ${formatLevelEs(m.minLevel)} – ${formatLevelEs(m.maxLevel)}\n👥 Plazas: ${m.players.length}/4 (${openSlotsCount} libre${openSlotsCount > 1 ? 's' : ''})\n💳 Socio ${formatEuro(matchDetailSocioPrice)} · No socio ${formatEuro(m.pricePerPlayer)}\n\n👉 Apúntate aquí: ${url}`;
+                      const text = mt('matches.detail.whatsappText', {
+                        club: currentTenant.name.toUpperCase(),
+                        court: m.courtName,
+                        date: dateStr,
+                        time: timeStr,
+                        min: formatAdminLevel(adminLanguage, m.minLevel),
+                        max: formatAdminLevel(adminLanguage, m.maxLevel),
+                        filled: m.players.length,
+                        free: openSlotsCount,
+                        memberPrice: formatAdminCurrency(adminLanguage, matchDetailSocioPrice),
+                        price: formatAdminCurrency(adminLanguage, m.pricePerPlayer),
+                        url,
+                      });
                       if (typeof window !== 'undefined') {
                         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
                       }
-                      triggerDemoToast('WhatsApp listo', `Enlace de convocatoria preparado para ${m.courtName}.`, 'success');
+                      triggerDemoToast(
+                        mt('matches.detail.whatsappReadyTitle'),
+                        mt('matches.detail.whatsappReadyDesc', { court: m.courtName }),
+                        'success'
+                      );
                     }}
                     className="flex-1 min-w-0 min-h-[48px] h-12 px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98]"
                   >
                     <WhatsAppMark className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Compartir por WhatsApp</span>
+                    <span className="truncate">{mt('matches.detail.shareWhatsApp')}</span>
                   </button>
 
                   <div className="relative shrink-0">
@@ -1721,8 +1841,8 @@ export const AdminMatches: React.FC = () => {
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
                           : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
                       }`}
-                      title="Más opciones"
-                      aria-label="Más opciones"
+                      title={mt('matches.moreOptions')}
+                      aria-label={mt('matches.moreOptions')}
                     >
                       <MoreVertical className="w-5 h-5" />
                     </button>
@@ -1743,7 +1863,7 @@ export const AdminMatches: React.FC = () => {
                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
                             <Share2 className="w-4 h-4 text-[#64748B]" />
-                            <span>Difundir por otros canales</span>
+                            <span>{mt('matches.detail.otherChannels')}</span>
                           </button>
                           <button
                             type="button"
@@ -1754,7 +1874,7 @@ export const AdminMatches: React.FC = () => {
                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
                             <Copy className="w-4 h-4 text-[#64748B]" />
-                            <span>Copiar enlace</span>
+                            <span>{mt('matches.detail.copyLink')}</span>
                           </button>
                           {liveDetailMatch.players.length < 4 && (
                             <button
@@ -1766,7 +1886,7 @@ export const AdminMatches: React.FC = () => {
                               className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                             >
                               <Megaphone className="w-4 h-4 text-[#64748B]" />
-                              <span>Notificar a grupo</span>
+                              <span>{mt('matches.detail.notifyGroup')}</span>
                             </button>
                           )}
                           <button
@@ -1778,7 +1898,7 @@ export const AdminMatches: React.FC = () => {
                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
                             <Edit3 className="w-4 h-4 text-[#64748B]" />
-                            <span>Editar partida</span>
+                            <span>{mt('matches.detail.editMatch')}</span>
                           </button>
                           <div className="h-px bg-[#E5E7EB] dark:bg-[#1A314D] my-1" />
                           <button
@@ -1790,7 +1910,7 @@ export const AdminMatches: React.FC = () => {
                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
-                            <span>Eliminar partida</span>
+                            <span>{mt('matches.detail.deleteMatch')}</span>
                           </button>
                         </div>
                       </>
@@ -1805,7 +1925,7 @@ export const AdminMatches: React.FC = () => {
         <>
           {/* 1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE ÚNICO */}
           <AdminSectionHeader
-            title="Partidas"
+            title={mt('matches.title')}
             allowAllVenues={true}
             rightSlot={
               <button
@@ -1816,8 +1936,8 @@ export const AdminMatches: React.FC = () => {
                   })
                 }
                 className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                title="Nueva partida"
-                aria-label="Nueva partida"
+                title={mt('matches.newMatch')}
+                aria-label={mt('matches.newMatch')}
               >
                 <Plus className="w-5 h-5 stroke-2" />
               </button>
@@ -1828,24 +1948,25 @@ export const AdminMatches: React.FC = () => {
         mobileColumns={3}
         items={[
           {
-            label: 'Partidas',
+            label: mt('matches.kpi.matches'),
             value: dateFilteredMatches.length,
-            hint: `${fullMatchesCount} ${fullMatchesCount === 1 ? 'completa' : 'completas'}`,
+            hint: mt(fullMatchesCount === 1 ? 'matches.kpi.fullOne' : 'matches.kpi.fullMany', { count: fullMatchesCount }),
             icon: Calendar,
           },
           {
-            label: 'Plazas libres',
+            label: mt('matches.kpi.openSlots'),
             value: totalOpenSlots,
-            hint: formatPlayersCountEs(
+            hint: formatAdminPlayersCount(
               dateFilteredMatches.flatMap((m) => m.players.map((p) => p.name)),
+              adminLanguage,
               activePlayersCount
             ),
             icon: UserPlus,
           },
           {
-            label: 'Solicitudes',
+            label: mt('matches.kpi.requests'),
             value: pendingRequestsTotal,
-            hint: pendingRequestsTotal > 0 ? 'Por aprobar' : 'Al día',
+            hint: pendingRequestsTotal > 0 ? mt('matches.kpi.toApprove') : mt('matches.kpi.upToDate'),
             icon: ClipboardCheck,
             accent: true,
             onClick: matchWithPendingRequest ? () => openMatchDetail(matchWithPendingRequest) : undefined,
@@ -1863,7 +1984,7 @@ export const AdminMatches: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar partida, pista o nivel"
+              placeholder={mt('matches.searchPlaceholder')}
               className="w-full h-12 pl-10.5 pr-10 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 shadow-xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors"
             />
             {search && (
@@ -1871,8 +1992,8 @@ export const AdminMatches: React.FC = () => {
                 type="button"
                 onClick={() => setSearch('')}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                title="Limpiar búsqueda"
-                aria-label="Limpiar búsqueda"
+                title={mt('matches.clearSearch')}
+                aria-label={mt('matches.clearSearch')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1887,11 +2008,11 @@ export const AdminMatches: React.FC = () => {
                 ? 'border-[#0B1A2D] text-[#0B1A2D] dark:border-[#B7F229] dark:text-[#B7F229]'
                 : 'border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-200 hover:text-[#0B1A2D] dark:hover:text-white hover:border-slate-300'
             }`}
-            title="Más filtros"
-            aria-label="Más filtros"
+            title={mt('matches.moreFilters')}
+            aria-label={mt('matches.moreFilters')}
           >
             <Filter className="w-4 h-4" />
-            <span className="hidden sm:inline">Filtros</span>
+            <span className="hidden sm:inline">{mt('matches.filtersBtn')}</span>
             {activeFiltersCount > 0 && (
               <span className="w-5 h-5 rounded-full bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] text-xs flex items-center justify-center font-bold">
                 {activeFiltersCount}
@@ -1916,7 +2037,7 @@ export const AdminMatches: React.FC = () => {
               statusFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Todas ({dateFilteredMatches.length})</span>
+            <span>{mt('matches.tabAll', { count: dateFilteredMatches.length })}</span>
           </button>
           <button
             type="button"
@@ -1927,7 +2048,7 @@ export const AdminMatches: React.FC = () => {
               statusFilter === 'open' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Buscando ({openMatchesCount})</span>
+            <span>{mt('matches.tabOpen', { count: openMatchesCount })}</span>
           </button>
           <button
             type="button"
@@ -1939,7 +2060,7 @@ export const AdminMatches: React.FC = () => {
             }`}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
-            <span>Completa ({fullMatchesCount})</span>
+            <span>{mt('matches.tabFull', { count: fullMatchesCount })}</span>
           </button>
           <button
             type="button"
@@ -1950,7 +2071,7 @@ export const AdminMatches: React.FC = () => {
               statusFilter === 'finished' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Finalizadas ({finishedMatchesCount})</span>
+            <span>{mt('matches.tabFinished', { count: finishedMatchesCount })}</span>
           </button>
         </AdminHorizontalScroll>
 
@@ -1962,10 +2083,10 @@ export const AdminMatches: React.FC = () => {
           trackClassName="flex items-center gap-2"
         >
           {[
-            { id: 'all' as const, label: 'Todas las fechas' },
-            { id: 'today' as const, label: 'Hoy' },
-            { id: 'tomorrow' as const, label: 'Mañana' },
-            { id: 'week' as const, label: 'Próx. 7 días' },
+            { id: 'all' as const, label: mt('matches.allDates') },
+            { id: 'today' as const, label: mt('matches.today') },
+            { id: 'tomorrow' as const, label: mt('matches.tomorrow') },
+            { id: 'week' as const, label: mt('matches.next7Days') },
           ].map((opt) => {
             const active = dateFilter === opt.id;
             return (
@@ -1988,7 +2109,7 @@ export const AdminMatches: React.FC = () => {
         {activeFiltersCount > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-              Filtros activos:
+              {mt('matches.activeFiltersLabel')}
             </span>
             {search && (
               <span className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
@@ -1998,25 +2119,25 @@ export const AdminMatches: React.FC = () => {
             )}
             {dateFilter !== 'all' && (
               <span className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
-                {dateFilter === 'today' ? 'Hoy' : dateFilter === 'tomorrow' ? 'Mañana' : 'Próx. 7 días'}
+                {dateFilter === 'today' ? mt('matches.today') : dateFilter === 'tomorrow' ? mt('matches.tomorrow') : mt('matches.next7Days')}
                 <button type="button" onClick={() => setDateFilter('all')} className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer">×</button>
               </span>
             )}
             {levelFilter !== 'all' && (
               <span className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
-                {levelFilter === 'iniciacion' ? 'Iniciación' : levelFilter === 'intermedio' ? 'Intermedio' : 'Avanzado'}
+                {mt(`matches.levelChip.${levelFilter}`)}
                 <button type="button" onClick={() => setLevelFilter('all')} className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer">×</button>
               </span>
             )}
             {genderFilter !== 'all' && (
               <span className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
-                {genderFilter === 'male' ? 'Masculina' : genderFilter === 'female' ? 'Femenina' : 'Mixta'}
+                {mt(`matches.gender.${genderFilter}`)}
                 <button type="button" onClick={() => setGenderFilter('all')} className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer">×</button>
               </span>
             )}
             {visibilityFilter !== 'all' && (
               <span className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
-                {visibilityFilter === 'public' ? 'Pública' : 'Grupo/Privada'}
+                {visibilityFilter === 'public' ? mt('matches.vis.public') : mt('matches.vis.privateGroupFilter')}
                 <button type="button" onClick={() => setVisibilityFilter('all')} className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer">×</button>
               </span>
             )}
@@ -2025,7 +2146,7 @@ export const AdminMatches: React.FC = () => {
               onClick={handleClearFilters}
               className="text-[11px] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white underline ml-1 cursor-pointer"
             >
-              Limpiar todos
+              {mt('matches.clearAll')}
             </button>
           </div>
         )}
@@ -2038,13 +2159,10 @@ export const AdminMatches: React.FC = () => {
             <Trophy className="w-6 h-6" />
           </div>
           <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white">
-            {t('matches.emptyTitle', 'No se encontraron partidas abiertas')}
+            {mt('matches.emptyTitle')}
           </h3>
           <p className="text-sm text-[#64748B] dark:text-slate-300 max-w-sm mx-auto">
-            {t(
-              'matches.emptyDesc',
-              'Crea una nueva partida abierta para dinamizar la ocupación de pistas y fomentar el juego nivelado entre los socios.'
-            )}
+            {mt('matches.emptyDesc')}
           </p>
           <button
             type="button"
@@ -2056,7 +2174,7 @@ export const AdminMatches: React.FC = () => {
             className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-95 shadow-md"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>{t('matches.createFirstBtn', 'Crear Primera Partida')}</span>
+            <span>{mt('matches.createFirstBtn')}</span>
           </button>
         </div>
       ) : (
@@ -2065,12 +2183,6 @@ export const AdminMatches: React.FC = () => {
             const isFull = m.players.length >= 4;
             const isFinished = isMatchFinished(m);
             const openSlots = Math.max(0, 4 - m.players.length);
-            const startTimeFormatted = m.startTime.includes('T')
-              ? m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '19:30'
-              : m.startTime;
-            const startDateFormatted = m.startTime.includes('T')
-              ? m.startTime.split('T')[0]
-              : getTodayIso();
 
             const pendingReqsCount = (m.slotRequests || []).filter((r) => r.status === 'pending').length;
             const socioPrice = (m.memberPricePerPlayer !== undefined && m.memberPricePerPlayer > 0)
@@ -2078,10 +2190,10 @@ export const AdminMatches: React.FC = () => {
               : Math.max(0, m.pricePerPlayer - 1.5);
             const noSocioPrice = m.pricePerPlayer;
             const organizerDisplay = m.isClubCreated && m.players.length > 0
-              ? `Org: ${m.players[0].name}`
+              ? mt('matches.orgLabel', { name: m.players[0].name })
               : m.isClubCreated
-              ? 'Org: Club Oficial'
-              : `Org: ${m.creatorName}`;
+              ? mt('matches.orgClubOfficial')
+              : mt('matches.orgLabel', { name: m.creatorName });
 
             return (
               <article
@@ -2101,29 +2213,29 @@ export const AdminMatches: React.FC = () => {
                       {formatSimplifiedMatchDate(m.startTime)}
                     </span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[11px] font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0">
-                      {m.durationMinutes || 90} min
+                      {mt('matches.minShort', { min: m.durationMinutes || 90 })}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                     {isFinished ? (
                       <span className="inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap shrink-0">
-                        <span>Finalizada</span>
+                        <span>{mt('matches.status.finished')}</span>
                       </span>
                     ) : isFull ? (
                       <span className="inline-flex items-center gap-1 bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#B7F229]/55 whitespace-nowrap shrink-0">
                         <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
-                        <span>Completa</span>
+                        <span>{mt('matches.status.full')}</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap shrink-0 tabular-nums">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0"></span>
-                        <span>{openSlots} {openSlots === 1 ? 'libre' : 'libres'}</span>
+                        <span>{mt(openSlots === 1 ? 'matches.slotsFreeOne' : 'matches.slotsFreeMany', { count: openSlots })}</span>
                       </span>
                     )}
 
                     <span className="bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-semibold px-2 py-0.5 sm:py-1 rounded-md whitespace-nowrap shrink-0">
-                      {m.gender === 'female' ? 'Femenina' : m.gender === 'mixed' ? 'Mixta' : 'Masculina'}
+                      {mt(`matches.gender.${m.gender || 'male'}`)}
                     </span>
                   </div>
                 </div>
@@ -2164,23 +2276,23 @@ export const AdminMatches: React.FC = () => {
                 {/* 3. Nivel ELO & Desglose de Precios (Socio / No socio) */}
                 <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[#F5F7F8] dark:bg-[#071220] rounded-xl text-xs sm:text-sm border border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
                   <div className="font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">Nivel:</span>{' '}
+                    <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">{mt('matches.levelColon')}</span>{' '}
                     <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-xs sm:text-[13px] whitespace-nowrap tabular-nums">
-                      {formatLevelEs(m.minLevel)} – {formatLevelEs(m.maxLevel)}
+                      {formatAdminLevel(adminLanguage, m.minLevel)} – {formatAdminLevel(adminLanguage, m.maxLevel)}
                     </span>
                   </div>
 
                   <div className="text-right flex flex-col items-end leading-tight space-y-0.5 shrink-0">
                     <div className="flex items-baseline gap-1 whitespace-nowrap">
-                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Socio:</span>{' '}
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{mt('matches.memberColon')}</span>{' '}
                       <span className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                        {formatEuro(socioPrice)}
+                        {formatAdminCurrency(adminLanguage, socioPrice)}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-1 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">No socio:</span>{' '}
+                      <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">{mt('matches.nonMemberColon')}</span>{' '}
                       <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                        {formatEuro(noSocioPrice)}
+                        {formatAdminCurrency(adminLanguage, noSocioPrice)}
                       </span>
                     </div>
                   </div>
@@ -2206,7 +2318,11 @@ export const AdminMatches: React.FC = () => {
                             }
                           }}
                           className="relative group/avatar cursor-pointer hover:scale-105 transition-transform shrink-0"
-                          title={`${p.name} · Nivel ${formatLevelEs(p.level)} (${p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas'})`}
+                          title={mt('matches.avatarTitle', {
+                            name: p.name,
+                            level: formatAdminLevel(adminLanguage, p.level),
+                            pos: mt(`matches.pos.${p.position === 'drive' ? 'drive' : p.position === 'reves' ? 'reves' : 'both'}`),
+                          })}
                         >
                           <div
                             className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${
@@ -2216,7 +2332,7 @@ export const AdminMatches: React.FC = () => {
                             {getInitials(p.name)}
                           </div>
                           <span className="absolute -bottom-1 -right-1 bg-slate-700 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-slate-900">
-                            {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}
+                            {mt(`matches.posCode.${p.position === 'drive' ? 'drive' : p.position === 'reves' ? 'reves' : 'both'}`)}
                           </span>
                         </div>
                       ))}
@@ -2234,14 +2350,14 @@ export const AdminMatches: React.FC = () => {
                           title={
                             m.gender === 'female' ||
                             (m.players.length > 0 && m.players.every((pl) => inferSpanishGenderByName(pl.name) === 'f'))
-                              ? 'Inscribir jugadora en esta plaza'
-                              : 'Inscribir jugador en esta plaza'
+                              ? mt('matches.addFemaleSlot')
+                              : mt('matches.addMaleSlot')
                           }
                           aria-label={
                             m.gender === 'female' ||
                             (m.players.length > 0 && m.players.every((pl) => inferSpanishGenderByName(pl.name) === 'f'))
-                              ? 'Inscribir jugadora en esta plaza'
-                              : 'Inscribir jugador en esta plaza'
+                              ? mt('matches.addFemaleSlot')
+                              : mt('matches.addMaleSlot')
                           }
                         >
                           <Plus className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -2250,7 +2366,7 @@ export const AdminMatches: React.FC = () => {
                     </div>
 
                     <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-slate-200 hover:text-slate-600 dark:hover:text-slate-400 inline-flex items-center gap-1 transition-colors group/detail whitespace-nowrap shrink-0">
-                      <span>ver detalle</span>
+                      <span>{mt('matches.viewDetail')}</span>
                       <span aria-hidden="true" className="group-hover/detail:translate-x-0.5 transition-transform">
                         →
                       </span>
@@ -2258,11 +2374,11 @@ export const AdminMatches: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500">
-                    <span>D Drive · R Revés · A Ambas</span>
+                    <span>{mt('matches.posLegend')}</span>
                     {pendingReqsCount > 0 && (
                       <span className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                         <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
-                        <span>{pendingReqsCount} solicitud{pendingReqsCount > 1 ? 'es' : ''} pendiente{pendingReqsCount > 1 ? 's' : ''}</span>
+                        <span>{mt(pendingReqsCount === 1 ? 'matches.pendingReqOne' : 'matches.pendingReqMany', { count: pendingReqsCount })}</span>
                       </span>
                     )}
                   </div>
@@ -2274,36 +2390,36 @@ export const AdminMatches: React.FC = () => {
                     <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
                     <span className="truncate whitespace-nowrap">
                       {m.paymentPolicy === 'online_only'
-                        ? 'Online'
+                        ? mt('matches.payPolicy.online')
                         : m.paymentPolicy === 'counter_only'
-                        ? 'Mostrador'
-                        : 'Online/Mostrador'}
+                        ? mt('matches.payPolicy.counter')
+                        : mt('matches.payPolicy.both')}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-end gap-1.5 shrink-0">
                     <button
-                      aria-label="Copiar enlace de partida"
+                      aria-label={mt('matches.copyLinkAria')}
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleCopyMatchLink(m.id);
                       }}
                       className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                      title="Copiar enlace"
+                      title={mt('matches.copyLinkTitle')}
                     >
                       <Copy className="w-4 h-4" />
                     </button>
 
                     <button
-                      aria-label="Compartir o notificar"
+                      aria-label={mt('matches.shareNotifyAria')}
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleOpenShareNotifyHub(m);
                       }}
                       className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                      title="Compartir o notificar"
+                      title={mt('matches.shareNotifyAria')}
                     >
                       <Share2 className="w-4 h-4" />
                     </button>
@@ -2317,7 +2433,7 @@ export const AdminMatches: React.FC = () => {
                         }}
                         className="inline-flex items-center justify-center min-h-[44px] h-11 px-4 bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] rounded-full text-xs sm:text-[13px] font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <span>Inscribir</span>
+                        <span>{mt('matches.enrollBtn')}</span>
                       </button>
                     )}
                   </div>
@@ -2336,13 +2452,13 @@ export const AdminMatches: React.FC = () => {
       <AdminTaskSheet
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
-        title="Filtros de Partidas"
-        subtitle="Personaliza los parámetros de búsqueda y visualización"
+        title={mt('matches.filterSheet.title')}
+        subtitle={mt('matches.filterSheet.subtitle')}
       >
         <div className="space-y-4 text-xs">
           <div className="space-y-1">
             <label className="block font-bold text-slate-700 dark:text-slate-300">
-              Buscar por texto:
+              {mt('matches.filterSheet.searchLabel')}
             </label>
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -2350,7 +2466,7 @@ export const AdminMatches: React.FC = () => {
                 type="text"
                 value={tempSearch}
                 onChange={(e) => setTempSearch(e.target.value)}
-                placeholder="Buscar pista, grupo o persona"
+                placeholder={mt('matches.filterSheet.searchPlaceholder')}
                 className="w-full h-11 pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {tempSearch && (
@@ -2367,14 +2483,14 @@ export const AdminMatches: React.FC = () => {
 
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700 dark:text-slate-300">
-              Nivel de Juego:
+              {mt('matches.filterSheet.levelLabel')}
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               {[
-                { id: 'all', label: 'Todos los niveles' },
-                { id: 'iniciacion', label: 'Iniciación (≤3,25)' },
-                { id: 'intermedio', label: 'Intermedio (3,00 - 4,25)' },
-                { id: 'avanzado', label: 'Avanzado (≥4,00)' },
+                { id: 'all', label: mt('matches.filterSheet.levelAll') },
+                { id: 'iniciacion', label: mt('matches.filterSheet.levelBeginner', { max: formatAdminLevel(adminLanguage, 3.25) }) },
+                { id: 'intermedio', label: mt('matches.filterSheet.levelMid', { min: formatAdminLevel(adminLanguage, 3.0), max: formatAdminLevel(adminLanguage, 4.25) }) },
+                { id: 'avanzado', label: mt('matches.filterSheet.levelAdv', { min: formatAdminLevel(adminLanguage, 4.0) }) },
               ].map((lvl) => {
                 const selected = tempLevelFilter === lvl.id;
                 return (
@@ -2398,14 +2514,14 @@ export const AdminMatches: React.FC = () => {
 
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700 dark:text-slate-300">
-              Categoría de Género:
+              {mt('matches.filterSheet.genderLabel')}
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               {[
-                { id: 'all', label: 'Todas las categorías' },
-                { id: 'male', label: 'Masculina' },
-                { id: 'female', label: 'Femenina' },
-                { id: 'mixed', label: 'Mixta' },
+                { id: 'all', label: mt('matches.filterSheet.genderAll') },
+                { id: 'male', label: mt('matches.gender.male') },
+                { id: 'female', label: mt('matches.gender.female') },
+                { id: 'mixed', label: mt('matches.gender.mixed') },
               ].map((g) => {
                 const selected = tempGenderFilter === g.id;
                 return (
@@ -2429,13 +2545,13 @@ export const AdminMatches: React.FC = () => {
 
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700 dark:text-slate-300">
-              Tipo de Partida:
+              {mt('matches.filterSheet.typeLabel')}
             </label>
             <div className="grid grid-cols-3 gap-1.5">
               {[
-                { id: 'all', label: 'Todas' },
-                { id: 'public', label: 'Pública' },
-                { id: 'private_group', label: 'Grupos / Privadas' },
+                { id: 'all', label: mt('matches.filterSheet.typeAll') },
+                { id: 'public', label: mt('matches.vis.public') },
+                { id: 'private_group', label: mt('matches.vis.groupsPrivatePlural') },
               ].map((vis) => {
                 const selected = tempVisibilityFilter === vis.id;
                 return (
@@ -2463,7 +2579,7 @@ export const AdminMatches: React.FC = () => {
               onClick={handleClearFilters}
               className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#1A314D] font-bold text-xs transition cursor-pointer"
             >
-              Limpiar filtros
+              {mt('matches.filterSheet.clearBtn')}
             </button>
 
             <button
@@ -2471,7 +2587,7 @@ export const AdminMatches: React.FC = () => {
               onClick={handleApplyFilters}
               className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
             >
-              Aplicar filtros
+              {mt('matches.filterSheet.applyBtn')}
             </button>
           </div>
         </div>
@@ -2490,10 +2606,14 @@ export const AdminMatches: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(selectedMatchForAdd)}
         onClose={() => setSelectedMatchForAdd(null)}
-        title="Inscribir o Invitar Jugador"
+        title={mt('matches.addModal.title')}
         subtitle={
           selectedMatchForAdd
-            ? `${selectedMatchForAdd.courtName} · Nivel ${formatLevelEs(selectedMatchForAdd.minLevel)} - ${formatLevelEs(selectedMatchForAdd.maxLevel)}`
+            ? mt('matches.addModal.subtitle', {
+                court: selectedMatchForAdd.courtName,
+                min: formatAdminLevel(adminLanguage, selectedMatchForAdd.minLevel),
+                max: formatAdminLevel(adminLanguage, selectedMatchForAdd.maxLevel),
+              })
             : undefined
         }
       >
@@ -2509,7 +2629,7 @@ export const AdminMatches: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                Socio Registrado
+                {mt('matches.addModal.tabRegistered')}
               </button>
               <button
                 type="button"
@@ -2520,7 +2640,7 @@ export const AdminMatches: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                WhatsApp / Email
+                {mt('matches.addModal.tabExternal')}
               </button>
               <button
                 type="button"
@@ -2531,7 +2651,7 @@ export const AdminMatches: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                Invitado Libre
+                {mt('matches.addModal.tabGuest')}
               </button>
             </div>
 
@@ -2539,7 +2659,7 @@ export const AdminMatches: React.FC = () => {
               {inviteTab === 'registered' && (
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                    Seleccionar Socio del Club
+                    {mt('matches.addModal.selectMember')}
                   </label>
                   <select
                     value={selectedMemberOption}
@@ -2563,13 +2683,13 @@ export const AdminMatches: React.FC = () => {
                 <div className="space-y-3">
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                      Nombre del Jugador Invitado
+                      {mt('matches.addModal.externalNameLabel')}
                     </label>
                     <input
                       type="text"
                       value={externalPlayerName}
                       onChange={(e) => setExternalPlayerName(e.target.value)}
-                      placeholder="Ej. Lucas Rey"
+                      placeholder={mt('matches.addModal.externalNamePlaceholder')}
                       className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       required
                     />
@@ -2599,20 +2719,22 @@ export const AdminMatches: React.FC = () => {
                       }`}
                     >
                       <Mail className="w-3.5 h-3.5 shrink-0" />
-                      <span>Correo Electrónico</span>
+                      <span>{mt('matches.addModal.channelEmail')}</span>
                       {externalChannel === 'email' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
                   </div>
 
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                      {externalChannel === 'whatsapp' ? 'Teléfono Móvil (WhatsApp)' : 'Correo Electrónico'}
+                      {externalChannel === 'whatsapp'
+                        ? mt('matches.addModal.phoneLabel')
+                        : mt('matches.addModal.channelEmail')}
                     </label>
                     <input
                       type={externalChannel === 'whatsapp' ? 'tel' : 'email'}
                       value={externalContact}
                       onChange={(e) => setExternalContact(e.target.value)}
-                      placeholder={externalChannel === 'whatsapp' ? '+34 600 000 000' : 'jugador@email.com'}
+                      placeholder={externalChannel === 'whatsapp' ? '+34 600 000 000' : 'player@email.com'}
                       className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       required
                     />
@@ -2623,13 +2745,13 @@ export const AdminMatches: React.FC = () => {
               {inviteTab === 'guest' && (
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                    Nombre del Jugador
+                    {mt('matches.addModal.guestNameLabel')}
                   </label>
                   <input
                     type="text"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Ej. Lucas Rey Domínguez"
+                    placeholder={mt('matches.addModal.guestNamePlaceholder')}
                     className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     required
                   />
@@ -2639,7 +2761,7 @@ export const AdminMatches: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                    Nivel FEP Decimal
+                    {mt('matches.addModal.levelLabel')}
                   </label>
                   <input
                     type="number"
@@ -2654,30 +2776,32 @@ export const AdminMatches: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                    Posición Preferida
+                    {mt('matches.addModal.positionLabel')}
                   </label>
                   <select
                     value={guestPosition}
                     onChange={(e) => setGuestPosition(e.target.value as any)}
                     className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
-                    <option value="both">Indiferente / Ambas</option>
-                    <option value="drive">Drive (Derecha)</option>
-                    <option value="reves">Revés (Izquierda)</option>
+                    <option value="both">{mt('matches.pos.bothLong')}</option>
+                    <option value="drive">{mt('matches.pos.driveLong')}</option>
+                    <option value="reves">{mt('matches.pos.revesLong')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  {t('matches.adjustPricePerPlayer', 'Cobro específico para este jugador (€)')}
+                  {mt('matches.addModal.customFeeLabel')}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
                     step="0.5"
                     min="0"
-                    placeholder={`Por defecto (${formatEuro(selectedMatchForAdd.pricePerPlayer)})`}
+                    placeholder={mt('matches.addModal.customFeePlaceholder', {
+                      price: formatAdminCurrency(adminLanguage, selectedMatchForAdd.pricePerPlayer),
+                    })}
                     value={customPlayerFee}
                     onChange={(e) => setCustomPlayerFee(e.target.value)}
                     className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
@@ -2692,13 +2816,15 @@ export const AdminMatches: React.FC = () => {
                   onClick={() => setSelectedMatchForAdd(null)}
                   className="min-h-[48px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
-                  {t('matches.cancelBtn', 'Cancelar')}
+                  {mt('matches.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
                 >
-                  {inviteTab === 'external' ? 'Enviar Invitación' : 'Confirmar Jugador'}
+                  {inviteTab === 'external'
+                    ? mt('matches.addModal.submitExternal')
+                    : mt('matches.addModal.submitPlayer')}
                 </button>
               </div>
             </form>
@@ -2712,22 +2838,28 @@ export const AdminMatches: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(slotRequestTargetMatch)}
         onClose={() => setSlotRequestTargetMatch(null)}
-        title={t('matches.requestSlotModalTitle', 'Solicitud de Plaza por Nivel')}
+        title={mt('matches.reqModal.title')}
         subtitle={
           slotRequestTargetMatch
-            ? `${slotRequestTargetMatch.courtName} · Rango ${formatLevelEs(slotRequestTargetMatch.minLevel)} - ${formatLevelEs(slotRequestTargetMatch.maxLevel)}`
+            ? mt('matches.reqModal.subtitle', {
+                court: slotRequestTargetMatch.courtName,
+                min: formatAdminLevel(adminLanguage, slotRequestTargetMatch.minLevel),
+                max: formatAdminLevel(adminLanguage, slotRequestTargetMatch.maxLevel),
+              })
             : undefined
         }
       >
         {slotRequestTargetMatch && (
           <div className="space-y-4">
             <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
-              Si tu nivel actual difiere del rango fijado para la partida, puedes enviar una solicitud formal. El club u organizador recibirá tu propuesta para aceptarla o rechazarla.
+              {mt('matches.reqModal.desc')}
             </p>
 
             <form onSubmit={handleRequestSlotSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nombre del Jugador</label>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {mt('matches.reqModal.playerName')}
+                </label>
                 <input
                   type="text"
                   required
@@ -2740,27 +2872,31 @@ export const AdminMatches: React.FC = () => {
               <div className="space-y-3.5">
                 <AdminPlayerLevelSelector
                   id="match-req-player-level"
-                  label="Nivel ELO actual"
+                  label={mt('matches.reqModal.currentLevel')}
                   value={reqPlayerLevel}
                   onChange={(next) => setReqPlayerLevel(next)}
                 />
 
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Posición</label>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    {mt('matches.reqModal.position')}
+                  </label>
                   <select
                     value={reqPlayerPosition}
                     onChange={(e) => setReqPlayerPosition(e.target.value as any)}
                     className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
                   >
-                    <option value="drive">Drive</option>
-                    <option value="reves">Revés</option>
-                    <option value="both">Indiferente</option>
+                    <option value="drive">{mt('matches.pos.drive')}</option>
+                    <option value="reves">{mt('matches.pos.reves')}</option>
+                    <option value="both">{mt('matches.pos.indifferent')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Teléfono Móvil (Avisos WhatsApp)</label>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {mt('matches.reqModal.phone')}
+                </label>
                 <input
                   type="tel"
                   value={reqPlayerPhone}
@@ -2775,13 +2911,13 @@ export const AdminMatches: React.FC = () => {
                   onClick={() => setSlotRequestTargetMatch(null)}
                   className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
                 >
-                  Cancelar
+                  {mt('matches.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold shadow-sm cursor-pointer active:scale-95"
                 >
-                  Enviar Solicitud
+                  {mt('matches.reqModal.submit')}
                 </button>
               </div>
             </form>
@@ -2795,14 +2931,14 @@ export const AdminMatches: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(editingMatch)}
         onClose={() => setEditingMatch(null)}
-        title="Editar Datos de la Partida"
-        subtitle="Modifica pista, horario, nivel ELO y tarifas de la convocatoria"
+        title={mt('matches.editModal.title')}
+        subtitle={mt('matches.editModal.subtitle')}
       >
         {editingMatch && (
           <form onSubmit={handleSaveEditMatch} className="space-y-4 text-xs">
             <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Pista Asignada
+                {mt('matches.editModal.court')}
               </label>
               <select
                 value={editFormData.courtId}
@@ -2820,7 +2956,7 @@ export const AdminMatches: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Fecha
+                  {mt('matches.editModal.date')}
                 </label>
                 <input
                   type="date"
@@ -2832,7 +2968,7 @@ export const AdminMatches: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Hora de Inicio
+                  {mt('matches.editModal.time')}
                 </label>
                 <input
                   type="time"
@@ -2847,22 +2983,22 @@ export const AdminMatches: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Duración
+                  {mt('matches.editModal.duration')}
                 </label>
                 <select
                   value={editFormData.durationMinutes}
                   onChange={(e) => setEditFormData({ ...editFormData, durationMinutes: parseInt(e.target.value) })}
                   className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
                 >
-                  <option value={60}>60 min</option>
-                  <option value={90}>90 min</option>
-                  <option value={120}>120 min</option>
+                  <option value={60}>{mt('matches.minShort', { min: 60 })}</option>
+                  <option value={90}>{mt('matches.minShort', { min: 90 })}</option>
+                  <option value={120}>{mt('matches.minShort', { min: 120 })}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nivel Mín
+                  {mt('matches.editModal.minLevel')}
                 </label>
                 <input
                   type="number"
@@ -2877,7 +3013,7 @@ export const AdminMatches: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nivel Máx
+                  {mt('matches.editModal.maxLevel')}
                 </label>
                 <input
                   type="number"
@@ -2894,7 +3030,7 @@ export const AdminMatches: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Precio/Jug. (€)
+                  {mt('matches.editModal.pricePerPlayer')}
                 </label>
                 <input
                   type="number"
@@ -2908,30 +3044,30 @@ export const AdminMatches: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Género
+                  {mt('matches.editModal.gender')}
                 </label>
                 <select
                   value={editFormData.gender}
                   onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value as any })}
                   className="w-full min-h-[44px] px-2.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
                 >
-                  <option value="male">Masculina</option>
-                  <option value="female">Femenina</option>
-                  <option value="mixed">Mixta</option>
+                  <option value="male">{mt('matches.gender.male')}</option>
+                  <option value="female">{mt('matches.gender.female')}</option>
+                  <option value="mixed">{mt('matches.gender.mixed')}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Modo
+                  {mt('matches.editModal.mode')}
                 </label>
                 <select
                   value={editFormData.mode}
                   onChange={(e) => setEditFormData({ ...editFormData, mode: e.target.value as any })}
                   className="w-full min-h-[44px] px-2.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
                 >
-                  <option value="competitive">Competitivo</option>
-                  <option value="friendly">Amistoso</option>
+                  <option value="competitive">{mt('matches.mode.competitive')}</option>
+                  <option value="friendly">{mt('matches.mode.friendly')}</option>
                 </select>
               </div>
             </div>
@@ -2942,13 +3078,13 @@ export const AdminMatches: React.FC = () => {
                 onClick={() => setEditingMatch(null)}
                 className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
               >
-                Cancelar
+                {mt('matches.cancel')}
               </button>
               <button
                 type="submit"
                 className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold shadow-sm cursor-pointer active:scale-95"
               >
-                Guardar Cambios
+                {mt('matches.editModal.save')}
               </button>
             </div>
           </form>
@@ -2967,20 +3103,20 @@ export const AdminMatches: React.FC = () => {
           setMatchToDelete(null);
           closeMatchDetail();
         }}
-        title="¿Eliminar Partida Abierta?"
+        title={mt('matches.deleteModal.title')}
         description={
           matchToDelete &&
           (matchToDelete.gender === 'female' ||
             areAllFemaleNames(matchToDelete.players.map((p) => p.name)))
-            ? 'Esta acción no se puede deshacer. Se liberará el hueco en el cuadrante y se notificará la cancelación a las jugadoras convocadas.'
-            : 'Esta acción no se puede deshacer. Se liberará el hueco en el cuadrante y se notificará la cancelación a los jugadores convocados.'
+            ? mt('matches.deleteModal.descFemale')
+            : mt('matches.deleteModal.descMale')
         }
-        confirmLabel="Sí, Eliminar Partida"
+        confirmLabel={mt('matches.deleteModal.confirm')}
         tone="danger"
         detailContent={
           matchToDelete ? (
             <div className="text-rose-700 dark:text-rose-300 tabular-nums">
-              <strong>{matchToDelete.courtName}</strong> · {formatTime24h(matchToDelete.startTime)} ({formatDateDdMmYyyy(matchToDelete.startTime)}) · {formatPlayersCountEs(matchToDelete.players.map((p) => p.name))}
+              <strong>{matchToDelete.courtName}</strong> · {formatAdminTime(adminLanguage, matchToDelete.startTime)} ({formatAdminDate(adminLanguage, matchToDelete.startTime)}) · {formatAdminPlayersCount(matchToDelete.players.map((p) => p.name), adminLanguage)}
             </div>
           ) : undefined
         }
@@ -2992,8 +3128,8 @@ export const AdminMatches: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(notifyGroupMatch)}
         onClose={() => setNotifyGroupMatch(null)}
-        title="Notificar a Grupo de Jugadores"
-        subtitle="Sustituto oficial de grupos de WhatsApp con reserva y cobro directo a 1/4."
+        title={mt('matches.groupModal.title')}
+        subtitle={mt('matches.groupModal.subtitle')}
       >
         {notifyGroupMatch && (
           <div className="space-y-4">
@@ -3002,21 +3138,31 @@ export const AdminMatches: React.FC = () => {
               <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
                 <span className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>{notifyGroupMatch.courtName} · {notifyGroupMatch.startTime.replace('T', ' ')}</span>
+                  <span>
+                    {notifyGroupMatch.courtName} · {formatAdminDateShort(adminLanguage, notifyGroupMatch.startTime)} · {formatAdminTime(adminLanguage, notifyGroupMatch.startTime)}
+                  </span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-[10px] tabular-nums">
-                  {4 - notifyGroupMatch.players.length} plazas libres
+                  {mt('matches.groupModal.freeSlots', { count: 4 - notifyGroupMatch.players.length })}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
-                <span>Rango requerido: <strong className="tabular-nums">{formatLevelEs(notifyGroupMatch.minLevel)} - {formatLevelEs(notifyGroupMatch.maxLevel)}</strong></span>
+                <span>
+                  {mt('matches.groupModal.requiredRange')}{' '}
+                  <strong className="tabular-nums">
+                    {formatAdminLevel(adminLanguage, notifyGroupMatch.minLevel)} - {formatAdminLevel(adminLanguage, notifyGroupMatch.maxLevel)}
+                  </strong>
+                </span>
                 <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                  {formatEuro(notifyGroupMatch.pricePerPlayer)}/
                   {notifyGroupMatch.gender === 'female' ||
                   areAllFemaleNames(notifyGroupMatch.players.map((p) => p.name))
-                    ? 'jugadora'
-                    : 'jugador'}
+                    ? mt('matches.groupModal.perPlayerFemale', {
+                        price: formatAdminCurrency(adminLanguage, notifyGroupMatch.pricePerPlayer),
+                      })
+                    : mt('matches.groupModal.perPlayerMale', {
+                        price: formatAdminCurrency(adminLanguage, notifyGroupMatch.pricePerPlayer),
+                      })}
                 </span>
               </div>
             </div>
@@ -3026,10 +3172,10 @@ export const AdminMatches: React.FC = () => {
               <div className="space-y-3 p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D]">
                 <div className="flex items-center justify-between">
                   <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 text-xs">
-                    Audiencia Destinataria de la Convocatoria *
+                    {mt('matches.groupModal.audienceLabel')}
                   </label>
                   <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border border-[#B7F229]/55 px-2 py-0.5 rounded">
-                    Sustituto Oficial WhatsApp
+                    {mt('matches.groupModal.officialBadge')}
                   </span>
                 </div>
 
@@ -3048,7 +3194,7 @@ export const AdminMatches: React.FC = () => {
                     }`}
                   >
                     <Users className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Grupos ({playerGroups.length})</span>
+                    <span className="truncate">{mt('matches.groupModal.groupsTab', { count: playerGroups.length })}</span>
                   </button>
 
                   <button
@@ -3064,14 +3210,14 @@ export const AdminMatches: React.FC = () => {
                     }`}
                   >
                     <Trophy className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Equipos (4)</span>
+                    <span className="truncate">{mt('matches.groupModal.teamsTab')}</span>
                   </button>
                 </div>
 
                 {convocatoriaAudienceCategory === 'groups' ? (
                   <div className="space-y-1.5">
                     <label className="block text-[11px] font-bold text-[#0B1A2D] dark:text-slate-300">
-                      Grupos Sociales y de Nivel del Club:
+                      {mt('matches.groupModal.groupsSelectLabel')}
                     </label>
                     <select
                       value={selectedGroupIdForNotification}
@@ -3080,7 +3226,11 @@ export const AdminMatches: React.FC = () => {
                     >
                       {playerGroups.map((g) => (
                         <option key={g.id} value={g.id}>
-                          {g.name} ({g.memberCount} socios · {g.category.toUpperCase()})
+                          {mt('matches.groupModal.groupOption', {
+                            name: g.name,
+                            count: g.memberCount,
+                            cat: g.category.toUpperCase(),
+                          })}
                         </option>
                       ))}
                     </select>
@@ -3088,17 +3238,17 @@ export const AdminMatches: React.FC = () => {
                 ) : (
                   <div className="space-y-1.5">
                     <label className="block text-[11px] font-bold text-[#0B1A2D] dark:text-slate-300">
-                      Equipos Federados e Interclubs:
+                      {mt('matches.groupModal.teamsSelectLabel')}
                     </label>
                     <select
                       value={selectedGroupIdForNotification}
                       onChange={(e) => setSelectedGroupIdForNotification(e.target.value)}
                       className="w-full min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-bold"
                     >
-                      <option value="team-masc-1">Equipo A Masculino (1ª Categoría Federada · 12 jug.)</option>
-                      <option value="team-fem-2">Equipo B Femenino (2ª Categoría Federada · 10 jug.)</option>
-                      <option value="team-vet-45">Equipo Veteranos +45 (Liga Autonómica Social · 14 jug.)</option>
-                      <option value="team-promesas">Equipo Menores / Júnior Promesas (8 jug.)</option>
+                      <option value="team-masc-1">{mt('matches.groupModal.teamOption1')}</option>
+                      <option value="team-fem-2">{mt('matches.groupModal.teamOption2')}</option>
+                      <option value="team-vet-45">{mt('matches.groupModal.teamOption3')}</option>
+                      <option value="team-promesas">{mt('matches.groupModal.teamOption4')}</option>
                     </select>
                   </div>
                 )}
@@ -3106,21 +3256,19 @@ export const AdminMatches: React.FC = () => {
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
                   <span>
-                    Convocatoria oficial con enlace directo para que{' '}
                     {notifyGroupMatch.gender === 'female' ||
                     areAllFemaleNames(notifyGroupMatch.players.map((p) => p.name)) ||
                     (convocatoriaAudienceCategory === 'teams' &&
                       selectedGroupIdForNotification === 'team-fem-2')
-                      ? 'las jugadoras'
-                      : 'los jugadores'}{' '}
-                    acepten plaza y paguen su 1/4 parte.
+                      ? mt('matches.groupModal.hintFemale')
+                      : mt('matches.groupModal.hintMale')}
                   </span>
                 </div>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Asunto de la Notificación *
+                  {mt('matches.groupModal.subjectLabel')}
                 </label>
                 <input
                   type="text"
@@ -3137,8 +3285,8 @@ export const AdminMatches: React.FC = () => {
                   areAllFemaleNames(notifyGroupMatch.players.map((p) => p.name)) ||
                   (convocatoriaAudienceCategory === 'teams' &&
                     selectedGroupIdForNotification === 'team-fem-2')
-                    ? 'Mensaje para las Jugadoras *'
-                    : 'Mensaje para los Jugadores *'}
+                    ? mt('matches.groupModal.msgLabelFemale')
+                    : mt('matches.groupModal.msgLabelMale')}
                 </label>
                 <textarea
                   rows={3}
@@ -3151,7 +3299,7 @@ export const AdminMatches: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Enlace Directo de Reserva / Pago de Plaza
+                  {mt('matches.groupModal.linkLabel')}
                 </label>
                 <input
                   type="text"
@@ -3164,7 +3312,7 @@ export const AdminMatches: React.FC = () => {
               {/* Canales Simultáneos */}
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Canales de Envío Simultáneos
+                  {mt('matches.groupModal.channelsLabel')}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
@@ -3176,7 +3324,7 @@ export const AdminMatches: React.FC = () => {
                       }}
                       size="sm"
                     />
-                    <span className="text-[11px] font-bold">App Push</span>
+                    <span className="text-[11px] font-bold">{mt('matches.groupModal.chPush')}</span>
                   </label>
 
                   <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
@@ -3188,7 +3336,7 @@ export const AdminMatches: React.FC = () => {
                       }}
                       size="sm"
                     />
-                    <span className="text-[11px] font-bold">Email Club</span>
+                    <span className="text-[11px] font-bold">{mt('matches.groupModal.chEmail')}</span>
                   </label>
 
                   <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
@@ -3200,7 +3348,7 @@ export const AdminMatches: React.FC = () => {
                       }}
                       size="sm"
                     />
-                    <span className="text-[11px] font-bold">WhatsApp</span>
+                    <span className="text-[11px] font-bold">{mt('matches.groupModal.chWhatsApp')}</span>
                   </label>
                 </div>
               </div>
@@ -3210,7 +3358,7 @@ export const AdminMatches: React.FC = () => {
                 <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200">
                   <WhatsAppMark className="w-4 h-4 shrink-0" />
                   <span className="text-[11px] font-bold">
-                    ¿Quieres compartirlo también en WhatsApp Web?
+                    {mt('matches.groupModal.waBoxText')}
                   </span>
                 </div>
                 <button
@@ -3218,7 +3366,7 @@ export const AdminMatches: React.FC = () => {
                   onClick={handleMatchWhatsAppShare}
                   className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-[11px] transition shrink-0 cursor-pointer"
                 >
-                  Abrir WhatsApp
+                  {mt('matches.groupModal.openWa')}
                 </button>
               </div>
 
@@ -3228,14 +3376,14 @@ export const AdminMatches: React.FC = () => {
                   onClick={() => setNotifyGroupMatch(null)}
                   className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
-                  Cancelar
+                  {mt('matches.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Lanzar Convocatoria a Grupo</span>
+                  <span>{mt('matches.groupModal.submit')}</span>
                 </button>
               </div>
             </form>
@@ -3249,7 +3397,7 @@ export const AdminMatches: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(shareNotifyMatch)}
         onClose={() => setShareNotifyMatch(null)}
-        title="Compartir / Notificar"
+        title={mt('matches.hub.title')}
         subtitle={
           shareNotifyMatch
             ? `${shareNotifyMatch.courtName} · Play! #${shareNotifyMatch.id.slice(-6).toUpperCase()}`
@@ -3263,27 +3411,35 @@ export const AdminMatches: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="flex items-center gap-1.5 font-bold text-[#0B1A2D] dark:text-white">
                     <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{formatModalDateEs(shareNotifyMatch.startTime, { compact: true })}</span>
+                    <span>{formatModalDateEs(shareNotifyMatch.startTime, { compact: true, language: adminLanguage })}</span>
                     <span className="text-slate-300 dark:text-slate-700">·</span>
                     <span className="tabular-nums">
                       {formatMatchTimeWithDuration(shareNotifyMatch.startTime, shareNotifyMatch.durationMinutes)}
                     </span>
                   </span>
                   <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
-                    {Math.max(0, 4 - shareNotifyMatch.players.length)} plazas libres
+                    {mt('matches.groupModal.freeSlots', {
+                      count: Math.max(0, 4 - shareNotifyMatch.players.length),
+                    })}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
                   <span className="tabular-nums">
-                    Nivel <strong className="text-[#0B1A2D] dark:text-white">{formatLevelEs(shareNotifyMatch.minLevel)} - {formatLevelEs(shareNotifyMatch.maxLevel)}</strong>
+                    {mt('matches.detail.level')}{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white">
+                      {formatAdminLevel(adminLanguage, shareNotifyMatch.minLevel)} - {formatAdminLevel(adminLanguage, shareNotifyMatch.maxLevel)}
+                    </strong>
                   </span>
                   <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                    {formatEuro(shareNotifyMatch.pricePerPlayer)}/
                     {shareNotifyMatch.gender === 'female' ||
                     areAllFemaleNames(shareNotifyMatch.players.map((p) => p.name))
-                      ? 'jugadora'
-                      : 'jugador'}
+                      ? mt('matches.groupModal.perPlayerFemale', {
+                          price: formatAdminCurrency(adminLanguage, shareNotifyMatch.pricePerPlayer),
+                        })
+                      : mt('matches.groupModal.perPlayerMale', {
+                          price: formatAdminCurrency(adminLanguage, shareNotifyMatch.pricePerPlayer),
+                        })}
                   </span>
                 </div>
 
@@ -3307,7 +3463,7 @@ export const AdminMatches: React.FC = () => {
                       </span>
                     </div>
                     <span className="text-[10px] tabular-nums text-slate-400 shrink-0">
-                      {shareNotifyMatch.players.length}/4 inscritos
+                      {mt('matches.hub.enrolledCount', { count: shareNotifyMatch.players.length })}
                     </span>
                   </div>
                 )}
@@ -3324,7 +3480,7 @@ export const AdminMatches: React.FC = () => {
                   className="min-h-[36px] h-9 px-3.5 rounded-full bg-white dark:bg-[#071220] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Copy className="w-3 h-3 text-slate-500" />
-                  <span>Copiar</span>
+                  <span>{mt('matches.copy')}</span>
                 </button>
               </div>
 
@@ -3332,7 +3488,7 @@ export const AdminMatches: React.FC = () => {
                 {/* 1. Canal de Difusión */}
                 <div>
                   <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                    1. Canal de Difusión
+                    {mt('matches.hub.step1')}
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     <button
@@ -3358,7 +3514,7 @@ export const AdminMatches: React.FC = () => {
                       }`}
                     >
                       <Mail className="w-4 h-4" />
-                      <span>Email</span>
+                      <span>{mt('matches.hub.chEmail')}</span>
                     </button>
 
                     <button
@@ -3371,7 +3527,7 @@ export const AdminMatches: React.FC = () => {
                       }`}
                     >
                       <Smartphone className="w-4 h-4" />
-                      <span>Push App</span>
+                      <span>{mt('matches.hub.chPush')}</span>
                     </button>
                   </div>
                 </div>
@@ -3379,7 +3535,7 @@ export const AdminMatches: React.FC = () => {
                 {/* 2. Segmentación de Destinatarios */}
                 <div>
                   <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                    2. Segmentar Destinatarios
+                    {mt('matches.hub.step2')}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-full bg-slate-100 dark:bg-[#0E2239] border border-slate-200/60 dark:border-[#1A314D] mb-2.5">
                     <button
@@ -3391,7 +3547,7 @@ export const AdminMatches: React.FC = () => {
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
-                      Nivel ELO
+                      {mt('matches.hub.segLevel')}
                     </button>
                     <button
                       type="button"
@@ -3402,7 +3558,7 @@ export const AdminMatches: React.FC = () => {
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
-                      Grupos
+                      {mt('matches.hub.segGroup')}
                     </button>
                     <button
                       type="button"
@@ -3413,7 +3569,7 @@ export const AdminMatches: React.FC = () => {
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
-                      Equipos
+                      {mt('matches.hub.segTeams')}
                     </button>
                     <button
                       type="button"
@@ -3424,20 +3580,20 @@ export const AdminMatches: React.FC = () => {
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
-                      Individual
+                      {mt('matches.hub.segIndividual')}
                     </button>
                   </div>
 
                   {segmentType === 'level' && (
                     <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#0E2239]/40 border border-slate-200/80 dark:border-[#1A314D] space-y-1">
                       <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center justify-between">
-                        <span>Rango ELO seleccionado</span>
+                        <span>{mt('matches.hub.selectedRange')}</span>
                         <span className="tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                          {formatLevelEs(shareNotifyMatch.minLevel)} - {formatLevelEs(shareNotifyMatch.maxLevel)}
+                          {formatAdminLevel(adminLanguage, shareNotifyMatch.minLevel)} - {formatAdminLevel(adminLanguage, shareNotifyMatch.maxLevel)}
                         </span>
                       </span>
                       <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                        Envío automático a los <strong className="tabular-nums">18 socios</strong> cuyo nivel coincide con esta partida.
+                        {mt('matches.hub.autoSendDesc', { count: 18 })}
                       </p>
                     </div>
                   )}
@@ -3445,7 +3601,7 @@ export const AdminMatches: React.FC = () => {
                   {segmentType === 'group' && (
                     <div className="space-y-1">
                       <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        Grupo o Comunidad del Club
+                        {mt('matches.hub.groupLabel')}
                       </label>
                       <select
                         value={selectedGroupId}
@@ -3454,7 +3610,11 @@ export const AdminMatches: React.FC = () => {
                       >
                         {playerGroups.map((g) => (
                           <option key={g.id} value={g.id}>
-                            {g.name} ({g.memberCount} socios · {g.category.toUpperCase()})
+                            {mt('matches.groupModal.groupOption', {
+                              name: g.name,
+                              count: g.memberCount,
+                              cat: g.category.toUpperCase(),
+                            })}
                           </option>
                         ))}
                       </select>
@@ -3464,17 +3624,17 @@ export const AdminMatches: React.FC = () => {
                   {segmentType === 'teams' && (
                     <div className="space-y-1">
                       <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        Equipo Federado Oficial
+                        {mt('matches.hub.teamLabel')}
                       </label>
                       <select
                         value={selectedTeamName}
                         onChange={(e) => setSelectedTeamName(e.target.value)}
                         className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#0E2239]/50 border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       >
-                        <option value="Equipo A Masculino (Federado 1ª)">Equipo A Masculino (Federado 1ª Gallega · 12 jug.)</option>
-                        <option value="Equipo B Femenino (Federado 2ª)">Equipo B Femenino (Federado 2ª Gallega · 10 jug.)</option>
-                        <option value="Veteranos +45 (Liga Autonómica)">Veteranos +45 (Liga Autonómica · 14 jug.)</option>
-                        <option value="Equipo Menores / Júnior">Equipo Menores / Promesas (Júnior · 8 jug.)</option>
+                        <option value="Equipo A Masculino (Federado 1ª)">{mt('matches.hub.teamOption1')}</option>
+                        <option value="Equipo B Femenino (Federado 2ª)">{mt('matches.hub.teamOption2')}</option>
+                        <option value="Veteranos +45 (Liga Autonómica)">{mt('matches.hub.teamOption3')}</option>
+                        <option value="Equipo Menores / Júnior">{mt('matches.hub.teamOption4')}</option>
                       </select>
                     </div>
                   )}
@@ -3482,7 +3642,7 @@ export const AdminMatches: React.FC = () => {
                   {segmentType === 'individual' && (
                     <div className="space-y-1.5">
                       <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        Socio / Jugador Individual
+                        {mt('matches.hub.individualLabel')}
                       </label>
                       <div className="flex items-center gap-2.5">
                         <PlayerAvatar
@@ -3497,7 +3657,11 @@ export const AdminMatches: React.FC = () => {
                         >
                           {CLUB_PLAYERS_LIST.map((p) => (
                             <option key={p.id} value={p.name}>
-                              {p.name} (Nivel {formatLevelEs(p.level)} · {p.phone})
+                              {mt('matches.hub.individualOption', {
+                                name: p.name,
+                                level: formatAdminLevel(adminLanguage, p.level),
+                                phone: p.phone,
+                              })}
                             </option>
                           ))}
                         </select>
@@ -3509,7 +3673,7 @@ export const AdminMatches: React.FC = () => {
                 {/* 3. Mensaje Personalizable */}
                 <div>
                   <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                    Asunto del aviso
+                    {mt('matches.hub.subjectLabel')}
                   </label>
                   <input
                     type="text"
@@ -3522,7 +3686,7 @@ export const AdminMatches: React.FC = () => {
 
                 <div>
                   <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                    Texto del Mensaje
+                    {mt('matches.hub.msgLabel')}
                   </label>
                   <textarea
                     rows={3}
@@ -3542,7 +3706,14 @@ export const AdminMatches: React.FC = () => {
                 >
                   <Send className="w-4 h-4 text-[#0B1A2D] shrink-0" />
                   <span className="truncate">
-                    Enviar por {shareChannel === 'whatsapp' ? 'WhatsApp' : shareChannel === 'email' ? 'Email' : 'Push'}
+                    {mt('matches.hub.sendBtn', {
+                      channel:
+                        shareChannel === 'whatsapp'
+                          ? 'WhatsApp'
+                          : shareChannel === 'email'
+                            ? mt('matches.hub.chEmail')
+                            : mt('matches.hub.chNamePush'),
+                    })}
                   </span>
                 </button>
 
@@ -3551,7 +3722,7 @@ export const AdminMatches: React.FC = () => {
                   onClick={() => setShareNotifyMatch(null)}
                   className="min-h-[48px] h-12 px-5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer transition shrink-0"
                 >
-                  Cancelar
+                  {mt('matches.cancel')}
                 </button>
               </div>
           </div>

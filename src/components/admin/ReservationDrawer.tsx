@@ -32,7 +32,13 @@ import {
   formatTimeRangeSafe,
   parseSafeDateParts,
 } from './modalShared';
-import { formatEuro, formatLevelEs } from '../../lib/format';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminLevel,
+  formatAdminNumber,
+  formatAdminTime,
+} from '../../lib/adminI18n';
 import { Booking } from '../../types/database';
 import {
   buildClubAdminPath,
@@ -41,7 +47,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
-import { areAllFemaleNames, findScheduleOverlaps, getMemberRoleLabel } from '../../lib/demoMetrics';
+import { areAllFemaleNames, findScheduleOverlaps, getAdminMemberRoleLabel } from '../../lib/demoMetrics';
 import { AdminCollapsibleTitle, AdminConfirmModal, useAdminShell, useScrollResetOnOpen } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -101,11 +107,11 @@ interface ReservationDrawerProps {
   userRole?: 'admin' | 'player';
 }
 
-const getPositionCode = (pos?: string): 'D' | 'R' | 'A' => {
+const getPositionCode = (pos: string | undefined, lang: string): string => {
   const lower = (pos || '').toLowerCase();
-  if (lower.includes('drive') || lower === 'd') return 'D';
-  if (lower.includes('rev') || lower === 'r') return 'R';
-  return 'A';
+  if (lower.includes('drive') || lower === 'd') return adminT(lang, 'dialog.posD');
+  if (lower.includes('rev') || lower === 'r') return adminT(lang, 'dialog.posR');
+  return adminT(lang, 'dialog.posA');
 };
 
 const WhatsAppMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -147,6 +153,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     deleteBooking,
     openEditBookingSheet,
     language,
+    adminLanguage,
     t,
   } = useApp();
 
@@ -201,6 +208,10 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     currentView === 'player' ||
     currentUser.role === 'PLAYER' ||
     currentUser.role === 'PROFESSIONAL_PLAYER';
+  const activeLang = isPlayerRole ? (language || 'es') : adminLanguage;
+  const rt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
+    adminT(activeLang, key, params, fallback);
+  const fmtMoney = (v: number | string) => formatAdminCurrency(activeLang, v);
 
   const handleOpenEditModal = () => {
     if (!reservation) return;
@@ -250,9 +261,10 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
         bookings,
         openMatches,
         courts,
+        lang: activeLang,
       });
       if (overlapCheck.hasOverlap) {
-        triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+        triggerDemoToast(rt('nb.toast.conflict'), overlapCheck.message, 'warning');
         return;
       }
     }
@@ -269,7 +281,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       notes: editNotes,
       status: editStatus as any,
     });
-    triggerDemoToast('Reserva Modificada', `Cambios guardados en la reserva de ${reservation.creatorName}.`, 'success');
+    triggerDemoToast(rt('rd.edit.toastTitle'), rt('rd.edit.toastBody', { name: reservation.creatorName }), 'success');
     setIsEditModalOpen(false);
     onClose();
   };
@@ -280,7 +292,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     updateBooking(reservation.id, {
       notes: playerSpotNotes ? `[Jugador]: ${playerSpotNotes}` : reservation.notes,
     });
-    triggerDemoToast('Plaza Actualizada', 'Tus preferencias de plaza han sido actualizadas.', 'success');
+    triggerDemoToast(rt('rd.playerEdit.toastTitle'), rt('rd.playerEdit.toastBody'), 'success');
     setIsPlayerEditModalOpen(false);
   };
 
@@ -289,8 +301,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     deleteBooking(reservation.id);
     setIsDeleteConfirmOpen(false);
     triggerDemoToast(
-      'Reserva Eliminada',
-      `Se ha eliminado la reserva de ${reservation.creatorName} en ${reservation.courtName}.`,
+      rt('rd.delete.toastTitle'),
+      rt('rd.delete.toastBody', { name: reservation.creatorName, court: reservation.courtName }),
       'info'
     );
     onClose();
@@ -303,7 +315,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       isScoreHiddenInPublicProfile: isScoreHidden,
     });
     setIsScoreSaved(true);
-    triggerDemoToast('Resultado Guardado', `Marcador "${matchScoreInput}" registrado con éxito.`, 'success');
+    triggerDemoToast(rt('rd.score.toastTitle'), rt('rd.score.toastBody', { score: matchScoreInput }), 'success');
     setTimeout(() => setIsScoreSaved(false), 2000);
   };
 
@@ -311,7 +323,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const pinCode = reservation.accessPin || '4821#';
   const sportType = reservation.sport || 'Pádel Indoor WPT';
-  const formattedExplicitDate = formatModalDateEs(reservation.startTime, { language });
+  const formattedExplicitDate = formatModalDateEs(reservation.startTime, { language: activeLang });
   const cleanTimeSlot = formatTimeRangeSafe(reservation.startTime, reservation.endTime, reservation.timeSlot);
   const startClean = extractTimeHmSafe(reservation.startTime, '18:00');
   const rawIsoDate = extractIsoDateSafe(reservation.startTime);
@@ -358,7 +370,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     status: inferredStatusCode,
     startTime: reservation.startTime,
     endTime: reservation.endTime || reservation.startTime,
-  });
+  }, undefined, activeLang);
 
   const isCanceled = unifiedBookingStatus.code === 'canceled';
   const isPast =
@@ -376,7 +388,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     paymentStatus: reservation.paymentStatus || 'pending',
     totalPrice: totalCourtPrice,
     participants: reservation.participants || [],
-  });
+  }, activeLang);
 
   const remainingToCharge = Math.max(
     0,
@@ -392,8 +404,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const creatorMemberLabel =
     reservation.creatorMemberNum ||
     (resolvedCustomer?.isMember
-      ? `${getMemberRoleLabel(reservation.creatorName)} #${resolvedCustomer.memberNum}`
-      : 'Cliente');
+      ? `${getAdminMemberRoleLabel(reservation.creatorName, activeLang)} #${resolvedCustomer.memberNum}`
+      : rt('rd.client'));
 
   const participants: ReservationDrawerParticipant[] =
     reservation.participants && reservation.participants.length > 0
@@ -412,8 +424,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             position: resolvedCustomer?.position ?? 'Ambas',
             paid: isPaid,
             amount: totalCourtPrice,
-            paymentMethod: isPaid ? 'Tarjeta Online' : 'Pendiente TPV',
-            statusText: isPaid ? 'Pagado' : 'Pendiente TPV',
+            paymentMethod: isPaid ? rt('rd.payment.cardOnline') : rt('rd.payment.pendingPosShort'),
+            statusText: isPaid ? rt('rd.paid') : rt('rd.payment.pendingPosShort'),
           },
         ];
 
@@ -456,24 +468,33 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const handleCopyPin = () => {
     navigator.clipboard.writeText(pinCode.replace('#', ''));
     setCopiedPin(true);
-    triggerDemoToast('PIN Copiado', 'Código de acceso copiado al portapapeles.', 'info');
+    triggerDemoToast(rt('rd.access.toastPinCopied'), rt('rd.access.toastPinCopiedBody'), 'info');
     setTimeout(() => setCopiedPin(false), 2000);
   };
 
   const handleWhatsAppPin = () => {
     const message = encodeURIComponent(
-      `Hola ${reservation.creatorName}, recordatorio de tu reserva en ${currentTenant.name}:\n` +
-        `Fecha: ${formattedExplicitDate}\n` +
-        `Horario: ${cleanTimeSlot}\n` +
-        `Pista: ${reservation.courtName} (${venueDisplayName})\n` +
-        `PIN acceso y luces: ${pinCode}`
+      rt('rd.wa.pin', {
+        name: reservation.creatorName,
+        club: currentTenant.name,
+        date: formattedExplicitDate,
+        time: cleanTimeSlot,
+        court: reservation.courtName,
+        venue: venueDisplayName,
+        pin: pinCode,
+      })
     );
     window.open(`https://wa.me/${creatorPhoneClean.replace('+', '')}?text=${message}`, '_blank');
   };
 
   const handleWhatsAppContact = () => {
     const message = encodeURIComponent(
-      `Hola ${reservation.creatorName}, te escribimos desde ${currentTenant.name} sobre tu reserva de ${reservation.courtName} (${cleanTimeSlot}).`
+      rt('rd.wa.contact', {
+        name: reservation.creatorName,
+        club: currentTenant.name,
+        court: reservation.courtName,
+        time: cleanTimeSlot,
+      })
     );
     window.open(`https://wa.me/${creatorPhoneClean.replace('+', '')}?text=${message}`, '_blank');
   };
@@ -487,13 +508,20 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
     setPosPendingCharge({
       id: reservation.id,
-      concept: `Reserva ${reservation.courtName} — ${hasPartialPayment ? 'Cobro restante' : 'Pago Total'}`,
+      concept: rt('rd.tpv.conceptFull', {
+        court: reservation.courtName,
+        type: hasPartialPayment ? rt('rd.tpv.typeRemaining') : rt('rd.tpv.typeFull'),
+      }),
       amount: remainingToCharge,
       reservationId: reservation.id,
       courtName: reservation.courtName,
       type: 'reservation_full',
     });
-    triggerDemoToast('Cargado en TPV', `Reserva de ${reservation.courtName} (${formatEuro(remainingToCharge)}) cargada en TPV.`, 'success');
+    triggerDemoToast(
+      rt('rd.tpv.toastTitle'),
+      rt('rd.tpv.toastBooking', { court: reservation.courtName, amount: fmtMoney(remainingToCharge) }),
+      'success'
+    );
     onClose();
     setAdminTab('pos_cafe');
   };
@@ -501,14 +529,24 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const chargeFullInTPV = () => {
     setPosPendingCharge({
       id: reservation.id,
-      concept: `Reserva ${reservation.courtName} — ${hasPartialPayment ? 'Cobro restante' : 'Pago Total'}`,
+      concept: rt('rd.tpv.conceptFull', {
+        court: reservation.courtName,
+        type: hasPartialPayment ? rt('rd.tpv.typeRemaining') : rt('rd.tpv.typeFull'),
+      }),
       amount: remainingToCharge,
       reservationId: reservation.id,
       courtName: reservation.courtName,
       type: 'reservation_full',
     });
     setTpvChoiceModal(false);
-    triggerDemoToast('Cargado en TPV', `${hasPartialPayment ? 'Importe restante' : 'Pago completo'} (${formatEuro(remainingToCharge)}) cargado en TPV.`, 'success');
+    triggerDemoToast(
+      rt('rd.tpv.toastTitle'),
+      rt('rd.tpv.toastFull', {
+        label: hasPartialPayment ? rt('rd.tpv.remainingLabel') : rt('rd.tpv.fullLabel'),
+        amount: fmtMoney(remainingToCharge),
+      }),
+      'success'
+    );
     onClose();
     setAdminTab('pos_cafe');
   };
@@ -517,7 +555,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     const shareAmount = p.amount || pricePerPlayer;
     setPosPendingCharge({
       id: `${reservation.id}-${index}`,
-      concept: `Reserva ${reservation.courtName} — Cuota ${p.name}`,
+      concept: rt('rd.tpv.conceptShare', { court: reservation.courtName, name: p.name }),
       amount: shareAmount,
       reservationId: reservation.id,
       participantIndex: index,
@@ -526,7 +564,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       type: 'reservation_split',
     });
     setTpvChoiceModal(false);
-    triggerDemoToast('Cargado en TPV', `Cuota de ${p.name} (${formatEuro(shareAmount)}) cargada en TPV.`, 'success');
+    triggerDemoToast(
+      rt('rd.tpv.toastTitle'),
+      rt('rd.tpv.toastShare', { name: p.name, amount: fmtMoney(shareAmount) }),
+      'success'
+    );
     onClose();
     setAdminTab('pos_cafe');
   };
@@ -543,9 +585,10 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       bookings,
       openMatches,
       courts,
+      lang: activeLang,
     });
     if (overlapCheck.hasOverlap) {
-      triggerDemoToast('Pista ocupada en esa franja', overlapCheck.message, 'warning');
+      triggerDemoToast(rt('rd.reassign.toastBusy'), overlapCheck.message, 'warning');
       return;
     }
 
@@ -553,7 +596,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       courtId: targetCourt?.id || reservation.courtId,
       courtName: selectedNewCourt,
     });
-    triggerDemoToast('Pista Reasignada', `Reserva trasladada a ${selectedNewCourt}.`, 'success');
+    triggerDemoToast(rt('rd.reassign.toastOkTitle'), rt('rd.reassign.toastOkBody', { court: selectedNewCourt }), 'success');
     setIsReassigning(false);
   };
 
@@ -562,12 +605,16 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       onCancelReservation(reservation.id);
     }
     const message = isFreeCancellationWindow
-      ? `Cancelación gratuita. Reembolso de ${formatEuro(refundAmount)} al monedero.`
+      ? rt('rd.cancel.toastFree', { refund: fmtMoney(refundAmount) })
       : cancellationRefundType === 'no_refund'
-      ? 'Reserva cancelada según política sin devolución.'
-      : `Cancelación con retención de ${formatEuro(retentionAmount)} (${cancellationPenaltyPercent}%). ${formatEuro(refundAmount)} devueltos.`;
+      ? rt('rd.cancel.toastNoRefund')
+      : rt('rd.cancel.toastPenalty', {
+          retention: fmtMoney(retentionAmount),
+          percent: cancellationPenaltyPercent,
+          refund: fmtMoney(refundAmount),
+        });
 
-    triggerDemoToast('Reserva Cancelada', message, isFreeCancellationWindow ? 'success' : 'info');
+    triggerDemoToast(rt('rd.cancel.toastTitle'), message, isFreeCancellationWindow ? 'success' : 'info');
     setIsCancelConfirmModalOpen(false);
     onClose();
   };
@@ -584,30 +631,34 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   // Historial breve (sin PIN en texto plano)
   const timelineEvents: Array<{ label: string; detail: string }> = [
     {
-      label: 'Reserva registrada',
+      label: rt('rd.history.registered'),
       detail: `${reservation.creatorName} · ${cleanCourtDisplayName(reservation.courtName)}`,
     },
     ...(isPast
-      ? [{ label: 'Franja completada', detail: `${formattedExplicitDate} · ${cleanTimeSlot}` }]
-      : [{ label: 'Acceso domótico programado', detail: 'Código privado · Luces auto' }]),
+      ? [{ label: rt('rd.history.slotDone'), detail: `${formattedExplicitDate} · ${cleanTimeSlot}` }]
+      : [{ label: rt('rd.history.accessScheduled'), detail: rt('rd.history.accessDetail') }]),
     {
       label:
         unifiedPaymentStatus.code === 'paid'
-          ? 'Cobro completado'
+          ? rt('rd.history.paidDone')
           : unifiedPaymentStatus.code === 'partially_paid'
-          ? 'Pago parcial registrado'
+          ? rt('rd.history.partialPaid')
           : unifiedPaymentStatus.code === 'refunded'
-          ? 'Pago reembolsado'
-          : 'Pendiente de cobro',
-      detail: `${participants.filter((p) => p.paid).length}/${participants.length} plazas abonadas`,
+          ? rt('rd.history.refunded')
+          : rt('rd.history.paymentPending'),
+      detail: rt('rd.history.paidSpots', {
+        paid: participants.filter((p) => p.paid).length,
+        total: participants.length,
+      }),
     },
     ...(reservation.matchScore
-      ? [{ label: 'Marcador registrado', detail: reservation.matchScore }]
+      ? [{ label: rt('rd.history.scoreRecorded'), detail: reservation.matchScore }]
       : []),
   ];
 
   const primaryPaymentMethod =
-    participants.find((p) => p.paid)?.paymentMethod || (isPaid ? 'Online / Monedero' : 'Pendiente en TPV');
+    participants.find((p) => p.paid)?.paymentMethod ||
+    (isPaid ? rt('rd.payment.onlineWallet') : rt('rd.payment.pendingPos'));
 
   const isPage = variant === 'page';
   const courtShort = cleanCourtDisplayName(reservation.courtName);
@@ -635,20 +686,20 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           </div>
           <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-200 tabular-nums">
             <Clock className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-            <span>{`${startClean}–${endRangeDisplay} · ${durationMins} min`}</span>
+            <span>{`${formatAdminTime(activeLang, startClean)}–${formatAdminTime(activeLang, endRangeDisplay)} · ${durationMins} min`}</span>
           </div>
           <p className="text-[12px] text-slate-300 truncate">
-            {reservation.title || 'Reserva de pista'} · {reservation.courtType || 'Indoor Cristal Pro'}
+            {reservation.title || rt('rd.defaultTitle')} · {reservation.courtType || 'Indoor Cristal Pro'}
           </p>
         </div>
 
         <div className="text-right shrink-0">
           <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
-            {formatEuro(totalCourtPrice)}
+            {fmtMoney(totalCourtPrice)}
           </div>
           {participants.length > 1 && (
             <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
-              {formatEuro(pricePerPlayer)} / jug.
+              {rt('rd.perPlayerShort', { price: fmtMoney(pricePerPlayer) })}
             </div>
           )}
           {!isCanceled && (
@@ -656,12 +707,12 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               {isPaid ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11.5px] font-extrabold whitespace-nowrap">
                   <Check className="w-3 h-3 shrink-0" strokeWidth={2.8} />
-                  <span>Pagado</span>
+                  <span>{rt('rd.paid')}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/45 text-white text-[11.5px] font-bold whitespace-nowrap tabular-nums">
                   <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
-                  <span>Pendiente · {formatEuro(remainingToCharge)}</span>
+                  <span>{rt('rd.pendingAmount', { amount: fmtMoney(remainingToCharge) })}</span>
                 </span>
               )}
             </div>
@@ -678,7 +729,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       {reservation.notes && (
         <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-            Notas
+            {rt('rd.notes')}
           </span>
           <p className="text-[13px] text-[#0B1A2D] dark:text-slate-200 leading-relaxed">
             {reservation.notes}
@@ -691,14 +742,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
         <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#0B1A2D]/25 dark:border-[#B7F229]/40 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
-              Reasignar pista
+              {rt('rd.reassign.title')}
             </span>
             <button
               type="button"
               onClick={() => setIsReassigning(false)}
               className="min-h-[36px] px-3 rounded-full text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer transition"
             >
-              Cancelar
+              {rt('common.cancel')}
             </button>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -709,7 +760,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             >
               {courts.map((c) => (
                 <option key={c.id} value={c.name}>
-                  {c.name} ({formatEuro(c.hourlyRate)}/h)
+                  {c.name} ({fmtMoney(c.hourlyRate)}/h)
                 </option>
               ))}
             </select>
@@ -718,7 +769,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               onClick={handleConfirmReassign}
               className="min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
             >
-              Confirmar traslado
+              {rt('rd.reassign.confirm')}
             </button>
           </div>
         </section>
@@ -728,15 +779,16 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Cliente y{' '}
-            {areAllFemaleNames(
-              participants.length > 0
-                ? participants.map((p) => p.name)
-                : [reservation.creatorName]
-            )
-              ? 'jugadoras'
-              : 'jugadores'}{' '}
-            ({participants.length})
+            {rt('rd.clientsTitle', {
+              players: areAllFemaleNames(
+                participants.length > 0
+                  ? participants.map((p) => p.name)
+                  : [reservation.creatorName]
+              )
+                ? rt('rd.playersFem')
+                : rt('rd.playersMasc'),
+              count: participants.length,
+            })}
           </span>
         </div>
 
@@ -768,7 +820,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition"
           >
             <Phone className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
-            <span>Llamar</span>
+            <span>{rt('rd.call')}</span>
           </a>
           <button
             type="button"
@@ -782,11 +834,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
         <div className="pt-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
           <div className="pb-1.5 flex items-center justify-between text-[11px] text-slate-400 font-medium">
-            <span>Participantes</span>
-            <span>D Drive · R Revés · A Ambas</span>
+            <span>{rt('rd.participants')}</span>
+            <span>{rt('rd.positionsLegend')}</span>
           </div>
           {participants.map((p, idx) => {
-            const posCode = getPositionCode(p.position);
+            const posCode = getPositionCode(p.position, activeLang);
             return (
               <button
                 key={idx}
@@ -807,14 +859,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       {p.name}
                     </div>
                     <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                      Nivel {formatLevelEs(p.level ?? 4.0)} · Pos. {posCode}
+                      {rt('rd.levelPos', { level: formatAdminLevel(activeLang, p.level ?? 4.0), pos: posCode })}
                     </div>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0 space-y-0.5">
                   <div className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
-                    {formatEuro(p.amount ?? pricePerPlayer)}
+                    {fmtMoney(p.amount ?? pricePerPlayer)}
                   </div>
                   <div
                     className={`inline-flex items-center gap-1 text-[11px] font-bold ${
@@ -824,12 +876,12 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     {p.paid ? (
                       <>
                         <Check className="w-3 h-3 shrink-0" strokeWidth={2.6} />
-                        <span>Pagado</span>
+                        <span>{rt('rd.paid')}</span>
                       </>
                     ) : (
                       <>
                         <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
-                        <span>Pendiente</span>
+                        <span>{rt('rd.pending')}</span>
                       </>
                     )}
                   </div>
@@ -843,7 +895,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       {/* 3. PAGO Y RESULTADO */}
       <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-          Pago
+          {rt('rd.payment.title')}
         </span>
 
         <div className="flex items-center justify-between gap-4">
@@ -859,17 +911,17 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <span>{unifiedPaymentStatus.label}</span>
             </span>
             <div className="text-[12.5px] text-[#64748B] dark:text-slate-400">
-              Canal: {primaryPaymentMethod}
+              {rt('rd.payment.channel', { method: primaryPaymentMethod })}
             </div>
           </div>
 
           <div className="text-right shrink-0 space-y-0.5 tabular-nums text-[12.5px]">
             <div className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-              Cobrado: {formatEuro(unifiedPaymentStatus.paidAmount)}
+              {rt('rd.payment.collected', { amount: fmtMoney(unifiedPaymentStatus.paidAmount) })}
             </div>
             {unifiedPaymentStatus.pendingAmount > 0 && (
               <div className="text-[#0B1A2D] dark:text-slate-200 font-bold">
-                Pendiente: {formatEuro(unifiedPaymentStatus.pendingAmount)}
+                {rt('rd.payment.pendingLabel', { amount: fmtMoney(unifiedPaymentStatus.pendingAmount) })}
               </div>
             )}
           </div>
@@ -880,12 +932,12 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Resultado competitivo (ELO)</span>
+                <span>{rt('rd.score.title')}</span>
               </span>
               {isScoreSaved && (
                 <span className="text-[11.5px] text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" />
-                  Guardado
+                  {rt('rd.score.saved')}
                 </span>
               )}
             </div>
@@ -893,7 +945,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                placeholder="Ej. 6-4, 3-6, 7-6"
+                placeholder={rt('rd.score.placeholder')}
                 value={matchScoreInput}
                 onChange={(e) => setMatchScoreInput(e.target.value)}
                 className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
@@ -903,7 +955,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 onClick={handleSaveScore}
                 className="min-h-[48px] px-5 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] hover:bg-[#132A45] text-white font-bold text-xs transition shrink-0 cursor-pointer"
               >
-                Guardar
+                {rt('rd.score.save')}
               </button>
             </div>
           </div>
@@ -913,13 +965,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       {/* 4. ACCESO A PISTA */}
       <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-          Acceso a pista
+          {rt('rd.access.title')}
         </span>
         {isPast || isCanceled ? (
           <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-            {isCanceled
-              ? 'Reserva cancelada · Código de acceso desactivado.'
-              : 'Franja finalizada · Código de acceso expirado.'}
+            {isCanceled ? rt('rd.access.canceled') : rt('rd.access.expired')}
           </p>
         ) : (
           <div className="flex items-center justify-between gap-3">
@@ -932,10 +982,10 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   type="button"
                   onClick={() => setShowPin((prev) => !prev)}
                   className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
-                  aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                  aria-label={showPin ? rt('rd.access.hidePin') : rt('rd.access.showPin')}
                 >
                   {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{showPin ? 'Ocultar' : 'Mostrar'}</span>
+                  <span>{showPin ? rt('rd.access.hide') : rt('rd.access.show')}</span>
                 </button>
                 <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#64748B] dark:text-slate-300">
                   <Zap
@@ -945,7 +995,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         : 'text-[#64748B] dark:text-slate-300'
                     }`}
                   />
-                  {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}
+                  {reservation.lightsStatus === 'on' ? rt('rd.access.lightsOn') : rt('rd.access.lightsAuto')}
                 </span>
               </div>
             </div>
@@ -955,23 +1005,23 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 type="button"
                 onClick={handleCopyPin}
                 className="min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                aria-label="Copiar PIN"
+                aria-label={rt('rd.access.copyPinAria')}
               >
                 {copiedPin ? (
                   <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 ) : (
                   <Copy className="w-4 h-4 text-slate-400" />
                 )}
-                <span className="hidden sm:inline">{copiedPin ? 'Copiado' : 'Copiar'}</span>
+                <span className="hidden sm:inline">{copiedPin ? rt('rd.access.copied') : rt('rd.access.copy')}</span>
               </button>
               <button
                 type="button"
                 onClick={handleWhatsAppPin}
                 className="min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                aria-label="Enviar PIN por WhatsApp"
+                aria-label={rt('rd.access.sendPinAria')}
               >
                 <WhatsAppMark className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">Enviar PIN</span>
+                <span className="hidden sm:inline">{rt('rd.access.sendPin')}</span>
               </button>
             </div>
           </div>
@@ -987,7 +1037,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           className="w-full min-h-[36px] flex items-center justify-between gap-2 text-left cursor-pointer group"
         >
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-slate-200 transition-colors tabular-nums">
-            Historial ({timelineEvents.length})
+            {rt('rd.history.title', { count: timelineEvents.length })}
           </span>
           <ChevronRight
             className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
@@ -1026,7 +1076,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Edit3 className="w-4 h-4 shrink-0" />
-                <span className="truncate">Editar mi plaza</span>
+                <span className="truncate">{rt('rd.footer.editMySpot')}</span>
               </button>
               <button
                 type="button"
@@ -1034,7 +1084,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 className="min-h-[48px] px-4 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition"
               >
                 <AlertTriangle className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                <span>Cancelar</span>
+                <span>{rt('common.cancel')}</span>
               </button>
             </>
           ) : (
@@ -1043,7 +1093,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               onClick={onClose}
               className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm cursor-pointer transition"
             >
-              Cerrar
+              {rt('common.close')}
             </button>
           )}
         </div>
@@ -1056,7 +1106,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               className="flex-1 min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
-              <span className="truncate">Cobrar</span>
+              <span className="truncate">{rt('rd.footer.charge')}</span>
             </button>
           ) : (
             <button
@@ -1065,7 +1115,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               className="flex-1 min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <Receipt className="w-4 h-4 shrink-0" />
-              <span className="truncate">Ver ticket</span>
+              <span className="truncate">{rt('rd.footer.viewTicket')}</span>
             </button>
           )}
 
@@ -1073,7 +1123,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             type="button"
             onClick={handleWhatsAppContact}
             className="w-12 h-12 min-h-[48px] min-w-[48px] rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center transition cursor-pointer shrink-0"
-            title="Enviar WhatsApp"
+            title={rt('rd.footer.whatsappTitle')}
             aria-label="WhatsApp"
           >
             <WhatsAppMark className="w-4.5 h-4.5 shrink-0" />
@@ -1085,7 +1135,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
           >
             <Edit3 className="w-4 h-4 text-slate-500" />
-            <span>Editar</span>
+            <span>{rt('rd.footer.edit')}</span>
           </button>
 
           <div className="relative shrink-0">
@@ -1097,7 +1147,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
                   : 'bg-[#F5F7F8] hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
               }`}
-              aria-label="Más acciones"
+              aria-label={rt('rd.footer.moreActions')}
             >
               <MoreHorizontal className="w-5 h-5" />
             </button>
@@ -1117,7 +1167,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                       >
                         <Copy className="w-4 h-4 text-slate-400" />
-                        <span>Copiar PIN</span>
+                        <span>{rt('rd.footer.copyPin')}</span>
                       </button>
                       <button
                         type="button"
@@ -1128,7 +1178,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                       >
                         <RefreshCw className="w-4 h-4 text-slate-400" />
-                        <span>Reasignar pista</span>
+                        <span>{rt('rd.footer.reassignCourt')}</span>
                       </button>
                     </>
                   )}
@@ -1142,7 +1192,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                     >
                       <CreditCard className="w-4 h-4 text-slate-400" />
-                      <span>Añadir consumo en TPV</span>
+                      <span>{rt('rd.footer.addPosCharge')}</span>
                     </button>
                   )}
                   <button
@@ -1154,7 +1204,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                   >
                     <AlertTriangle className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
-                    <span>Cancelar reserva</span>
+                    <span>{rt('rd.footer.cancelBooking')}</span>
                   </button>
                   <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
                   <button
@@ -1166,7 +1216,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4 text-rose-500" />
-                    <span>Eliminar reserva</span>
+                    <span>{rt('rd.footer.deleteBooking')}</span>
                   </button>
                 </div>
               </>
@@ -1189,19 +1239,19 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 kind: 'ticket',
                 id: reservation.id,
                 number: `RES-${reservation.id.slice(-6).toUpperCase()}`,
-                title: `Ticket de reserva · ${reservation.courtName}`,
-                subtitle: `${venueDisplayName} · Pista y participantes`,
+                title: rt('rd.ticket.title', { court: reservation.courtName }),
+                subtitle: rt('rd.ticket.subtitle', { venue: venueDisplayName }),
                 issueDate: `${formattedExplicitDate} · ${cleanTimeSlot}`,
-                statusLabel: isPaid ? 'Cobrado' : 'Pendiente',
+                statusLabel: isPaid ? rt('rd.ticket.collected') : rt('rd.pending'),
                 statusTone: isPaid ? 'paid' : 'pending',
                 venueName: venueDisplayName,
                 paymentMethodLabel:
                   participants.find((p) => p.paymentMethod)?.paymentMethod ||
-                  (isPaid ? 'Pago confirmado' : 'Pendiente en club'),
+                  (isPaid ? rt('rd.payment.paidConfirmed') : rt('rd.payment.pendingClub')),
                 recipient: {
-                  label: 'Titular de la reserva',
+                  label: rt('rd.ticket.recipientLabel'),
                   name: reservation.creatorName,
-                  taxId: reservation.creatorMemberNum ? `Socio #${reservation.creatorMemberNum}` : undefined,
+                  taxId: reservation.creatorMemberNum ? rt('rd.ticket.memberPrefix', { num: reservation.creatorMemberNum }) : undefined,
                   phone: reservation.creatorPhone,
                 },
                 items:
@@ -1209,11 +1259,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     ? participants.map((p, idx) => ({
                         id: `${reservation.id}-p-${idx}`,
                         description: p.name,
-                        subtitle: p.position || (p.paid ? 'Parte abonada' : 'Pendiente'),
+                        subtitle: p.position || (p.paid ? rt('rd.ticket.sharePaid') : rt('rd.pending')),
                         quantity: 1,
                         unitPrice: p.amount ?? pricePerPlayer,
                         total: p.amount ?? pricePerPlayer,
-                        badge: p.paid ? 'Pagado' : 'Pendiente',
+                        badge: p.paid ? rt('rd.paid') : rt('rd.pending'),
                         statusTone: p.paid ? 'paid' : 'pending',
                       }))
                     : [
@@ -1226,7 +1276,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         },
                       ],
                 subtotal: Number((totalCourtPrice / 1.21).toFixed(2)),
-                taxLabel: 'IVA incluido (21%)',
+                taxLabel: rt('rd.ticket.taxLabel'),
                 taxAmount: Number((totalCourtPrice - totalCourtPrice / 1.21).toFixed(2)),
                 total: totalCourtPrice,
                 referenceCode: reservation.accessPin ? 'PIN ••••' : undefined,
@@ -1241,9 +1291,9 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           isOpen={isDeleteConfirmOpen}
           onClose={() => setIsDeleteConfirmOpen(false)}
           onConfirm={handleConfirmDelete}
-          title="Eliminar reserva"
-          description={`¿Seguro que deseas eliminar permanentemente la reserva de ${reservation.creatorName} en ${reservation.courtName}? La pista quedará libre de inmediato.`}
-          confirmLabel="Eliminar definitivamente"
+          title={rt('rd.delete.title')}
+          description={rt('rd.delete.desc', { name: reservation.creatorName, court: reservation.courtName })}
+          confirmLabel={rt('rd.delete.confirm')}
           tone="danger"
         />
 
@@ -1251,10 +1301,10 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           isOpen={isCancelConfirmModalOpen}
           onClose={() => setIsCancelConfirmModalOpen(false)}
           onConfirm={handleExecuteCancellation}
-          title="Confirmar cancelación"
-          description="Revisa el impacto según la política de cancelación del club antes de liberar la pista."
-          confirmLabel="Confirmar cancelación"
-          cancelLabel="Volver"
+          title={rt('rd.cancel.title')}
+          description={rt('rd.cancel.desc')}
+          confirmLabel={rt('rd.cancel.confirm')}
+          cancelLabel={rt('common.back')}
           tone="danger"
           detailContent={
             <div className="space-y-2">
@@ -1262,19 +1312,26 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 {reservation.courtName} · {venueDisplayName}
               </div>
               <div className="text-[#64748B] dark:text-slate-400 tabular-nums">
-                {formattedExplicitDate} · {cleanTimeSlot} · {formatEuro(baseTargetAmount)}
+                {formattedExplicitDate} · {cleanTimeSlot} · {fmtMoney(baseTargetAmount)}
               </div>
               {cancellationRefundType === 'no_refund' ? (
                 <div className="font-semibold text-rose-600 dark:text-rose-400">
-                  Política sin devolución: se anulará la reserva sin reembolso.
+                  {rt('rd.cancel.noRefund')}
                 </div>
               ) : isFreeCancellationWindow ? (
                 <div className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  Cancelación gratuita ({hoursUntilMatch.toFixed(1).replace('.', ',')} h restantes) · Reembolso: {formatEuro(refundAmount)}
+                  {rt('rd.cancel.free', {
+                    hours: formatAdminNumber(activeLang, hoursUntilMatch, 1),
+                    refund: fmtMoney(refundAmount),
+                  })}
                 </div>
               ) : (
                 <div className="font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-                  Fuera de plazo ({cancellationPenaltyPercent}% retención) · Retención {formatEuro(retentionAmount)} · Reembolso {formatEuro(refundAmount)}
+                  {rt('rd.cancel.penalty', {
+                    percent: cancellationPenaltyPercent,
+                    retention: fmtMoney(retentionAmount),
+                    refund: fmtMoney(refundAmount),
+                  })}
                 </div>
               )}
             </div>
@@ -1286,24 +1343,25 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 backdrop-blur-sm">
             <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Editar mi Plaza</h3>
+                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">{rt('rd.playerEdit.title')}</h3>
                 <button
                   type="button"
                   onClick={() => setIsPlayerEditModalOpen(false)}
                   className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 cursor-pointer"
+                  aria-label={rt('common.close')}
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <form id="player-spot-edit-form" onSubmit={handleSavePlayerSpot} className="px-5 py-4 space-y-3 text-xs">
                 <label className="block font-bold text-[#0B1A2D] dark:text-slate-200">
-                  Observaciones / Preferencias
+                  {rt('rd.playerEdit.label')}
                 </label>
                 <textarea
                   rows={3}
                   value={playerSpotNotes}
                   onChange={(e) => setPlayerSpotNotes(e.target.value)}
-                  placeholder="Ej. Juego al revés, llegaré 10 min antes..."
+                  placeholder={rt('rd.playerEdit.placeholder')}
                   className="w-full bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 py-2.5 text-xs"
                 />
               </form>
@@ -1313,14 +1371,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   onClick={() => setIsPlayerEditModalOpen(false)}
                   className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-[#071220] text-xs font-bold cursor-pointer"
                 >
-                  Cancelar
+                  {rt('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   form="player-spot-edit-form"
                   className="flex-1 min-h-[44px] rounded-xl bg-[#B7F229] text-[#0B1A2D] font-bold text-sm cursor-pointer"
                 >
-                  Guardar cambios
+                  {rt('common.saveChanges')}
                 </button>
               </div>
             </div>
@@ -1333,13 +1391,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <div className="w-full sm:max-w-lg bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words">Editar Reserva</h3>
+                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words">{rt('rd.edit.title')}</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{reservation.creatorName}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
                   className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                  aria-label={rt('common.close')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1347,7 +1406,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
               <form id="admin-edit-booking-form" onSubmit={handleSaveEdit} className="px-5 py-4 space-y-3.5 text-xs overflow-y-auto flex-1">
                 <div>
-                  <label className="block font-bold mb-1">Pista</label>
+                  <label className="block font-bold mb-1">{rt('rd.edit.court')}</label>
                   <select
                     value={editCourtName}
                     onChange={(e) => setEditCourtName(e.target.value)}
@@ -1355,7 +1414,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   >
                     {courts.map((c) => (
                       <option key={c.id} value={c.name}>
-                        {c.name} ({formatEuro(c.hourlyRate)}/h)
+                        {c.name} ({fmtMoney(c.hourlyRate)}/h)
                       </option>
                     ))}
                   </select>
@@ -1363,7 +1422,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold mb-1">Fecha</label>
+                    <label className="block font-bold mb-1">{rt('rd.edit.date')}</label>
                     <input
                       type="date"
                       value={editDate}
@@ -1372,7 +1431,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block font-bold mb-1">Hora Inicio</label>
+                    <label className="block font-bold mb-1">{rt('rd.edit.startTime')}</label>
                     <input
                       type="time"
                       value={editStartTime}
@@ -1384,33 +1443,33 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold mb-1">Carácter</label>
+                    <label className="block font-bold mb-1">{rt('nb.edit.mode')}</label>
                     <select
                       value={editMode}
                       onChange={(e) => setEditMode(e.target.value as any)}
                       className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                     >
-                      <option value="competitive">Competitivo (ELO)</option>
-                      <option value="friendly">Amistoso</option>
+                      <option value="competitive">{rt('nb.edit.modeCompetitive')}</option>
+                      <option value="friendly">{rt('nb.edit.modeFriendly')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block font-bold mb-1">Género</label>
+                    <label className="block font-bold mb-1">{rt('nb.edit.gender')}</label>
                     <select
                       value={editGender}
                       onChange={(e) => setEditGender(e.target.value as any)}
                       className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                     >
-                      <option value="male">Masculino</option>
-                      <option value="female">Femenino</option>
-                      <option value="mixed">Mixto</option>
+                      <option value="male">{rt('nb.edit.genderMale')}</option>
+                      <option value="female">{rt('nb.edit.genderFemale')}</option>
+                      <option value="mixed">{rt('nb.edit.genderMixed')}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold mb-1">Importe Pista (€)</label>
+                    <label className="block font-bold mb-1">{rt('nb.edit.price')}</label>
                     <input
                       type="number"
                       step="0.5"
@@ -1421,27 +1480,27 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block font-bold mb-1">Estado</label>
+                    <label className="block font-bold mb-1">{rt('rd.edit.status')}</label>
                     <select
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value)}
                       className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                     >
-                      <option value="confirmed">Confirmada</option>
-                      <option value="completed">Finalizada</option>
-                      <option value="no_show">No presentada</option>
-                      <option value="canceled">Cancelada</option>
+                      <option value="confirmed">{rt('nb.status.confirmed')}</option>
+                      <option value="completed">{rt('nb.status.completed')}</option>
+                      <option value="no_show">{rt('nb.status.no_show')}</option>
+                      <option value="canceled">{rt('nb.status.canceled')}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold mb-1">Notas Internas</label>
+                  <label className="block font-bold mb-1">{rt('nb.edit.notes')}</label>
                   <textarea
                     rows={2}
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    placeholder="Observaciones de recepción..."
+                    placeholder={rt('nb.edit.notesPlaceholder')}
                     className="w-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 py-2 text-xs resize-none"
                   />
                 </div>
@@ -1453,14 +1512,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   onClick={() => setIsEditModalOpen(false)}
                   className="min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#071220] font-bold text-xs cursor-pointer"
                 >
-                  Cancelar
+                  {rt('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   form="admin-edit-booking-form"
                   className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm cursor-pointer"
                 >
-                  Guardar cambios
+                  {rt('common.saveChanges')}
                 </button>
               </div>
             </div>
@@ -1474,17 +1533,17 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-[22px] sm:text-[24px] leading-tight font-bold text-[#0B1A2D] dark:text-white">
-                    Cobrar reserva
+                    {rt('rd.tpv.title')}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                    {courtShort} · {venueShort} · {startClean}–{endRangeDisplay}
+                    {courtShort} · {venueShort} · {formatAdminTime(activeLang, startClean)}–{formatAdminTime(activeLang, endRangeDisplay)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setTpvChoiceModal(false)}
                   className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer shrink-0"
-                  aria-label="Cerrar"
+                  aria-label={rt('common.close')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1493,21 +1552,21 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <div className="px-5 py-4 space-y-3.5 overflow-y-auto flex-1 text-xs">
                 <div className="grid grid-cols-3 gap-2 p-3 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total</div>
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{rt('rd.tpv.total')}</div>
                     <div className="tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-white">
-                      {formatEuro(totalCourtPrice)}
+                      {fmtMoney(totalCourtPrice)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pagado</div>
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{rt('rd.tpv.paid')}</div>
                     <div className="tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      {formatEuro(unifiedPaymentStatus.paidAmount)}
+                      {fmtMoney(unifiedPaymentStatus.paidAmount)}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Restante</div>
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{rt('rd.tpv.remaining')}</div>
                     <div className="tabular-nums text-[14px] font-extrabold text-[#0B1A2D] dark:text-white">
-                      {formatEuro(remainingToCharge)}
+                      {fmtMoney(remainingToCharge)}
                     </div>
                   </div>
                 </div>
@@ -1519,22 +1578,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 >
                   <div>
                     <div className="font-extrabold text-[14px] text-[#0B1A2D]">
-                      {hasPartialPayment ? 'Cobrar importe restante' : 'Cobrar importe completo'}
+                      {hasPartialPayment ? rt('rd.tpv.chargeRemaining') : rt('rd.tpv.chargeFull')}
                     </div>
                     <div className="text-[11.5px] font-semibold text-[#0B1A2D]/75">
                       {hasPartialPayment
-                        ? `Liquida la diferencia pendiente (${formatEuro(remainingToCharge)})`
-                        : 'Carga el total pendiente en el ticket TPV'}
+                        ? rt('rd.tpv.remainingSub', { amount: fmtMoney(remainingToCharge) })
+                        : rt('rd.tpv.fullSub')}
                     </div>
                   </div>
                   <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] shrink-0 pl-2">
-                    {formatEuro(remainingToCharge)}
+                    {fmtMoney(remainingToCharge)}
                   </div>
                 </button>
 
                 <div className="space-y-1.5 pt-1">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    O cobrar cuota individual
+                    {rt('rd.tpv.splitTitle')}
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
                     {participants.map((p, idx) => (
@@ -1566,7 +1625,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                                   : 'text-[#64748B] dark:text-slate-300'
                               }`}
                             >
-                              {p.paid ? 'Pagado' : 'Pendiente de cobro'}
+                              {p.paid ? rt('rd.paid') : rt('rd.tpv.pendingCharge')}
                             </div>
                           </div>
                         </div>
@@ -1575,7 +1634,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                             p.paid ? 'text-slate-400 line-through' : 'text-[#0B1A2D] dark:text-[#B7F229]'
                           }`}
                         >
-                          {formatEuro(p.amount ?? pricePerPlayer)}
+                          {fmtMoney(p.amount ?? pricePerPlayer)}
                         </span>
                       </button>
                     ))}
@@ -1589,7 +1648,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   onClick={() => setTpvChoiceModal(false)}
                   className="w-full min-h-[48px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
                 >
-                  Cancelar
+                  {rt('common.cancel')}
                 </button>
               </div>
             </div>
@@ -1603,9 +1662,9 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-4">
         <AdminCollapsibleTitle
           variant="detalle"
-          eyebrow={venueShort ? `${venueShort} · Detalle de reserva` : 'Detalle de reserva'}
+          eyebrow={venueShort ? rt('rd.eyebrowWithVenue', { venue: venueShort }) : rt('rd.eyebrow')}
           title={courtShort}
-          compactTitle={`${courtShort} · ${startClean}`}
+          compactTitle={`${courtShort} · ${formatAdminTime(activeLang, startClean)}`}
           onBack={onClose}
           badge={
             <span
@@ -1640,7 +1699,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Detalles de Reserva"
+      aria-label={rt('rd.dialogAria')}
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-sm p-0 sm:p-4 overflow-hidden"
       onClick={onClose}
     >
@@ -1690,7 +1749,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             type="button"
             onClick={onClose}
             className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
-            aria-label="Cerrar detalles de reserva"
+            aria-label={rt('rd.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -1730,6 +1789,7 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
     setAdminTab,
     setShouldRestoreAgendaScroll,
     updateBooking,
+    adminLanguage,
   } = useApp();
 
   const targetId = bookingId || selectedBookingId;
@@ -1774,20 +1834,20 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
       <div className="max-w-3xl mx-auto w-full py-4 space-y-5 text-[#0B1A2D] dark:text-slate-100">
         <AdminCollapsibleTitle
           variant="detalle"
-          eyebrow="Reserva"
-          title="Reserva no encontrada"
+          eyebrow={adminT(adminLanguage, 'rd.notFoundEyebrow')}
+          title={adminT(adminLanguage, 'rd.notFoundTitle')}
           onBack={handleBack}
         />
         <div className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-6 text-sm text-slate-500 dark:text-slate-400">
-          La reserva seleccionada no está disponible o ha sido eliminada.
+          {adminT(adminLanguage, 'rd.notFoundBody')}
         </div>
       </div>
     );
   }
 
   const timeSlot = `${booking.startTime.split('T')[1]?.slice(0, 5) || ''} - ${booking.endTime?.split('T')[1]?.slice(0, 5) || ''}`;
-  const bookingState = resolveBookingStatus(booking);
-  const paymentState = resolvePaymentStatus(booking);
+  const bookingState = resolveBookingStatus(booking, undefined, adminLanguage);
+  const paymentState = resolvePaymentStatus(booking, adminLanguage);
   const court = courts.find((c) => c.id === booking.courtId);
   const resolvedVenueId = booking.venueId || court?.venueId || 'venue-san-mateo';
   const venueObj = venues.find((v) => v.id === resolvedVenueId);
@@ -1809,8 +1869,8 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
     creatorName: booking.creatorName,
     creatorPhone: customer?.phone || '+34 611 22 33 44',
     creatorMemberNum: customer?.isMember
-      ? `${getMemberRoleLabel(booking.creatorName)} #${customer.memberNum}`
-      : 'Cliente',
+      ? `${getAdminMemberRoleLabel(booking.creatorName, adminLanguage)} #${customer.memberNum}`
+      : adminT(adminLanguage, 'rd.client'),
     totalPrice: booking.totalPrice,
     paymentStatus: booking.paymentStatus,
     bookingStatusCode: booking.status,
@@ -1821,11 +1881,11 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
     title:
       booking.title ||
       (booking.category === 'academy'
-        ? 'Clase de Escuela'
+        ? adminT(adminLanguage, 'rd.detail.academyTitle')
         : booking.isSplitPayment
-        ? 'Pádel Abierto'
-        : `Reserva ${cleanCourtDisplayName(booking.courtName || court?.name)}`),
-    sport: 'Pádel Indoor WPT',
+        ? adminT(adminLanguage, 'rd.detail.openPadelTitle')
+        : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', { court: cleanCourtDisplayName(booking.courtName || court?.name) })),
+    sport: adminT(adminLanguage, 'agenda.drawer.sportDefault'),
     mode: booking.mode || 'friendly',
     gender: booking.gender || 'mixed',
     matchScore: booking.matchScore,
@@ -1836,8 +1896,10 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
         level: p.level ?? pCust?.level ?? 4.0,
         paid: p.paid,
         amount: p.amount,
-        paymentMethod: p.paid ? 'Online / Monedero' : 'Pendiente de cobro',
-        statusText: p.paid ? 'Pagado' : paymentState.label,
+        paymentMethod: p.paid
+          ? adminT(adminLanguage, 'rd.payment.onlineWallet')
+          : adminT(adminLanguage, 'rd.tpv.pendingCharge'),
+        statusText: p.paid ? adminT(adminLanguage, 'rd.paid') : paymentState.label,
       };
     }),
     notes: booking.notes,

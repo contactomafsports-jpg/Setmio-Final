@@ -69,6 +69,15 @@ export function getRoleLabelEs(role?: string | null): string {
   return role;
 }
 
+export function getRoleLabel(role?: string | null, lang?: string | null): string {
+  if (!role) return adminT(lang, 'role.code.STAFF', undefined, 'Personal');
+  const normalized = role.trim().toUpperCase();
+  const key = `role.code.${normalized}`;
+  const translated = adminT(lang, key, undefined, '');
+  if (translated && translated !== key) return translated;
+  return ADMIN_ROLE_LABELS_ES[normalized] || role;
+}
+
 const ADMIN_TAB_PARENT: Partial<Record<AdminTab, AdminTab>> = {
   bookings: 'agenda',
   all_bookings: 'agenda',

@@ -18,7 +18,11 @@ import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { OfficialFlag } from '../common/OfficialFlag';
 import { getAdminNavConfig, AdminNavItem, canAccessAdminTab } from '../../lib/adminNavigation';
-import { adminT, getClubActiveLanguages } from '../../lib/adminI18n';
+import {
+  adminT,
+  formatAdminUserDisplayName,
+  getClubActiveLanguages,
+} from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
@@ -72,6 +76,11 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
   const { pageArchetype, heroOverlayHeader, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isProfileLangExpanded, setIsProfileLangExpanded] = useState(false);
+  const displayUserName = formatAdminUserDisplayName(
+    currentUser.name,
+    currentUser.role,
+    adminLanguage
+  );
   const skipMoreScrollRestoreRef = useRef(false);
 
   useEffect(() => {
@@ -428,8 +437,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            title={isSidebarCollapsed ? `${adminT(adminLanguage, 'nav.account')} · ${currentUser.name}` : undefined}
-            aria-label={`${adminT(adminLanguage, 'nav.account')} · ${currentUser.name}`}
+            title={isSidebarCollapsed ? `${adminT(adminLanguage, 'nav.account')} · ${displayUserName}` : undefined}
+            aria-label={`${adminT(adminLanguage, 'nav.account')} · ${displayUserName}`}
             className={`flex items-center text-left cursor-pointer group ${
               isSidebarCollapsed ? 'justify-center w-11 h-11 rounded-full hover:bg-white dark:hover:bg-[#0E2239] transition' : 'gap-2 min-w-0 flex-1'
             }`}
@@ -438,7 +447,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               {currentUser.avatarUrl ? (
                 <img
                   src={currentUser.avatarUrl}
-                  alt={currentUser.name}
+                  alt={displayUserName}
                   className="w-full h-full object-cover block aspect-square"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
@@ -453,7 +462,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             {!isSidebarCollapsed && (
               <div className="min-w-0">
                 <div className="font-bold text-[#0B1A2D] dark:text-white truncate text-[11px] group-hover:underline">
-                  {currentUser.name}
+                  {displayUserName}
                 </div>
                 <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold truncate">
                   {isReception ? `${adminT(adminLanguage, 'role.reception.title')} · ${currentTenant.shortName}` : roleSubtitle}
@@ -626,7 +635,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 {currentUser.avatarUrl ? (
                   <img
                     src={currentUser.avatarUrl}
-                    alt={currentUser.name}
+                    alt={displayUserName}
                     className="w-11 h-11 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
                   />
                 ) : (
@@ -635,7 +644,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-[15px] leading-snug truncate">{currentUser.name}</div>
+                  <div className="font-bold text-[15px] leading-snug truncate">{displayUserName}</div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                     {isReception ? adminT(adminLanguage, 'role.reception.subtitle') : roleSubtitle} · {currentTenant.shortName}
                   </div>

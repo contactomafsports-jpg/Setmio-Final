@@ -1,9 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
-import { formatDateDdMmYyyy, formatEuro, formatLevelEs } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
-import { findScheduleOverlaps, getMemberRoleLabel } from '../../lib/demoMetrics';
+import { findScheduleOverlaps, getAdminMemberRoleLabel } from '../../lib/demoMetrics';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminLevel,
+  formatAdminTime,
+} from '../../lib/adminI18n';
 import {
   Users,
   Shield,
@@ -57,8 +63,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     customers,
     currentTenant,
     triggerDemoToast,
+    adminLanguage,
   } = useApp();
 
+  const mt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
   const venues = getAccessibleVenues();
 
   const todayStr = useMemo(() => {
@@ -88,7 +96,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   const [titularCustomerId, setTitularCustomerId] = useState<string>(customers[0]?.id || 'c-1');
   const [titularPaymentChoice, setTitularPaymentChoice] = useState<'split' | 'full'>('split');
 
-  const [creatorName, setCreatorName] = useState('Club ' + (currentTenant?.name || 'Pádel'));
+  const [creatorName, setCreatorName] = useState(`${mt('matches.defaultClubLabel')} ${currentTenant?.name || 'Pádel'}`);
   const [creatorLevel, setCreatorLevel] = useState(4.0);
   const [creatorPosition, setCreatorPosition] = useState<'drive' | 'reves' | 'both'>('drive');
 
@@ -192,9 +200,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         bookings,
         openMatches,
         courts,
+        lang: adminLanguage,
       });
       if (overlapCheck.hasOverlap) {
-        triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+        triggerDemoToast(mt('matches.conflictTitle'), overlapCheck.message, 'warning');
         return;
       }
 
@@ -216,8 +225,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       });
 
       triggerDemoToast(
-        'Partida actualizada',
-        `${cleanCourtDisplayName(court?.name || editingMatch.courtName)} · ${formatDateDdMmYyyy(matchDate)} · ${matchTime} h (${matchDuration} min).`,
+        mt('nm.toastUpdatedTitle'),
+        mt('nm.toastUpdatedDesc', {
+          court: cleanCourtDisplayName(court?.name || editingMatch.courtName),
+          date: formatAdminDate(adminLanguage, matchDate),
+          time: formatAdminTime(adminLanguage, matchTime),
+          duration: matchDuration,
+        }),
         'success'
       );
 
@@ -227,8 +241,8 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
     const startISO = `${matchDate}T${matchTime}:00`;
     const finalCreatorName = isClubCreator
-      ? `${currentTenant?.name || 'Club'} (Oficial)`
-      : creatorName.trim() || 'Organizador';
+      ? `${currentTenant?.name || mt('matches.defaultClubLabel')} ${mt('matches.officialClubSuffix')}`
+      : creatorName.trim() || mt('matches.organizerFallback');
 
     const initialPlayers: OpenMatch['players'] = [];
 
@@ -238,7 +252,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         const titularPrice = titularCust?.isMember ? memberPricePerPlayer : pricePerPlayer;
         initialPlayers.push({
           id: `p-${Date.now()}-titular`,
-          name: titularCust?.name || 'Jugador Titular',
+          name: titularCust?.name || mt('matches.titularPlayerFallback'),
           level: titularCust?.level || 4.0,
           position: 'drive',
           paid: true,
@@ -267,15 +281,16 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       bookings,
       openMatches,
       courts,
+      lang: adminLanguage,
     });
     if (overlapCheck.hasOverlap) {
-      triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+      triggerDemoToast(mt('matches.conflictTitle'), overlapCheck.message, 'warning');
       return;
     }
 
     createOpenMatch({
       courtId: targetCourtId,
-      courtName: court?.name || 'Pista Principal',
+      courtName: court?.name || mt('matches.mainCourtFallback'),
       venueId: isMultiVenue ? chosenVenue?.id : court?.venueId,
       venueName: isMultiVenue ? chosenVenue?.name : court?.venueName,
       venueShortName: isMultiVenue ? chosenVenue?.shortName : undefined,
@@ -298,8 +313,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     });
 
     triggerDemoToast(
-      'Partida Creada',
-      `Partida programada en ${court?.name || 'Pista'} (${matchDuration} min) para el ${matchDate} a las ${matchTime} h.`,
+      mt('nm.toastCreatedTitle'),
+      mt('nm.toastCreatedDesc', {
+        court: court?.name || mt('matches.courtFallback'),
+        duration: matchDuration,
+        date: formatAdminDate(adminLanguage, matchDate),
+        time: formatAdminTime(adminLanguage, matchTime),
+      }),
       'success'
     );
 
@@ -327,7 +347,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           <div className="flex items-center justify-between gap-2">
             <h2 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
               <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-              <span>Organizador</span>
+              <span>{mt('nm.organizer')}</span>
             </h2>
             <label className="flex items-center gap-2 cursor-pointer select-none min-h-[40px]">
               <AdminCheckbox
@@ -336,7 +356,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 size="sm"
               />
               <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
-                Creado por el club
+                {mt('nm.createdByClub')}
               </span>
             </label>
           </div>
@@ -355,10 +375,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 <div className="min-w-0">
                   <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
                     <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
-                    <span>Partida abierta (0/4)</span>
+                    <span>{mt('nm.openMatchZero')}</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
-                    {gender === 'female' ? '4 plazas libres para jugadoras' : '4 plazas libres para jugadores'}
+                    {gender === 'female' ? mt('nm.fourSlotsFemale') : mt('nm.fourSlotsMale')}
                   </div>
                 </div>
                 {adminCreationMode === 'empty' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
@@ -376,10 +396,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 <div className="min-w-0">
                   <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
                     <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
-                    <span>Con titular (1/4)</span>
+                    <span>{mt('nm.withTitularOne')}</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
-                    Asigna capitán inicial con reserva
+                    {mt('nm.assignInitialCaptain')}
                   </div>
                 </div>
                 {adminCreationMode === 'assign_titular' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
@@ -388,14 +408,14 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           ) : (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nombre del socio u organizador
+                {mt('nm.organizerNameLabel')}
               </label>
               <input
                 type="text"
                 value={creatorName}
                 onChange={(e) => setCreatorName(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
-                placeholder="Ej. Carlos Méndez"
+                placeholder={mt('nm.organizerNamePlaceholder')}
               />
             </div>
           )}
@@ -404,7 +424,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Socio titular inicial
+                  {mt('nm.initialTitularLabel')}
                 </label>
                 <select
                   value={titularCustomerId}
@@ -413,15 +433,15 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 >
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.isMember ? getMemberRoleLabel(c.name) : 'Cliente'}) · Nivel {formatLevelEs(c.level ?? 4.0)}
+                      {c.name} ({c.isMember ? getAdminMemberRoleLabel(c.name, adminLanguage) : mt('nm.clientLabel')}) · {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, c.level ?? 4.0) })}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: 'split' as const, label: 'Paga su plaza (1/4)' },
-                  { id: 'full' as const, label: 'Paga pista completa' },
+                  { id: 'split' as const, label: mt('nm.paySplitOption') },
+                  { id: 'full' as const, label: mt('nm.payFullOption') },
                 ].map((opt) => {
                   const active = titularPaymentChoice === opt.id;
                   return (
@@ -449,14 +469,14 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         {/* 2. Sede, Pista, Fecha, Hora y Duración */}
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
-            Pista y horario
+            {mt('nm.courtAndSchedule')}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {isMultiVenue && (
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Sede
+                  {mt('nm.venue')}
                 </label>
                 <select
                   value={modalVenueId}
@@ -476,7 +496,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
             <div className={isMultiVenue ? '' : 'sm:col-span-2'}>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Pista asignada
+                {mt('nm.assignedCourt')}
               </label>
               <select
                 value={selectedCourtId}
@@ -499,7 +519,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Fecha
+                {mt('nm.date')}
               </label>
               <input
                 type="date"
@@ -511,7 +531,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Hora de inicio
+                {mt('nm.startTime')}
               </label>
               <input
                 type="time"
@@ -523,7 +543,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Duración
+                {mt('nm.duration')}
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 {([60, 90, 120] as const).map((dur) => {
@@ -552,13 +572,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         {/* 3. Modo, Visibilidad, Nivel y Tarifas */}
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
-            Nivel, formato y tarifas
+            {mt('nm.levelFormatPrices')}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Modo de juego
+                {mt('nm.gameMode')}
               </label>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
                 <button
@@ -571,7 +591,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   }`}
                 >
                   {matchMode === 'competitive' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
-                  <span>Competitiva</span>
+                  <span>{mt('matches.modeFem.competitive')}</span>
                 </button>
                 <button
                   type="button"
@@ -583,14 +603,14 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   }`}
                 >
                   {matchMode === 'friendly' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
-                  <span>Amistosa</span>
+                  <span>{mt('matches.modeFem.friendly')}</span>
                 </button>
               </div>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Visibilidad
+                {mt('nm.visibility')}
               </label>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
                 <button
@@ -603,7 +623,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   }`}
                 >
                   {visibility === 'public' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
-                  <span>Pública</span>
+                  <span>{mt('matches.vis.public')}</span>
                 </button>
                 <button
                   type="button"
@@ -615,7 +635,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   }`}
                 >
                   {visibility === 'group' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
-                  <span>Privada / Grupo</span>
+                  <span>{mt('matches.vis.group')}</span>
                 </button>
               </div>
             </div>
@@ -624,7 +644,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Rango de nivel (Mín – Máx)
+                {mt('nm.levelRange')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -651,7 +671,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Modalidad y género
+                {mt('nm.modalityGender')}
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['mixed', 'male', 'female'] as const).map((g) => {
@@ -668,7 +688,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
-                      <span>{g === 'mixed' ? 'Mixta' : g === 'male' ? 'Masc' : 'Fem'}</span>
+                      <span>{mt(`matches.genderShort.${g}`)}</span>
                     </button>
                   );
                 })}
@@ -679,7 +699,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Precio / Plaza (€)
+                {mt('nm.pricePerSlot')}
               </label>
               <input
                 type="number"
@@ -691,7 +711,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             </div>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Precio socio (€)
+                {mt('nm.memberPrice')}
               </label>
               <input
                 type="number"
@@ -706,10 +726,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       </form>
   );
 
-  const sheetTitle = isEditing ? 'Editar partida' : 'Nueva partida';
-  const submitLabel = isEditing ? 'Guardar cambios' : 'Publicar partida';
-  const summaryLeft = `${venueLabel} · ${courtLabel} · ${formatDateDdMmYyyy(matchDate)} · ${matchTime} (${matchDuration}')`;
-  const summaryRight = `${formatEuro(pricePerPlayer)} / plaza`;
+  const sheetTitle = isEditing ? mt('matches.editMatchTitle') : mt('matches.newMatch');
+  const submitLabel = isEditing ? mt('matches.saveChanges') : mt('matches.publishMatch');
+  const summaryLeft = `${venueLabel} · ${courtLabel} · ${formatAdminDate(adminLanguage, matchDate)} · ${formatAdminTime(adminLanguage, matchTime)} (${matchDuration}')`;
+  const summaryRight = mt('matches.perSlot', { price: formatAdminCurrency(adminLanguage, pricePerPlayer) });
 
   if (isPage) {
     return (

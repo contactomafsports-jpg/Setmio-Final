@@ -9,7 +9,13 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
-import { formatPlayersCountEs } from '../../lib/demoMetrics';
+import { formatAdminPlayersCount } from '../../lib/demoMetrics';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminLevel,
+} from '../../lib/adminI18n';
 
 export interface BookingListItemData {
   id: string;
@@ -70,13 +76,15 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
   showVenue = false,
   showVenueBadge = false,
 }) => {
-  const { currentUser, currentView, isConsolidatedView } = useApp();
+  const { currentUser, currentView, isConsolidatedView, adminLanguage, currentTenant } = useApp();
 
   const isPlayer =
     isPlayerView ||
     currentView === 'player' ||
     currentUser.role === 'PLAYER' ||
     currentUser.role === 'PROFESSIONAL_PLAYER';
+  const activeLang = isPlayer ? 'es' : adminLanguage;
+  const currency = currentTenant?.currency || 'EUR';
 
   const formatTimeSlot = () => {
     if (booking.timeSlot) return booking.timeSlot.replace(/\s*-\s*/, '–');
@@ -127,7 +135,9 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
   };
 
   const numericTotal = getNumericPrice();
-  const displayPrice = isPlayer ? formatEuro(numericTotal / 4) : formatEuro(numericTotal);
+  const displayPrice = isPlayer
+    ? formatEuro(numericTotal / 4)
+    : formatAdminCurrency(activeLang, numericTotal, currency);
 
   const dateIso = booking.startTime
     ? booking.startTime.includes('T')
@@ -152,30 +162,37 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
       ? 'completed'
       : 'confirmed');
 
-  const bookingStatus = resolveBookingStatus({
-    status: inferredBookingStatus,
-    startTime: booking.startTime,
-    endTime: booking.endTime || booking.startTime,
-  });
+  const bookingStatus = resolveBookingStatus(
+    {
+      status: inferredBookingStatus,
+      startTime: booking.startTime,
+      endTime: booking.endTime || booking.startTime,
+    },
+    Date.now(),
+    activeLang
+  );
 
-  const paymentStatus = resolvePaymentStatus({
-    status: inferredBookingStatus,
-    paymentStatus: booking.paymentStatus || 'pending',
-    totalPrice: numericTotal,
-    participants: booking.participants || [],
-  });
+  const paymentStatus = resolvePaymentStatus(
+    {
+      status: inferredBookingStatus,
+      paymentStatus: booking.paymentStatus || 'pending',
+      totalPrice: numericTotal,
+      participants: booking.participants || [],
+    },
+    activeLang
+  );
 
   const timeText = formatTimeSlot();
   const durationMins = calculateDurationMins();
   const typeText =
     booking.title ||
     (booking.category === 'academy'
-      ? 'Clase de Escuela'
+      ? adminT(activeLang, 'dialog.category.academy')
       : booking.category === 'tournament'
-      ? 'Torneo Oficial'
+      ? adminT(activeLang, 'dialog.category.tournament')
       : booking.category === 'private'
-      ? 'Reserva Directa'
-      : 'Pádel Abierto');
+      ? adminT(activeLang, 'dialog.category.private')
+      : adminT(activeLang, 'dialog.category.match'));
 
   const displayVenue = isConsolidatedView || showVenue;
   const showExplicitVenuePill = Boolean(showVenueBadge && displayVenue);
@@ -228,13 +245,13 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
               <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-              <span>{`${timeText} · ${durationMins} min`}</span>
+              <span>{`${timeText} · ${durationMins} ${adminT(activeLang, 'dialog.minShort')}`}</span>
             </span>
 
             {showDate && dateIso && (
               <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#64748B] dark:text-slate-300 shrink-0 whitespace-nowrap tabular-nums">
                 <Calendar className="w-3 h-3 shrink-0" />
-                <span>{formatDateDdMmYyyy(dateIso)}</span>
+                <span>{isPlayer ? formatDateDdMmYyyy(dateIso) : formatAdminDate(activeLang, dateIso)}</span>
               </span>
             )}
 
@@ -281,7 +298,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                   className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${paymentStatus.badgeClass}`}
                 >
                   <Check className="w-3 h-3 shrink-0" strokeWidth={2.5} />
-                  <span>Pagado</span>
+                  <span>{adminT(activeLang, 'status.payment.paid')}</span>
                 </span>
               ) : isPendingPayment ? (
                 <span
@@ -290,8 +307,12 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                   <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
                   <span>
                     {paymentStatus.pendingAmount > 0
-                      ? `Pendiente · ${formatEuro(paymentStatus.pendingAmount)}`
-                      : 'Pendiente'}
+                      ? adminT(activeLang, 'dialog.pendingWithAmount', {
+                          amount: isPlayer
+                            ? formatEuro(paymentStatus.pendingAmount)
+                            : formatAdminCurrency(activeLang, paymentStatus.pendingAmount, currency),
+                        })
+                      : adminT(activeLang, 'status.payment.pending')}
                   </span>
                 </span>
               ) : (
@@ -312,7 +333,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                {formatPlayersCountEs(displayedPlayers.map((p) => p.name))}
+                {formatAdminPlayersCount(displayedPlayers.map((p) => p.name), activeLang)}
                 {booking.category === 'match' && displayedPlayers.length < 4
                   ? ` (${displayedPlayers.length}/4)`
                   : ''}
@@ -333,7 +354,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                 <span className="truncate max-w-[135px]">{p.name}</span>
                 {typeof p.level === 'number' && !Number.isNaN(p.level) && (
                   <span className="text-[10.5px] font-bold tabular-nums text-[#64748B] dark:text-slate-400 shrink-0">
-                    {formatLevelEs(p.level)}
+                    {isPlayer ? formatLevelEs(p.level) : formatAdminLevel(activeLang, p.level)}
                   </span>
                 )}
               </span>

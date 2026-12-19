@@ -16,7 +16,12 @@ import { OfficialFlag } from './OfficialFlag';
 import { i18n } from '../../i18n';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
-import { adminT, getClubActiveLanguages, AdminLanguageCode } from '../../lib/adminI18n';
+import {
+  adminT,
+  formatAdminUserDisplayName,
+  getClubActiveLanguages,
+  AdminLanguageCode,
+} from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
 
 interface UserProfileDropdownProps {
@@ -177,6 +182,10 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     logoutOrExitDemo();
   };
 
+  const displayUserName = isClubAdminVariant
+    ? formatAdminUserDisplayName(currentUser.name, currentUser.role, adminLanguage)
+    : currentUser.name;
+
   const userInitials = currentUser.name
     .split(' ')
     .map((n) => n[0])
@@ -201,7 +210,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           {currentUser.avatarUrl && !avatarImgError ? (
             <img
               src={currentUser.avatarUrl}
-              alt={currentUser.name}
+              alt={displayUserName}
               className="w-full h-full object-cover rounded-full block aspect-square"
               style={{ borderRadius: '9999px', objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
               loading="eager"
@@ -233,7 +242,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               {currentUser.avatarUrl && !avatarImgError ? (
                 <img
                   src={currentUser.avatarUrl}
-                  alt={currentUser.name}
+                  alt={displayUserName}
                   className="w-full h-full object-cover rounded-full block aspect-square"
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarImgError(true)}
@@ -246,11 +255,11 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-bold text-[14px] text-[#0B1A2D] dark:text-white truncate leading-snug">
-                {currentUser.name}
+                {displayUserName}
               </div>
               <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 truncate mt-0.5">
                 {variant === 'admin' && currentTenant?.shortName
-                  ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || 'Admin'}`
+                  ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || (isClubAdminVariant ? adminT(adminLanguage, 'role.fallbackAdmin') : 'Admin')}`
                   : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
               </div>
             </div>
@@ -444,7 +453,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     {currentUser.avatarUrl && !avatarImgError ? (
                       <img
                         src={currentUser.avatarUrl}
-                        alt={currentUser.name}
+                        alt={displayUserName}
                         className="w-full h-full object-cover rounded-full block aspect-square"
                         referrerPolicy="no-referrer"
                         onError={() => setAvatarImgError(true)}
@@ -457,11 +466,11 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-[15px] text-[#0B1A2D] dark:text-white truncate leading-snug">
-                      {currentUser.name}
+                      {displayUserName}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                       {variant === 'admin' && currentTenant?.shortName
-                        ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || 'Admin'}`
+                        ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || (isClubAdminVariant ? adminT(adminLanguage, 'role.fallbackAdmin') : 'Admin')}`
                         : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
                     </div>
                   </div>

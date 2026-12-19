@@ -25,7 +25,16 @@ import {
   AdminHorizontalScroll,
   AdminTaskSheet,
 } from './AdminUI';
-import { formatEuro, getTodayIso, isSameIsoDate } from '../../lib/format';
+import { getTodayIso, isSameIsoDate } from '../../lib/format';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminMonthShort,
+  formatAdminNumber,
+  formatAdminPercent,
+  formatAdminTime,
+  formatAdminWeekdayShort,
+} from '../../lib/adminI18n';
 import {
   buildClubAdminPath,
   cleanCourtDisplayName,
@@ -38,7 +47,7 @@ import {
   classifyAgendaDayBooking,
   extractBookingDateIso,
   extractBookingTimeHm,
-  getMemberRoleLabel,
+  getAdminMemberRoleLabel,
   isOpenMatchLiveAt,
 } from '../../lib/demoMetrics';
 
@@ -82,11 +91,11 @@ const getVenueBadgeInfo = (venueId?: string) => {
   return { name: 'Narón', dot: 'bg-[#64748B]', accent: 'border-l-[#64748B]' };
 };
 
-const getShortSurfaceLabel = (courtType?: string) => {
+const getShortSurfaceLabel = (courtType?: string, lang?: string) => {
   const raw = (courtType || 'Indoor').toLowerCase();
-  if (raw.includes('outdoor')) return 'Outdoor';
-  if (raw.includes('panor')) return 'Panorámica';
-  return 'Indoor';
+  if (raw.includes('outdoor')) return adminT(lang, 'agenda.surface.outdoor');
+  if (raw.includes('panor')) return adminT(lang, 'agenda.surface.panoramic');
+  return adminT(lang, 'agenda.surface.indoor');
 };
 
 export const AdminAgenda: React.FC = () => {
@@ -110,8 +119,9 @@ export const AdminAgenda: React.FC = () => {
     agendaDate,
     setAgendaDate,
     setAgendaScrollY,
-    t,
+    adminLanguage,
   } = useApp();
+  const currency = currentTenant?.currency || 'EUR';
 
   const todayIso = getTodayIso();
   const currentDate = agendaDate || todayIso;
@@ -217,32 +227,28 @@ export const AdminAgenda: React.FC = () => {
     try {
       const parts = currentDate.split('-').map(Number);
       const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' });
-      const month = d.toLocaleDateString('es-ES', { month: 'short' });
-      const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1).replace('.', '');
-      const cleanMonth = month.toLowerCase().replace('.', '');
+      const capWeekday = formatAdminWeekdayShort(adminLanguage, d);
+      const cleanMonth = formatAdminMonthShort(adminLanguage, d);
       if (isViewingToday) {
-        return `Hoy, ${d.getDate()} ${cleanMonth}`;
+        return `${adminT(adminLanguage, 'agenda.today')}, ${d.getDate()} ${cleanMonth}`;
       }
       return `${capWeekday}, ${d.getDate()} ${cleanMonth}`;
     } catch {
       return currentDate;
     }
-  }, [currentDate, isViewingToday]);
+  }, [currentDate, isViewingToday, adminLanguage]);
 
   const formattedDayTitleLabel = useMemo(() => {
     try {
       const parts = currentDate.split('-').map(Number);
       const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' });
-      const month = d.toLocaleDateString('es-ES', { month: 'short' });
-      const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1).replace('.', '');
-      const cleanMonth = month.toLowerCase().replace('.', '');
+      const capWeekday = formatAdminWeekdayShort(adminLanguage, d);
+      const cleanMonth = formatAdminMonthShort(adminLanguage, d);
       return `${capWeekday}, ${d.getDate()} ${cleanMonth}`;
     } catch {
       return currentDate;
     }
-  }, [currentDate]);
+  }, [currentDate, adminLanguage]);
 
   const availableVenues = useMemo(() => {
     const accessible = getAccessibleVenues();
@@ -344,8 +350,8 @@ export const AdminAgenda: React.FC = () => {
 
   const convertBookingToDrawer = (b: Booking): ReservationDrawerData => {
     const timeSlot = `${b.startTime.split('T')[1]?.slice(0, 5) || ''} - ${b.endTime?.split('T')[1]?.slice(0, 5) || ''}`;
-    const bookingState = resolveBookingStatus(b);
-    const paymentState = resolvePaymentStatus(b);
+    const bookingState = resolveBookingStatus(b, nowMs, adminLanguage);
+    const paymentState = resolvePaymentStatus(b, adminLanguage);
 
     const court = courts.find((c) => c.id === b.courtId);
     const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
@@ -368,8 +374,8 @@ export const AdminAgenda: React.FC = () => {
       creatorName: b.creatorName,
       creatorPhone: customer?.phone || '+34 611 22 33 44',
       creatorMemberNum: customer?.isMember
-        ? `${getMemberRoleLabel(b.creatorName)} #${customer.memberNum}`
-        : 'Cliente',
+        ? `${getAdminMemberRoleLabel(b.creatorName, adminLanguage)} #${customer.memberNum}`
+        : adminT(adminLanguage, 'dialog.client'),
       totalPrice: b.totalPrice,
       paymentStatus: b.paymentStatus,
       bookingStatusCode: b.status,
@@ -380,11 +386,13 @@ export const AdminAgenda: React.FC = () => {
       title:
         b.title ||
         (b.category === 'academy'
-          ? 'Clase de Escuela'
+          ? adminT(adminLanguage, 'dialog.category.academy')
           : b.isSplitPayment
-          ? 'Pádel Abierto'
-          : `Reserva ${cleanCourtDisplayName(b.courtName || court?.name)}`),
-      sport: 'Pádel Indoor WPT',
+          ? adminT(adminLanguage, 'dialog.category.match')
+          : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', {
+              court: cleanCourtDisplayName(b.courtName || court?.name),
+            })),
+      sport: adminT(adminLanguage, 'agenda.drawer.sportDefault'),
       mode: b.mode || 'friendly',
       gender: b.gender || 'mixed',
       matchScore: b.matchScore,
@@ -395,8 +403,10 @@ export const AdminAgenda: React.FC = () => {
           level: p.level ?? pCust?.level ?? 4.0,
           paid: p.paid,
           amount: p.amount,
-          paymentMethod: p.paid ? 'Online / Monedero' : 'Pendiente de cobro',
-          statusText: p.paid ? 'Pagado' : paymentState.label,
+          paymentMethod: p.paid
+            ? adminT(adminLanguage, 'agenda.drawer.paymentDone')
+            : adminT(adminLanguage, 'agenda.drawer.paymentPending'),
+          statusText: p.paid ? adminT(adminLanguage, 'agenda.paid') : paymentState.label,
         };
       }),
       notes: b.notes,
@@ -469,21 +479,28 @@ export const AdminAgenda: React.FC = () => {
     const venueObj = availableVenues.find((v) => v.id === selectedCourtInfo.venueId);
     return {
       count: courtList.length,
-      bookedHours: (bookedMinutes / 60).toFixed(1).replace(/\.0$/, '').replace('.', ','),
+      bookedHours: formatAdminNumber(
+        adminLanguage,
+        bookedMinutes / 60,
+        bookedMinutes % 60 === 0 ? 0 : 1
+      ),
       occupancyPct,
       venueLabel: cleanVenueShortName(venueObj?.shortName || venueObj?.name, selectedCourtInfo.venueId),
     };
-  }, [selectedCourtInfo, bookingsByCourt, availableVenues]);
+  }, [selectedCourtInfo, bookingsByCourt, availableVenues, adminLanguage]);
 
   return (
     <div className="max-w-7xl mx-auto pb-10 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* 1. CABECERA ESTÁNDAR (28px) + BOTÓN PRIMARIO + (48px) */}
       <AdminSectionHeader
-        title={t('agenda.title', 'Reservas')}
+        title={adminT(adminLanguage, 'agenda.title')}
         allowAllVenues={true}
         rightDatum={
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-            {dayBookings.length} res. · {displayedCourts.length} pistas
+            {adminT(adminLanguage, 'agenda.headerCount', {
+              bookings: dayBookings.length,
+              courts: displayedCourts.length,
+            })}
           </span>
         }
         rightSlot={
@@ -491,8 +508,8 @@ export const AdminAgenda: React.FC = () => {
             type="button"
             onClick={() => handleNewBooking()}
             className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-            title="Nueva reserva"
-            aria-label="Nueva reserva"
+            title={adminT(adminLanguage, 'agenda.newBooking')}
+            aria-label={adminT(adminLanguage, 'agenda.newBooking')}
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
@@ -505,8 +522,8 @@ export const AdminAgenda: React.FC = () => {
           type="button"
           onClick={() => stepDate(-1)}
           className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] active:scale-95 transition cursor-pointer shrink-0"
-          title="Día anterior"
-          aria-label="Día anterior"
+          title={adminT(adminLanguage, 'agenda.prevDay')}
+          aria-label={adminT(adminLanguage, 'agenda.prevDay')}
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -523,7 +540,7 @@ export const AdminAgenda: React.FC = () => {
                 if (e.target.value) setCurrentDate(e.target.value);
               }}
               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-              aria-label="Seleccionar fecha"
+              aria-label={adminT(adminLanguage, 'agenda.selectDate')}
             />
           </div>
 
@@ -536,17 +553,17 @@ export const AdminAgenda: React.FC = () => {
               }}
               className="min-h-[36px] px-3 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[12px] font-bold transition cursor-pointer active:scale-95 shrink-0"
             >
-              Hoy
+              {adminT(adminLanguage, 'agenda.today')}
             </button>
           ) : (
             <button
               type="button"
               onClick={() => scrollToCurrentTime('smooth')}
               className="min-h-[36px] px-3 rounded-full text-[12px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1 transition cursor-pointer shrink-0"
-              title="Ir a la hora actual"
+              title={adminT(adminLanguage, 'agenda.goToNow')}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ahora</span>
+              <span className="hidden sm:inline">{adminT(adminLanguage, 'agenda.now')}</span>
             </button>
           )}
         </div>
@@ -555,8 +572,8 @@ export const AdminAgenda: React.FC = () => {
           type="button"
           onClick={() => stepDate(1)}
           className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] active:scale-95 transition cursor-pointer shrink-0"
-          title="Día siguiente"
-          aria-label="Día siguiente"
+          title={adminT(adminLanguage, 'agenda.nextDay')}
+          aria-label={adminT(adminLanguage, 'agenda.nextDay')}
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -566,10 +583,14 @@ export const AdminAgenda: React.FC = () => {
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Cuadrante de pistas
+            {adminT(adminLanguage, 'agenda.gridTitle')}
           </h2>
           <span className="text-[12.5px] text-[#64748B] dark:text-slate-400 font-medium tabular-nums">
-            {displayedCourts.length} {displayedCourts.length === 1 ? 'pista' : 'pistas'} · desliza →
+            {adminT(
+              adminLanguage,
+              displayedCourts.length === 1 ? 'agenda.gridCourtCountOne' : 'agenda.gridCourtCountMany',
+              { count: displayedCourts.length }
+            )}
           </span>
         </div>
 
@@ -583,14 +604,14 @@ export const AdminAgenda: React.FC = () => {
               <div className="sticky top-0 z-30 flex bg-white dark:bg-[#0E2239] border-b border-slate-200/80 dark:border-[#1A314D]">
                 <div className="sticky left-0 z-40 w-[56px] sm:w-[68px] shrink-0 bg-white dark:bg-[#0E2239] border-r border-slate-100 dark:border-[#1A314D] px-1.5 py-3 flex items-center justify-center">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
-                    Hora
+                    {adminT(adminLanguage, 'agenda.hourHeader')}
                   </span>
                 </div>
 
                 {displayedCourts.map((court) => {
                   const venueInfo = getVenueBadgeInfo(court.venueId);
                   const shortCourt = cleanCourtDisplayName(court.name);
-                  const surfaceShort = getShortSurfaceLabel(court.courtType);
+                  const surfaceShort = getShortSurfaceLabel(court.courtType, adminLanguage);
 
                   return (
                     <button
@@ -598,7 +619,7 @@ export const AdminAgenda: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedCourtInfo(court)}
                       className="w-[116px] sm:w-[136px] shrink-0 snap-start px-2.5 py-2 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-center gap-0.5 text-left hover:bg-slate-50/90 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
-                      title={`Ver detalle de ${shortCourt}`}
+                      title={adminT(adminLanguage, 'agenda.viewCourtDetail', { court: shortCourt })}
                     >
                       <div className="flex items-center justify-between gap-1 w-full min-w-0">
                         <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
@@ -699,8 +720,14 @@ export const AdminAgenda: React.FC = () => {
                             }`}
                             aria-label={
                               slotDisabled
-                                ? `${cleanCourtDisplayName(court.name)} a las ${slot} (franja pasada)`
-                                : `Reservar ${cleanCourtDisplayName(court.name)} a las ${slot}`
+                                ? adminT(adminLanguage, 'agenda.slotPastAria', {
+                                    court: cleanCourtDisplayName(court.name),
+                                    slot: formatAdminTime(adminLanguage, slot),
+                                  })
+                                : adminT(adminLanguage, 'agenda.slotBookAria', {
+                                    court: cleanCourtDisplayName(court.name),
+                                    slot: formatAdminTime(adminLanguage, slot),
+                                  })
                             }
                           >
                             {!slotDisabled && (
@@ -730,8 +757,8 @@ export const AdminAgenda: React.FC = () => {
                             );
                             const startHm = booking.startTime.split('T')[1]?.slice(0, 5) || '';
                             const endHm = booking.endTime?.split('T')[1]?.slice(0, 5) || '';
-                            const bookingState = resolveBookingStatus(booking, nowMs);
-                            const paymentState = resolvePaymentStatus(booking);
+                            const bookingState = resolveBookingStatus(booking, nowMs, adminLanguage);
+                            const paymentState = resolvePaymentStatus(booking, adminLanguage);
                             const isFinished = bookingState.code === 'completed';
                             const isLive = bookingState.code === 'in_progress';
                             const isPaid = paymentState.code === 'paid';
@@ -765,7 +792,7 @@ export const AdminAgenda: React.FC = () => {
                                     {isPaid ? (
                                       <span
                                         className="w-4 h-4 rounded-full bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0"
-                                        title="Pagado"
+                                        title={adminT(adminLanguage, 'agenda.paid')}
                                       >
                                         <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
                                       </span>
@@ -779,7 +806,7 @@ export const AdminAgenda: React.FC = () => {
                                     )}
                                   </div>
                                   <div className="text-[10.5px] tabular-nums text-slate-500 dark:text-slate-400 leading-tight whitespace-nowrap">
-                                    {startHm}–{endHm}
+                                    {formatAdminTime(adminLanguage, startHm)}–{formatAdminTime(adminLanguage, endHm)}
                                   </div>
                                   {heightPx >= 112 && booking.title && (
                                     <div className="text-[10.5px] text-slate-600 dark:text-slate-300 truncate pt-0.5">
@@ -790,9 +817,13 @@ export const AdminAgenda: React.FC = () => {
 
                                 <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 pt-1 border-t border-slate-100 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums leading-tight">
                                   <span className="font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap shrink-0">
-                                    {isPlayerRole
-                                      ? formatEuro(booking.participants?.[0]?.amount ?? booking.totalPrice / 4)
-                                      : formatEuro(booking.totalPrice)}
+                                    {formatAdminCurrency(
+                                      adminLanguage,
+                                      isPlayerRole
+                                        ? booking.participants?.[0]?.amount ?? booking.totalPrice / 4
+                                        : booking.totalPrice,
+                                      currency
+                                    )}
                                   </span>
                                   {(isLive || isFinished) && (
                                     <span
@@ -846,20 +877,24 @@ export const AdminAgenda: React.FC = () => {
                                 <div className="min-w-0 space-y-0.5">
                                   <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
                                     <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white leading-tight whitespace-nowrap">
-                                      Partida {match.players.length}/4
+                                      {adminT(adminLanguage, 'agenda.matchLabel', { count: match.players.length })}
                                     </span>
                                     <span className="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 whitespace-nowrap">
-                                      {freeSpots > 0 ? `${freeSpots} lib` : 'Completa'}
+                                      {freeSpots > 0
+                                        ? adminT(adminLanguage, 'agenda.freeShort', { count: freeSpots })
+                                        : adminT(adminLanguage, 'agenda.full')}
                                     </span>
                                   </div>
                                   <div className="text-[10.5px] tabular-nums text-slate-600 dark:text-slate-300 leading-tight whitespace-nowrap">
-                                    {startHm}–{endHm}
+                                    {formatAdminTime(adminLanguage, startHm)}–{formatAdminTime(adminLanguage, endHm)}
                                   </div>
                                 </div>
 
                                 <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 pt-1 border-t border-slate-200/70 dark:border-[#1A314D]/70 text-[10.5px] tabular-nums leading-tight">
                                   <span className="font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap shrink-0">
-                                    {formatEuro(match.pricePerPlayer)}/pl
+                                    {adminT(adminLanguage, 'agenda.perPlayerShort', {
+                                      price: formatAdminCurrency(adminLanguage, match.pricePerPlayer, currency),
+                                    })}
                                   </span>
                                   {(isLiveMatch || isFinishedMatch) && (
                                     <span
@@ -867,7 +902,9 @@ export const AdminAgenda: React.FC = () => {
                                         isLiveMatch ? 'text-[#8B5CF6]' : 'text-slate-500 dark:text-slate-400'
                                       }`}
                                     >
-                                      {isLiveMatch ? 'En juego' : 'Finalizada'}
+                                      {isLiveMatch
+                                        ? adminT(adminLanguage, 'agenda.liveMatch')
+                                        : adminT(adminLanguage, 'agenda.completed')}
                                     </span>
                                   )}
                                 </div>
@@ -898,21 +935,21 @@ export const AdminAgenda: React.FC = () => {
             <span className="w-4 h-4 rounded-full bg-[#B7F229]/30 text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center justify-center">
               <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
             </span>
-            <span>Pagado</span>
+            <span>{adminT(adminLanguage, 'agenda.paid')}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] dark:bg-[#8B5CF6]/25 inline-flex items-center justify-center">
               <Clock className="w-2.5 h-2.5" />
             </span>
-            <span>Pendiente</span>
+            <span>{adminT(adminLanguage, 'agenda.pending')}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
-            <span>En curso</span>
+            <span>{adminT(adminLanguage, 'agenda.inProgress')}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#64748B]" />
-            <span>Finalizada</span>
+            <span>{adminT(adminLanguage, 'agenda.completed')}</span>
           </span>
         </div>
       </section>
@@ -922,10 +959,14 @@ export const AdminAgenda: React.FC = () => {
         <div className="flex flex-wrap items-baseline justify-between gap-2.5 border-b border-slate-200/70 dark:border-[#1A314D] pb-3">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Reservas del día
+              {adminT(adminLanguage, 'agenda.dayBookingsTitle')}
             </h2>
             <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap tabular-nums">
-              {`${formattedDayTitleLabel} · ${dayBookings.length}${dayOpenMatches.length > 0 ? ` + ${dayOpenMatches.length} part.` : ''}`}
+              {`${formattedDayTitleLabel} · ${dayBookings.length}${
+                dayOpenMatches.length > 0
+                  ? adminT(adminLanguage, 'agenda.dayMatchesSuffix', { count: dayOpenMatches.length })
+                  : ''
+              }`}
             </span>
           </div>
 
@@ -934,7 +975,7 @@ export const AdminAgenda: React.FC = () => {
             onClick={handleOpenAllBookings}
             className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
           >
-            <span>Todas</span>
+            <span>{adminT(adminLanguage, 'agenda.viewAll')}</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
@@ -946,10 +987,10 @@ export const AdminAgenda: React.FC = () => {
           trackClassName="flex items-center gap-2"
         >
           {[
-            { id: 'all' as const, label: 'Todas' },
-            { id: 'confirmed' as const, label: 'Confirmadas' },
-            { id: 'pending' as const, label: 'Pendientes' },
-            { id: 'completed' as const, label: 'Finalizadas' },
+            { id: 'all' as const, label: adminT(adminLanguage, 'agenda.filter.all') },
+            { id: 'confirmed' as const, label: adminT(adminLanguage, 'agenda.filter.confirmed') },
+            { id: 'pending' as const, label: adminT(adminLanguage, 'agenda.filter.pending') },
+            { id: 'completed' as const, label: adminT(adminLanguage, 'agenda.filter.completed') },
           ].map((chip) => {
             const active = agendaStatusFilter === chip.id;
             return (
@@ -980,12 +1021,12 @@ export const AdminAgenda: React.FC = () => {
             <Calendar className="w-8 h-8 mx-auto text-[#64748B] dark:text-slate-400" />
             <div className="space-y-1">
               <p className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
-                No hay reservas para este filtro
+                {adminT(adminLanguage, 'agenda.emptyTitle')}
               </p>
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">
                 {agendaStatusFilter === 'all'
-                  ? 'Todas las pistas están disponibles en esta fecha y sede.'
-                  : 'Prueba cambiando el filtro de estado o revisa el listado completo.'}
+                  ? adminT(adminLanguage, 'agenda.emptyAll')
+                  : adminT(adminLanguage, 'agenda.emptyFiltered')}
               </p>
             </div>
             {!isPastDate && agendaStatusFilter === 'all' && (
@@ -995,7 +1036,7 @@ export const AdminAgenda: React.FC = () => {
                 className="min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Crear reserva</span>
+                <span>{adminT(adminLanguage, 'agenda.createBooking')}</span>
               </button>
             )}
           </div>
@@ -1021,10 +1062,10 @@ export const AdminAgenda: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(selectedCourtInfo && selectedCourtStats)}
         onClose={() => setSelectedCourtInfo(null)}
-        title={selectedCourtInfo ? cleanCourtDisplayName(selectedCourtInfo.name) : 'Pista'}
+        title={selectedCourtInfo ? cleanCourtDisplayName(selectedCourtInfo.name) : adminT(adminLanguage, 'dialog.court')}
         subtitle={
           selectedCourtInfo && selectedCourtStats
-            ? `${selectedCourtStats.venueLabel} · ${formatEuro(selectedCourtInfo.hourlyRate)}/h`
+            ? `${selectedCourtStats.venueLabel} · ${formatAdminCurrency(adminLanguage, selectedCourtInfo.hourlyRate, currency)}/h`
             : undefined
         }
         maxWidthClass="sm:max-w-md"
@@ -1036,7 +1077,7 @@ export const AdminAgenda: React.FC = () => {
                 onClick={() => setSelectedCourtInfo(null)}
                 className="min-h-[46px] px-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white font-bold text-sm hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
               >
-                Cerrar
+                {adminT(adminLanguage, 'dialog.close')}
               </button>
               <button
                 type="button"
@@ -1049,7 +1090,7 @@ export const AdminAgenda: React.FC = () => {
                 className="min-h-[46px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Nueva reserva</span>
+                <span>{adminT(adminLanguage, 'agenda.newBooking')}</span>
               </button>
             </div>
           )
@@ -1073,7 +1114,7 @@ export const AdminAgenda: React.FC = () => {
                   <span className="truncate">{selectedCourtStats.venueLabel}</span>
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-xs text-xs font-bold tabular-nums shrink-0">
-                  {formatEuro(selectedCourtInfo.hourlyRate)}/h
+                  {formatAdminCurrency(adminLanguage, selectedCourtInfo.hourlyRate, currency)}/h
                 </span>
               </div>
             </div>
@@ -1081,37 +1122,44 @@ export const AdminAgenda: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3">
                 <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
-                  Superficie
+                  {adminT(adminLanguage, 'agenda.courtSheet.surface')}
                 </span>
                 <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white truncate block mt-0.5">
-                  {getShortSurfaceLabel(selectedCourtInfo.courtType)}
+                  {getShortSurfaceLabel(selectedCourtInfo.courtType, adminLanguage)}
                 </span>
               </div>
 
               <div className="rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3">
                 <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
-                  Ocupación
+                  {adminT(adminLanguage, 'agenda.courtSheet.occupancy')}
                 </span>
                 <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white tabular-nums block mt-0.5">
-                  {selectedCourtStats.occupancyPct}% · {selectedCourtStats.count} res.
+                  {formatAdminPercent(adminLanguage, selectedCourtStats.occupancyPct)} ·{' '}
+                  {adminT(adminLanguage, 'agenda.courtSheet.bookingsShort', {
+                    count: selectedCourtStats.count,
+                  })}
                 </span>
               </div>
 
               <div className="rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3">
                 <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
-                  Iluminación
+                  {adminT(adminLanguage, 'agenda.courtSheet.lighting')}
                 </span>
                 <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1 mt-0.5">
                   <Zap className={`w-3.5 h-3.5 shrink-0 ${selectedCourtInfo.isLightOn ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#64748B] dark:text-slate-400'}`} />
-                  <span>{selectedCourtInfo.isLightOn ? 'Activa' : 'Auto'}</span>
+                  <span>
+                    {selectedCourtInfo.isLightOn
+                      ? adminT(adminLanguage, 'agenda.courtSheet.lightOn')
+                      : adminT(adminLanguage, 'agenda.courtSheet.lightAuto')}
+                  </span>
                 </span>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[12px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
-                <span>Uso en {formattedDayTitleLabel}</span>
-                <span>{selectedCourtStats.bookedHours} h reservadas</span>
+                <span>{adminT(adminLanguage, 'agenda.courtSheet.usageOn', { day: formattedDayTitleLabel })}</span>
+                <span>{adminT(adminLanguage, 'agenda.courtSheet.bookedHours', { hours: selectedCourtStats.bookedHours })}</span>
               </div>
               <div className="h-2 w-full rounded-full bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden border border-[#E5E7EB]/60 dark:border-[#1A314D]">
                 <div

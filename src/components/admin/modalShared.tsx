@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CustomerItem, UserSession } from '../../context/AppContext';
+import { adminT, getAdminLocaleTag } from '../../lib/adminI18n';
 
 export const WhatsAppMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg
@@ -265,7 +266,8 @@ export const formatModalDateEs = (
   raw?: string,
   options?: { compact?: boolean; language?: string }
 ): string => {
-  const locale = options?.language === 'en' ? 'en-US' : 'es-ES';
+  const lang = options?.language || 'es';
+  const locale = getAdminLocaleTag(lang);
   const { hasExplicitDate, dateObj } = parseSafeDateParts(raw);
 
   const weekday = dateObj.toLocaleDateString(locale, { weekday: options?.compact ? 'short' : 'long' });
@@ -273,26 +275,31 @@ export const formatModalDateEs = (
   const capWeekday = (weekday.charAt(0).toUpperCase() + weekday.slice(1)).replace(/\.$/, '');
   const cleanMonth = month.replace(/\.$/, '');
   const formattedMonth =
-    locale === 'es-ES'
+    lang === 'es' || lang === 'gl' || lang === 'pt' || lang === 'it'
       ? cleanMonth.toLowerCase()
       : cleanMonth.charAt(0).toUpperCase() + cleanMonth.slice(1);
   const day = dateObj.getDate();
   const year = dateObj.getFullYear();
 
   if (!hasExplicitDate) {
-    const todayPrefix = options?.language === 'en' ? 'Today' : 'Hoy';
-    return options?.compact
-      ? `${todayPrefix} · ${capWeekday}, ${day} ${formattedMonth}`
-      : `${todayPrefix} · ${capWeekday}, ${day} de ${formattedMonth}`;
+    const todayPrefix = adminT(lang, 'dialog.today', undefined, 'Hoy');
+    if (options?.compact) {
+      return `${todayPrefix} · ${capWeekday}, ${day} ${formattedMonth}`;
+    }
+    const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(dateObj);
+    return `${todayPrefix} · ${capWeekday}, ${dayMonth}`;
   }
 
   if (options?.compact) {
     return `${capWeekday}, ${day} ${formattedMonth} ${year}`;
   }
 
-  return locale === 'en-US'
-    ? `${capWeekday}, ${formattedMonth} ${day}, ${year}`
-    : `${capWeekday}, ${day} de ${formattedMonth}, ${year}`;
+  const fullBody = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(dateObj);
+  return `${capWeekday}, ${fullBody}`;
 };
 
 export const extractIsoDateSafe = (raw?: string): string => {

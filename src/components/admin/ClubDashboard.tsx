@@ -27,6 +27,7 @@ import { AdminOpenMatchCard } from './AdminOpenMatchCard';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { getTodayIso } from '../../lib/format';
 import {
+  adminT,
   formatAdminCurrency,
   formatAdminDate,
   formatAdminPercent,
@@ -43,7 +44,7 @@ import {
 import {
   computeLiveCourtOccupancy,
   computeTodayBookingMetrics,
-  getMemberRoleLabel,
+  getAdminMemberRoleLabel,
 } from '../../lib/demoMetrics';
 
 export const ClubDashboard: React.FC = () => {
@@ -102,8 +103,8 @@ export const ClubDashboard: React.FC = () => {
   }, [consumeScrollSnapshot]);
 
   const navConfig = React.useMemo(
-    () => getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues),
-    [currentTenant, currentUser, isMultiVenue, venues]
+    () => getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage),
+    [currentTenant, currentUser, isMultiVenue, venues, adminLanguage]
   );
   const allowedTabs = React.useMemo(
     () => new Set(navConfig.allItems.map((item) => item.id)),
@@ -121,33 +122,39 @@ export const ClubDashboard: React.FC = () => {
           tab: 'agenda' as const,
           path: '/gestion/reservas',
           icon: Calendar,
-          label: navConfig.isAcademy ? 'Horarios' : 'Reservas',
+          label: navConfig.isAcademy
+            ? adminT(adminLanguage, 'dash.qa.schedules')
+            : adminT(adminLanguage, 'dash.qa.bookings'),
         },
-        { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
-        { tab: 'tournaments' as const, path: '/gestion/competiciones', icon: Award, label: 'Competiciones' },
+        { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: adminT(adminLanguage, 'dash.qa.matches') },
+        { tab: 'tournaments' as const, path: '/gestion/competiciones', icon: Award, label: adminT(adminLanguage, 'dash.qa.tournaments') },
         {
           tab: 'academy' as const,
           path: '/gestion/escuela',
           icon: GraduationCap,
-          label: navConfig.isAcademy ? 'Cursos' : 'Escuela',
+          label: navConfig.isAcademy
+            ? adminT(adminLanguage, 'dash.qa.courses')
+            : adminT(adminLanguage, 'dash.qa.school'),
         },
-        { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
+        { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: adminT(adminLanguage, 'dash.qa.pos') },
         {
           tab: 'customers' as const,
           path: '/gestion/socios',
           icon: Users,
-          label: navConfig.isAcademy ? 'Alumnos' : 'Clientes',
+          label: navConfig.isAcademy
+            ? adminT(adminLanguage, 'dash.qa.students')
+            : adminT(adminLanguage, 'dash.qa.customers'),
         },
-        { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Pagos' },
-        { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: 'Equipos' },
-        { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Layers, label: 'Pistas' },
-        { tab: 'shop' as const, path: '/gestion/tienda', icon: ShoppingBag, label: 'Tienda' },
-        { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
-        { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: 'Agente IA' },
-        { tab: 'subscription' as const, path: '/gestion/suscripcion', icon: Briefcase, label: 'Plan Pro' },
-        { tab: 'settings' as const, path: '/gestion/ajustes', icon: Settings, label: 'Ajustes' },
+        { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: adminT(adminLanguage, 'dash.qa.payments') },
+        { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: adminT(adminLanguage, 'dash.qa.teams') },
+        { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Layers, label: adminT(adminLanguage, 'dash.qa.courts') },
+        { tab: 'shop' as const, path: '/gestion/tienda', icon: ShoppingBag, label: adminT(adminLanguage, 'dash.qa.shop') },
+        { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: adminT(adminLanguage, 'dash.qa.myWeb') },
+        { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: adminT(adminLanguage, 'dash.qa.aiAgent') },
+        { tab: 'subscription' as const, path: '/gestion/suscripcion', icon: Briefcase, label: adminT(adminLanguage, 'dash.qa.planPro') },
+        { tab: 'settings' as const, path: '/gestion/ajustes', icon: Settings, label: adminT(adminLanguage, 'dash.qa.settings') },
       ].filter((item) => allowedTabs.has(item.tab)),
-    [allowedTabs, navConfig.isAcademy]
+    [allowedTabs, navConfig.isAcademy, adminLanguage]
   );
 
   const todayIso = getTodayIso();
@@ -170,7 +177,7 @@ export const ClubDashboard: React.FC = () => {
   );
 
   const activeVenueLabel = isConsolidatedView
-    ? 'Todas las sedes'
+    ? adminT(adminLanguage, 'venue.allVenues')
     : cleanVenueShortName(selectedVenue.shortName || selectedVenue.name, selectedVenueId);
 
   const {
@@ -262,7 +269,7 @@ export const ClubDashboard: React.FC = () => {
       const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
       const startHm = b.startTime.split('T')[1]?.slice(0, 5) || '18:00';
       const endHm = b.endTime?.split('T')[1]?.slice(0, 5) || '19:30';
-      const bookingState = resolveBookingStatus(b);
+      const bookingState = resolveBookingStatus(b, Date.now(), adminLanguage);
 
       return {
         id: b.id,
@@ -279,18 +286,18 @@ export const ClubDashboard: React.FC = () => {
         creatorName: b.creatorName,
         creatorPhone: customer?.phone || '+34 611 22 33 44',
         creatorMemberNum: customer?.isMember
-          ? `${getMemberRoleLabel(b.creatorName)} #${customer.memberNum}`
-          : 'Cliente',
+          ? `${getAdminMemberRoleLabel(b.creatorName, adminLanguage)} #${customer.memberNum}`
+          : adminT(adminLanguage, 'dialog.client'),
         category: b.category || (b.isSplitPayment ? 'match' : 'private'),
         mode: b.mode || 'friendly',
         gender: b.gender || 'mixed',
         title:
           b.title ||
           (b.category === 'academy'
-            ? 'Clase de Escuela'
+            ? adminT(adminLanguage, 'dialog.category.academy')
             : b.isSplitPayment
-              ? 'Pádel Abierto'
-              : 'Reserva Privada'),
+              ? adminT(adminLanguage, 'dialog.category.match')
+              : adminT(adminLanguage, 'dialog.category.privateAlt')),
         status: bookingState.label,
         bookingStatusCode: b.status,
         paymentStatus: b.paymentStatus,
@@ -310,7 +317,7 @@ export const ClubDashboard: React.FC = () => {
     });
 
     return { displayedBookings: mapped, isShowingNextScheduled: usingFutureFallback };
-  }, [bookings, courts, customers, venues, selectedVenueId, isConsolidatedView, todayIso]);
+  }, [bookings, courts, customers, venues, selectedVenueId, isConsolidatedView, todayIso, adminLanguage]);
 
   const navigateAdmin = (tab: Parameters<typeof setAdminTab>[0], subPath: string) => {
     setAdminTab(tab);
@@ -336,8 +343,8 @@ export const ClubDashboard: React.FC = () => {
               type="button"
               onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
               className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
-              title="Configuración"
-              aria-label="Configuración"
+              title={adminT(adminLanguage, 'dash.settingsAria')}
+              aria-label={adminT(adminLanguage, 'dash.settingsAria')}
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -351,7 +358,7 @@ export const ClubDashboard: React.FC = () => {
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Acciones rápidas
+            {adminT(adminLanguage, 'dash.quickActions')}
           </h2>
           {quickActionItems.length > 4 && (
             <button
@@ -359,7 +366,11 @@ export const ClubDashboard: React.FC = () => {
               onClick={() => setShowAllQuickActions(!showAllQuickActions)}
               className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors duration-200 motion-reduce:transition-none whitespace-nowrap shrink-0"
             >
-              <span>{showAllQuickActions ? 'Ver menos' : 'Ver más'}</span>
+              <span>
+                {showAllQuickActions
+                  ? adminT(adminLanguage, 'dash.seeLess')
+                  : adminT(adminLanguage, 'dash.seeMore')}
+              </span>
               <ArrowRight
                 className={`w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none ${
                   showAllQuickActions ? 'rotate-90' : ''
@@ -385,7 +396,7 @@ export const ClubDashboard: React.FC = () => {
             className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
             <Plus className="w-4 h-4 stroke-2 text-[#0B1A2D] shrink-0" />
-            <span>Nueva reserva</span>
+            <span>{adminT(adminLanguage, 'dash.newBooking')}</span>
           </button>
 
           {canOpenMatches ? (
@@ -400,7 +411,7 @@ export const ClubDashboard: React.FC = () => {
               className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-2 text-[#B7F229] shrink-0" />
-              <span>Nueva partida</span>
+              <span>{adminT(adminLanguage, 'dash.newMatch')}</span>
             </button>
           ) : (
             <button
@@ -409,7 +420,7 @@ export const ClubDashboard: React.FC = () => {
               className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
             >
               <GraduationCap className="w-4 h-4 stroke-2 text-[#B7F229] shrink-0" />
-              <span>Ver cursos</span>
+              <span>{adminT(adminLanguage, 'dash.viewCourses')}</span>
             </button>
           )}
         </div>
@@ -473,10 +484,10 @@ export const ClubDashboard: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Rendimiento en vivo
+            {adminT(adminLanguage, 'dash.livePerformance')}
           </h2>
           <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap shrink-0">
-            Hoy · {activeVenueLabel}
+            {adminT(adminLanguage, 'dash.todayVenue', { venue: activeVenueLabel })}
           </span>
         </div>
 
@@ -485,26 +496,33 @@ export const ClubDashboard: React.FC = () => {
             ? [
                 {
                   id: 'occupancy',
-                  label: 'Actividad del turno',
+                  label: adminT(adminLanguage, 'dash.metric.shiftActivity'),
                   value: formatAdminPercent(adminLanguage, occupancyPercentage),
-                  hint: `${occupiedCourtsCount}/${totalCourtsCount} pistas ahora · ${todayActiveBookings.length} reservas hoy`,
+                  hint: adminT(adminLanguage, 'dash.metric.shiftHint', {
+                    occupied: occupiedCourtsCount,
+                    total: totalCourtsCount,
+                    count: todayActiveBookings.length,
+                  }),
                   icon: Activity,
                   onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
                   progressPercent: occupancyPercentage,
                 },
                 {
                   id: 'revenue',
-                  label: 'Cobros de hoy',
+                  label: adminT(adminLanguage, 'dash.metric.todayCollections'),
                   value: formatAdminCurrency(adminLanguage, paidTodaySum, currentTenant.currency || 'EUR'),
-                  hint: `${paidFullCount} reservas cobradas`,
+                  hint: adminT(adminLanguage, 'dash.metric.collectedCount', { count: paidFullCount }),
                   icon: Euro,
                   onClick: () => navigateAdmin('pos_cafe', '/gestion/tpv'),
                 },
                 {
                   id: 'pending',
-                  label: 'Pendiente hoy',
+                  label: adminT(adminLanguage, 'dash.metric.pendingToday'),
                   value: formatAdminCurrency(adminLanguage, pendingTodaySum, currentTenant.currency || 'EUR'),
-                  hint: pendingTodaySum > 0 ? `${pendingTodayCount} por cobrar hoy` : 'Al día hoy',
+                  hint:
+                    pendingTodaySum > 0
+                      ? adminT(adminLanguage, 'dash.metric.pendingTodayHint', { count: pendingTodayCount })
+                      : adminT(adminLanguage, 'dash.metric.upToDate'),
                   icon: Clock,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
                 },
@@ -512,26 +530,36 @@ export const ClubDashboard: React.FC = () => {
             : [
                 {
                   id: 'occupancy',
-                  label: 'Ocupación actual',
+                  label: adminT(adminLanguage, 'dash.metric.occupancy'),
                   value: formatAdminPercent(adminLanguage, occupancyPercentage),
-                  hint: `${occupiedCourtsCount}/${totalCourtsCount} pistas en curso ahora`,
+                  hint: adminT(adminLanguage, 'dash.metric.occupancyHint', {
+                    occupied: occupiedCourtsCount,
+                    total: totalCourtsCount,
+                  }),
                   icon: Activity,
                   onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
                   progressPercent: occupancyPercentage,
                 },
                 {
                   id: 'bookings',
-                  label: 'Reservas hoy',
+                  label: adminT(adminLanguage, 'dash.metric.bookingsToday'),
                   value: formatAdminCurrency(adminLanguage, totalTodayBookingsAmount, currentTenant.currency || 'EUR'),
-                  hint: `Cobrado ${formatAdminCurrency(adminLanguage, paidTodaySum, currentTenant.currency || 'EUR')} · ${paidFullCount} pagadas de ${todayActiveBookings.length}`,
+                  hint: adminT(adminLanguage, 'dash.metric.bookingsTodayHint', {
+                    paid: formatAdminCurrency(adminLanguage, paidTodaySum, currentTenant.currency || 'EUR'),
+                    paidCount: paidFullCount,
+                    totalCount: todayActiveBookings.length,
+                  }),
                   icon: Euro,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
                 },
                 {
                   id: 'pending',
-                  label: 'Pendiente cobro',
+                  label: adminT(adminLanguage, 'dash.metric.pendingCollection'),
                   value: formatAdminCurrency(adminLanguage, pendingTodaySum, currentTenant.currency || 'EUR'),
-                  hint: pendingTodaySum > 0 ? `${pendingTodayCount} por liquidar` : 'Al día hoy',
+                  hint:
+                    pendingTodaySum > 0
+                      ? adminT(adminLanguage, 'dash.metric.pendingToSettle', { count: pendingTodayCount })
+                      : adminT(adminLanguage, 'dash.metric.upToDate'),
                   icon: Clock,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
                 },
@@ -601,7 +629,7 @@ export const ClubDashboard: React.FC = () => {
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2.5">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words min-w-0">
-              Partidas con plazas libres
+              {adminT(adminLanguage, 'dash.openMatchesTitle')}
             </h2>
 
             <button
@@ -609,7 +637,7 @@ export const ClubDashboard: React.FC = () => {
               onClick={() => navigateAdmin('matches', '/gestion/partidas')}
               className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
             >
-              <span>Ver partidas</span>
+              <span>{adminT(adminLanguage, 'dash.viewMatches')}</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
@@ -619,12 +647,12 @@ export const ClubDashboard: React.FC = () => {
               <Trophy className="w-7 h-7 text-[#64748B] dark:text-slate-500 mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-[15.5px] font-bold text-[#0B1A2D] dark:text-white">
-                  No hay partidas futuras con plazas libres
+                  {adminT(adminLanguage, 'dash.noOpenMatchesTitle')}
                 </h3>
                 <p className="text-[13px] text-[#64748B] dark:text-slate-400">
                   {isConsolidatedView
-                    ? 'No hay partidas futuras con plazas libres en este momento.'
-                    : `No hay partidas futuras con plazas libres en ${activeVenueLabel}. Cambia a Todas las sedes o revisa Partidas.`}
+                    ? adminT(adminLanguage, 'dash.noOpenMatchesAll')
+                    : adminT(adminLanguage, 'dash.noOpenMatchesVenue', { venue: activeVenueLabel })}
                 </p>
               </div>
             </div>
@@ -663,12 +691,12 @@ export const ClubDashboard: React.FC = () => {
         <div className="flex items-center justify-between gap-2.5">
           <div className="min-w-0">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-              Próximas reservas
+              {adminT(adminLanguage, 'dash.upcomingTitle')}
             </h2>
             <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
               {isShowingNextScheduled
-                ? `Próximas franjas · ${activeVenueLabel}`
-                : `Mostrando · ${activeVenueLabel}`}
+                ? adminT(adminLanguage, 'dash.upcomingFutureSub', { venue: activeVenueLabel })
+                : adminT(adminLanguage, 'dash.upcomingShowingSub', { venue: activeVenueLabel })}
             </p>
           </div>
 
@@ -677,7 +705,7 @@ export const ClubDashboard: React.FC = () => {
             onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
             className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
           >
-            <span>Todas</span>
+            <span>{adminT(adminLanguage, 'dash.viewAll')}</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
@@ -687,10 +715,10 @@ export const ClubDashboard: React.FC = () => {
             <Calendar className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
             <div className="space-y-1">
               <h3 className="text-[16px] font-bold text-[#0B1A2D] dark:text-white">
-                No hay reservas registradas en esta sede
+                {adminT(adminLanguage, 'dash.noBookingsTitle')}
               </h3>
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                Crea una reserva directa o cambia a Todas las sedes para revisar la red completa.
+                {adminT(adminLanguage, 'dash.noBookingsDesc')}
               </p>
             </div>
             <button
@@ -707,7 +735,7 @@ export const ClubDashboard: React.FC = () => {
               className="min-h-[48px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[13.5px] shadow-2xs transition-colors duration-200 motion-reduce:transition-none cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-2" />
-              <span>Crear reserva</span>
+              <span>{adminT(adminLanguage, 'dash.createBooking')}</span>
             </button>
           </div>
         ) : (

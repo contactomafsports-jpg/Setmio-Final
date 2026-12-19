@@ -1,4 +1,11 @@
 import type { Tenant } from '../types/database';
+import { SHELL_I18N } from './adminI18nShell';
+import { DASHBOARD_I18N } from './adminI18nDashboard';
+import { BOOKINGS_I18N } from './adminI18nBookings';
+import { BOOKING_MODALS_I18N } from './adminI18nBookingModals';
+import { MATCHES_I18N } from './adminI18nMatches';
+import { TOURNAMENTS_I18N } from './adminI18nTournaments';
+import { SCHOOL_I18N } from './adminI18nSchool';
 
 export type AdminLanguageCode = 'es' | 'gl' | 'en' | 'it' | 'pt' | 'sv';
 
@@ -2276,12 +2283,12 @@ const SV_DICT: Record<string, string> = {
 };
 
 const DICTS: Record<AdminLanguageCode, Record<string, string>> = {
-  es: ES_DICT,
-  gl: GL_DICT,
-  en: EN_DICT,
-  it: IT_DICT,
-  pt: PT_DICT,
-  sv: SV_DICT,
+  es: { ...ES_DICT, ...SHELL_I18N.es, ...DASHBOARD_I18N.es, ...BOOKINGS_I18N.es, ...BOOKING_MODALS_I18N.es, ...MATCHES_I18N.es, ...TOURNAMENTS_I18N.es, ...SCHOOL_I18N.es },
+  gl: { ...GL_DICT, ...SHELL_I18N.gl, ...DASHBOARD_I18N.gl, ...BOOKINGS_I18N.gl, ...BOOKING_MODALS_I18N.gl, ...MATCHES_I18N.gl, ...TOURNAMENTS_I18N.gl, ...SCHOOL_I18N.gl },
+  en: { ...EN_DICT, ...SHELL_I18N.en, ...DASHBOARD_I18N.en, ...BOOKINGS_I18N.en, ...BOOKING_MODALS_I18N.en, ...MATCHES_I18N.en, ...TOURNAMENTS_I18N.en, ...SCHOOL_I18N.en },
+  it: { ...IT_DICT, ...SHELL_I18N.it, ...DASHBOARD_I18N.it, ...BOOKINGS_I18N.it, ...BOOKING_MODALS_I18N.it, ...MATCHES_I18N.it, ...TOURNAMENTS_I18N.it, ...SCHOOL_I18N.it },
+  pt: { ...PT_DICT, ...SHELL_I18N.pt, ...DASHBOARD_I18N.pt, ...BOOKINGS_I18N.pt, ...BOOKING_MODALS_I18N.pt, ...MATCHES_I18N.pt, ...TOURNAMENTS_I18N.pt, ...SCHOOL_I18N.pt },
+  sv: { ...SV_DICT, ...SHELL_I18N.sv, ...DASHBOARD_I18N.sv, ...BOOKINGS_I18N.sv, ...BOOKING_MODALS_I18N.sv, ...MATCHES_I18N.sv, ...TOURNAMENTS_I18N.sv, ...SCHOOL_I18N.sv },
 };
 
 export function adminT(
@@ -2291,7 +2298,7 @@ export function adminT(
   fallback?: string
 ): string {
   const effective = getEffectiveAdminTranslationLang(lang);
-  let text = DICTS[effective][key] ?? ES_DICT[key] ?? fallback ?? key;
+  let text = DICTS[effective][key] ?? DICTS.es[key] ?? fallback ?? key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
@@ -2467,6 +2474,161 @@ const PAGE_TITLE_KEY_MAP: Record<string, string> = {
   'Mi web y dominio': 'page.domains.title',
   'Domótica IoT': 'page.smartCourts.title',
 };
+
+export function formatAdminLevel(
+  lang: string | undefined | null,
+  level: number | string | null | undefined,
+  decimals = 2
+): string {
+  const num =
+    typeof level === 'string'
+      ? parseFloat(level.replace(',', '.').replace(/[^\d.-]/g, ''))
+      : Number(level ?? 0);
+  const safeNum = Number.isFinite(num) ? num : 0;
+  return new Intl.NumberFormat(getAdminLocaleTag(lang), {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  }).format(safeNum);
+}
+
+export function formatAdminDateLong(
+  lang: string | undefined | null,
+  isoOrDate: string | Date | null | undefined
+): string {
+  if (!isoOrDate) return '—';
+  let dateObj: Date | null = null;
+  if (isoOrDate instanceof Date) {
+    dateObj = Number.isNaN(isoOrDate.getTime()) ? null : isoOrDate;
+  } else {
+    const raw = String(isoOrDate).trim();
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    dateObj = isoMatch
+      ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0)
+      : new Date(raw);
+    if (Number.isNaN(dateObj.getTime())) dateObj = null;
+  }
+  if (!dateObj) return String(isoOrDate);
+  const formatted = new Intl.DateTimeFormat(getAdminLocaleTag(lang), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(dateObj);
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+export function formatAdminDateFull(
+  lang: string | undefined | null,
+  isoOrDate: string | Date | null | undefined
+): string {
+  if (!isoOrDate) return '—';
+  let dateObj: Date | null = null;
+  if (isoOrDate instanceof Date) {
+    dateObj = Number.isNaN(isoOrDate.getTime()) ? null : isoOrDate;
+  } else {
+    const raw = String(isoOrDate).trim();
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    dateObj = isoMatch
+      ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0)
+      : new Date(raw);
+    if (Number.isNaN(dateObj.getTime())) dateObj = null;
+  }
+  if (!dateObj) return String(isoOrDate);
+  const formatted = new Intl.DateTimeFormat(getAdminLocaleTag(lang), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(dateObj);
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+export function formatAdminWeekdayShort(
+  lang: string | undefined | null,
+  isoOrDate: string | Date | null | undefined
+): string {
+  if (!isoOrDate) return '';
+  let dateObj: Date | null = null;
+  if (isoOrDate instanceof Date) {
+    dateObj = Number.isNaN(isoOrDate.getTime()) ? null : isoOrDate;
+  } else {
+    const raw = String(isoOrDate).trim();
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    dateObj = isoMatch
+      ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0)
+      : new Date(raw);
+    if (Number.isNaN(dateObj.getTime())) dateObj = null;
+  }
+  if (!dateObj) return '';
+  const wd = new Intl.DateTimeFormat(getAdminLocaleTag(lang), { weekday: 'short' }).format(dateObj);
+  const clean = wd.replace(/\.$/, '');
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+export function formatAdminMonthShort(
+  lang: string | undefined | null,
+  isoOrDate: string | Date | null | undefined
+): string {
+  if (!isoOrDate) return '';
+  let dateObj: Date | null = null;
+  if (isoOrDate instanceof Date) {
+    dateObj = Number.isNaN(isoOrDate.getTime()) ? null : isoOrDate;
+  } else {
+    const raw = String(isoOrDate).trim();
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    dateObj = isoMatch
+      ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0)
+      : new Date(raw);
+    if (Number.isNaN(dateObj.getTime())) dateObj = null;
+  }
+  if (!dateObj) return '';
+  return new Intl.DateTimeFormat(getAdminLocaleTag(lang), { month: 'short' })
+    .format(dateObj)
+    .replace(/\.$/, '');
+}
+
+const KNOWN_ROLE_SUFFIX_MAP: Record<string, string> = {
+  propietario: 'role.code.TENANT_OWNER',
+  'superadministrador': 'role.code.SUPERADMIN',
+  'admin club': 'role.code.TENANT_ADMIN',
+  'recepción': 'role.code.RECEPTION',
+  'recepcion': 'role.code.RECEPTION',
+  'recepción y pistas': 'role.reception.title',
+  'profesor': 'role.code.COACH',
+  'entrenador': 'role.code.COACH',
+  'dirección escuela': 'role.code.ACADEMY_MANAGER',
+  'atleta pro': 'role.code.PROFESSIONAL_PLAYER',
+  'organizador': 'role.code.TOURNAMENT_ORGANIZER',
+  'personal': 'role.code.STAFF',
+  'tienda': 'role.code.STORE_MANAGER',
+  'equipos': 'role.code.TEAM_MANAGER',
+  'jugador': 'role.code.PLAYER',
+  'tutor legal': 'role.code.PARENT_OR_GUARDIAN',
+};
+
+export function formatAdminUserDisplayName(
+  name: string | undefined | null,
+  role: string | undefined | null,
+  lang: string | undefined | null
+): string {
+  if (!name) return '';
+  const match = name.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+  if (!match) return name;
+  const baseName = match[1].trim();
+  const suffixRaw = match[2].trim().toLowerCase();
+  const mappedKey = KNOWN_ROLE_SUFFIX_MAP[suffixRaw];
+  if (mappedKey) {
+    return `${baseName} (${adminT(lang, mappedKey, undefined, match[2].trim())})`;
+  }
+  if (role) {
+    const roleKey = `role.code.${role.trim().toUpperCase()}`;
+    const translated = adminT(lang, roleKey, undefined, '');
+    if (translated && translated !== roleKey) {
+      return `${baseName} (${translated})`;
+    }
+  }
+  return name;
+}
 
 export function translateAdminPageTitle(lang: string | undefined | null, text: string): string {
   if (!text) return text;

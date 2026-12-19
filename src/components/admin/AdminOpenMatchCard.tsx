@@ -1,9 +1,17 @@
 import React from 'react';
 import { Building2, Clock, Plus } from 'lucide-react';
 import { Court, OpenMatch } from '../../types/database';
-import { ClubVenue } from '../../context/AppContext';
-import { formatEuro, formatLevelEs, getTodayIso } from '../../lib/format';
+import { ClubVenue, useApp } from '../../context/AppContext';
+import { getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminLevel,
+  formatAdminMonthShort,
+  formatAdminTime,
+  formatAdminWeekdayShort,
+} from '../../lib/adminI18n';
 import { extractTimeHmSafe, getInitials, parseSafeDateParts } from './modalShared';
 
 interface AdminOpenMatchCardProps {
@@ -14,19 +22,21 @@ interface AdminOpenMatchCardProps {
   onClick: () => void;
 }
 
-const formatCarouselMatchDateTime = (startTimeStr: string, todayIso: string): string => {
+const formatCarouselMatchDateTime = (
+  startTimeStr: string,
+  todayIso: string,
+  lang: string
+): string => {
   const matchDateIso = startTimeStr.includes('T')
     ? startTimeStr.split('T')[0]
     : startTimeStr.slice(0, 10);
-  const timePart = extractTimeHmSafe(startTimeStr, '19:30');
+  const timePart = formatAdminTime(lang, extractTimeHmSafe(startTimeStr, '19:30'));
   if (matchDateIso === todayIso || !startTimeStr.includes('T')) {
-    return `Hoy · ${timePart}`;
+    return `${adminT(lang, 'dialog.today')} · ${timePart}`;
   }
   const { dateObj } = parseSafeDateParts(startTimeStr);
-  const weekday = dateObj.toLocaleDateString('es-ES', { weekday: 'short' });
-  const capWeekday = (weekday.charAt(0).toUpperCase() + weekday.slice(1)).replace('.', '');
-  const month = dateObj.toLocaleDateString('es-ES', { month: 'short' });
-  const cleanMonth = month.toLowerCase().replace('.', '');
+  const capWeekday = formatAdminWeekdayShort(lang, dateObj);
+  const cleanMonth = formatAdminMonthShort(lang, dateObj);
   const dayNum = dateObj.getDate();
   return `${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
 };
@@ -38,6 +48,8 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
   showVenue,
   onClick,
 }) => {
+  const { adminLanguage, currentTenant } = useApp();
+  const currency = currentTenant?.currency || 'EUR';
   const todayIso = getTodayIso();
   const openSlots = Math.max(0, 4 - match.players.length);
   const socioPrice =
@@ -58,7 +70,11 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
   );
 
   const genderLabel =
-    match.gender === 'female' ? 'Femenina' : match.gender === 'mixed' ? 'Mixta' : 'Masculina';
+    match.gender === 'female'
+      ? adminT(adminLanguage, 'dialog.gender.female')
+      : match.gender === 'mixed'
+      ? adminT(adminLanguage, 'dialog.gender.mixed')
+      : adminT(adminLanguage, 'dialog.gender.male');
   const durationMin = match.durationMinutes || 90;
 
   return (
@@ -73,12 +89,15 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
           <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B1A2D] dark:text-white min-w-0">
             <Clock className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
             <span className="whitespace-nowrap tabular-nums">
-              {formatCarouselMatchDateTime(match.startTime, todayIso)}
+              {formatCarouselMatchDateTime(match.startTime, todayIso, adminLanguage)}
             </span>
           </div>
 
           <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] border border-[#B7F229] text-[11px] font-extrabold whitespace-nowrap shrink-0 tabular-nums">
-            {openSlots} {openSlots === 1 ? 'libre' : 'libres'}
+            {openSlots}{' '}
+            {openSlots === 1
+              ? adminT(adminLanguage, 'dialog.free')
+              : adminT(adminLanguage, 'dialog.freePlural')}
           </span>
         </div>
 
@@ -99,7 +118,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
               </span>
             )}
             <span className="whitespace-nowrap">
-              {genderLabel} · {durationMin} min
+              {genderLabel} · {durationMin} {adminT(adminLanguage, 'dialog.minShort')}
             </span>
           </div>
         </div>
@@ -110,26 +129,27 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] rounded-xl text-xs border border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
           <div className="font-medium text-[#64748B] dark:text-slate-300 flex items-center gap-1.5 min-w-0">
             <span className="text-[11px] uppercase tracking-wider text-[#64748B] dark:text-slate-400 font-bold whitespace-nowrap">
-              Nivel:
+              {adminT(adminLanguage, 'dialog.level')}:
             </span>
             <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-[12.5px] whitespace-nowrap tabular-nums">
-              {formatLevelEs(match.minLevel)} – {formatLevelEs(match.maxLevel)}
+              {formatAdminLevel(adminLanguage, match.minLevel)} –{' '}
+              {formatAdminLevel(adminLanguage, match.maxLevel)}
             </span>
           </div>
 
           <div className="text-right flex flex-col items-end leading-tight space-y-0.5 shrink-0">
             <div className="flex items-baseline gap-1 whitespace-nowrap">
               <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
-                Socio:
+                {adminT(adminLanguage, 'dialog.member')}:
               </span>{' '}
               <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                {formatEuro(socioPrice)}
+                {formatAdminCurrency(adminLanguage, socioPrice, currency)}
               </span>
             </div>
             <div className="flex items-baseline gap-1 text-[11px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-              <span className="font-medium">No socio:</span>{' '}
+              <span className="font-medium">{adminT(adminLanguage, 'dialog.nonMember')}:</span>{' '}
               <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-                {formatEuro(noSocioPrice)}
+                {formatAdminCurrency(adminLanguage, noSocioPrice, currency)}
               </span>
             </div>
           </div>
@@ -142,8 +162,12 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
               <div
                 key={`${match.id}-p-${idx}`}
                 className="relative shrink-0"
-                title={`${p.name} · Nivel ${formatLevelEs(p.level)} (${
-                  p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas'
+                title={`${p.name} · ${adminT(adminLanguage, 'dialog.level')} ${formatAdminLevel(adminLanguage, p.level)} (${
+                  p.position === 'drive'
+                    ? adminT(adminLanguage, 'dialog.drive')
+                    : p.position === 'reves'
+                    ? adminT(adminLanguage, 'dialog.reves')
+                    : adminT(adminLanguage, 'dialog.bothSides')
                 })`}
               >
                 <div
@@ -154,7 +178,11 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
                   {getInitials(p.name)}
                 </div>
                 <span className="absolute -bottom-1 -right-1 bg-[#0B1A2D] dark:bg-[#071220] text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-[#0E2239]">
-                  {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}
+                  {p.position === 'drive'
+                    ? adminT(adminLanguage, 'dialog.posD')
+                    : p.position === 'reves'
+                    ? adminT(adminLanguage, 'dialog.posR')
+                    : adminT(adminLanguage, 'dialog.posA')}
                 </span>
               </div>
             ))}
@@ -171,7 +199,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
           </div>
 
           <span className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
-            <span>ver detalle</span>
+            <span>{adminT(adminLanguage, 'dialog.viewDetail')}</span>
             <span aria-hidden="true">→</span>
           </span>
         </div>

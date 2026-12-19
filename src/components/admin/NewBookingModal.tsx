@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Booking, OpenMatch } from '../../types/database';
-import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
+import { getTodayIso } from '../../lib/format';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminTime,
+} from '../../lib/adminI18n';
 import {
   cleanCourtDisplayName,
   cleanVenueShortName,
@@ -11,7 +17,7 @@ import {
   extractBookingDateIso,
   extractBookingTimeHm,
   findScheduleOverlaps,
-  getMemberRoleLabel,
+  getAdminMemberRoleLabel,
 } from '../../lib/demoMetrics';
 import {
   Building2,
@@ -106,7 +112,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     triggerDemoToast,
     currentTenant,
     setAgendaDate,
+    adminLanguage,
   } = useApp();
+
+  const mt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
+    adminT(adminLanguage, key, params, fallback);
 
   const todayIso = getTodayIso();
   const isPage = variant === 'page';
@@ -213,18 +223,22 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         phone: c.phone,
         email: c.email,
         isMember: c.isMember,
-        label: `${c.name} (${c.isMember ? getMemberRoleLabel(c.name) : 'Cliente'}${c.phone ? ` · ${c.phone}` : ''})`,
+        label: `${c.name} (${
+          c.isMember
+            ? getAdminMemberRoleLabel(c.name, adminLanguage)
+            : adminT(adminLanguage, 'nb.client')
+        }${c.phone ? ` · ${c.phone}` : ''})`,
       }));
     }
     return [
-      { id: 'c-1', name: 'Carlos Méndez', phone: '+34 611 22 33 44', email: 'carlos.mendez@galiciapadel.com', isMember: true, label: 'Carlos Méndez (Socio #108 · 611 22 33 44)' },
-      { id: 'c-2', name: 'Laura Senra', phone: '+34 655 44 33 22', email: 'laura.senra@padelsanmateo.es', isMember: true, label: 'Laura Senra (Socia #214 · 655 44 33 22)' },
-      { id: 'c-3', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', isMember: true, label: 'Diego Soto (Socio #305 · 622 33 44 55)' },
-      { id: 'c-4', name: 'Mateo Varela', phone: '+34 600 11 22 33', email: 'mateo@padelsanmateo.es', isMember: true, label: 'Mateo Varela (Socio #412 · 600 11 22 33)' },
-      { id: 'c-5', name: 'Rosa Carballo', phone: '+34 633 11 44 22', email: 'rosa.carballo@email.es', isMember: true, label: 'Rosa Carballo (Socia #519 · 633 11 44 22)' },
-      { id: 'c-6', name: 'Rubén Loureiro', phone: '+34 666 77 88 99', email: 'ruben.loureiro@email.es', isMember: true, label: 'Rubén Loureiro (Socio #601 · 666 77 88 99)' },
+      { id: 'c-1', name: 'Carlos Méndez', phone: '+34 611 22 33 44', email: 'carlos.mendez@galiciapadel.com', isMember: true, label: `Carlos Méndez (${getAdminMemberRoleLabel('Carlos Méndez', adminLanguage)} #108 · 611 22 33 44)` },
+      { id: 'c-2', name: 'Laura Senra', phone: '+34 655 44 33 22', email: 'laura.senra@padelsanmateo.es', isMember: true, label: `Laura Senra (${getAdminMemberRoleLabel('Laura Senra', adminLanguage)} #214 · 655 44 33 22)` },
+      { id: 'c-3', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', isMember: true, label: `Diego Soto (${getAdminMemberRoleLabel('Diego Soto', adminLanguage)} #305 · 622 33 44 55)` },
+      { id: 'c-4', name: 'Mateo Varela', phone: '+34 600 11 22 33', email: 'mateo@padelsanmateo.es', isMember: true, label: `Mateo Varela (${getAdminMemberRoleLabel('Mateo Varela', adminLanguage)} #412 · 600 11 22 33)` },
+      { id: 'c-5', name: 'Rosa Carballo', phone: '+34 633 11 44 22', email: 'rosa.carballo@email.es', isMember: true, label: `Rosa Carballo (${getAdminMemberRoleLabel('Rosa Carballo', adminLanguage)} #519 · 633 11 44 22)` },
+      { id: 'c-6', name: 'Rubén Loureiro', phone: '+34 666 77 88 99', email: 'ruben.loureiro@email.es', isMember: true, label: `Rubén Loureiro (${getAdminMemberRoleLabel('Rubén Loureiro', adminLanguage)} #601 · 666 77 88 99)` },
     ];
-  }, [customers]);
+  }, [customers, adminLanguage]);
 
   const [selectedMember, setSelectedMember] = useState(clubRegisteredPlayers[0]?.label || 'Carlos Méndez (Socio #108)');
 
@@ -434,36 +448,39 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     const nextErrors: Record<string, string> = {};
 
     if (!formDate || (!isEditing && isPastDate)) {
-      nextErrors.date = 'Selecciona una fecha actual o futura.';
+      nextErrors.date = mt('nb.error.datePast');
     }
     if (!isEditing && isSlotInPast) {
-      nextErrors.time = 'Esta franja horaria ya ha pasado. Elige una hora futura.';
+      nextErrors.time = mt('nb.error.timePast');
     }
     if (!currentCourt) {
-      nextErrors.court = 'Selecciona una pista disponible.';
+      nextErrors.court = mt('nb.error.noCourt');
     } else if (currentCourtConflict && editStatus !== 'canceled') {
-      nextErrors.court = `${cleanCourtDisplayName(currentCourt.name)} está ocupada de ${currentCourtConflict.rangeLabel}.`;
+      nextErrors.court = mt('nb.error.courtBusy', {
+        court: cleanCourtDisplayName(currentCourt.name),
+        range: currentCourtConflict.rangeLabel,
+      });
     }
 
     if (isEditing && editTitularName.trim().length < 2) {
-      nextErrors.editTitularName = 'Introduce el nombre del titular.';
+      nextErrors.editTitularName = mt('nb.error.titular');
     }
 
     if (!isEditing && clientType === 'new') {
       if (newClientName.trim().length < 2) {
-        nextErrors.newClientName = 'Introduce el nombre completo del titular.';
+        nextErrors.newClientName = mt('nb.error.newName');
       }
       if (newClientPhone.trim().replace(/\D/g, '').length < 6) {
-        nextErrors.newClientPhone = 'Introduce un teléfono de contacto válido.';
+        nextErrors.newClientPhone = mt('nb.error.newPhone');
       }
     }
 
     if (!isEditing && clientType === 'club' && clubReasonPreset === 'Otro motivo oficial' && !customClubReason.trim()) {
-      nextErrors.customClubReason = 'Indica el motivo oficial de la reserva.';
+      nextErrors.customClubReason = mt('nb.error.clubReason');
     }
 
     if (!isEditing && clientType === 'block' && blockReasonPreset === 'Otro motivo personalizado' && !customBlockReason.trim()) {
-      nextErrors.customBlockReason = 'Indica el motivo del bloqueo.';
+      nextErrors.customBlockReason = mt('nb.error.blockReason');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -494,10 +511,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           bookings,
           openMatches,
           courts,
+          lang: adminLanguage,
         });
         if (overlapCheck.hasOverlap) {
           setFormErrors({ court: overlapCheck.message });
-          triggerDemoToast('Conflicto de horario', overlapCheck.message, 'warning');
+          triggerDemoToast(mt('nb.toast.conflict'), overlapCheck.message, 'warning');
           return;
         }
       }
@@ -521,8 +539,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         setAgendaDate(formDate);
       }
       triggerDemoToast(
-        'Reserva actualizada',
-        `${cleanCourtDisplayName(currentCourt.name)} · ${formatDateDdMmYyyy(formDate)} · ${formTime} (${formDuration} min).`,
+        mt('nb.toast.updated'),
+        mt('nb.toast.detail', {
+          court: cleanCourtDisplayName(currentCourt.name),
+          date: formatAdminDate(adminLanguage, formDate),
+          time: formatAdminTime(adminLanguage, formTime),
+          duration: formDuration,
+        }),
         'success'
       );
       onClose();
@@ -552,10 +575,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       bookings,
       openMatches,
       courts,
+      lang: adminLanguage,
     });
     if (createOverlap.hasOverlap) {
       setFormErrors({ court: createOverlap.message });
-      triggerDemoToast('Conflicto de horario', createOverlap.message, 'warning');
+      triggerDemoToast(mt('nb.toast.conflict'), createOverlap.message, 'warning');
       return;
     }
 
@@ -612,7 +636,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           name: p.name,
           paid: idx === 0 && paymentConfig !== 'online',
           amount: parseFloat(discounted.toFixed(2)),
-          statusText: idx === 0 ? 'Titular reserva' : 'Socio convocado (1/4)',
+          statusText: idx === 0 ? mt('nb.split.holderStatus') : mt('nb.split.invitedStatus'),
         };
       });
     } else {
@@ -632,10 +656,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     // 5. Payment config note
     const paymentConfigNote =
       paymentConfig === 'online'
-        ? 'Pago online exclusivo (Enlace remitido al titular)'
+        ? mt('nb.note.online')
         : paymentConfig === 'club'
-        ? 'Pago en club (Mostrador / TPV)'
-        : 'Pago flexible (Online o mostrador)';
+        ? mt('nb.note.club')
+        : mt('nb.note.both');
 
     // 6. Create Booking & keep agenda on booked date
     createBooking({
@@ -668,9 +692,9 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       gender: 'mixed',
       notes: `${paymentConfigNote}. ${
         clientType === 'block'
-          ? 'Bloqueo técnico de pista.'
+          ? mt('nb.note.block')
           : clientType === 'club'
-          ? 'Reserva institucional interna del club.'
+          ? mt('nb.note.clubInternal')
           : ''
       }`,
       participants,
@@ -681,8 +705,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     }
 
     triggerDemoToast(
-      clientType === 'block' ? 'Pista bloqueada' : 'Reserva confirmada',
-      `${cleanCourtDisplayName(currentCourt.name)} · ${formatDateDdMmYyyy(formDate)} · ${formTime} (${formDuration} min).`,
+      clientType === 'block' ? mt('nb.toast.blocked') : mt('nb.toast.confirmed'),
+      mt('nb.toast.detail', {
+        court: cleanCourtDisplayName(currentCourt.name),
+        date: formatAdminDate(adminLanguage, formDate),
+        time: formatAdminTime(adminLanguage, formTime),
+        duration: formDuration,
+      }),
       'success'
     );
 
@@ -705,10 +734,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
-                <span>Sede de la instalación</span>
+                <span>{mt('nb.venue.label')}</span>
               </span>
               <span className={ADMIN_FORM_HELPER_CLASS}>
-                {availableCourts.length} pistas disponibles
+                {mt('nb.venue.courtsAvailable', { count: availableCourts.length })}
               </span>
             </label>
             <select
@@ -728,7 +757,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             >
               {activeVenues.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {cleanVenueShortName(v.shortName || v.name, v.id)} — {v.courtsCount} pistas
+                  {mt('nb.venue.courtsOption', {
+                    venue: cleanVenueShortName(v.shortName || v.name, v.id),
+                    count: v.courtsCount,
+                  })}
                 </option>
               ))}
             </select>
@@ -741,7 +773,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="eb-titular" className={ADMIN_FORM_LABEL_CLASS}>
-                  Titular de la reserva <span className="text-rose-600">*</span>
+                  {mt('nb.titular.label')} <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="eb-titular"
@@ -764,7 +796,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               </div>
               <div>
                 <label htmlFor="eb-status" className={ADMIN_FORM_LABEL_CLASS}>
-                  Estado de la reserva
+                  {mt('nb.status.label')}
                 </label>
                 <select
                   id="eb-status"
@@ -772,10 +804,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   onChange={(e) => setEditStatus(e.target.value as Booking['status'])}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="confirmed">Confirmada</option>
-                  <option value="completed">Finalizada</option>
-                  <option value="no_show">No presentada</option>
-                  <option value="canceled">Cancelada</option>
+                  <option value="confirmed">{mt('nb.status.confirmed')}</option>
+                  <option value="completed">{mt('nb.status.completed')}</option>
+                  <option value="no_show">{mt('nb.status.no_show')}</option>
+                  <option value="canceled">{mt('nb.status.canceled')}</option>
                 </select>
               </div>
             </div>
@@ -784,14 +816,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <div className="space-y-2.5">
             <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
-              Tipo de operación
+              {mt('nb.opType.title')}
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-slate-100 dark:bg-[#071220] rounded-[22px] sm:rounded-full border border-slate-200/80 dark:border-[#1A314D]">
               {[
-                { id: 'existing' as const, label: 'Socio Club' },
-                { id: 'new' as const, label: 'Nuevo cliente' },
-                { id: 'club' as const, label: 'Reserva Club' },
-                { id: 'block' as const, label: 'Bloqueo pista' },
+                { id: 'existing' as const, label: mt('nb.opType.existing') },
+                { id: 'new' as const, label: mt('nb.opType.new') },
+                { id: 'club' as const, label: mt('nb.opType.club') },
+                { id: 'block' as const, label: mt('nb.opType.block') },
               ].map((opt) => {
                 const isActive = clientType === opt.id;
                 return (
@@ -826,7 +858,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 htmlFor="nb-existing-member"
                 className={ADMIN_FORM_LABEL_CLASS}
               >
-                Titular de la reserva
+                {mt('nb.titular.label')}
               </label>
               <select
                 id="nb-existing-member"
@@ -847,24 +879,24 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <div className="space-y-3.5 pt-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white">
-                  Datos del nuevo usuario
+                  {mt('nb.newClient.title')}
                 </span>
                 <span className="text-[11.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 bg-slate-100 dark:bg-[#132A45] px-2.5 py-0.5 rounded-full">
-                  Crea ficha CRM
+                  {mt('nb.newClient.badge')}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="nb-new-name" className={ADMIN_FORM_LABEL_CLASS}>
-                    Nombre completo <span className="text-rose-600">*</span>
+                    {mt('nb.newClient.fullName')} <span className="text-rose-600">*</span>
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       id="nb-new-name"
                       type="text"
-                      placeholder="Ej. Rodrigo Silva"
+                      placeholder={mt('nb.newClient.namePlaceholder')}
                       value={newClientName}
                       onChange={(e) => {
                         setNewClientName(e.target.value);
@@ -886,7 +918,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
                 <div>
                   <label htmlFor="nb-new-phone" className={ADMIN_FORM_LABEL_CLASS}>
-                    Teléfono <span className="text-rose-600">*</span>
+                    {mt('nb.newClient.phone')} <span className="text-rose-600">*</span>
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -916,14 +948,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
               <div>
                 <label htmlFor="nb-new-email" className={ADMIN_FORM_LABEL_CLASS}>
-                  Correo electrónico <span className="text-[#64748B] dark:text-slate-400 font-normal">(opcional)</span>
+                  {mt('nb.newClient.email')} <span className="text-[#64748B] dark:text-slate-400 font-normal">{mt('nb.newClient.optional')}</span>
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="nb-new-email"
                     type="email"
-                    placeholder="ejemplo@correo.com"
+                    placeholder={mt('nb.newClient.emailPlaceholder')}
                     value={newClientEmail}
                     onChange={(e) => setNewClientEmail(e.target.value)}
                     className={`${ADMIN_INPUT_CLASS} pl-10`}
@@ -938,7 +970,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="nb-club-reason" className={ADMIN_FORM_LABEL_CLASS}>
-                    Motivo / actividad
+                    {mt('nb.club.reasonLabel')}
                   </label>
                   <select
                     id="nb-club-reason"
@@ -946,17 +978,17 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     onChange={(e) => setClubReasonPreset(e.target.value)}
                     className={ADMIN_INPUT_CLASS}
                   >
-                    <option value="Entrenamiento de Equipo Federado">Entrenamiento de Equipo Federado</option>
-                    <option value="Clase Magistral / Clinic Oficial">Clase Magistral / Clinic Oficial</option>
-                    <option value="Reserva Institucional / Patrocinadores">Reserva Institucional / Patrocinadores</option>
-                    <option value="Evento Interno / Actividad Social">Evento Interno / Actividad Social</option>
-                    <option value="Calibración y Pruebas Domóticas">Calibración y Pruebas Domóticas</option>
-                    <option value="Otro motivo oficial">Otro motivo oficial (especificar)</option>
+                    <option value="Entrenamiento de Equipo Federado">{mt('nb.club.reason.training')}</option>
+                    <option value="Clase Magistral / Clinic Oficial">{mt('nb.club.reason.clinic')}</option>
+                    <option value="Reserva Institucional / Patrocinadores">{mt('nb.club.reason.institutional')}</option>
+                    <option value="Evento Interno / Actividad Social">{mt('nb.club.reason.social')}</option>
+                    <option value="Calibración y Pruebas Domóticas">{mt('nb.club.reason.domotics')}</option>
+                    <option value="Otro motivo oficial">{mt('nb.club.reason.other')}</option>
                   </select>
                 </div>
                 <div>
                   <label htmlFor="nb-club-resp" className={ADMIN_FORM_LABEL_CLASS}>
-                    Responsable
+                    {mt('nb.club.responsible')}
                   </label>
                   <input
                     id="nb-club-resp"
@@ -971,7 +1003,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <div>
                   <input
                     type="text"
-                    placeholder="Escribe el motivo oficial de la reserva..."
+                    placeholder={mt('nb.club.customPlaceholder')}
                     value={customClubReason}
                     onChange={(e) => setCustomClubReason(e.target.value)}
                     className={ADMIN_INPUT_CLASS}
@@ -985,7 +1017,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               )}
               <p className="text-[12px] text-[#64748B] dark:text-slate-300 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3 rounded-[15px] flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>Se registrará a tarifa 0,00 € con control domótico y código de acceso activo.</span>
+                <span>{mt('nb.club.info', { price: formatAdminCurrency(adminLanguage, 0) })}</span>
               </p>
             </div>
           )}
@@ -995,7 +1027,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="nb-block-reason" className={ADMIN_FORM_LABEL_CLASS}>
-                    Motivo de bloqueo
+                    {mt('nb.block.reasonLabel')}
                   </label>
                   <select
                     id="nb-block-reason"
@@ -1003,18 +1035,18 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     onChange={(e) => setBlockReasonPreset(e.target.value)}
                     className={ADMIN_INPUT_CLASS}
                   >
-                    <option value="Mantenimiento y limpieza de césped">Mantenimiento y limpieza de césped</option>
-                    <option value="Reparación de red y postes">Reparación de red y postes</option>
-                    <option value="Revisión técnica de iluminación LED">Revisión técnica de iluminación LED</option>
-                    <option value="Sustitución / Reparación de cristal">Sustitución / Reparación de cristal</option>
-                    <option value="Condiciones meteorológicas adversas">Condiciones meteorológicas adversas</option>
-                    <option value="Entrenamiento oficial del club">Entrenamiento oficial del club</option>
-                    <option value="Otro motivo personalizado">Otro motivo personalizado (redactar)</option>
+                    <option value="Mantenimiento y limpieza de césped">{mt('nb.block.reason.turf')}</option>
+                    <option value="Reparación de red y postes">{mt('nb.block.reason.net')}</option>
+                    <option value="Revisión técnica de iluminación LED">{mt('nb.block.reason.led')}</option>
+                    <option value="Sustitución / Reparación de cristal">{mt('nb.block.reason.glass')}</option>
+                    <option value="Condiciones meteorológicas adversas">{mt('nb.block.reason.weather')}</option>
+                    <option value="Entrenamiento oficial del club">{mt('nb.block.reason.training')}</option>
+                    <option value="Otro motivo personalizado">{mt('nb.block.reason.other')}</option>
                   </select>
                 </div>
                 <div>
                   <label htmlFor="nb-block-resp" className={ADMIN_FORM_LABEL_CLASS}>
-                    Responsable
+                    {mt('nb.club.responsible')}
                   </label>
                   <input
                     id="nb-block-resp"
@@ -1029,7 +1061,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <div>
                   <input
                     type="text"
-                    placeholder="Ej. Torneo express o arreglo urgente"
+                    placeholder={mt('nb.block.customPlaceholder')}
                     value={customBlockReason}
                     onChange={(e) => setCustomBlockReason(e.target.value)}
                     className={ADMIN_INPUT_CLASS}
@@ -1043,7 +1075,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               )}
               <div className={`flex items-center gap-2 ${ADMIN_FORM_HELPER_CLASS}`}>
                 <Lock className="w-4 h-4 shrink-0" />
-                <span>La pista quedará bloqueada en el cuadrante y no se ofrecerá en la web pública.</span>
+                <span>{mt('nb.block.info')}</span>
               </div>
             </div>
           )}
@@ -1054,18 +1086,18 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <div className="flex items-center justify-between gap-2">
             <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
-              Fecha, horario y pista
+              {mt('nb.schedule.title')}
             </h2>
             <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] px-2.5 py-0.5 rounded-full tabular-nums">
               <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <span>{formTime}–{formatMinsToHm(selectedEndMins)}</span>
+              <span>{formatAdminTime(adminLanguage, formTime)}–{formatAdminTime(adminLanguage, formatMinsToHm(selectedEndMins))}</span>
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="nb-date" className={ADMIN_FORM_LABEL_CLASS}>
-                Fecha de reserva <span className="text-rose-600">*</span>
+                {mt('nb.schedule.date')} <span className="text-rose-600">*</span>
               </label>
               <div className="relative">
                 <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1093,7 +1125,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
             <div>
               <label htmlFor="nb-court" className={ADMIN_FORM_LABEL_CLASS}>
-                Pista asignada <span className="text-rose-600">*</span>
+                {mt('nb.schedule.court')} <span className="text-rose-600">*</span>
               </label>
               <select
                 id="nb-court"
@@ -1113,8 +1145,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   const courtVenueShort = cleanVenueShortName(courtVenue?.shortName || courtVenue?.name, court.venueId);
                   return (
                     <option key={court.id} value={court.id}>
-                      {courtVenueShort} · {label} ({formatEuro(court.hourlyRate)}/h)
-                      {conflict ? ` · Ocupada ${conflict.rangeLabel}` : ' · Libre'}
+                      {courtVenueShort} · {label} ({formatAdminCurrency(adminLanguage, court.hourlyRate)}/h)
+                      {conflict
+                        ? ` · ${mt('nb.schedule.courtBusy', { range: conflict.rangeLabel })}`
+                        : ` · ${mt('nb.schedule.courtFree')}`}
                     </option>
                   );
                 })}
@@ -1123,7 +1157,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
             <div>
               <label htmlFor="nb-time" className={ADMIN_FORM_LABEL_CLASS}>
-                Hora de inicio <span className="text-rose-600">*</span>
+                {mt('nb.schedule.startTime')} <span className="text-rose-600">*</span>
               </label>
               <select
                 id="nb-time"
@@ -1141,7 +1175,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   const disabled = !isEditing && isTodaySelected && optMins <= nowMinutes;
                   return (
                     <option key={opt} value={opt} disabled={disabled}>
-                      {opt}{disabled ? ' (Pasada)' : ''}
+                      {formatAdminTime(adminLanguage, opt)}{disabled ? ` ${mt('nb.schedule.pastSlot')}` : ''}
                     </option>
                   );
                 })}
@@ -1153,14 +1187,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               )}
               {noSlotsLeftToday && (
                 <p className="text-[12px] font-medium text-[#8B5CF6] mt-1">
-                  No quedan franjas futuras disponibles hoy. Selecciona mañana u otra fecha.
+                  {mt('nb.schedule.noSlotsToday')}
                 </p>
               )}
             </div>
 
             <div>
               <label htmlFor="nb-duration" className={ADMIN_FORM_LABEL_CLASS}>
-                Duración
+                {mt('nb.schedule.duration')}
               </label>
               <select
                 id="nb-duration"
@@ -1168,9 +1202,9 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 onChange={(e) => setFormDuration(Number(e.target.value) as 60 | 90 | 120)}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value={60}>60 min (1 hora)</option>
-                <option value={90}>90 min (1,5 horas)</option>
-                <option value={120}>120 min (2 horas)</option>
+                <option value={60}>{mt('nb.schedule.dur60')}</option>
+                <option value={90}>{mt('nb.schedule.dur90')}</option>
+                <option value={120}>{mt('nb.schedule.dur120')}</option>
               </select>
             </div>
           </div>
@@ -1185,12 +1219,15 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                 <div>
                   <span>
-                    {courtLabel} ya está ocupada de {currentCourtConflict.rangeLabel} (
-                    {currentCourtConflict.booking?.creatorName ||
-                      (currentCourtConflict.match
-                        ? `Partida (${currentCourtConflict.match.players.length}/4)`
-                        : 'Partida')}
-                    ).
+                    {mt('nb.conflict.alreadyBusy', {
+                      court: courtLabel,
+                      range: currentCourtConflict.rangeLabel,
+                      who:
+                        currentCourtConflict.booking?.creatorName ||
+                        (currentCourtConflict.match
+                          ? mt('nb.conflict.matchWithCount', { count: currentCourtConflict.match.players.length })
+                          : mt('nb.conflict.matchFallback')),
+                    })}
                   </span>
                   {formErrors.court && (
                     <span className="block text-[12px] font-normal mt-0.5">{formErrors.court}</span>
@@ -1200,7 +1237,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               {freeCourtsForSlot.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span className="text-[12px] font-medium text-rose-800 dark:text-rose-200 mr-1">
-                    Pistas libres a las {formTime}:
+                    {mt('nb.conflict.freeCourtsAt', { time: formatAdminTime(adminLanguage, formTime) })}
                   </span>
                   {freeCourtsForSlot.slice(0, 4).map((freeCourt) => (
                     <button
@@ -1212,13 +1249,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       }}
                       className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-rose-200 dark:border-rose-500/40 text-[12px] font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] transition cursor-pointer"
                     >
-                      {cleanCourtDisplayName(freeCourt.name)} ({formatEuro(freeCourt.hourlyRate)}/h)
+                      {cleanCourtDisplayName(freeCourt.name)} ({formatAdminCurrency(adminLanguage, freeCourt.hourlyRate)}/h)
                     </button>
                   ))}
                 </div>
               ) : (
                 <p className="text-[12px] text-rose-700 dark:text-rose-300">
-                  Todas las pistas de {venueLabel} están ocupadas en esta franja. Prueba otro horario.
+                  {mt('nb.conflict.allBusy', { venue: venueLabel })}
                 </p>
               )}
             </div>
@@ -1227,11 +1264,16 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               <div className="flex items-center gap-2 text-[12.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] min-w-0">
                 <Check className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
                 <span className="truncate">
-                  {courtLabel} disponible · {formatDateDdMmYyyy(formDate)} · {formTime}–{formatMinsToHm(selectedEndMins)}
+                  {mt('nb.available.summary', {
+                    court: courtLabel,
+                    date: formatAdminDate(adminLanguage, formDate),
+                    start: formatAdminTime(adminLanguage, formTime),
+                    end: formatAdminTime(adminLanguage, formatMinsToHm(selectedEndMins)),
+                  })}
                 </span>
               </div>
               <span className="text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap shrink-0">
-                {freeCourtsForSlot.length}/{availableCourts.length} libres
+                {mt('nb.available.freeCount', { free: freeCourtsForSlot.length, total: availableCourts.length })}
               </span>
             </div>
           )}
@@ -1243,7 +1285,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label htmlFor="eb-mode" className={ADMIN_FORM_LABEL_CLASS}>
-                  Carácter
+                  {mt('nb.edit.mode')}
                 </label>
                 <select
                   id="eb-mode"
@@ -1251,13 +1293,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   onChange={(e) => setEditMode(e.target.value as 'friendly' | 'competitive')}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="friendly">Amistoso</option>
-                  <option value="competitive">Competitivo (ELO)</option>
+                  <option value="friendly">{mt('nb.edit.modeFriendly')}</option>
+                  <option value="competitive">{mt('nb.edit.modeCompetitive')}</option>
                 </select>
               </div>
               <div>
                 <label htmlFor="eb-gender" className={ADMIN_FORM_LABEL_CLASS}>
-                  Género
+                  {mt('nb.edit.gender')}
                 </label>
                 <select
                   id="eb-gender"
@@ -1265,14 +1307,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   onChange={(e) => setEditGender(e.target.value as 'male' | 'female' | 'mixed')}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="mixed">Mixto</option>
-                  <option value="male">Masculino</option>
-                  <option value="female">Femenino</option>
+                  <option value="mixed">{mt('nb.edit.genderMixed')}</option>
+                  <option value="male">{mt('nb.edit.genderMale')}</option>
+                  <option value="female">{mt('nb.edit.genderFemale')}</option>
                 </select>
               </div>
               <div>
                 <label htmlFor="eb-price" className={ADMIN_FORM_LABEL_CLASS}>
-                  Importe pista (€)
+                  {mt('nb.edit.price')}
                 </label>
                 <input
                   id="eb-price"
@@ -1287,14 +1329,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             </div>
             <div>
               <label htmlFor="eb-notes" className={ADMIN_FORM_LABEL_CLASS}>
-                Notas internas
+                {mt('nb.edit.notes')}
               </label>
               <textarea
                 id="eb-notes"
                 rows={3}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Observaciones de recepción..."
+                placeholder={mt('nb.edit.notesPlaceholder')}
                 className={`${ADMIN_INPUT_CLASS} min-h-[84px] resize-none`}
               />
             </div>
@@ -1311,10 +1353,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               />
               <div>
                 <span className="font-bold text-[#0B1A2D] dark:text-white text-[13.5px] block">
-                  Activar pago dividido (4 jugadores)
+                  {mt('nb.split.toggle')}
                 </span>
                 <span className={ADMIN_FORM_HELPER_CLASS}>
-                  Cada jugador abona su cuota de 1/4 de pista
+                  {mt('nb.split.helper')}
                 </span>
               </div>
             </label>
@@ -1324,18 +1366,18 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
-                    <span>Invitar a otros socios del club</span>
+                    <span>{mt('nb.split.inviteTitle')}</span>
                   </span>
                   <span className={ADMIN_FORM_HELPER_CLASS}>
-                    3 plazas
+                    {mt('nb.split.slotsCount')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5">
                   {[
-                    { label: 'Plaza 2 (Socio convocado)', value: invitedMember2, setter: setInvitedMember2, prefix: 'p2' },
-                    { label: 'Plaza 3 (Socio convocado)', value: invitedMember3, setter: setInvitedMember3, prefix: 'p3' },
-                    { label: 'Plaza 4 (Socio convocado)', value: invitedMember4, setter: setInvitedMember4, prefix: 'p4' },
+                    { label: mt('nb.split.slotLabel', { num: 2 }), value: invitedMember2, setter: setInvitedMember2, prefix: 'p2' },
+                    { label: mt('nb.split.slotLabel', { num: 3 }), value: invitedMember3, setter: setInvitedMember3, prefix: 'p3' },
+                    { label: mt('nb.split.slotLabel', { num: 4 }), value: invitedMember4, setter: setInvitedMember4, prefix: 'p4' },
                   ].map((slot) => (
                     <div key={slot.prefix}>
                       <label className={ADMIN_FORM_LABEL_CLASS}>
@@ -1362,18 +1404,18 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Configuración de cobro
+                  {mt('nb.payment.title')}
                 </span>
                 <span className={ADMIN_FORM_HELPER_CLASS}>
-                  Vía de pago inicial
+                  {mt('nb.payment.helper')}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {[
-                  { id: 'both' as const, title: 'Ambas vías', sub: 'Online o mostrador' },
-                  { id: 'online' as const, title: 'Pago online', sub: 'Enlace previo (pendiente)' },
-                  { id: 'club' as const, title: 'Pago en club', sub: 'Mostrador / TPV (pagado)' },
+                  { id: 'both' as const, title: mt('nb.payment.bothTitle'), sub: mt('nb.payment.bothSub') },
+                  { id: 'online' as const, title: mt('nb.payment.onlineTitle'), sub: mt('nb.payment.onlineSub') },
+                  { id: 'club' as const, title: mt('nb.payment.clubTitle'), sub: mt('nb.payment.clubSub') },
                 ].map((opt) => {
                   const active = paymentConfig === opt.id;
                   return (
@@ -1410,25 +1452,26 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   );
 
   const submitLabel = isEditing
-    ? 'Guardar cambios'
+    ? mt('nb.submit.save')
     : clientType === 'block'
-    ? 'Confirmar bloqueo'
-    : 'Confirmar reserva';
-  const summaryText = `${venueLabel} · ${courtLabel} · ${formatDateDdMmYyyy(formDate)} · ${formTime}`;
+    ? mt('nb.submit.block')
+    : mt('nb.submit.confirm');
+  const summaryText = `${venueLabel} · ${courtLabel} · ${formatAdminDate(adminLanguage, formDate)} · ${formatAdminTime(adminLanguage, formTime)}`;
+  const modalTitle = isEditing ? mt('nb.title.edit') : mt('nb.title.new');
 
   if (isPage) {
     return (
       <div className="max-w-3xl mx-auto w-full">
         <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
           <AdminFormHeader
-            title={isEditing ? 'Editar reserva' : 'Nueva reserva'}
+            title={modalTitle}
             eyebrow={venueLabel}
             onBack={onClose}
           />
           {formBody}
           <AdminFormFooter
             summaryLeft={summaryText}
-            summaryRight={formatEuro(calculatedPrice)}
+            summaryRight={formatAdminCurrency(adminLanguage, calculatedPrice)}
             onCancel={onClose}
             submitLabel={submitLabel}
             formId="new-booking-form"
@@ -1442,10 +1485,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     <AdminFormSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Editar reserva' : 'Nueva reserva'}
+      title={modalTitle}
       eyebrow={venueLabel}
       summaryLeft={summaryText}
-      summaryRight={formatEuro(calculatedPrice)}
+      summaryRight={formatAdminCurrency(adminLanguage, calculatedPrice)}
       submitLabel={submitLabel}
       formId="new-booking-form"
     >

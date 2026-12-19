@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { NotificationItem } from '../../types/database';
+import { adminT } from '../../lib/adminI18n';
 import {
   Bell,
   CheckCheck,
@@ -30,7 +31,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     markSingleNotificationAsRead,
     setCurrentView,
     setAdminTab,
+    adminLanguage,
   } = useApp();
+
+  const nt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
+    variant === 'admin'
+      ? adminT(adminLanguage, key, params, fallback)
+      : adminT('es', key, params, fallback);
 
   const [isOpen, setIsOpen] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'booking' | 'match' | 'system'>('all');
@@ -127,16 +134,16 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   const getTypeLabel = (type: NotificationItem['type']) => {
     switch (type) {
       case 'booking':
-        return 'Reserva de Pista';
+        return nt('notif.type.booking');
       case 'match':
-        return 'Partida Play!';
+        return nt('notif.type.match');
       case 'tournament':
-        return 'Competición Oficial';
+        return nt('notif.type.tournament');
       case 'payment':
-        return 'TPV & Cobro';
+        return nt('notif.type.payment');
       case 'system':
       default:
-        return 'Aviso del Club';
+        return nt('notif.type.system');
     }
   };
 
@@ -207,27 +214,27 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
 
     switch (origin) {
       case 'agenda':
-        return { label: 'Ir al Cuadrante de Reservas', sectionName: 'Agenda & Reservas' };
+        return { label: nt('notif.action.agenda'), sectionName: nt('notif.section.agenda') };
       case 'all_bookings':
-        return { label: 'Ver Historial de Reservas', sectionName: 'Todas las Reservas' };
+        return { label: nt('notif.action.all_bookings'), sectionName: nt('notif.section.all_bookings') };
       case 'matches':
-        return { label: 'Ir a Partidas Abiertas', sectionName: 'Partidas Play!' };
+        return { label: nt('notif.action.matches'), sectionName: nt('notif.section.matches') };
       case 'pos_cafe':
-        return { label: 'Ir a TPV / Caja Mostrador', sectionName: 'TPV / Caja Mostrador' };
+        return { label: nt('notif.action.pos_cafe'), sectionName: nt('notif.section.pos_cafe') };
       case 'tournaments':
-        return { label: 'Ir a Competiciones & Cuadros', sectionName: 'Competiciones' };
+        return { label: nt('notif.action.tournaments'), sectionName: nt('notif.section.tournaments') };
       case 'courts_management':
-        return { label: 'Ir a Pistas & Domótica', sectionName: 'Pistas e Instalaciones' };
+        return { label: nt('notif.action.courts_management'), sectionName: nt('notif.section.courts_management') };
       case 'customers':
-        return { label: 'Ver Ficha de Clientes / Socios', sectionName: 'Miembros & Socios' };
+        return { label: nt('notif.action.customers'), sectionName: nt('notif.section.customers') };
       case 'academy':
-        return { label: 'Ir a Escuela & Cursos', sectionName: 'Escuela de Pádel' };
+        return { label: nt('notif.action.academy'), sectionName: nt('notif.section.academy') };
       case 'settings':
-        return { label: 'Ir a Configuración del Club', sectionName: 'Configuración' };
+        return { label: nt('notif.action.settings'), sectionName: nt('notif.section.settings') };
       case 'staff':
-        return { label: 'Ir a Gestión de Profesores', sectionName: 'Personal & Entrenadores' };
+        return { label: nt('notif.action.staff'), sectionName: nt('notif.section.staff') };
       default:
-        return { label: 'Ir a la sección de origen', sectionName: 'Administración' };
+        return { label: nt('notif.action.default'), sectionName: nt('notif.section.default') };
     }
   };
 
@@ -241,8 +248,8 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
           className={`relative ${
             variant === 'admin' ? 'w-11 h-11' : 'w-8 h-8 sm:w-8.5 sm:h-8.5'
           } flex items-center justify-center shrink-0 rounded-full text-[#0B1A2D] dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer`}
-          title="Centro de Notificaciones"
-          aria-label="Abrir centro de notificaciones"
+          title={nt('notif.centerTitle')}
+          aria-label={nt('notif.openAria')}
           aria-expanded={isOpen}
         >
           <Bell className={`${variant === 'admin' ? 'w-[18px] h-[18px]' : 'w-4 h-4'} shrink-0 text-[#0B1A2D] dark:text-slate-200`} />
@@ -272,12 +279,14 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 </div>
                 <div>
                   <h4 className="font-extrabold text-sm text-[#0B1A2D] dark:text-white leading-none">
-                    Notificaciones
+                    {nt('notif.title')}
                   </h4>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {visibleUnreadCount > 0
-                      ? `${visibleUnreadCount} aviso${visibleUnreadCount > 1 ? 's' : ''} sin leer`
-                      : 'Todo al día'}
+                      ? nt(visibleUnreadCount === 1 ? 'notif.unreadOne' : 'notif.unreadMany', {
+                          count: visibleUnreadCount,
+                        })
+                      : nt('notif.allCaughtUp')}
                   </p>
                 </div>
               </div>
@@ -288,15 +297,16 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                     type="button"
                     onClick={markNotificationsAsRead}
                     className={`px-2.5 py-1 ${variant === 'admin' ? 'rounded-full min-h-[36px]' : 'rounded-lg'} text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition flex items-center gap-1 cursor-pointer`}
-                    title="Marcar todas como leídas"
+                    title={nt('notif.markAllReadTitle')}
                   >
                     <CheckCheck className="w-3 h-3" />
-                    <span className="hidden sm:inline">Marcar leídas</span>
+                    <span className="hidden sm:inline">{nt('notif.markAllRead')}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
+                  aria-label={nt('notif.closeAria')}
                   className={`${variant === 'admin' ? 'w-11 h-11 rounded-full flex items-center justify-center' : 'p-1 rounded-lg'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer`}
                 >
                   <X className="w-4 h-4" />
@@ -307,10 +317,10 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
             {/* Filtros rápidos */}
             <div className="px-3 py-2 border-b border-slate-100 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto bg-white dark:bg-[#0B1A2D] shrink-0">
               {[
-                { id: 'all', label: 'Todas' },
-                { id: 'booking', label: 'Reservas' },
-                { id: 'match', label: 'Partidas' },
-                { id: 'system', label: 'Club' },
+                { id: 'all', label: nt('notif.filter.all') },
+                { id: 'booking', label: nt('notif.filter.booking') },
+                { id: 'match', label: nt('notif.filter.match') },
+                { id: 'system', label: nt('notif.filter.system') },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -332,7 +342,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
               {filteredNotifications.length === 0 ? (
                 <div className="py-8 text-center text-slate-400 space-y-1">
                   <Bell className="w-6 h-6 mx-auto opacity-30" />
-                  <p className="text-xs font-semibold">No hay notificaciones en este filtro</p>
+                  <p className="text-xs font-semibold">{nt('notif.empty')}</p>
                 </div>
               ) : (
                 filteredNotifications.map((notif, index) => (
@@ -382,8 +392,8 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <Settings className="w-3.5 h-3.5" />
                 <span>
                   {variant === 'player'
-                    ? 'Configurar mis canales preferidos'
-                    : 'Configurar avisos y plantillas del club'}
+                    ? nt('notif.configurePlayer')
+                    : nt('notif.configureClub')}
                 </span>
                 <ExternalLink className="w-3 h-3 opacity-60" />
               </button>
@@ -418,17 +428,17 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   className={`inline-flex items-center gap-1 px-3 py-1.5 ${variant === 'admin' ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer shrink-0`}
                 >
                   <ChevronLeft className="w-4 h-4 shrink-0" />
-                  <span>Volver</span>
+                  <span>{nt('dialog.back')}</span>
                 </button>
 
                 <div className="min-w-0 flex-1 text-center px-1">
                   <div className="text-xs sm:text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate">
-                    Detalles de Notificación
+                    {nt('notif.detail.title')}
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5 truncate">
                     <span>{selectedNotification.timestamp}</span>
                     <span>·</span>
-                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Leída</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">{nt('notif.detail.read')}</span>
                   </div>
                 </div>
 
@@ -436,8 +446,8 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   type="button"
                   onClick={() => setSelectedNotification(null)}
                   className={`${variant === 'admin' ? 'w-11 h-11 rounded-full flex items-center justify-center' : 'p-1.5 rounded-xl'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer shrink-0`}
-                  title="Cerrar detalles"
-                  aria-label="Cerrar detalles"
+                  title={nt('notif.detail.closeAria')}
+                  aria-label={nt('notif.detail.closeAria')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -482,7 +492,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-xs">
                   <span className="text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5 shrink-0">
                     <Layers className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Sección de Origen:</span>
+                    <span>{nt('notif.detail.originLabel')}</span>
                   </span>
                   <span className="font-extrabold text-[#0B1A2D] dark:text-white text-right truncate">
                     {selectedNotification.originLabel || getActionInfo(selectedNotification).sectionName}
@@ -493,7 +503,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 {selectedNotification.metadata && Object.keys(selectedNotification.metadata).length > 0 && (
                   <div className="space-y-2">
                     <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                      Datos Relevantes del Evento
+                      {nt('notif.detail.metadataTitle')}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                       {Object.entries(selectedNotification.metadata).map(([key, val]) => (
@@ -517,7 +527,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   onClick={() => setSelectedNotification(null)}
                   className={`w-full sm:w-auto px-5 py-2.5 ${variant === 'admin' ? 'min-h-[48px] rounded-full' : 'rounded-xl'} bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-slate-200/80 dark:border-white/10 text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer text-center`}
                 >
-                  Cerrar
+                  {nt('dialog.close')}
                 </button>
 
                 <button

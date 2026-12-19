@@ -14,6 +14,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from './bookingStatus';
+import { adminT } from './adminI18n';
 
 export const parseTimeHmToMinutes = (hm?: string): number | null => {
   if (!hm) return null;
@@ -360,6 +361,7 @@ export const findScheduleOverlaps = (params: {
   bookings: Booking[];
   openMatches: OpenMatch[];
   courts: Court[];
+  lang?: string;
 }): ScheduleOverlapCheckResult => {
   const {
     date,
@@ -373,6 +375,7 @@ export const findScheduleOverlaps = (params: {
     bookings,
     openMatches,
     courts,
+    lang = 'es',
   } = params;
 
   const targetStart = parseTimeHmToMinutes(startHm);
@@ -517,13 +520,32 @@ export const findScheduleOverlaps = (params: {
   if (courtConflicts.length > 0) {
     const first = courtConflicts[0];
     messages.push(
-      `${first.courtName} ya tiene ${first.sourceType === 'match' ? 'una partida' : 'una reserva'} de ${first.startHm} a ${first.endHm}.`
+      adminT(lang, 'overlap.court', {
+        court: first.courtName,
+        source: adminT(
+          lang,
+          first.sourceType === 'match' ? 'overlap.source.match' : 'overlap.source.booking'
+        ),
+        start: first.startHm,
+        end: first.endHm,
+      })
     );
   }
   if (personConflicts.length > 0) {
     const first = personConflicts[0];
     messages.push(
-      `${first.personName} ya tiene ${first.sourceType === 'match' ? 'otra partida' : 'otra reserva'} en ${first.courtName} (${first.startHm}–${first.endHm}).`
+      adminT(lang, 'overlap.person', {
+        person: first.personName || '',
+        source: adminT(
+          lang,
+          first.sourceType === 'match'
+            ? 'overlap.source.otherMatch'
+            : 'overlap.source.otherBooking'
+        ),
+        court: first.courtName,
+        start: first.startHm,
+        end: first.endHm,
+      })
     );
   }
 
@@ -936,6 +958,37 @@ export const getMemberRoleLabel = (
     return options?.lowercase ? label.toLowerCase() : label;
   }
   const label = isFemale ? 'Socia' : 'Socio';
+  return options?.lowercase ? label.toLowerCase() : label;
+};
+
+export const formatAdminPlayersCount = (
+  names: Array<string | undefined>,
+  lang?: string | null,
+  explicitCount?: number
+): string => {
+  const valid = names.filter((n): n is string => Boolean(n && n.trim()));
+  const count = explicitCount ?? valid.length;
+  const allFemale = areAllFemaleNames(valid);
+  if (count === 1) {
+    return adminT(lang, allFemale ? 'dialog.playerOneFem' : 'dialog.playerOne');
+  }
+  return adminT(
+    lang,
+    allFemale ? 'dialog.playerManyFem' : 'dialog.playerMany',
+    { count }
+  );
+};
+
+export const getAdminMemberRoleLabel = (
+  name?: string,
+  lang?: string | null,
+  options?: { isMember?: boolean; lowercase?: boolean }
+): string => {
+  const isFemale = inferSpanishGenderByName(name) === 'f';
+  const isMember = options?.isMember !== false;
+  const label = isMember
+    ? adminT(lang, isFemale ? 'dialog.memberFem' : 'dialog.member')
+    : adminT(lang, 'dialog.nonMember');
   return options?.lowercase ? label.toLowerCase() : label;
 };
 

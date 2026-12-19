@@ -26,15 +26,23 @@ import {
   AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
-import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
+import { getTodayIso } from '../../lib/format';
 import {
-  BOOKING_STATUS_FILTER_OPTIONS,
-  PAYMENT_STATUS_FILTER_OPTIONS,
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminMonthShort,
+  formatAdminWeekdayShort,
+  getAdminLocaleTag,
+} from '../../lib/adminI18n';
+import {
   UnifiedBookingStatusCode,
   UnifiedPaymentStatusCode,
   buildClubAdminPath,
   cleanCourtDisplayName,
   cleanVenueShortName,
+  getBookingStatusFilterOptions,
+  getPaymentStatusFilterOptions,
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
@@ -47,7 +55,14 @@ interface AllBookingsPageProps {
 
 const DATE_CHIP_ACTIVE = 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]';
 
-const SPANISH_WEEKDAYS_MONDAY = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const getLocaleWeekdaysMonday = (lang: string): string[] => {
+  const fmt = new Intl.DateTimeFormat(getAdminLocaleTag(lang), { weekday: 'short' });
+  // 2026-01-05 is Monday
+  return Array.from({ length: 7 }, (_, i) => {
+    const raw = fmt.format(new Date(2026, 0, 5 + i, 12, 0, 0)).replace(/\.$/, '');
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  });
+};
 
 const addDaysIso = (baseIso: string, deltaDays: number): string => {
   const parts = baseIso.split('-').map(Number);
@@ -63,32 +78,31 @@ const toIsoDate = (year: number, monthIndex: number, day: number): string => {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
 
-const formatShortSpanishDate = (iso: string): string => {
+const formatLocalizedShortDate = (iso: string, lang: string): string => {
   try {
     const parts = iso.split('-').map(Number);
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    const weekdayRaw = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace(/\.$/, '');
-    const monthRaw = d.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '').toLowerCase();
-    const capWeekday = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1).toLowerCase();
+    const capWeekday = formatAdminWeekdayShort(lang, d);
+    const monthRaw = formatAdminMonthShort(lang, d);
     return `${capWeekday} ${d.getDate()} ${monthRaw}`;
   } catch {
-    return formatDateDdMmYyyy(iso);
+    return formatAdminDate(lang, iso);
   }
 };
 
-const formatDayGroupHeader = (iso: string, todayStr: string, tomorrowStr: string): string => {
+const formatDayGroupHeader = (
+  iso: string,
+  todayStr: string,
+  tomorrowStr: string,
+  lang: string
+): string => {
   try {
-    const parts = iso.split('-').map(Number);
-    const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace(/\.$/, '');
-    const month = d.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '').toLowerCase();
-    const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1).toLowerCase();
-    const formatted = `${capWeekday} ${d.getDate()} ${month}`;
-    if (iso === todayStr) return `Hoy · ${formatted}`;
-    if (iso === tomorrowStr) return `Mañana · ${formatted}`;
+    const formatted = formatLocalizedShortDate(iso, lang);
+    if (iso === todayStr) return `${adminT(lang, 'allBookings.preset.today')} · ${formatted}`;
+    if (iso === tomorrowStr) return `${adminT(lang, 'allBookings.preset.tomorrow')} · ${formatted}`;
     return formatted;
   } catch {
-    return formatDateDdMmYyyy(iso);
+    return formatAdminDate(lang, iso);
   }
 };
 
@@ -99,6 +113,7 @@ interface BookingDatePickerSheetProps {
   todayStr: string;
   initialFocusIso: string;
   onSelectDate: (iso: string) => void;
+  lang: string;
 }
 
 const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
@@ -108,6 +123,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
   todayStr,
   initialFocusIso,
   onSelectDate,
+  lang,
 }) => {
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number }>(() => {
     const [y, m] = initialFocusIso.split('-').map(Number);
@@ -163,8 +179,12 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
 
   const monthYearLabel = useMemo(() => {
     const d = new Date(viewMonth.year, viewMonth.month, 1);
-    return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).toLowerCase();
-  }, [viewMonth.year, viewMonth.month]);
+    return new Intl.DateTimeFormat(getAdminLocaleTag(lang), {
+      month: 'long',
+      year: 'numeric',
+    }).format(d);
+  }, [viewMonth.year, viewMonth.month, lang]);
+  const weekdaysMonday = useMemo(() => getLocaleWeekdaysMonday(lang), [lang]);
 
   const goPrevMonth = () => {
     setViewMonth((prev) =>
@@ -207,7 +227,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Buscar por fecha"
+      aria-label={adminT(lang, 'allBookings.pickDate')}
       className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-[#0B1A2D]/60 dark:bg-[#071220]/75 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
@@ -226,13 +246,13 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
 
           <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
             <h2 className="text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white">
-              Buscar por fecha
+              {adminT(lang, 'allBookings.pickDate')}
             </h2>
             <button
               type="button"
               onClick={onClose}
               className="w-9 h-9 rounded-full bg-[#E5E7EB]/50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB] dark:hover:bg-[#1A314D] flex items-center justify-center transition cursor-pointer shrink-0"
-              aria-label="Cerrar"
+              aria-label={adminT(lang, 'dialog.close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -244,7 +264,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
             <button
               type="button"
               onClick={goPrevMonth}
-              aria-label="Mes anterior"
+              aria-label={adminT(lang, 'allBookings.prevMonth')}
               className="w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#1A314D] inline-flex items-center justify-center transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -255,7 +275,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
             <button
               type="button"
               onClick={goNextMonth}
-              aria-label="Mes siguiente"
+              aria-label={adminT(lang, 'allBookings.nextMonth')}
               className="w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#1A314D] inline-flex items-center justify-center transition cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
@@ -263,7 +283,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
           </div>
 
           <div className="grid grid-cols-7 gap-1 text-center">
-            {SPANISH_WEEKDAYS_MONDAY.map((dayName) => (
+            {weekdaysMonday.map((dayName) => (
               <div
                 key={dayName}
                 className="py-1 text-[11px] font-bold uppercase tracking-wide text-[#64748B] dark:text-white/60"
@@ -284,7 +304,7 @@ const BookingDatePickerSheet: React.FC<BookingDatePickerSheetProps> = ({
                   key={cell.iso}
                   type="button"
                   onClick={() => onSelectDate(cell.iso)}
-                  aria-label={formatShortSpanishDate(cell.iso)}
+                  aria-label={formatLocalizedShortDate(cell.iso, lang)}
                   aria-pressed={isSelected}
                   className={`relative h-10 rounded-[12px] text-[13px] tabular-nums inline-flex items-center justify-center transition cursor-pointer ${
                     isSelected
@@ -333,7 +353,11 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     openBookingDetail,
     allBookingsFilters,
     setAllBookingsFilters,
+    adminLanguage,
   } = useApp();
+  const currency = currentTenant?.currency || 'EUR';
+  const bookingStatusOptions = useMemo(() => getBookingStatusFilterOptions(adminLanguage), [adminLanguage]);
+  const paymentStatusOptions = useMemo(() => getPaymentStatusFilterOptions(adminLanguage), [adminLanguage]);
 
   const todayStr = useMemo(() => getTodayIso(), []);
   const tomorrowStr = useMemo(() => addDaysIso(todayStr, 1), [todayStr]);
@@ -485,8 +509,8 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     const timeSlot = endHm ? `${startHm}–${endHm}` : startHm;
     const court = courts.find((c) => c.id === b.courtId);
     const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
-    const bStatus = resolveBookingStatus(b);
-    const pStatus = resolvePaymentStatus(b);
+    const bStatus = resolveBookingStatus(b, Date.now(), adminLanguage);
+    const pStatus = resolvePaymentStatus(b, adminLanguage);
 
     return {
       id: b.id,
@@ -494,13 +518,13 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       venueName: b.venueName,
       venueShortName: cleanVenueShortName(b.venueShortName || b.venueName, resolvedVenueId),
       courtId: b.courtId,
-      courtName: b.courtName || court?.name || 'Pista',
+      courtName: b.courtName || court?.name || adminT(adminLanguage, 'dialog.court'),
       startTime: b.startTime,
       endTime: b.endTime,
       timeSlot,
       creatorName: b.creatorName,
       creatorPhone: '+34 611 22 33 44',
-      creatorMemberNum: 'Socio #SM-408',
+      creatorMemberNum: `${adminT(adminLanguage, 'dialog.member')} #SM-408`,
       totalPrice: b.totalPrice,
       status: bStatus.label,
       bookingStatusCode: b.status,
@@ -509,9 +533,11 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       title:
         b.title ||
         (b.isSplitPayment
-          ? 'Pádel Abierto'
-          : `Reserva ${cleanCourtDisplayName(b.courtName || court?.name)}`),
-      sport: 'Pádel Indoor WPT',
+          ? adminT(adminLanguage, 'dialog.category.match')
+          : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', {
+              court: cleanCourtDisplayName(b.courtName || court?.name),
+            })),
+      sport: adminT(adminLanguage, 'agenda.drawer.sportDefault'),
       mode: b.mode || 'competitive',
       gender: b.gender || 'mixed',
       participants: b.participants?.map((p) => {
@@ -521,7 +547,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           level: p.level ?? pCustomer?.level,
           paid: p.paid,
           amount: p.amount,
-          statusText: p.paid ? 'Pagado' : 'Pendiente de cobro',
+          statusText: p.paid
+            ? adminT(adminLanguage, 'agenda.paid')
+            : adminT(adminLanguage, 'agenda.drawer.paymentPending'),
         };
       }),
       notes: b.notes,
@@ -597,10 +625,10 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     }
     return Array.from(map.entries()).map(([dayIso, items]) => ({
       dayIso,
-      label: formatDayGroupHeader(dayIso, todayStr, tomorrowStr),
+      label: formatDayGroupHeader(dayIso, todayStr, tomorrowStr, adminLanguage),
       items,
     }));
-  }, [filteredBookings, todayStr, tomorrowStr]);
+  }, [filteredBookings, todayStr, tomorrowStr, adminLanguage]);
 
   const metrics = useMemo(() => {
     let nonCanceledCount = 0;
@@ -648,21 +676,21 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const activeVenueObj = availableVenues.find((v) => v.id === selectedVenueId);
   const venueScopeLabel =
     isConsolidatedView || selectedVenueId === 'all'
-      ? 'Todas las sedes'
+      ? adminT(adminLanguage, 'venue.allVenues')
       : cleanVenueShortName(activeVenueObj?.shortName || activeVenueObj?.name, selectedVenueId);
 
   const periodLabel =
     datePreset === 'all'
-      ? 'Todas las fechas'
+      ? adminT(adminLanguage, 'allBookings.period.all')
       : datePreset === 'today'
-      ? 'Hoy'
+      ? adminT(adminLanguage, 'allBookings.preset.today')
       : datePreset === 'tomorrow'
-      ? 'Mañana'
+      ? adminT(adminLanguage, 'allBookings.preset.tomorrow')
       : datePreset === 'week'
-      ? 'Esta semana'
+      ? adminT(adminLanguage, 'allBookings.period.week')
       : customDate
-      ? formatShortSpanishDate(customDate)
-      : 'Todas las fechas';
+      ? formatLocalizedShortDate(customDate, adminLanguage)
+      : adminT(adminLanguage, 'allBookings.period.all');
 
   const sheetFiltersActiveCount =
     (courtFilter !== 'all' ? 1 : 0) +
@@ -717,16 +745,28 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       datePreset === 'all'
         ? ''
         : datePreset === 'custom' && customDate
-        ? `el ${formatShortSpanishDate(customDate)}`
+        ? adminT(adminLanguage, 'allBookings.datePrefix', {
+            date: formatLocalizedShortDate(customDate, adminLanguage),
+          })
         : periodLabel.toLowerCase();
     if (trimmedSearch) {
       return datePhrase
-        ? `No encontramos reservas para «${trimmedSearch}» (${datePhrase}) en ${venueScopeLabel}.`
-        : `No encontramos reservas para «${trimmedSearch}» en ${venueScopeLabel}.`;
+        ? adminT(adminLanguage, 'allBookings.emptySearchWithDate', {
+            query: trimmedSearch,
+            date: datePhrase,
+            venue: venueScopeLabel,
+          })
+        : adminT(adminLanguage, 'allBookings.emptySearch', {
+            query: trimmedSearch,
+            venue: venueScopeLabel,
+          });
     }
     return datePhrase
-      ? `No hay reservas registradas para ${datePhrase} en ${venueScopeLabel}.`
-      : `No hay reservas registradas en ${venueScopeLabel}.`;
+      ? adminT(adminLanguage, 'allBookings.emptyWithDate', {
+          date: datePhrase,
+          venue: venueScopeLabel,
+        })
+      : adminT(adminLanguage, 'allBookings.emptyDefault', { venue: venueScopeLabel });
   })();
 
   const isCustomDateActive = datePreset === 'custom' && Boolean(customDate);
@@ -735,12 +775,16 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     <div className="space-y-7 sm:space-y-8 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-12 font-sans antialiased">
       <AdminSectionHeader
         variant="secondary"
-        title="Todas las reservas"
+        title={adminT(adminLanguage, 'allBookings.title')}
         allowAllVenues={true}
         onBack={handleGoToAgenda}
         rightDatum={
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-            {filteredBookings.length} {filteredBookings.length === 1 ? 'reserva' : 'reservas'}
+            {adminT(
+              adminLanguage,
+              filteredBookings.length === 1 ? 'allBookings.countOne' : 'allBookings.countMany',
+              { count: filteredBookings.length }
+            )}
           </span>
         }
         rightSlot={
@@ -748,8 +792,8 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             type="button"
             onClick={handleOpenNewBooking}
             className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
-            title="Nueva reserva"
-            aria-label="Nueva reserva"
+            title={adminT(adminLanguage, 'agenda.newBooking')}
+            aria-label={adminT(adminLanguage, 'agenda.newBooking')}
           >
             <Plus className="w-5 h-5 stroke-2" />
           </button>
@@ -760,24 +804,33 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         mobileColumns={3}
         items={[
           {
-            label: 'Reservas',
+            label: adminT(adminLanguage, 'allBookings.kpi.bookings'),
             value: metrics.totalCount,
-            hint: `${metrics.activeCount} en curso o programadas`,
+            hint: adminT(adminLanguage, 'allBookings.kpi.bookingsHint', { count: metrics.activeCount }),
             icon: CalendarCheck,
           },
           {
-            label: 'Cobrado',
-            value: formatEuro(metrics.collectedSum),
-            hint: `${metrics.paidCount} pagadas de ${metrics.totalCount}`,
+            label: adminT(adminLanguage, 'allBookings.kpi.collected'),
+            value: formatAdminCurrency(adminLanguage, metrics.collectedSum, currency),
+            hint: adminT(adminLanguage, 'allBookings.kpi.collectedHint', {
+              paid: metrics.paidCount,
+              total: metrics.totalCount,
+            }),
             icon: Wallet,
           },
           {
-            label: 'Pendiente',
-            value: formatEuro(metrics.pendingSum),
+            label: adminT(adminLanguage, 'allBookings.kpi.pending'),
+            value: formatAdminCurrency(adminLanguage, metrics.pendingSum, currency),
             hint:
               metrics.pendingCount > 0
-                ? `${metrics.pendingCount} ${metrics.pendingCount === 1 ? 'cobro' : 'cobros'}`
-                : 'Al día',
+                ? adminT(
+                    adminLanguage,
+                    metrics.pendingCount === 1
+                      ? 'allBookings.kpi.pendingOne'
+                      : 'allBookings.kpi.pendingMany',
+                    { count: metrics.pendingCount }
+                  )
+                : adminT(adminLanguage, 'allBookings.kpi.upToDate'),
             icon: Clock,
             accent: true,
           },
@@ -787,7 +840,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       {/* ======================================================================
           3. BUSCADOR Y FILTROS DE FECHA SIN CONTENEDOR ENVOLVENTE
           ====================================================================== */}
-      <div aria-label="Buscador y filtros rápidos de reservas" className="space-y-3">
+      <div aria-label={adminT(adminLanguage, 'allBookings.searchAria')} className="space-y-3">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B] pointer-events-none" />
@@ -795,7 +848,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar reserva, pista o sede"
+              placeholder={adminT(adminLanguage, 'allBookings.searchPlaceholder')}
               className={`${ADMIN_SEARCH_INPUT_CLASS} shadow-2xs text-[13px] sm:text-[13.5px] ${
                 searchTerm ? 'pr-10' : 'pr-4'
               }`}
@@ -804,7 +857,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={adminT(adminLanguage, 'allBookings.clearSearch')}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -815,7 +868,11 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={openFiltersSheet}
-            aria-label={sheetFiltersActiveCount > 0 ? `Filtros (${sheetFiltersActiveCount})` : 'Filtros'}
+            aria-label={
+              sheetFiltersActiveCount > 0
+                ? adminT(adminLanguage, 'allBookings.filtersCount', { count: sheetFiltersActiveCount })
+                : adminT(adminLanguage, 'allBookings.filters')
+            }
             className={`min-h-[44px] h-11 px-3 sm:px-4 rounded-full text-xs font-bold border inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition tabular-nums shadow-2xs ${
               sheetFiltersActiveCount > 0
                 ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
@@ -823,7 +880,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             }`}
           >
             <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Filtros</span>
+            <span className="hidden sm:inline">{adminT(adminLanguage, 'allBookings.filters')}</span>
             {sheetFiltersActiveCount > 0 && (
               <span className="w-5 h-5 rounded-full bg-[#0B1A2D] text-white text-[11px] inline-flex items-center justify-center font-bold">
                 {sheetFiltersActiveCount}
@@ -840,10 +897,10 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         >
           {(
             [
-              { id: 'all', label: 'Todas' },
-              { id: 'today', label: 'Hoy' },
-              { id: 'tomorrow', label: 'Mañana' },
-              { id: 'week', label: '7 días' },
+              { id: 'all', label: adminT(adminLanguage, 'allBookings.preset.all') },
+              { id: 'today', label: adminT(adminLanguage, 'allBookings.preset.today') },
+              { id: 'tomorrow', label: adminT(adminLanguage, 'allBookings.preset.tomorrow') },
+              { id: 'week', label: adminT(adminLanguage, 'allBookings.preset.week') },
             ] as const
           ).map((preset) => {
             const active = datePreset === preset.id;
@@ -873,12 +930,12 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 className="inline-flex items-center gap-1.5 cursor-pointer py-0.5"
               >
                 <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span>{formatShortSpanishDate(customDate)}</span>
+                <span>{formatLocalizedShortDate(customDate, adminLanguage)}</span>
               </button>
               <button
                 type="button"
                 onClick={handleClearCustomDate}
-                aria-label="Quitar fecha elegida"
+                aria-label={adminT(adminLanguage, 'allBookings.clearCustomDate')}
                 className="w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-[#0B1A2D]/15 transition cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
@@ -892,7 +949,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
             >
               <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span>Buscar por fecha</span>
+              <span>{adminT(adminLanguage, 'allBookings.pickDate')}</span>
             </button>
           )}
         </AdminHorizontalScroll>
@@ -904,9 +961,11 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       <section className="space-y-5 pt-1">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#64748B] dark:text-slate-300 px-1 tabular-nums">
           <span className="font-bold text-[#0B1A2D] dark:text-white">
-            {`${filteredBookings.length} ${
-              filteredBookings.length === 1 ? 'reserva' : 'reservas'
-            }`}
+            {adminT(
+              adminLanguage,
+              filteredBookings.length === 1 ? 'allBookings.countOne' : 'allBookings.countMany',
+              { count: filteredBookings.length }
+            )}
           </span>
           <div className="flex items-center gap-2">
             <span className="font-medium">
@@ -918,7 +977,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 onClick={handleClearFilters}
                 className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
               >
-                Limpiar
+                {adminT(adminLanguage, 'allBookings.clear')}
               </button>
             )}
           </div>
@@ -928,7 +987,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <div className="p-8 sm:p-10 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-3">
             <Calendar className="w-8 h-8 text-[#64748B] dark:text-slate-400 mx-auto" />
             <h3 className="font-bold text-[16px] text-[#0B1A2D] dark:text-white">
-              Sin reservas disponibles
+              {adminT(adminLanguage, 'allBookings.emptyTitle')}
             </h3>
             <p className="text-[13.5px] text-[#64748B] dark:text-slate-300 max-w-md mx-auto leading-relaxed">
               {emptyStateMessage}
@@ -939,7 +998,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 onClick={handleClearFilters}
                 className={ADMIN_BTN_SECONDARY}
               >
-                Limpiar filtros
+                {adminT(adminLanguage, 'allBookings.clearFilters')}
               </button>
             </div>
           </div>
@@ -952,7 +1011,11 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                     {group.label}
                   </h2>
                   <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {group.items.length} {group.items.length === 1 ? 'reserva' : 'reservas'}
+                    {adminT(
+                      adminLanguage,
+                      group.items.length === 1 ? 'allBookings.countOne' : 'allBookings.countMany',
+                      { count: group.items.length }
+                    )}
                   </span>
                 </div>
 
@@ -985,6 +1048,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         todayStr={todayStr}
         initialFocusIso={isCustomDateActive ? customDate : todayStr}
         onSelectDate={handleSelectCalendarDate}
+        lang={adminLanguage}
       />
 
       {/* ======================================================================
@@ -993,7 +1057,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       <AdminTaskSheet
         isOpen={isFiltersSheetOpen}
         onClose={() => setIsFiltersSheetOpen(false)}
-        title="Filtros"
+        title={adminT(adminLanguage, 'allBookings.filters')}
         footer={
           <div className="flex items-center gap-3">
             <button
@@ -1001,14 +1065,14 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               onClick={handleClearSheetFilters}
               className="flex-1 min-h-[46px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer"
             >
-              Limpiar
+              {adminT(adminLanguage, 'allBookings.clear')}
             </button>
             <button
               type="button"
               onClick={handleApplySheetFilters}
               className="flex-[1.5] min-h-[46px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm shadow-xs transition cursor-pointer active:scale-95"
             >
-              Aplicar
+              {adminT(adminLanguage, 'allBookings.apply')}
             </button>
           </div>
         }
@@ -1020,7 +1084,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 htmlFor="sheet-filter-venue"
                 className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
               >
-                Sede
+                {adminT(adminLanguage, 'allBookings.filter.venue')}
               </label>
               <div className="relative">
                 <select
@@ -1029,7 +1093,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   onChange={(e) => setDraftVenueId(e.target.value)}
                   className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                 >
-                  <option value="all">{`Todas las sedes (${activeVenuesCount})`}</option>
+                  <option value="all">
+                    {adminT(adminLanguage, 'allBookings.filter.allVenuesCount', { count: activeVenuesCount })}
+                  </option>
                   {availableVenues.map((v) => (
                     <option key={v.id} value={v.id}>
                       {cleanVenueShortName(v.shortName || v.name, v.id)}
@@ -1046,7 +1112,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               htmlFor="sheet-filter-court"
               className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
             >
-              Pista
+              {adminT(adminLanguage, 'allBookings.filter.court')}
             </label>
             <div className="relative">
               <select
@@ -1055,7 +1121,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 onChange={(e) => setDraftCourtFilter(e.target.value)}
                 className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
               >
-                <option value="all">Todas las pistas</option>
+                <option value="all">{adminT(adminLanguage, 'allBookings.filter.allCourts')}</option>
                 {draftAvailableCourts.map((court) => {
                   const venueName = cleanVenueShortName(undefined, court.venueId);
                   const courtShort = cleanCourtDisplayName(court.name);
@@ -1076,7 +1142,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 htmlFor="sheet-filter-status"
                 className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
               >
-                Estado reserva
+                {adminT(adminLanguage, 'allBookings.filter.bookingStatus')}
               </label>
               <div className="relative">
                 <select
@@ -1085,7 +1151,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   onChange={(e) => setDraftStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
                   className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                 >
-                  {BOOKING_STATUS_FILTER_OPTIONS.map((opt) => (
+                  {bookingStatusOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -1100,7 +1166,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 htmlFor="sheet-filter-payment"
                 className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
               >
-                Estado pago
+                {adminT(adminLanguage, 'allBookings.filter.paymentStatus')}
               </label>
               <div className="relative">
                 <select
@@ -1109,7 +1175,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   onChange={(e) => setDraftPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
                   className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                 >
-                  {PAYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
+                  {paymentStatusOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -1125,7 +1191,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               htmlFor="sheet-filter-date"
               className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
             >
-              Fecha específica
+              {adminT(adminLanguage, 'allBookings.filter.specificDate')}
             </label>
             <input
               id="sheet-filter-date"
