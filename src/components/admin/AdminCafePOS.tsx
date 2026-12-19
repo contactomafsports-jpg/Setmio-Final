@@ -68,7 +68,7 @@ import {
 } from './AdminUI';
 import { formatTime24h, getTodayIso, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
-import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag } from '../../lib/adminI18n';
+import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag, localizeSpanishDateText } from '../../lib/adminI18n';
 import {
   computeBookingPaymentBreakdown,
   extractBookingDateIso,
@@ -160,10 +160,10 @@ const localizePosOrigin = (origin: string | undefined, lang: string | undefined)
   return origin;
 };
 
-const localizePosDateLabel = (dateStr: string | undefined, lang: string | undefined): string => {
+const localizePosDateLabel = (dateStr: string | undefined, lang: string | undefined, dateIso?: string): string => {
   if (!dateStr || dateStr === 'Hoy') return adminT(lang, 'pos.payments.dateToday');
   if (dateStr === 'Ayer') return adminT(lang, 'pos.payments.dateYesterday');
-  return dateStr;
+  return localizeSpanishDateText(dateStr, lang, 'short', dateIso);
 };
 
 const localizePosCustomerFallback = (name: string | undefined, lang: string | undefined): string => {
@@ -2111,7 +2111,7 @@ export const AdminCafePOS: React.FC<{
       number: kind === 'recibo' ? `REC-${tx.id}` : tx.id,
       title: kind === 'recibo' ? pt('pos.doc.receiptTitle', { concept: tx.concept }) : pt('pos.doc.ticketTitle', { concept: tx.concept }),
       subtitle: `${currentTenant.name} · ${formatVenueDisplayName(tx.venueName, tx.venueId)}`,
-      issueDate: `${localizePosDateLabel(tx.date, adminLanguage)} · ${tx.time}`,
+      issueDate: `${localizePosDateLabel(tx.date, adminLanguage, tx.dateIso)} · ${tx.time}`,
       statusLabel:
         resolvedStatus === 'pending'
           ? pt('pos.status.pending')
@@ -3868,7 +3868,7 @@ export const AdminCafePOS: React.FC<{
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-slate-400 text-[11px] tabular-nums shrink-0">
-                          {localizePosDateLabel(tx.date, adminLanguage)} · {tx.time}
+                          {localizePosDateLabel(tx.date, adminLanguage, tx.dateIso)} · {tx.time}
                         </span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0">
                           #{tx.id}
@@ -3955,7 +3955,7 @@ export const AdminCafePOS: React.FC<{
         }
         subtitle={
           selectedPaymentDetail
-            ? `${localizePosDateLabel(selectedPaymentDetail.date, adminLanguage)} · ${selectedPaymentDetail.time} · ${
+            ? `${localizePosDateLabel(selectedPaymentDetail.date, adminLanguage, selectedPaymentDetail.dateIso)} · ${selectedPaymentDetail.time} · ${
                 (selectedPaymentDetail.status || 'completed') === 'pending'
                   ? pt('pos.status.pending')
                   : (selectedPaymentDetail.status || 'completed') === 'refunded'

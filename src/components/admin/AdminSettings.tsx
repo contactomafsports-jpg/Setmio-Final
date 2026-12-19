@@ -1751,7 +1751,7 @@ export const AdminSettings: React.FC = () => {
                           : []
                       ).map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {adminT(adminLanguage, `settings.country.${c}`, undefined, c)}
                         </option>
                       ))}
                     </select>
@@ -1887,7 +1887,7 @@ export const AdminSettings: React.FC = () => {
               <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
                 {[
                   { label: adminT(adminLanguage, 'settings.general.clubName'), value: clubName },
-                  { label: adminT(adminLanguage, 'settings.general.country'), value: country || 'España' },
+                  { label: adminT(adminLanguage, 'settings.general.country'), value: adminT(adminLanguage, `settings.country.${country || 'España'}`, undefined, country || 'España') },
                   {
                     label: ['españa', 'spain', 'es'].includes((country || 'España').trim().toLowerCase())
                       ? adminT(adminLanguage, 'settings.general.nif')

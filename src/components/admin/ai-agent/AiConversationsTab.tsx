@@ -25,7 +25,7 @@ import {
 } from '../../../types/aiAgent';
 import { ClubVenue, useApp } from '../../../context/AppContext';
 import { AI_CHANNEL_ORDER } from '../../../services/aiChannelsConnector';
-import { adminT } from '../../../lib/adminI18n';
+import { adminT, localizeRelativeTimestamp } from '../../../lib/adminI18n';
 import { cleanVenueShortName } from '../../../lib/bookingStatus';
 import { ChannelBadge, getChannelLabel, getStatusLabel } from './ChannelBadge';
 
@@ -377,7 +377,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                         {displayName}
                       </span>
                       <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
-                        {conv.ultima_actividad_label}
+                        {localizeRelativeTimestamp(conv.ultima_actividad_label, adminLanguage)}
                       </span>
                     </div>
 
@@ -530,7 +530,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                           </span>
                         </span>
                         <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
-                          {act.hora}
+                          {localizeRelativeTimestamp(act.hora, adminLanguage)}
                         </span>
                       </div>
                     ))}
@@ -569,7 +569,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                             {tt('ai.conv.teamClubLabel')} · {msg.autor_nombre || tt('ai.roleReception')}
                           </span>
                         )}
-                        <span>· {msg.hora}</span>
+                        <span>· {localizeRelativeTimestamp(msg.hora, adminLanguage)}</span>
                       </div>
 
                       <div

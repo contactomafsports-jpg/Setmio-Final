@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cleanVenueShortName, localizeCourtName } from '../../lib/bookingStatus';
-import { adminT, formatAdminNumber } from '../../lib/adminI18n';
+import { adminT, formatAdminNumber, localizeRelativeTimestamp } from '../../lib/adminI18n';
 import {
   Zap,
   Lock,
@@ -371,7 +371,7 @@ export const AdminSmartCourts: React.FC = () => {
                       <span className="text-slate-600 dark:text-slate-300">{log.details}</span>
                     </span>
                   </div>
-                  <div className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{log.timestamp}</div>
+                  <div className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{localizeRelativeTimestamp(log.timestamp, adminLanguage)}</div>
                 </div>
               );
             })}

@@ -47,7 +47,7 @@ import {
 } from './AdminUI';
 import { getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
-import { adminT, formatAdminCurrency, formatAdminDate, getAdminLocaleTag } from '../../lib/adminI18n';
+import { adminT, formatAdminCurrency, formatAdminDate, formatAdminDateShort, getAdminLocaleTag, localizeRelativeTimestamp } from '../../lib/adminI18n';
 import { getInitials } from './modalShared';
 
 export interface StaffMember {
@@ -1415,7 +1415,7 @@ export const AdminStaff: React.FC<{
                             <div className="text-[#64748B] dark:text-slate-400 leading-relaxed">{item.details}</div>
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-slate-400 sm:text-right shrink-0 tabular-nums">
-                            <div className="font-semibold text-[#0B1A2D] dark:text-slate-200">{item.timestamp}</div>
+                            <div className="font-semibold text-[#0B1A2D] dark:text-slate-200">{localizeRelativeTimestamp(item.timestamp, adminLanguage)}</div>
                             <div>{tt('staff.det.byActor', { actor: item.actor })}</div>
                           </div>
                         </div>
@@ -1454,7 +1454,7 @@ export const AdminStaff: React.FC<{
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-white">
-                                {formatAdminDate(adminLanguage, shift.date)} · <span className="text-[#0B1A2D] dark:text-[#B7F229]">{shift.startTime} - {shift.endTime}</span>
+                                {formatAdminDateShort(adminLanguage, shift.date)} · <span className="text-[#0B1A2D] dark:text-[#B7F229]">{shift.startTime} - {shift.endTime}</span>
                               </div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words">
                                 {localizeVenueName(shift.venueName, adminLanguage)}
@@ -1518,7 +1518,7 @@ export const AdminStaff: React.FC<{
                           {detailShifts.map((shift) => (
                             <tr key={shift.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition">
                               <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                {formatAdminDate(adminLanguage, shift.date)}
+                                {formatAdminDateShort(adminLanguage, shift.date)}
                               </td>
                               <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                                 {shift.startTime} - {shift.endTime}
@@ -1954,7 +1954,7 @@ export const AdminStaff: React.FC<{
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
                       <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {formatAdminDate(adminLanguage, shift.date)} · {shift.startTime} - {shift.endTime}
+                        {formatAdminDateShort(adminLanguage, shift.date)} · {shift.startTime} - {shift.endTime}
                       </div>
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
                         {shiftTypeLabels[shift.shiftType]}
@@ -2023,7 +2023,7 @@ export const AdminStaff: React.FC<{
                           <div className="text-[10px] text-slate-400 font-normal">{shift.roleTitle}</div>
                         </td>
                         <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {formatAdminDate(adminLanguage, shift.date)}
+                          {formatAdminDateShort(adminLanguage, shift.date)}
                         </td>
                         <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           {shift.startTime} - {shift.endTime}
@@ -2184,7 +2184,7 @@ export const AdminStaff: React.FC<{
                     </p>
                     <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{log.actor}</span>
-                      <span>{log.timestamp}</span>
+                      <span>{localizeRelativeTimestamp(log.timestamp, adminLanguage)}</span>
                     </div>
                   </div>
                   );
@@ -2220,7 +2220,7 @@ export const AdminStaff: React.FC<{
                         className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition"
                       >
                         <td className="py-3.5 px-4 tabular-nums font-bold text-slate-500 whitespace-nowrap">
-                          {log.timestamp}
+                          {localizeRelativeTimestamp(log.timestamp, adminLanguage)}
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                           {log.actor}

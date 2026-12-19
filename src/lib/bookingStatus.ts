@@ -234,6 +234,10 @@ export function resolvePaymentStatus(
 export function localizeCourtName(courtName?: string, lang?: string | null): string {
   const courtWord = lang ? adminT(lang, 'dialog.court', undefined, 'Pista') : 'Pista';
   if (!courtName) return courtWord;
+  const trimmed = courtName.trim();
+  if (/^todas\s+las\s+pistas$/i.test(trimmed)) {
+    return lang ? adminT(lang, 'allBookings.filter.allCourts', undefined, courtName) : courtName;
+  }
   if (!lang || lang === 'es' || lang === 'gl') return courtName;
   const courtsWord = adminT(lang, 'dialog.courts', undefined, 'Pistas');
   return courtName

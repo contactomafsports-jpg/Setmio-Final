@@ -17,7 +17,7 @@ import {
   AiRevisionItem,
 } from '../../../types/aiAgent';
 import { useApp } from '../../../context/AppContext';
-import { adminT } from '../../../lib/adminI18n';
+import { adminT, localizeRelativeTimestamp } from '../../../lib/adminI18n';
 import { ChannelBadge } from './ChannelBadge';
 
 interface AiQualityTabProps {
@@ -95,7 +95,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                       {item.cliente_nombre}
                     </span>
                     <ChannelBadge canal={item.canal} compact lang={adminLanguage} />
-                    <span className="text-[11px] text-slate-400">{item.hora}</span>
+                    <span className="text-[11px] text-slate-400">{localizeRelativeTimestamp(item.hora, adminLanguage)}</span>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -252,7 +252,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                 </p>
               </div>
               <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
-                {log.fecha_hora}
+                {localizeRelativeTimestamp(log.fecha_hora, adminLanguage)}
               </span>
             </div>
           ))}
@@ -413,7 +413,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                     </span>
                     <ChannelBadge canal={conv.canal} compact lang={adminLanguage} />
                     <span className="text-[11px] text-slate-400">
-                      · {conv.ultima_actividad_label}
+                      · {localizeRelativeTimestamp(conv.ultima_actividad_label, adminLanguage)}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">

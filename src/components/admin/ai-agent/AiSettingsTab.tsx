@@ -21,9 +21,9 @@ import {
 } from '../../../types/aiAgent';
 import { getChannelSetupGuide } from '../../../services/aiChannelsConnector';
 import { AdminCheckbox, AdminHorizontalScroll } from '../AdminUI';
-import { CHANNEL_META } from './ChannelBadge';
+import { CHANNEL_META, getChannelLabel } from './ChannelBadge';
 import { useApp } from '../../../context/AppContext';
-import { adminT } from '../../../lib/adminI18n';
+import { adminT, localizeRelativeTimestamp, localizeWeekdayRangeSchedule } from '../../../lib/adminI18n';
 
 interface AiSettingsTabProps {
   canManageSettings: boolean;
@@ -360,7 +360,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
-                        {ch.nombre}
+                        {getChannelLabel(ch.canal, adminLanguage)}
                       </span>
                       <span className={`text-[11px] font-semibold shrink-0 whitespace-nowrap ${statusColor}`}>
                         {' '}· {statusLabel}
@@ -368,7 +368,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     </div>
                     {ch.cuenta_etiqueta && (
                       <span className="text-[11px] text-slate-400 block leading-snug break-words mt-0.5">
-                        {ch.cuenta_etiqueta}
+                        {adminT(adminLanguage, `ai.chAcct.${ch.canal}`, undefined, ch.cuenta_etiqueta)}
                       </span>
                     )}
                   </div>
@@ -423,10 +423,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   {tt('ai.set.guideEyebrow', { provider: guide.proveedor })}
                 </span>
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                  {tt('ai.set.guideTitle', { name: guide.nombre })}
+                  {tt('ai.set.guideTitle', { name: getChannelLabel(guide.id, adminLanguage) })}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {guide.descripcion}
+                  {adminT(adminLanguage, `ai.chDesc.${guide.id}`, undefined, guide.descripcion)}
                 </p>
               </div>
               <button
@@ -450,10 +450,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   </span>
                   <div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
-                      {step.titulo}
+                      {adminT(adminLanguage, `ai.chStep.${guide.id}.${step.orden}.title`, undefined, step.titulo)}
                     </div>
                     <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                      {step.descripcion}
+                      {adminT(adminLanguage, `ai.chStep.${guide.id}.${step.orden}.desc`, undefined, step.descripcion)}
                     </div>
                   </div>
                 </div>
@@ -498,7 +498,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   {
                     id: 'solo_fuera_horario' as const,
                     title: tt('ai.set.schedAfter'),
-                    desc: tt('ai.set.schedAfterDesc', { hours: ajustes.horario_club_resumen }),
+                    desc: tt('ai.set.schedAfterDesc', { hours: localizeWeekdayRangeSchedule(ajustes.horario_club_resumen, adminLanguage) }),
                   },
                 ].map((opt) => {
                   const active = ajustes.horario === opt.id;
@@ -1025,7 +1025,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     {item.contenido}
                   </p>
                   <span className="text-[11px] text-slate-400 block">
-                    {tt('ai.set.kbEdited', { at: item.updated_at, by: item.updated_by })}
+                    {tt('ai.set.kbEdited', { at: localizeRelativeTimestamp(item.updated_at, adminLanguage), by: item.updated_by })}
                   </span>
                 </div>
 

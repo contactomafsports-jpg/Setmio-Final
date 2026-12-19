@@ -226,7 +226,7 @@ export const AdminSubscription: React.FC = () => {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-xl">
-              {currentPlan.description}
+              {adminT(adminLanguage, `sub.plan.desc.${currentPlan.id}`, undefined, currentPlan.description)}
             </p>
           </div>
 

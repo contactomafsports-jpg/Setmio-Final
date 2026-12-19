@@ -415,7 +415,7 @@ export const FINANCE_I18N: Record<AdminLanguageCode, Record<string, string>> = {
     'inv.tax.id': 'ID',
 
     'sub.title': 'Subscrición',
-    'sub.updatePayment': 'Actualizar Método de Pago',
+    'sub.updatePayment': 'Actualizar método de pago',
     'sub.changePlan': 'Cambiar Plan',
     'sub.activeStatus': 'Subscrición activa',
     'sub.billingYearly': 'Facturación anual',

@@ -340,6 +340,17 @@ const ES_DICT: Record<string, string> = {
   'settings.currency.GBP': 'GBP (£) — Libra esterlina',
   'settings.currency.MXN': 'MXN ($) — Peso mexicano',
   'settings.currency.ARS': 'ARS ($) — Peso argentino',
+  'settings.country.España': 'España',
+  'settings.country.Portugal': 'Portugal',
+  'settings.country.Francia': 'Francia',
+  'settings.country.Italia': 'Italia',
+  'settings.country.Alemania': 'Alemania',
+  'settings.country.Reino Unido': 'Reino Unido',
+  'settings.country.Andorra': 'Andorra',
+  'settings.country.México': 'México',
+  'settings.country.Argentina': 'Argentina',
+  'settings.country.Estados Unidos': 'Estados Unidos',
+  'settings.country.Otro': 'Otro',
   'settings.general.defaultVat': 'IVA por defecto',
   'settings.general.defaultVatForm': 'IVA por Defecto (%)',
   'settings.general.vat21': '{rate} · General',
@@ -707,6 +718,17 @@ const GL_DICT: Record<string, string> = {
   'settings.currency.GBP': 'GBP (£) — Libra esterlina',
   'settings.currency.MXN': 'MXN ($) — Peso mexicano',
   'settings.currency.ARS': 'ARS ($) — Peso arxentino',
+  'settings.country.España': 'España',
+  'settings.country.Portugal': 'Portugal',
+  'settings.country.Francia': 'Francia',
+  'settings.country.Italia': 'Italia',
+  'settings.country.Alemania': 'Alemaña',
+  'settings.country.Reino Unido': 'Reino Unido',
+  'settings.country.Andorra': 'Andorra',
+  'settings.country.México': 'México',
+  'settings.country.Argentina': 'Arxentina',
+  'settings.country.Estados Unidos': 'Estados Unidos',
+  'settings.country.Otro': 'Outro',
   'settings.general.defaultVat': 'IVE por defecto',
   'settings.general.defaultVatForm': 'IVE por Defecto (%)',
   'settings.general.vat21': '{rate} · Xeral',
@@ -1074,6 +1096,17 @@ const EN_DICT: Record<string, string> = {
   'settings.currency.GBP': 'GBP (£) — British pound',
   'settings.currency.MXN': 'MXN ($) — Mexican peso',
   'settings.currency.ARS': 'ARS ($) — Argentine peso',
+  'settings.country.España': 'Spain',
+  'settings.country.Portugal': 'Portugal',
+  'settings.country.Francia': 'France',
+  'settings.country.Italia': 'Italy',
+  'settings.country.Alemania': 'Germany',
+  'settings.country.Reino Unido': 'United Kingdom',
+  'settings.country.Andorra': 'Andorra',
+  'settings.country.México': 'Mexico',
+  'settings.country.Argentina': 'Argentina',
+  'settings.country.Estados Unidos': 'United States',
+  'settings.country.Otro': 'Other',
   'settings.general.defaultVat': 'Default VAT',
   'settings.general.defaultVatForm': 'Default VAT (%)',
   'settings.general.vat21': '{rate} · Standard',
@@ -1441,6 +1474,17 @@ const IT_DICT: Record<string, string> = {
   'settings.currency.GBP': 'GBP (£) — Sterlina britannica',
   'settings.currency.MXN': 'MXN ($) — Peso messicano',
   'settings.currency.ARS': 'ARS ($) — Peso argentino',
+  'settings.country.España': 'Spagna',
+  'settings.country.Portugal': 'Portogallo',
+  'settings.country.Francia': 'Francia',
+  'settings.country.Italia': 'Italia',
+  'settings.country.Alemania': 'Germania',
+  'settings.country.Reino Unido': 'Regno Unito',
+  'settings.country.Andorra': 'Andorra',
+  'settings.country.México': 'Messico',
+  'settings.country.Argentina': 'Argentina',
+  'settings.country.Estados Unidos': 'Stati Uniti',
+  'settings.country.Otro': 'Altro',
   'settings.general.defaultVat': 'IVA predefinita',
   'settings.general.defaultVatForm': 'IVA predefinita (%)',
   'settings.general.vat21': '{rate} · Ordinaria',
@@ -1808,6 +1852,17 @@ const PT_DICT: Record<string, string> = {
   'settings.currency.GBP': 'GBP (£) — Libra esterlina',
   'settings.currency.MXN': 'MXN ($) — Peso mexicano',
   'settings.currency.ARS': 'ARS ($) — Peso argentino',
+  'settings.country.España': 'Espanha',
+  'settings.country.Portugal': 'Portugal',
+  'settings.country.Francia': 'França',
+  'settings.country.Italia': 'Itália',
+  'settings.country.Alemania': 'Alemanha',
+  'settings.country.Reino Unido': 'Reino Unido',
+  'settings.country.Andorra': 'Andorra',
+  'settings.country.México': 'México',
+  'settings.country.Argentina': 'Argentina',
+  'settings.country.Estados Unidos': 'Estados Unidos',
+  'settings.country.Otro': 'Outro',
   'settings.general.defaultVat': 'IVA predefinido',
   'settings.general.defaultVatForm': 'IVA predefinido (%)',
   'settings.general.vat21': '{rate} · Geral',
@@ -2175,6 +2230,17 @@ const SV_DICT: Record<string, string> = {
   'settings.currency.GBP': 'GBP (£) — Brittiskt pund',
   'settings.currency.MXN': 'MXN ($) — Mexikansk peso',
   'settings.currency.ARS': 'ARS ($) — Argentinsk peso',
+  'settings.country.España': 'Spanien',
+  'settings.country.Portugal': 'Portugal',
+  'settings.country.Francia': 'Frankrike',
+  'settings.country.Italia': 'Italien',
+  'settings.country.Alemania': 'Tyskland',
+  'settings.country.Reino Unido': 'Storbritannien',
+  'settings.country.Andorra': 'Andorra',
+  'settings.country.México': 'Mexiko',
+  'settings.country.Argentina': 'Argentina',
+  'settings.country.Estados Unidos': 'USA',
+  'settings.country.Otro': 'Annat',
   'settings.general.defaultVat': 'Standardmoms',
   'settings.general.defaultVatForm': 'Standardmoms (%)',
   'settings.general.vat21': '{rate} · Normal',
@@ -2682,3 +2748,256 @@ export function translateAdminPageTitle(lang: string | undefined | null, text: s
   }
   return text;
 }
+
+const REL_TIME_WORDS: Record<
+  AdminLanguageCode,
+  {
+    now: string;
+    justNow: string;
+    today: string;
+    yesterday: string;
+    minAgo: (n: string) => string;
+    hmAgo: (h: string, m: string) => string;
+    hAgo: (h: string) => string;
+    dayAgo: (n: number) => string;
+    weekAgo: (n: number) => string;
+    toSep: string;
+  }
+> = {
+  es: {
+    now: 'Ahora',
+    justNow: 'Ahora mismo',
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    minAgo: (n) => `Hace ${n} min`,
+    hmAgo: (h, m) => `Hace ${h} h ${m} min`,
+    hAgo: (h) => `Hace ${h} h`,
+    dayAgo: (n) => `Hace ${n} ${n === 1 ? 'día' : 'días'}`,
+    weekAgo: (n) => `Hace ${n} ${n === 1 ? 'semana' : 'semanas'}`,
+    toSep: 'a',
+  },
+  gl: {
+    now: 'Agora',
+    justNow: 'Agora mesmo',
+    today: 'Hoxe',
+    yesterday: 'Onte',
+    minAgo: (n) => `Hai ${n} min`,
+    hmAgo: (h, m) => `Hai ${h} h ${m} min`,
+    hAgo: (h) => `Hai ${h} h`,
+    dayAgo: (n) => `Hai ${n} ${n === 1 ? 'día' : 'días'}`,
+    weekAgo: (n) => `Hai ${n} ${n === 1 ? 'semana' : 'semanas'}`,
+    toSep: 'a',
+  },
+  en: {
+    now: 'Now',
+    justNow: 'Just now',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    minAgo: (n) => `${n} min ago`,
+    hmAgo: (h, m) => `${h}h ${m}m ago`,
+    hAgo: (h) => `${h}h ago`,
+    dayAgo: (n) => `${n} ${n === 1 ? 'day' : 'days'} ago`,
+    weekAgo: (n) => `${n} ${n === 1 ? 'week' : 'weeks'} ago`,
+    toSep: 'to',
+  },
+  it: {
+    now: 'Ora',
+    justNow: 'Proprio ora',
+    today: 'Oggi',
+    yesterday: 'Ieri',
+    minAgo: (n) => `${n} min fa`,
+    hmAgo: (h, m) => `${h} h ${m} min fa`,
+    hAgo: (h) => `${h} h fa`,
+    dayAgo: (n) => `${n} ${n === 1 ? 'giorno' : 'giorni'} fa`,
+    weekAgo: (n) => `${n} ${n === 1 ? 'settimana' : 'settimane'} fa`,
+    toSep: 'a',
+  },
+  pt: {
+    now: 'Agora',
+    justNow: 'Agora mesmo',
+    today: 'Hoje',
+    yesterday: 'Ontem',
+    minAgo: (n) => `Há ${n} min`,
+    hmAgo: (h, m) => `Há ${h} h ${m} min`,
+    hAgo: (h) => `Há ${h} h`,
+    dayAgo: (n) => `Há ${n} ${n === 1 ? 'dia' : 'dias'}`,
+    weekAgo: (n) => `Há ${n} ${n === 1 ? 'semana' : 'semanas'}`,
+    toSep: 'a',
+  },
+  sv: {
+    now: 'Nu',
+    justNow: 'Nyss',
+    today: 'Idag',
+    yesterday: 'Igår',
+    minAgo: (n) => `För ${n} min sedan`,
+    hmAgo: (h, m) => `För ${h} tim ${m} min sedan`,
+    hAgo: (h) => `För ${h} tim sedan`,
+    dayAgo: (n) => `För ${n} ${n === 1 ? 'dag' : 'dagar'} sedan`,
+    weekAgo: (n) => `För ${n} ${n === 1 ? 'vecka' : 'veckor'} sedan`,
+    toSep: 'till',
+  },
+};
+
+export function localizeRelativeTimestamp(
+  raw: string | undefined | null,
+  lang: string | undefined | null
+): string {
+  if (!raw) return '';
+  const norm = normalizeAdminLanguage(lang) || 'es';
+  if (norm === 'es') return raw;
+  const w = REL_TIME_WORDS[norm] || REL_TIME_WORDS.es;
+  const t = raw.trim();
+
+  if (/^ahora\s+mismo$/i.test(t)) return w.justNow;
+  if (/^ahora$/i.test(t)) return w.now;
+
+  let m = t.match(/^hoy(\s*[·,]\s*)(.+)$/i);
+  if (m) return `${w.today}${m[1]}${m[2]}`;
+  if (/^hoy$/i.test(t)) return w.today;
+
+  m = t.match(/^ayer(\s*[·,]\s*)(.+)$/i);
+  if (m) return `${w.yesterday}${m[1]}${m[2]}`;
+  if (/^ayer$/i.test(t)) return w.yesterday;
+
+  m = t.match(/^hace\s+(\d+)\s*min$/i);
+  if (m) return w.minAgo(m[1]);
+
+  m = t.match(/^hace\s+(\d+)\s*h\s+(\d+)\s*min$/i);
+  if (m) return w.hmAgo(m[1], m[2]);
+
+  m = t.match(/^hace\s+(\d+)\s*h$/i);
+  if (m) return w.hAgo(m[1]);
+
+  m = t.match(/^hace\s+(\d+)\s*d[ií]as?(\s*[·,]\s*.+)?$/i);
+  if (m) return `${w.dayAgo(Number(m[1]))}${m[2] || ''}`;
+
+  m = t.match(/^hace\s+(\d+)\s*semanas?(\s*[·,]\s*.+)?$/i);
+  if (m) return `${w.weekAgo(Number(m[1]))}${m[2] || ''}`;
+
+  return raw;
+}
+
+const ES_WEEKDAY_INDEX: Record<string, number> = {
+  lunes: 1,
+  martes: 2,
+  miercoles: 3,
+  miércoles: 3,
+  jueves: 4,
+  viernes: 5,
+  sabado: 6,
+  sábado: 6,
+  domingo: 0,
+};
+
+function getLocalizedWeekdayName(dayIndex: number, lang: string | undefined | null, short = false): string {
+  // 2026-01-04 is a Sunday (index 0)
+  const d = new Date(2026, 0, 4 + dayIndex, 12, 0, 0);
+  const label = new Intl.DateTimeFormat(getAdminLocaleTag(lang), {
+    weekday: short ? 'short' : 'long',
+  })
+    .format(d)
+    .replace(/\.$/, '');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function localizeWeekdayRangeSchedule(
+  raw: string | undefined | null,
+  lang: string | undefined | null
+): string {
+  if (!raw) return '';
+  const norm = normalizeAdminLanguage(lang) || 'es';
+  if (norm === 'es') return raw;
+  const w = REL_TIME_WORDS[norm] || REL_TIME_WORDS.es;
+  const m = raw.trim().match(/^([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s+a\s+([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s*·\s*(\d{1,2}:\d{2})\s+a\s+(\d{1,2}:\d{2})$/);
+  if (!m) return raw;
+  const startIdx = ES_WEEKDAY_INDEX[m[1].toLowerCase()];
+  const endIdx = ES_WEEKDAY_INDEX[m[2].toLowerCase()];
+  if (startIdx === undefined || endIdx === undefined) return raw;
+  const d1 = getLocalizedWeekdayName(startIdx, norm);
+  const d2 = getLocalizedWeekdayName(endIdx, norm);
+  const timeSep = norm === 'sv' || norm === 'en' ? '–' : ` ${w.toSep} `;
+  return `${d1} ${w.toSep} ${d2} · ${m[3]}${timeSep}${m[4]}`;
+}
+
+const ES_MONTH_INDEX: Record<string, number> = {
+  ene: 0, enero: 0,
+  feb: 1, febrero: 1,
+  mar: 2, marzo: 2,
+  abr: 3, abril: 3,
+  may: 4, mayo: 4,
+  jun: 5, junio: 5,
+  jul: 6, julio: 6,
+  ago: 7, agosto: 7,
+  sep: 8, sept: 8, septiembre: 8, setiembre: 8,
+  oct: 9, octubre: 9,
+  nov: 10, noviembre: 10,
+  dic: 11, diciembre: 11,
+};
+
+export function localizeSpanishDateText(
+  raw: string | undefined | null,
+  lang: string | undefined | null,
+  mode: 'short' | 'full' | 'weekdayShort' = 'short',
+  isoFallback?: string
+): string {
+  if (isoFallback && /^\d{4}-\d{2}-\d{2}/.test(isoFallback)) {
+    const [y, mo, da] = isoFallback.slice(0, 10).split('-').map(Number);
+    const dt = new Date(y, mo - 1, da, 12, 0, 0);
+    if (!Number.isNaN(dt.getTime())) {
+      const loc = getAdminLocaleTag(lang);
+      if (mode === 'short') {
+        return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }).format(dt).replace(/\.$/, '');
+      }
+      if (mode === 'weekdayShort') {
+        const wd = new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(dt).replace(/\.$/, '');
+        const moStr = new Intl.DateTimeFormat(loc, { month: 'short' }).format(dt).replace(/\.$/, '');
+        return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${da} ${moStr}`;
+      }
+      const wd = new Intl.DateTimeFormat(loc, { weekday: 'long' }).format(dt);
+      const moStr = new Intl.DateTimeFormat(loc, { month: 'long' }).format(dt);
+      return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${da} ${moStr} ${y}`;
+    }
+  }
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  const norm = normalizeAdminLanguage(lang) || 'es';
+  const loc = getAdminLocaleTag(norm);
+
+  // Match ISO yyyy-mm-dd
+  let m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    return localizeSpanishDateText(undefined, norm, mode, trimmed);
+  }
+
+  // Match "Miércoles 23 diciembre 2026" or "23 dic 2026" or "23 dic"
+  m = trimmed.match(/^(?:([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s+)?(\d{1,2})\s+([A-Za-záéíóúÁÉÍÓÚñÑ]+)\.?(\s+\d{4})?$/);
+  if (m) {
+    const day = Number(m[2]);
+    const monKey = m[3].toLowerCase().replace(/\.$/, '');
+    const monthIdx = ES_MONTH_INDEX[monKey];
+    if (monthIdx !== undefined) {
+      const year = m[4] ? Number(m[4].trim()) : new Date().getFullYear();
+      const dt = new Date(year, monthIdx, day, 12, 0, 0);
+      if (!Number.isNaN(dt.getTime())) {
+        if (mode === 'short') {
+          return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }).format(dt).replace(/\.$/, '');
+        }
+        if (mode === 'weekdayShort') {
+          const wd = new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(dt).replace(/\.$/, '');
+          const moStr = new Intl.DateTimeFormat(loc, { month: 'short' }).format(dt).replace(/\.$/, '');
+          return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${day} ${moStr}`;
+        }
+        const hasYear = Boolean(m[4]);
+        const hasWd = Boolean(m[1]);
+        const moStr = new Intl.DateTimeFormat(loc, { month: hasWd ? 'long' : 'short' }).format(dt).replace(/\.$/, '');
+        if (hasWd) {
+          const wd = new Intl.DateTimeFormat(loc, { weekday: 'long' }).format(dt);
+          return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${day} ${moStr}${hasYear ? ` ${year}` : ''}`;
+        }
+        return `${day} ${moStr}${hasYear ? ` ${year}` : ''}`;
+      }
+    }
+  }
+  return raw;
+}
+

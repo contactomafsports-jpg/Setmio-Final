@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { getRelativeIsoDate } from '../../lib/format';
-import { adminT, formatAdminLevel } from '../../lib/adminI18n';
+import { adminT, formatAdminLevel, localizeSpanishDateText } from '../../lib/adminI18n';
 import { isFemalePlayerName } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { getInitials } from './modalShared';
@@ -82,17 +82,8 @@ const TeamBannerImage: React.FC<{
   );
 };
 
-const formatCalloutShortDate = (rawDate: string): string => {
-  const trimmed = (rawDate || '').trim();
-  if (!trimmed) return '';
-  const parts = trimmed.split(/\s+/);
-  if (parts.length >= 3) {
-    const dayPrefix = parts[0].slice(0, 3);
-    const dayNum = parts[1];
-    const monthShort = parts[2].slice(0, 3);
-    return `${dayPrefix} ${dayNum} ${monthShort}`;
-  }
-  return trimmed;
+const formatCalloutShortDate = (rawDate: string, lang?: string | null): string => {
+  return localizeSpanishDateText(rawDate, lang, 'weekdayShort');
 };
 
 const formatCountLabel = (count: number, singular: string, plural: string): string =>
@@ -1446,7 +1437,7 @@ export const AdminTeams: React.FC = () => {
     return `🎾 *${tt('teams.wa.msgHeader', { team: team.name.toUpperCase() })}*
 🏆 *${tt('teams.wa.msgComp')}* ${call.competition}
 ⚔️ *${tt('teams.wa.msgRival')}* ${call.rivalTeam} (${call.rivalClub})
-📅 *${tt('teams.wa.msgDate')}* ${call.date}
+📅 *${tt('teams.wa.msgDate')}* ${localizeSpanishDateText(call.date, adminLanguage, 'full')}
 ⏰ *${tt('teams.wa.msgTime')}* ${call.time}
 📍 *${tt('teams.wa.msgPlace')}* ${call.address}
 🗺️ *${tt('teams.wa.msgRoute')}* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(call.address)}
@@ -2077,7 +2068,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                 </span>
                                 <span aria-hidden="true">·</span>
                                 <span className="tabular-nums">
-                                  {match.date} · {match.time} h
+                                  {localizeSpanishDateText(match.date, adminLanguage, 'short')} · {match.time} h
                                 </span>
                                 <span aria-hidden="true">·</span>
                                 <span
@@ -2291,7 +2282,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
-                        {selectedCallout.date} · {selectedCallout.time} h
+                        {localizeSpanishDateText(selectedCallout.date, adminLanguage, 'full')} · {selectedCallout.time} h
                       </span>
                     </div>
 
@@ -2474,7 +2465,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           <div className="min-w-0 space-y-1.5">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                               <span className="tabular-nums">
-                                {formatCalloutShortDate(call.date)} · {call.time} h
+                                {formatCalloutShortDate(call.date, adminLanguage)} · {call.time} h
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
@@ -3636,7 +3627,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         <span className="truncate">{tt('teams.card.nextMatch')}</span>
                       </span>
                       <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0 whitespace-nowrap tabular-nums">
-                        {formatCalloutShortDate(team.callouts[0].date)}
+                        {formatCalloutShortDate(team.callouts[0].date, adminLanguage)}
                       </span>
                     </div>
                   )}

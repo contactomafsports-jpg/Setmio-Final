@@ -40,7 +40,7 @@ import {
   AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
-import { adminT, formatAdminCurrency, formatAdminNumber } from '../../lib/adminI18n';
+import { adminT, formatAdminCurrency, formatAdminNumber, localizeRelativeTimestamp } from '../../lib/adminI18n';
 import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { getSetmioCourtPlaceholder } from './SetmioMediaSlot';
 
@@ -874,7 +874,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
                   <div className="shrink-0 flex items-center md:flex-col md:items-end justify-between md:justify-center border-t md:border-t-0 pt-2 md:pt-0 border-slate-100 dark:border-[#1A314D]">
                     <span className="text-[11px] tabular-nums font-bold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#071220] px-2.5 py-1 rounded-full border border-slate-200/80 dark:border-[#1A314D] whitespace-nowrap">
-                      {log.timestamp}
+                      {localizeRelativeTimestamp(log.timestamp, adminLanguage)}
                     </span>
                   </div>
                 </div>
