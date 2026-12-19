@@ -36,6 +36,7 @@ import {
   Star,
   Clock,
   Euro,
+  ChevronRight,
 } from 'lucide-react';
 import { getMemberRoleLabel } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -96,6 +97,27 @@ interface ShopCustomerOption {
 }
 
 const roundCurrency = (value: number): number => Math.round(value * 100) / 100;
+
+const parseShopOrderDate = (createdAt: string): Date => {
+  const now = new Date();
+  const raw = (createdAt || '').trim();
+  const lower = raw.toLowerCase();
+  if (!raw || lower.includes('ahora') || lower.startsWith('hoy')) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  if (lower.startsWith('ayer')) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  }
+  const isoMatch = raw.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  }
+  const dateMatch = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dateMatch) {
+    return new Date(Number(dateMatch[3]), Number(dateMatch[2]) - 1, Number(dateMatch[1]));
+  }
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+};
 
 const parseShopOrderRecencyScore = (createdAt: string): number => {
   const raw = (createdAt || '').trim();
@@ -226,141 +248,6 @@ const MONTHS_META: { label: string; fullLabel: string }[] = [
   { label: 'Nov', fullLabel: 'noviembre' },
   { label: 'Dic', fullLabel: 'diciembre' },
 ];
-
-const MONTHLY_SERIES_BY_VENUE: Record<string, { sales: number; orders: number }[]> = {
-  'venue-san-mateo': [
-    { sales: 1620, orders: 18 },
-    { sales: 1450, orders: 16 },
-    { sales: 2140, orders: 24 },
-    { sales: 2320, orders: 27 },
-    { sales: 2820, orders: 32 },
-    { sales: 3390, orders: 37 },
-    { sales: 3500, orders: 40 },
-    { sales: 2970, orders: 33 },
-    { sales: 4260, orders: 49 },
-    { sales: 4740, orders: 54 },
-    { sales: 4980, orders: 57 },
-    { sales: 5620, orders: 64 },
-  ],
-  'venue-coruna': [
-    { sales: 1050, orders: 12 },
-    { sales: 950, orders: 10 },
-    { sales: 1400, orders: 15 },
-    { sales: 1525, orders: 18 },
-    { sales: 1850, orders: 21 },
-    { sales: 2225, orders: 25 },
-    { sales: 2300, orders: 26 },
-    { sales: 1950, orders: 22 },
-    { sales: 2800, orders: 32 },
-    { sales: 3110, orders: 36 },
-    { sales: 3275, orders: 37 },
-    { sales: 3700, orders: 42 },
-  ],
-  'venue-santiago': [
-    { sales: 840, orders: 10 },
-    { sales: 760, orders: 8 },
-    { sales: 1120, orders: 13 },
-    { sales: 1220, orders: 14 },
-    { sales: 1480, orders: 17 },
-    { sales: 1780, orders: 19 },
-    { sales: 1840, orders: 20 },
-    { sales: 1560, orders: 17 },
-    { sales: 2240, orders: 26 },
-    { sales: 2490, orders: 28 },
-    { sales: 2620, orders: 30 },
-    { sales: 2960, orders: 34 },
-  ],
-  'venue-vigo': [
-    { sales: 690, orders: 8 },
-    { sales: 640, orders: 7 },
-    { sales: 940, orders: 10 },
-    { sales: 1035, orders: 11 },
-    { sales: 1250, orders: 14 },
-    { sales: 1505, orders: 17 },
-    { sales: 1560, orders: 18 },
-    { sales: 1320, orders: 14 },
-    { sales: 1900, orders: 21 },
-    { sales: 2110, orders: 24 },
-    { sales: 2225, orders: 26 },
-    { sales: 2520, orders: 28 },
-  ],
-};
-
-const WEEKDAYS_META: { label: string; fullLabel: string }[] = [
-  { label: 'Lun', fullLabel: 'Lunes' },
-  { label: 'Mar', fullLabel: 'Martes' },
-  { label: 'Mié', fullLabel: 'Miércoles' },
-  { label: 'Jue', fullLabel: 'Jueves' },
-  { label: 'Vie', fullLabel: 'Viernes' },
-  { label: 'Sáb', fullLabel: 'Sábado' },
-  { label: 'Dom', fullLabel: 'Domingo' },
-];
-
-const DAILY_SERIES_BY_VENUE: Record<string, { sales: number; orders: number }[]> = {
-  'venue-san-mateo': [
-    { sales: 145, orders: 2 },
-    { sales: 195, orders: 2 },
-    { sales: 170, orders: 2 },
-    { sales: 326.95, orders: 1 },
-    { sales: 360, orders: 4 },
-    { sales: 550, orders: 7 },
-    { sales: 425, orders: 5 },
-  ],
-  'venue-coruna': [
-    { sales: 95, orders: 1 },
-    { sales: 130, orders: 2 },
-    { sales: 110, orders: 1 },
-    { sales: 139.95, orders: 1 },
-    { sales: 235, orders: 3 },
-    { sales: 365, orders: 5 },
-    { sales: 280, orders: 4 },
-  ],
-  'venue-santiago': [
-    { sales: 75, orders: 1 },
-    { sales: 105, orders: 1 },
-    { sales: 90, orders: 1 },
-    { sales: 0, orders: 0 },
-    { sales: 190, orders: 2 },
-    { sales: 290, orders: 3 },
-    { sales: 225, orders: 3 },
-  ],
-  'venue-vigo': [
-    { sales: 65, orders: 0 },
-    { sales: 90, orders: 1 },
-    { sales: 80, orders: 1 },
-    { sales: 37, orders: 1 },
-    { sales: 155, orders: 2 },
-    { sales: 245, orders: 3 },
-    { sales: 190, orders: 2 },
-  ],
-};
-
-const TOP_SELLER_MONTH_UNITS_BY_VENUE: Record<string, Record<string, number>> = {
-  'venue-san-mateo': {
-    'prod-1': 6,
-    'prod-2': 5,
-    'prod-3': 7,
-    'prod-4': 32,
-  },
-  'venue-coruna': {
-    'prod-1': 4,
-    'prod-2': 3,
-    'prod-3': 5,
-    'prod-4': 22,
-  },
-  'venue-santiago': {
-    'prod-1': 3,
-    'prod-2': 3,
-    'prod-3': 4,
-    'prod-4': 18,
-  },
-  'venue-vigo': {
-    'prod-1': 3,
-    'prod-2': 2,
-    'prod-3': 4,
-    'prod-4': 16,
-  },
-};
 
 const LOCAL_PRODUCT_IMAGE_MAP: Record<string, string> = {
   'prod-1': padelRacketVertexImg,
@@ -944,19 +831,33 @@ export const AdminShopOrders: React.FC<{
     [customers]
   );
 
-  // Vista activa: 'tienda' | 'pedidos'
-  const [activeView, setActiveView] = useState<'tienda' | 'pedidos'>(() => {
+  // Vista activa: 'tienda' | 'pedidos' | 'top_ventas'
+  const [activeView, setActiveView] = useState<'tienda' | 'pedidos' | 'top_ventas'>(() => {
     if (typeof window !== 'undefined') {
       const returnView = window.sessionStorage.getItem('setmio_shop_return_subview');
-      if (returnView === 'pedidos' || returnView === 'tienda') {
+      if (returnView === 'pedidos' || returnView === 'tienda' || returnView === 'top_ventas') {
         window.sessionStorage.removeItem('setmio_shop_return_subview');
         return returnView;
       }
       const p = window.location.pathname;
+      if (p.includes('/top-ventas')) return 'top_ventas';
       if (p.includes('/pedidos')) return 'pedidos';
     }
     return 'tienda';
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const p = window.location.pathname;
+      if (p.includes('/top-ventas')) setActiveView('top_ventas');
+      else if (p.includes('/pedidos')) setActiveView('pedidos');
+      else setActiveView('tienda');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const [isNewProductSheetOpen, setIsNewProductSheetOpen] = useState<boolean>(defaultOpenNewProduct);
   const [isNewOrderSheetOpen, setIsNewOrderSheetOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -1081,9 +982,17 @@ export const AdminShopOrders: React.FC<{
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pendiente' | 'preparado' | 'entregado'>('all');
   const [orderDateFilter, setOrderDateFilter] = useState<'all' | 'today' | 'yesterday' | 'older'>('all');
 
-  // Gráfico interactivo de Evolución de Ingresos
-  const [timeRange, setTimeRange] = useState<'month' | 'day'>('month');
-  const [selectedBarIndex, setSelectedBarIndex] = useState<number>(11);
+  // Gráfico interactivo de Evolución de Ingresos (Día / Mes / Año)
+  const currentDateParts = useMemo(() => {
+    const d = new Date();
+    return {
+      year: d.getFullYear(),
+      month: d.getMonth(),
+      day: d.getDate(),
+    };
+  }, []);
+  const [timeRange, setTimeRange] = useState<'day' | 'month' | 'year'>('month');
+  const [selectedBarIndex, setSelectedBarIndex] = useState<number>(currentDateParts.month);
 
   // Modales
   const [selectedProductDetail, setSelectedProductDetail] = useState<(Product & { venueStock?: Record<string, number> }) | null>(null);
@@ -1142,12 +1051,40 @@ export const AdminShopOrders: React.FC<{
     }
   };
 
-  const navigateTo = (view: 'tienda' | 'pedidos', subRoute: string) => {
+  const navigateTo = (view: 'tienda' | 'pedidos' | 'top_ventas', subRoute: string) => {
     setActiveView(view);
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', buildClubAdminPath(subRoute, currentTenant.slug));
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
+
+  const openTopVentasPage = () => {
+    saveScrollSnapshot('origin:shop_top_ventas');
+    navigateTo('top_ventas', '/gestion/tienda/top-ventas');
+  };
+
+  const closeTopVentasPage = () => {
+    setActiveView('tienda');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/tienda', currentTenant.slug));
+    }
+    const saved = consumeScrollSnapshot('origin:shop_top_ventas');
+    if (typeof saved === 'number' && typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
+      });
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  const getCurrentShopRoute = () => {
+    if (activeView === 'pedidos') return '/gestion/tienda/pedidos';
+    if (activeView === 'top_ventas') return '/gestion/tienda/top-ventas';
+    return '/gestion/tienda';
   };
 
   const handleCloseNewProductSheet = () => {
@@ -1158,7 +1095,7 @@ export const AdminShopOrders: React.FC<{
       window.history.replaceState(
         {},
         '',
-        buildClubAdminPath(activeView === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda', currentTenant.slug)
+        buildClubAdminPath(getCurrentShopRoute(), currentTenant.slug)
       );
     }
     const saved = consumeScrollSnapshot('origin:shop');
@@ -1178,7 +1115,7 @@ export const AdminShopOrders: React.FC<{
       window.history.replaceState(
         {},
         '',
-        buildClubAdminPath(activeView === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda', currentTenant.slug)
+        buildClubAdminPath(getCurrentShopRoute(), currentTenant.slug)
       );
     }
     const saved = consumeScrollSnapshot('origin:shop_embedded');
@@ -1217,128 +1154,208 @@ export const AdminShopOrders: React.FC<{
     [liveTodayScopedOrders]
   );
 
-  const liveExtraPosOrders = useMemo(
-    () => venueScopedOrders.filter((o) => (o.createdAt || '').toLowerCase().includes('ahora')),
+  // Derivación íntegra desde los pedidos visibles (venueScopedOrders) y productos del catálogo (productList)
+  const ordersWithDate = useMemo(
+    () =>
+      venueScopedOrders.map((order) => {
+        const parsedDate = parseShopOrderDate(order.createdAt);
+        return {
+          order,
+          year: parsedDate.getFullYear(),
+          month: parsedDate.getMonth(),
+          day: parsedDate.getDate(),
+        };
+      }),
     [venueScopedOrders]
   );
 
-  const liveExtraPosRevenue = useMemo(
-    () => roundCurrency(liveExtraPosOrders.reduce((acc, o) => acc + o.totalAmount, 0)),
-    [liveExtraPosOrders]
+  const currentMonthOrderEntries = useMemo(
+    () =>
+      ordersWithDate.filter(
+        (entry) => entry.year === currentDateParts.year && entry.month === currentDateParts.month
+      ),
+    [ordersWithDate, currentDateParts]
   );
 
-  // Datos de gráfico (derivados de las 4 sedes reales; al filtrar por sede se recalculan todas las barras y KPIs)
-  const activeSeriesVenues = useMemo(() => {
-    if (!isReception && isAllVenues) {
-      return realVenues.map((v) => v.id);
+  const currentMonthRevenue = useMemo(
+    () => roundCurrency(currentMonthOrderEntries.reduce((sum, entry) => sum + entry.order.totalAmount, 0)),
+    [currentMonthOrderEntries]
+  );
+
+  const currentMonthOrdersCount = currentMonthOrderEntries.length;
+
+  const previousMonthParts = useMemo(() => {
+    if (currentDateParts.month === 0) {
+      return { year: currentDateParts.year - 1, month: 11 };
     }
-    return [effectiveVenueId];
-  }, [isReception, isAllVenues, realVenues, effectiveVenueId]);
+    return { year: currentDateParts.year, month: currentDateParts.month - 1 };
+  }, [currentDateParts]);
 
-  const monthlySales = useMemo(() => {
-    return MONTHS_META.map((meta, monthIdx) => {
-      const base = activeSeriesVenues.reduce(
-        (acc, vId) => {
-          const point = MONTHLY_SERIES_BY_VENUE[vId]?.[monthIdx];
-          if (point) {
-            acc.sales += point.sales;
-            acc.orders += point.orders;
-          }
-          return acc;
-        },
-        { sales: 0, orders: 0 }
-      );
-      const isCurrentMonth = monthIdx === MONTHS_META.length - 1;
-      return {
-        label: meta.label,
-        fullLabel: meta.fullLabel,
-        sales: roundCurrency(base.sales + (isCurrentMonth ? liveExtraPosRevenue : 0)),
-        orders: base.orders + (isCurrentMonth ? liveExtraPosOrders.length : 0),
-      };
-    });
-  }, [activeSeriesVenues, liveExtraPosRevenue, liveExtraPosOrders.length]);
+  const previousMonthRevenue = useMemo(
+    () =>
+      roundCurrency(
+        ordersWithDate
+          .filter(
+            (entry) =>
+              entry.year === previousMonthParts.year && entry.month === previousMonthParts.month
+          )
+          .reduce((sum, entry) => sum + entry.order.totalAmount, 0)
+      ),
+    [ordersWithDate, previousMonthParts]
+  );
 
-  const dailySales = useMemo(() => {
-    const todayWeekdayIdx = (new Date().getDay() + 6) % 7;
-    return WEEKDAYS_META.map((meta, dayIdx) => {
-      if (dayIdx === todayWeekdayIdx) {
-        return {
-          label: meta.label,
-          fullLabel: meta.fullLabel,
-          sales: liveTodayRevenue,
-          orders: liveTodayScopedOrders.length,
-        };
-      }
-      const base = activeSeriesVenues.reduce(
-        (acc, vId) => {
-          const point = DAILY_SERIES_BY_VENUE[vId]?.[dayIdx];
-          if (point) {
-            acc.sales += point.sales;
-            acc.orders += point.orders;
-          }
-          return acc;
-        },
-        { sales: 0, orders: 0 }
-      );
-      return {
-        label: meta.label,
-        fullLabel: meta.fullLabel,
-        sales: roundCurrency(base.sales),
-        orders: base.orders,
-      };
-    });
-  }, [activeSeriesVenues, liveTodayRevenue, liveTodayScopedOrders.length]);
-
-  const currentMonthSeriesPoint = monthlySales[monthlySales.length - 1] || {
-    label: 'Dic',
-    fullLabel: 'diciembre',
-    sales: 0,
-    orders: 0,
-  };
-  const previousMonthSeriesPoint = monthlySales[monthlySales.length - 2] || {
-    label: 'Nov',
-    fullLabel: 'noviembre',
-    sales: 0,
-    orders: 0,
-  };
   const monthlyVariationPct =
-    previousMonthSeriesPoint.sales > 0
-      ? ((currentMonthSeriesPoint.sales - previousMonthSeriesPoint.sales) /
-          previousMonthSeriesPoint.sales) *
-        100
-      : 0;
-  const monthlyAvgTicket =
-    currentMonthSeriesPoint.orders > 0
-      ? roundCurrency(currentMonthSeriesPoint.sales / currentMonthSeriesPoint.orders)
+    previousMonthRevenue > 0
+      ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue) * 100
       : 0;
 
-  const chartData = timeRange === 'month' ? monthlySales : dailySales;
+  const monthlyAvgTicket =
+    currentMonthOrdersCount > 0
+      ? roundCurrency(currentMonthRevenue / currentMonthOrdersCount)
+      : 0;
+
+  // Serie Día: días del mes actual (su suma coincide siempre con el KPI Facturación mes)
+  const dailySales = useMemo(() => {
+    const daysInMonth = new Date(currentDateParts.year, currentDateParts.month + 1, 0).getDate();
+    const maxOrderDay = currentMonthOrderEntries.reduce((max, entry) => Math.max(max, entry.day), 1);
+    const maxDayToShow = Math.min(daysInMonth, Math.max(currentDateParts.day, maxOrderDay));
+
+    const totalsByDay = new Map<number, { sales: number; orders: number }>();
+    currentMonthOrderEntries.forEach((entry) => {
+      const prev = totalsByDay.get(entry.day) || { sales: 0, orders: 0 };
+      prev.sales = roundCurrency(prev.sales + entry.order.totalAmount);
+      prev.orders += 1;
+      totalsByDay.set(entry.day, prev);
+    });
+
+    const monthName = MONTHS_META[currentDateParts.month].fullLabel;
+    return Array.from({ length: maxDayToShow }, (_, idx) => {
+      const dayNum = idx + 1;
+      const bucket = totalsByDay.get(dayNum) || { sales: 0, orders: 0 };
+      return {
+        label: String(dayNum),
+        fullLabel: `${dayNum} de ${monthName}`,
+        sales: bucket.sales,
+        orders: bucket.orders,
+      };
+    });
+  }, [currentDateParts, currentMonthOrderEntries]);
+
+  // Serie Mes: 12 meses del año actual (el mes actual coincide con el KPI Facturación mes)
+  const monthlySales = useMemo(() => {
+    const totalsByMonth = new Map<number, { sales: number; orders: number }>();
+    ordersWithDate.forEach((entry) => {
+      if (entry.year !== currentDateParts.year) return;
+      const prev = totalsByMonth.get(entry.month) || { sales: 0, orders: 0 };
+      prev.sales = roundCurrency(prev.sales + entry.order.totalAmount);
+      prev.orders += 1;
+      totalsByMonth.set(entry.month, prev);
+    });
+
+    return MONTHS_META.map((meta, monthIdx) => {
+      const bucket = totalsByMonth.get(monthIdx) || { sales: 0, orders: 0 };
+      return {
+        label: meta.label,
+        fullLabel: `${meta.fullLabel} ${currentDateParts.year}`,
+        sales: bucket.sales,
+        orders: bucket.orders,
+      };
+    });
+  }, [ordersWithDate, currentDateParts.year]);
+
+  // Serie Año: años con pedidos visibles más año anterior y actual
+  const yearlySales = useMemo(() => {
+    const yearsFromOrders = ordersWithDate.map((entry) => entry.year);
+    const minYear = Math.min(currentDateParts.year - 1, ...yearsFromOrders);
+    const maxYear = Math.max(currentDateParts.year, ...yearsFromOrders);
+
+    const totalsByYear = new Map<number, { sales: number; orders: number }>();
+    ordersWithDate.forEach((entry) => {
+      const prev = totalsByYear.get(entry.year) || { sales: 0, orders: 0 };
+      prev.sales = roundCurrency(prev.sales + entry.order.totalAmount);
+      prev.orders += 1;
+      totalsByYear.set(entry.year, prev);
+    });
+
+    const years: { label: string; fullLabel: string; sales: number; orders: number }[] = [];
+    for (let y = minYear; y <= maxYear; y++) {
+      const bucket = totalsByYear.get(y) || { sales: 0, orders: 0 };
+      years.push({
+        label: String(y),
+        fullLabel: `Año ${y}`,
+        sales: bucket.sales,
+        orders: bucket.orders,
+      });
+    }
+    return years;
+  }, [ordersWithDate, currentDateParts.year]);
+
+  const currentMonthSeriesPoint = monthlySales[currentDateParts.month] || {
+    label: MONTHS_META[currentDateParts.month].label,
+    fullLabel: `${MONTHS_META[currentDateParts.month].fullLabel} ${currentDateParts.year}`,
+    sales: currentMonthRevenue,
+    orders: currentMonthOrdersCount,
+  };
+  const previousMonthSeriesPoint = {
+    label: MONTHS_META[previousMonthParts.month].label,
+    fullLabel: MONTHS_META[previousMonthParts.month].fullLabel,
+    sales: previousMonthRevenue,
+  };
+
+  const chartData =
+    timeRange === 'day' ? dailySales : timeRange === 'year' ? yearlySales : monthlySales;
+  const chartTotalSales = useMemo(
+    () => roundCurrency(chartData.reduce((sum, point) => sum + point.sales, 0)),
+    [chartData]
+  );
+  const chartTotalOrders = useMemo(
+    () => chartData.reduce((sum, point) => sum + point.orders, 0),
+    [chartData]
+  );
+  const chartTotalLabel =
+    timeRange === 'day'
+      ? `Total ${MONTHS_META[currentDateParts.month].fullLabel}`
+      : timeRange === 'year'
+        ? 'Total acumulado'
+        : `Total ${currentDateParts.year}`;
   const maxSale = Math.max(...chartData.map((d) => d.sales), 1);
-  const safeSelectedIndex = Math.min(selectedBarIndex, chartData.length - 1);
+  const safeSelectedIndex = Math.max(0, Math.min(selectedBarIndex, chartData.length - 1));
   const activeChartPoint = chartData[safeSelectedIndex];
 
-  const handleTimeRangeChange = (nextRange: 'month' | 'day') => {
+  const handleTimeRangeChange = (nextRange: 'day' | 'month' | 'year') => {
     setTimeRange(nextRange);
-    setSelectedBarIndex(nextRange === 'month' ? monthlySales.length - 1 : dailySales.length - 1);
+    if (nextRange === 'day') {
+      const todayIdx = Math.min(currentDateParts.day - 1, Math.max(0, dailySales.length - 1));
+      setSelectedBarIndex(todayIdx);
+    } else if (nextRange === 'year') {
+      const currentYearIdx = yearlySales.findIndex((y) => y.label === String(currentDateParts.year));
+      setSelectedBarIndex(currentYearIdx >= 0 ? currentYearIdx : Math.max(0, yearlySales.length - 1));
+    } else {
+      setSelectedBarIndex(currentDateParts.month);
+    }
   };
 
-  // Top Ventas del Mes: estrictamente productos del catálogo a precio real de catálogo, sin superar jamás la facturación del mes
-  const topSellers = useMemo(() => {
-    const rawItems = productList
+  // Top Ventas del Mes: TODOS los productos del catálogo ordenados por ingresos del mes (suma === Facturación mes)
+  const topSellersAll = useMemo(() => {
+    const statsByProduct = new Map<string, { units: number; revenue: number; ordersCount: number }>();
+
+    currentMonthOrderEntries.forEach(({ order }) => {
+      const seenInOrder = new Set<string>();
+      order.items.forEach((item) => {
+        const prev = statsByProduct.get(item.productId) || { units: 0, revenue: 0, ordersCount: 0 };
+        prev.units += item.quantity;
+        prev.revenue = roundCurrency(prev.revenue + item.subtotal);
+        if (!seenInOrder.has(item.productId)) {
+          prev.ordersCount += 1;
+          seenInOrder.add(item.productId);
+        }
+        statsByProduct.set(item.productId, prev);
+      });
+    });
+
+    return productList
       .map((p) => {
-        const baseUnits = activeSeriesVenues.reduce(
-          (sum, vId) => sum + (TOP_SELLER_MONTH_UNITS_BY_VENUE[vId]?.[p.id] ?? 0),
-          0
-        );
-        const extraUnits = liveExtraPosOrders.reduce(
-          (sum, o) =>
-            sum +
-            o.items
-              .filter((it) => it.productId === p.id)
-              .reduce((itemAcc, it) => itemAcc + it.quantity, 0),
-          0
-        );
-        const unitsSold = baseUnits + extraUnits;
+        const stats = statsByProduct.get(p.id) || { units: 0, revenue: 0, ordersCount: 0 };
         const unitPrice = roundCurrency(p.price);
         return {
           id: `top-${p.id}`,
@@ -1347,31 +1364,34 @@ export const AdminShopOrders: React.FC<{
           brand: p.brand,
           category: p.category,
           unitPrice,
-          unitsSold,
-          revenue: roundCurrency(unitsSold * unitPrice),
+          unitsSold: stats.units,
+          ordersCount: stats.ordersCount,
+          revenue: stats.revenue,
           stock: p.stock,
           avatar: p.imageUrl || LOCAL_PRODUCT_IMAGE_MAP[p.id] || getFallbackProductImage(p.category),
         };
       })
-      .filter((item) => item.unitsSold > 0)
-      .sort((a, b) => b.revenue - a.revenue);
+      .sort((a, b) => {
+        if (b.revenue !== a.revenue) return b.revenue - a.revenue;
+        if (b.unitsSold !== a.unitsSold) return b.unitsSold - a.unitsSold;
+        return a.name.localeCompare(b.name, 'es');
+      });
+  }, [productList, currentMonthOrderEntries]);
 
-    // Garantizar matemáticamente que la suma del Top nunca supera la facturación del mes de la gráfica
-    const monthlyCeiling = currentMonthSeriesPoint.sales;
-    let runningTotal = rawItems.reduce((sum, item) => sum + item.revenue, 0);
-    if (runningTotal > monthlyCeiling) {
-      const adjusted = rawItems.map((item) => ({ ...item }));
-      for (let idx = 0; idx < adjusted.length && runningTotal > monthlyCeiling; idx++) {
-        while (adjusted[idx].unitsSold > 1 && runningTotal > monthlyCeiling) {
-          adjusted[idx].unitsSold -= 1;
-          adjusted[idx].revenue = roundCurrency(adjusted[idx].unitsSold * adjusted[idx].unitPrice);
-          runningTotal = roundCurrency(adjusted.reduce((sum, it) => sum + it.revenue, 0));
-        }
-      }
-      return adjusted.filter((it) => it.revenue > 0 && it.unitsSold > 0).sort((a, b) => b.revenue - a.revenue);
-    }
-    return rawItems;
-  }, [productList, activeSeriesVenues, liveExtraPosOrders, currentMonthSeriesPoint.sales]);
+  const topSellers = useMemo(
+    () => topSellersAll.filter((item) => item.unitsSold > 0),
+    [topSellersAll]
+  );
+
+  const topSellersTotalRevenue = useMemo(
+    () => roundCurrency(topSellersAll.reduce((sum, item) => sum + item.revenue, 0)),
+    [topSellersAll]
+  );
+
+  const topSellersTotalUnits = useMemo(
+    () => topSellersAll.reduce((sum, item) => sum + item.unitsSold, 0),
+    [topSellersAll]
+  );
 
   // Filtrado de catálogo
   const filteredProducts = useMemo(() => {
@@ -1850,6 +1870,183 @@ export const AdminShopOrders: React.FC<{
             </div>
           );
         })()
+      ) : activeView === 'top_ventas' && !isReception ? (
+        (() => {
+          const currentMonthName = MONTHS_META[currentDateParts.month].fullLabel;
+          const activeVenueLabel = isAllVenues
+            ? 'Todas las sedes'
+            : cleanVenueShortName(
+                realVenues.find((v) => v.id === effectiveVenueId)?.shortName ||
+                  realVenues.find((v) => v.id === effectiveVenueId)?.name,
+                effectiveVenueId
+              );
+
+          return (
+            <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <AdminSectionHeader
+                variant="secondary"
+                eyebrow="Tienda y pedidos"
+                title="Top Ventas"
+                compactTitle="Top Ventas"
+                showVenueChip={true}
+                allowAllVenues={!isReception}
+                onBack={closeTopVentasPage}
+                rightDatum={
+                  <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                    {formatEuro(topSellersTotalRevenue)}
+                  </span>
+                }
+              />
+
+              <AdminKPIStrip
+                items={[
+                  {
+                    label: 'Facturación mes',
+                    value: formatEuro(topSellersTotalRevenue),
+                    hint: `${currentMonthOrdersCount} ${currentMonthOrdersCount === 1 ? 'pedido' : 'pedidos'} en ${currentMonthName}`,
+                    icon: TrendingUp,
+                    accent: true,
+                  },
+                  {
+                    label: 'Unidades vendidas',
+                    value: String(topSellersTotalUnits),
+                    hint: activeVenueLabel,
+                    icon: Package,
+                  },
+                  {
+                    label: 'Productos catálogo',
+                    value: String(topSellersAll.length),
+                    hint: `${topSellers.length} con ventas`,
+                    icon: ShoppingBag,
+                  },
+                  {
+                    label: 'Ticket medio',
+                    value: formatEuro(monthlyAvgTicket),
+                    hint: currentMonthName,
+                    icon: Percent,
+                  },
+                ]}
+              />
+
+              <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden shadow-2xs">
+                <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                      Ranking completo de {currentMonthName}
+                    </h2>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                      Todos los productos del catálogo ordenados por ingresos ({activeVenueLabel})
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums shrink-0">
+                    {topSellersAll.length} {topSellersAll.length === 1 ? 'producto' : 'productos'}
+                  </span>
+                </div>
+
+                {topSellersAll.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-xs text-[#64748B] dark:text-slate-400">
+                    No hay productos en el catálogo.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                    {topSellersAll.map((item, idx) => {
+                      const matchedProduct = productList.find((p) => p.id === item.productId);
+                      const sharePct =
+                        topSellersTotalRevenue > 0
+                          ? (item.revenue / topSellersTotalRevenue) * 100
+                          : 0;
+                      const venueStock = matchedProduct
+                        ? getVenueStockForProduct(matchedProduct)
+                        : item.stock;
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => matchedProduct && openProductDetail(matchedProduct)}
+                          className="w-full px-4 sm:px-5 py-3.5 flex flex-col gap-2.5 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-white/[0.025] transition cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-3 w-full">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <span
+                                className={`w-7 h-7 rounded-full inline-flex items-center justify-center tabular-nums text-[11px] font-extrabold shrink-0 ${
+                                  idx === 0 && item.revenue > 0
+                                    ? 'bg-[#B7F229] text-[#0B1A2D]'
+                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                }`}
+                              >
+                                #{idx + 1}
+                              </span>
+                              <ProductThumb
+                                src={item.avatar}
+                                alt={item.name}
+                                category={item.category}
+                                className="w-11 h-11 rounded-xl"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
+                                  {item.name}
+                                </div>
+                                <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
+                                  {item.brand} · {formatEuro(item.unitPrice)} / ud · Stock: {venueStock}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <div
+                                className={`text-sm sm:text-base font-extrabold tabular-nums ${
+                                  item.revenue > 0
+                                    ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                                    : 'text-[#64748B] dark:text-slate-400'
+                                }`}
+                              >
+                                {formatEuro(item.revenue)}
+                              </div>
+                              <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                                {item.unitsSold} {item.unitsSold === 1 ? 'ud' : 'uds'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2.5 pl-10">
+                            <div className="flex-1 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#071220] overflow-hidden">
+                              <div
+                                style={{ width: `${Math.min(100, Math.max(0, sharePct))}%` }}
+                                className={`h-full rounded-full transition-all duration-200 ${
+                                  item.revenue > 0
+                                    ? 'bg-[#0B1A2D] dark:bg-[#B7F229]'
+                                    : 'bg-transparent'
+                                }`}
+                              />
+                            </div>
+                            <span className="text-[10.5px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums w-12 text-right shrink-0">
+                              {formatNumberEs(sharePct, 1)}%
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="px-4 sm:px-5 py-3.5 bg-[#F5F7F8] dark:bg-[#071220] border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                      Total del mes ({activeVenueLabel})
+                    </div>
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                      {topSellersTotalUnits} {topSellersTotalUnits === 1 ? 'unidad vendida' : 'unidades vendidas'} · {currentMonthOrdersCount} {currentMonthOrdersCount === 1 ? 'pedido' : 'pedidos'}
+                    </div>
+                  </div>
+                  <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                    {formatEuro(topSellersTotalRevenue)}
+                  </div>
+                </div>
+              </section>
+            </div>
+          );
+        })()
       ) : (
         <>
       {/* ======================================================================
@@ -1989,7 +2186,10 @@ export const AdminShopOrders: React.FC<{
                     {
                       label: 'Facturación mes',
                       value: formatEuro(currentMonthSeriesPoint.sales),
-                      hint: `${monthlyVariationPct >= 0 ? '+' : ''}${formatNumberEs(monthlyVariationPct, 1)}% vs ${previousMonthSeriesPoint.fullLabel}`,
+                      hint:
+                        previousMonthSeriesPoint.sales > 0
+                          ? `${monthlyVariationPct >= 0 ? '+' : ''}${formatNumberEs(monthlyVariationPct, 1)}% vs ${previousMonthSeriesPoint.fullLabel}`
+                          : `${currentMonthOrdersCount} ${currentMonthOrdersCount === 1 ? 'pedido' : 'pedidos'} en ${MONTHS_META[currentDateParts.month].fullLabel}`,
                       icon: TrendingUp,
                     },
                     {
@@ -2018,41 +2218,49 @@ export const AdminShopOrders: React.FC<{
           {/* Gráfico Interactivo + Top Ventas del Mes (oculto para Recepción) */}
           {!isReception && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-            {/* Evolución de Ingresos (Responsive, Sin Desborde en Móvil) */}
+            {/* Evolución de Ingresos (Día / Mes / Año, Responsive, Sin Desborde en Móvil) */}
             <div className="lg:col-span-7 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 min-w-0 overflow-hidden">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                     Evolución de Ingresos
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Toca cualquier barra para consultar la cifra exacta
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                    {chartTotalLabel}:{' '}
+                    <strong className="text-[#0B1A2D] dark:text-[#B7F229]">
+                      {formatEuro(chartTotalSales)}
+                    </strong>{' '}
+                    · {chartTotalOrders} {chartTotalOrders === 1 ? 'pedido' : 'pedidos'}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-1 rounded-full text-xs font-bold shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleTimeRangeChange('month')}
-                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full transition cursor-pointer ${
-                      timeRange === 'month'
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                    }`}
-                  >
-                    Meses
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleTimeRangeChange('day')}
-                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full transition cursor-pointer ${
-                      timeRange === 'day'
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                    }`}
-                  >
-                    Semana
-                  </button>
+                <div
+                  role="tablist"
+                  aria-label="Agrupación de evolución"
+                  className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-1 rounded-full text-xs font-bold shrink-0"
+                >
+                  {(
+                    [
+                      { id: 'day', label: 'Día' },
+                      { id: 'month', label: 'Mes' },
+                      { id: 'year', label: 'Año' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={timeRange === opt.id}
+                      onClick={() => handleTimeRangeChange(opt.id)}
+                      className={`min-h-[34px] px-3.5 py-1.5 rounded-full transition cursor-pointer ${
+                        timeRange === opt.id
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -2066,7 +2274,7 @@ export const AdminShopOrders: React.FC<{
                     </span>
                     <span className="text-slate-400">·</span>
                     <span className="text-[#64748B] dark:text-slate-400 tracking-normal tabular-nums shrink-0 whitespace-nowrap">
-                      {activeChartPoint.orders}{' '}pedidos
+                      {activeChartPoint.orders} {activeChartPoint.orders === 1 ? 'pedido' : 'pedidos'}
                     </span>
                   </div>
                   <span className="tabular-nums font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
@@ -2075,109 +2283,147 @@ export const AdminShopOrders: React.FC<{
                 </div>
               )}
 
-              {/* Barras Interactivas (100% ajustadas al ancho móvil) */}
-              <div className="w-full h-52 sm:h-56 pt-9 pb-1 flex items-end gap-1 sm:gap-2">
-                {chartData.map((d, i) => {
-                  const heightPercent = Math.max(12, Math.round((d.sales / maxSale) * 100));
-                  const isSelected = i === safeSelectedIndex;
-                  const tooltipPositionClass =
-                    i <= 1
-                      ? 'left-0'
-                      : i >= chartData.length - 2
-                      ? 'right-0'
-                      : 'left-1/2 -translate-x-1/2';
+              {/* Barras Interactivas (scroll horizontal limpio en vista Día si es estrecho) */}
+              <div className="w-full overflow-x-auto no-scrollbar">
+                <div
+                  className={`h-56 sm:h-60 pt-9 pb-1 flex items-end gap-1 sm:gap-2 ${
+                    timeRange === 'day' ? 'min-w-[420px] sm:min-w-0 w-full' : 'w-full'
+                  }`}
+                >
+                  {chartData.map((d, i) => {
+                    const heightPercent =
+                      d.sales > 0 ? Math.max(12, Math.round((d.sales / maxSale) * 100)) : 4;
+                    const isSelected = i === safeSelectedIndex;
+                    const tooltipPositionClass =
+                      i <= 1
+                        ? 'left-0'
+                        : i >= chartData.length - 2
+                        ? 'right-0'
+                        : 'left-1/2 -translate-x-1/2';
 
-                  return (
-                    <button
-                      key={d.label}
-                      type="button"
-                      onClick={() => setSelectedBarIndex(i)}
-                      aria-label={`${d.fullLabel}: ${formatEuro(d.sales)} (${d.orders} pedidos)`}
-                      aria-pressed={isSelected}
-                      className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer focus:outline-none relative"
-                    >
-                      {/* Tooltip flotante sobre la barra activa */}
-                      {isSelected && (
-                        <div
-                          className={`absolute -top-8 z-10 px-2 py-0.5 rounded-lg bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] tabular-nums text-[10px] font-bold shadow-sm whitespace-nowrap pointer-events-none ${tooltipPositionClass}`}
-                        >
-                          {formatEuro(d.sales)}
-                        </div>
-                      )}
-
-                      <div className="w-full flex-1 flex items-end">
-                        <div
-                          style={{ height: `${heightPercent}%` }}
-                          className={`w-full rounded-t-lg sm:rounded-t-xl transition-all duration-150 ${
-                            isSelected
-                              ? 'bg-[#0B1A2D] dark:bg-[#B7F229] ring-2 ring-[#B7F229]/60 dark:ring-[#B7F229]/40'
-                              : 'bg-slate-200/90 dark:bg-[#1A314D] group-hover:bg-[#0B1A2D]/40 dark:group-hover:bg-[#B7F229]/50'
-                          }`}
-                        />
-                      </div>
-
-                      <span
-                        className={`text-[9px] sm:text-[11px] font-bold truncate max-w-full transition-colors ${
-                          isSelected
-                            ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                            : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
-                        }`}
+                    return (
+                      <button
+                        key={d.label}
+                        type="button"
+                        onClick={() => setSelectedBarIndex(i)}
+                        aria-label={`${d.fullLabel}: ${formatEuro(d.sales)} (${d.orders} ${d.orders === 1 ? 'pedido' : 'pedidos'})`}
+                        aria-pressed={isSelected}
+                        className="flex-1 min-w-[20px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer focus:outline-none relative"
                       >
-                        {d.label}
-                      </span>
-                    </button>
-                  );
-                })}
+                        {/* Tooltip flotante sobre la barra activa */}
+                        {isSelected && (
+                          <div
+                            className={`absolute -top-8 z-10 px-2 py-0.5 rounded-lg bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] tabular-nums text-[10px] font-bold shadow-sm whitespace-nowrap pointer-events-none ${tooltipPositionClass}`}
+                          >
+                            {formatEuro(d.sales)}
+                          </div>
+                        )}
+
+                        <div className="w-full flex-1 flex items-end">
+                          <div
+                            style={{ height: `${heightPercent}%` }}
+                            className={`w-full rounded-t-lg sm:rounded-t-xl transition-all duration-150 ${
+                              isSelected
+                                ? 'bg-[#0B1A2D] dark:bg-[#B7F229] ring-2 ring-[#B7F229]/60 dark:ring-[#B7F229]/40'
+                                : d.sales > 0
+                                  ? 'bg-[#64748B]/45 dark:bg-[#64748B]/55 group-hover:bg-[#0B1A2D]/60 dark:group-hover:bg-[#B7F229]/65'
+                                  : 'bg-[#E5E7EB] dark:bg-[#1A314D]/70 group-hover:bg-[#64748B]/35'
+                            }`}
+                          />
+                        </div>
+
+                        <span
+                          className={`text-[9.5px] sm:text-[11px] font-bold truncate max-w-full transition-colors tabular-nums ${
+                            isSelected
+                              ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                              : 'text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-slate-200'
+                          }`}
+                        >
+                          {d.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Top Ventas del Mes (Sin Cajas Anidadas + Miniaturas Uniformes) */}
-            <div className="lg:col-span-5 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-3 min-w-0">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#1A314D]">
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words">
-                  Top Ventas del Mes
-                </h2>
-                <span className="text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] shrink-0">
-                  Ranking
-                </span>
+            {/* Top Ventas del Mes (abre página de segundo nivel con todos los productos) */}
+            <div className="lg:col-span-5 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-3 min-w-0">
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={openTopVentasPage}
+                  className="w-full flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#1A314D] text-left group cursor-pointer"
+                >
+                  <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition break-words">
+                    Top Ventas del Mes
+                  </h2>
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] group-hover:text-[#0B1A2D] dark:group-hover:text-white transition shrink-0">
+                    <span>Ver todo</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+
+                {topSellers.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-[#64748B] dark:text-slate-400 space-y-2">
+                    <p>Sin ventas registradas este mes en esta sede.</p>
+                    <button
+                      type="button"
+                      onClick={openTopVentasPage}
+                      className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                    >
+                      Ver listado completo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                    {topSellers.map((item, idx) => {
+                      const matchedProduct = productList.find((p) => p.id === item.productId);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => matchedProduct && openProductDetail(matchedProduct)}
+                          className="w-full py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-left text-xs hover:bg-slate-50/70 dark:hover:bg-white/[0.02] rounded-xl px-1.5 -mx-1.5 transition cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="tabular-nums font-bold text-[#64748B] dark:text-slate-500 w-5 text-center shrink-0">
+                              #{idx + 1}
+                            </span>
+                            <ProductThumb
+                              src={item.avatar}
+                              alt={item.name}
+                              category={item.category}
+                              className="w-11 h-11 rounded-xl"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                                {item.name}
+                              </div>
+                              <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                                {item.unitsSold} {item.unitsSold === 1 ? 'ud' : 'uds'} · {formatEuro(item.unitPrice)} · Stock: {matchedProduct ? getVenueStockForProduct(matchedProduct) : item.stock}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                            {formatEuro(item.revenue)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
-                {topSellers.map((item, idx) => {
-                  const matchedProduct = productList.find((p) => p.id === item.productId);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => matchedProduct && openProductDetail(matchedProduct)}
-                      className="w-full py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-left text-xs hover:bg-slate-50/70 dark:hover:bg-white/[0.02] rounded-xl px-1.5 -mx-1.5 transition cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="tabular-nums font-bold text-[#64748B] dark:text-slate-500 w-5 text-center shrink-0">
-                          #{idx + 1}
-                        </span>
-                        <ProductThumb
-                          src={item.avatar}
-                          alt={item.name}
-                          category={item.category}
-                          className="w-11 h-11 rounded-xl"
-                        />
-                        <div className="min-w-0">
-                          <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {item.name}
-                          </div>
-                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                            {item.unitsSold} uds · {formatEuro(item.unitPrice)} · Stock: {matchedProduct ? getVenueStockForProduct(matchedProduct) : item.stock}
-                          </div>
-                        </div>
-                      </div>
-
-                      <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                        {formatEuro(item.revenue)}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="pt-2.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#64748B] dark:text-slate-400 font-semibold tabular-nums">
+                  Total mes ({topSellersTotalUnits} {topSellersTotalUnits === 1 ? 'ud' : 'uds'})
+                </span>
+                <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                  {formatEuro(topSellersTotalRevenue)}
+                </span>
               </div>
             </div>
           </div>
