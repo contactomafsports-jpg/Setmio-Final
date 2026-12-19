@@ -349,6 +349,49 @@ const translateSchoolPaymentMethod = (raw: string | undefined, lang: string): st
   return map[clean] ? adminT(lang, map[clean]) : clean;
 };
 
+const translateSchoolGroupName = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  const keys = [
+    'school.demo.grp-1.name',
+    'school.demo.grp-2.name',
+    'school.demo.grp-3.name',
+    'school.demo.grp-4.name',
+    'school.demo.grp-5.name',
+    'school.demo.grp-6.name',
+    'school.demo.grp-7.name',
+    'school.demo.grp-8.name',
+  ];
+  for (const key of keys) {
+    if (trimmed === adminT('es', key).trim()) {
+      return adminT(lang, key);
+    }
+  }
+  return raw;
+};
+
+const translateSchoolCoachRole = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  const map: Record<string, string> = {
+    'Director Deportivo & Head Coach': 'school.coachRole.director',
+    'Entrenadora de Competición & Menores': 'school.coachRole.compYouth',
+    'Instructor de Iniciación y Adultos': 'school.coachRole.adults',
+    'Profesor y Coordinador Deportivo': 'school.coachRole.coordinator',
+    'Monitor de Pistas & Tecnificación': 'school.coachForm.defaultRole',
+  };
+  return map[trimmed] ? adminT(lang, map[trimmed]) : raw;
+};
+
+const translateSchoolCoachCert = (raw: string | undefined, lang: string): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (trimmed === adminT('es', 'school.coachForm.defaultCert').trim()) {
+    return adminT(lang, 'school.coachForm.defaultCert');
+  }
+  return raw;
+};
+
 const extractTimeRange = (raw?: string): string => {
   if (!raw) return '';
   const match = raw.match(/\d{1,2}:\d{2}(?:\s*-\s*\d{1,2}:\d{2})?/);
@@ -1316,7 +1359,7 @@ export const AdminSchool: React.FC = () => {
       {
         pageArchetypeOverride: 'detalle',
         heroOverlayHeader: true,
-        stickyTitle: selectedGroupDetail.name,
+        stickyTitle: translateSchoolGroupName(selectedGroupDetail.name, adminLanguage),
         isTitleCollapsed: computeIsHeaderTitleCollapsed(schoolDetailTitleRef.current),
         backAction: () => closeGroupDetailRef.current(),
         statusBadge: (
@@ -1447,7 +1490,7 @@ export const AdminSchool: React.FC = () => {
   const [groupFormData, setGroupFormData] = useState({
     name: '',
     periodicity: 'course_monthly' as 'group' | 'course_monthly' | 'course_quarterly',
-    levelCategory: 'Nivel 2,50 - 3,50',
+    levelCategory: adminT(adminLanguage, 'school.groupForm.defaultLevel'),
     coachName: coaches[0]?.name || 'Mateo Varela',
     schedule: '19:00 - 20:00',
     days: ['Martes', 'Jueves'],
@@ -1466,7 +1509,7 @@ export const AdminSchool: React.FC = () => {
     name: '',
     date: getUpcomingWeekdayIso(6),
     schedule: '11:00 - 12:30',
-    levelCategory: 'Nivel Abierto (3,00+)',
+    levelCategory: adminT(adminLanguage, 'school.classForm.defaultLevel'),
     coachName: coaches[0]?.name || 'Mateo Varela',
     courtName: courts[1]?.name || 'Pista 2 Panorámica',
     memberFee: 18.0,
@@ -1499,14 +1542,48 @@ export const AdminSchool: React.FC = () => {
 
   const [coachFormData, setCoachFormData] = useState({
     name: '',
-    roleTitle: 'Monitor de Pistas & Tecnificación',
-    certification: 'Monitor Titulado FEP / FGP',
+    roleTitle: adminT(adminLanguage, 'school.coachForm.defaultRole'),
+    certification: adminT(adminLanguage, 'school.coachForm.defaultCert'),
     phone: '+34 600 00 00 00',
     email: '',
     hourlyRate: 30.0,
     weeklyHours: 20,
-    bio: 'Entrenador oficial con experiencia en iniciación y competición escolar.',
+    bio: adminT(adminLanguage, 'school.coachForm.defaultBio'),
   });
+
+  useEffect(() => {
+    const langs = ['es', 'gl', 'en', 'it', 'pt', 'sv'];
+    setGroupFormData((prev) => {
+      const defaults = langs.map((l) => adminT(l, 'school.groupForm.defaultLevel'));
+      return defaults.includes(prev.levelCategory)
+        ? { ...prev, levelCategory: adminT(adminLanguage, 'school.groupForm.defaultLevel') }
+        : prev;
+    });
+    setClassFormData((prev) => {
+      const defaults = langs.map((l) => adminT(l, 'school.classForm.defaultLevel'));
+      return defaults.includes(prev.levelCategory)
+        ? { ...prev, levelCategory: adminT(adminLanguage, 'school.classForm.defaultLevel') }
+        : prev;
+    });
+    setCoachFormData((prev) => {
+      const roleDefaults = langs.map((l) => adminT(l, 'school.coachForm.defaultRole'));
+      const certDefaults = langs.map((l) => adminT(l, 'school.coachForm.defaultCert'));
+      const bioDefaults = langs.map((l) => adminT(l, 'school.coachForm.defaultBio'));
+      const nextRole = roleDefaults.includes(prev.roleTitle)
+        ? adminT(adminLanguage, 'school.coachForm.defaultRole')
+        : prev.roleTitle;
+      const nextCert = certDefaults.includes(prev.certification)
+        ? adminT(adminLanguage, 'school.coachForm.defaultCert')
+        : prev.certification;
+      const nextBio = bioDefaults.includes(prev.bio)
+        ? adminT(adminLanguage, 'school.coachForm.defaultBio')
+        : prev.bio;
+      if (nextRole === prev.roleTitle && nextCert === prev.certification && nextBio === prev.bio) {
+        return prev;
+      }
+      return { ...prev, roleTitle: nextRole, certification: nextCert, bio: nextBio };
+    });
+  }, [adminLanguage]);
 
   const handleStudentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1667,7 +1744,7 @@ export const AdminSchool: React.FC = () => {
         name: group.name,
         date: info.isoDate || getUpcomingWeekdayIso(6),
         schedule: info.timeRange || group.schedule,
-        levelCategory: group.levelCategory,
+        levelCategory: translateSchoolLevelLabel(group.levelCategory, adminLanguage),
         coachName: group.coachName,
         courtName: group.courtName,
         memberFee: group.memberFee,
@@ -1684,7 +1761,7 @@ export const AdminSchool: React.FC = () => {
     setGroupFormData({
       name: group.name,
       periodicity: group.type,
-      levelCategory: group.levelCategory,
+      levelCategory: translateSchoolLevelLabel(group.levelCategory, adminLanguage),
       coachName: group.coachName,
       schedule: group.schedule,
       days: group.days,
@@ -2707,7 +2784,7 @@ export const AdminSchool: React.FC = () => {
                   >
                     <GraduationCap className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">
-                      {parentKindLabel}: {selectedGroupDetail.name}
+                      {parentKindLabel}: {translateSchoolGroupName(selectedGroupDetail.name, adminLanguage)}
                     </span>
                   </button>
 
@@ -3049,7 +3126,7 @@ export const AdminSchool: React.FC = () => {
                 ref={schoolDetailTitleRef}
                 className="text-[22px] sm:text-[26px] leading-[1.2] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white line-clamp-2 break-words"
               >
-                {selectedGroupDetail.name}
+                {translateSchoolGroupName(selectedGroupDetail.name, adminLanguage)}
               </h1>
 
               <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
@@ -4196,10 +4273,10 @@ export const AdminSchool: React.FC = () => {
               />
               <div className="space-y-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-0.5 rounded-md inline-block">
-                  {selectedCoachDetail.roleTitle}
+                  {translateSchoolCoachRole(selectedCoachDetail.roleTitle, adminLanguage)}
                 </span>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
-                  {selectedCoachDetail.certification}
+                  {translateSchoolCoachCert(selectedCoachDetail.certification, adminLanguage)}
                 </p>
                 <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400 pt-1">
                   <span className="flex items-center gap-1 tabular-nums">
@@ -4474,6 +4551,10 @@ export const AdminSchool: React.FC = () => {
                       onClick={() => {
                         setIsActionMenuOpen(false);
                         setEditingGroup(null);
+                        setGroupFormData((prev) => ({
+                          ...prev,
+                          levelCategory: tt('school.groupForm.defaultLevel'),
+                        }));
                         setIsNewGroupModalOpen(true);
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
@@ -4489,7 +4570,7 @@ export const AdminSchool: React.FC = () => {
                           name: '',
                           date: getUpcomingWeekdayIso(6),
                           schedule: '11:00 - 12:30',
-                          levelCategory: 'Nivel Abierto (3,00+)',
+                          levelCategory: tt('school.classForm.defaultLevel'),
                           coachName: coaches[0]?.name || 'Mateo Varela',
                           courtName: courts[1]?.name || 'Pista 2 Panorámica',
                           memberFee: 18.0,
@@ -4668,7 +4749,7 @@ export const AdminSchool: React.FC = () => {
                             onClick={() => openGroupDetail(group)}
                             className="text-base sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white leading-snug hover:text-[#8B5CF6] dark:hover:text-[#B7F229] cursor-pointer transition"
                           >
-                            {group.name}
+                            {translateSchoolGroupName(group.name, adminLanguage)}
                           </h2>
                         </div>
 
@@ -4941,7 +5022,9 @@ export const AdminSchool: React.FC = () => {
                         </div>
 
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{st.groupName}</span>
+                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                            {translateSchoolGroupName(st.groupName, adminLanguage)}
+                          </span>
                           <span>
                             · {st.type === 'regular' ? tt('school.studentModalityRegular') : tt('school.studentModalitySingle')}
                           </span>
@@ -5049,7 +5132,9 @@ export const AdminSchool: React.FC = () => {
                               </span>
                             </td>
                             <td className="py-3 px-4">
-                              <div className="text-[#0B1A2D] dark:text-white font-medium">{st.groupName}</div>
+                              <div className="text-[#0B1A2D] dark:text-white font-medium">
+                                {translateSchoolGroupName(st.groupName, adminLanguage)}
+                              </div>
                               <div className="text-[10px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span>
                                   {st.type === 'regular' ? tt('school.studentModalityRegular') : tt('school.studentModalitySingle')}
@@ -5209,7 +5294,7 @@ export const AdminSchool: React.FC = () => {
                           <div className="min-w-0">
                             <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{coach.name}</h3>
                             <p className="text-xs text-[#64748B] dark:text-[#B7F229] font-semibold truncate">
-                              {coach.roleTitle}
+                              {translateSchoolCoachRole(coach.roleTitle, adminLanguage)}
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
                               <Star className="w-3 h-3 fill-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -5248,7 +5333,7 @@ export const AdminSchool: React.FC = () => {
                         </div>
 
                         <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2">
-                          {coach.certification}
+                          {translateSchoolCoachCert(coach.certification, adminLanguage)}
                         </p>
 
                         <div className="py-2.5 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3 text-xs">
@@ -5506,7 +5591,7 @@ export const AdminSchool: React.FC = () => {
               >
                 {coachesList.map((c) => (
                   <option key={c.id} value={c.name}>
-                    {c.name} ({c.roleTitle})
+                    {c.name} ({translateSchoolCoachRole(c.roleTitle, adminLanguage)})
                   </option>
                 ))}
               </select>
@@ -6201,7 +6286,7 @@ export const AdminSchool: React.FC = () => {
                 {groups.map((g) => (
                   <option key={g.id} value={g.name}>
                     {tt('school.studentForm.groupOption', {
-                      name: g.name,
+                      name: translateSchoolGroupName(g.name, adminLanguage),
                       current: g.students.length,
                       max: g.maxStudents,
                     })}
@@ -6749,7 +6834,11 @@ export const AdminSchool: React.FC = () => {
         isOpen={Boolean(isRollCallModalOpen && selectedGroupDetail)}
         onClose={() => setIsRollCallModalOpen(false)}
         title={tt('school.rollCall.title')}
-        subtitle={selectedGroupDetail ? `${selectedGroupDetail.name} · ${selectedGroupDetail.coachName}` : undefined}
+        subtitle={
+          selectedGroupDetail
+            ? `${translateSchoolGroupName(selectedGroupDetail.name, adminLanguage)} · ${selectedGroupDetail.coachName}`
+            : undefined
+        }
         maxWidthClass="sm:max-w-lg"
         footer={
           <div className="grid grid-cols-2 gap-3">

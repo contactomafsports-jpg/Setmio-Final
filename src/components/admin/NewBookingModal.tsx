@@ -250,12 +250,23 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   // Reserva del Propio Club
   const [clubReasonPreset, setClubReasonPreset] = useState('Entrenamiento de Equipo Federado');
   const [customClubReason, setCustomClubReason] = useState('');
-  const [clubResponsible, setClubResponsible] = useState('Dirección Deportiva / Staff');
+  const [clubResponsible, setClubResponsible] = useState(() => adminT(adminLanguage, 'nb.club.defaultResponsible'));
 
   // Bloqueo de Pista
   const [blockReasonPreset, setBlockReasonPreset] = useState('Mantenimiento y limpieza de césped');
   const [customBlockReason, setCustomBlockReason] = useState('');
-  const [blockResponsible, setBlockResponsible] = useState('Personal de Mantenimiento / Recepción');
+  const [blockResponsible, setBlockResponsible] = useState(() => adminT(adminLanguage, 'nb.block.defaultResponsible'));
+
+  useEffect(() => {
+    setClubResponsible((prev) => {
+      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) => adminT(l, 'nb.club.defaultResponsible'));
+      return defaults.includes(prev) ? adminT(adminLanguage, 'nb.club.defaultResponsible') : prev;
+    });
+    setBlockResponsible((prev) => {
+      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) => adminT(l, 'nb.block.defaultResponsible'));
+      return defaults.includes(prev) ? adminT(adminLanguage, 'nb.block.defaultResponsible') : prev;
+    });
+  }, [adminLanguage]);
 
   // Pago Dividido
   const [isSplitPayment, setIsSplitPayment] = useState(false);
@@ -596,13 +607,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         blockReasonPreset === 'Otro motivo personalizado'
           ? customBlockReason.trim() || 'Mantenimiento preventivo'
           : blockReasonPreset;
-      clientDisplayName = `BLOQUEO: ${reasonText} (${blockResponsible || 'Mantenimiento'})`;
+      clientDisplayName = `BLOQUEO: ${reasonText} (${blockResponsible || mt('nb.block.defaultRespShort')})`;
     } else if (clientType === 'club') {
       const reasonText =
         clubReasonPreset === 'Otro motivo oficial'
           ? customClubReason.trim() || 'Actividad Oficial'
           : clubReasonPreset;
-      clientDisplayName = `CLUB: ${reasonText} (${clubResponsible || 'Dirección Deportiva'})`;
+      clientDisplayName = `CLUB: ${reasonText} (${clubResponsible || mt('nb.club.defaultRespShort')})`;
     } else if (clientType === 'existing') {
       clientDisplayName = selectedMember.split(' (')[0];
     } else {

@@ -234,6 +234,27 @@ const getCategoryGenderRestriction = (
   return 'open';
 };
 
+const localizeTournamentDemoField = (
+  tournament: Pick<Tournament, 'id' | 'description' | 'prizes' | 'welcomePack'>,
+  field: 'desc' | 'prizes' | 'welcome',
+  lang: string
+): string => {
+  const raw =
+    field === 'desc'
+      ? tournament.description || ''
+      : field === 'prizes'
+        ? tournament.prizes || ''
+        : tournament.welcomePack || '';
+  if (!/^t-2027-(0[1-9]|1[01])$/.test(tournament.id)) return raw;
+  const key = `tourn.demo.${tournament.id}.${field}`;
+  const esValue = adminT('es', key);
+  const translated = adminT(lang, key);
+  if (translated !== key && raw.trim() === esValue.trim()) {
+    return translated;
+  }
+  return raw;
+};
+
 const splitPairPlayers = (
   teamName?: string
 ): { isPlaceholder: boolean; players: string[] } => {
@@ -1522,8 +1543,29 @@ export const AdminTournaments: React.FC = () => {
   const [newDates, setNewDates] = useState(getDefaultTournamentDatesRange);
   const [newFormat, setNewFormat] = useState<TournamentFormat>('elimination');
   const [newEntryFee, setNewEntryFee] = useState(25.0);
-  const [newPrizes, setNewPrizes] = useState('1.000 € en material deportivo y trofeos oficiales.');
-  const [newCategoryName, setNewCategoryName] = useState('1ª Categoría Masculina');
+  const [newPrizes, setNewPrizes] = useState(() =>
+    adminT(adminLanguage, 'tourn.create.defaultPrizes')
+  );
+  const [newCategoryName, setNewCategoryName] = useState(() =>
+    adminT(adminLanguage, 'tourn.create.defaultCategory')
+  );
+
+  // Keep untouched pre-filled create defaults synced when switching admin language
+  useEffect(() => {
+    const langs = ['es', 'gl', 'en', 'it', 'pt', 'sv'];
+    setNewPrizes((prev) => {
+      const defaults = langs.map((l) => adminT(l, 'tourn.create.defaultPrizes'));
+      return defaults.includes(prev)
+        ? adminT(adminLanguage, 'tourn.create.defaultPrizes')
+        : prev;
+    });
+    setNewCategoryName((prev) => {
+      const defaults = langs.map((l) => adminT(l, 'tourn.create.defaultCategory'));
+      return defaults.includes(prev)
+        ? adminT(adminLanguage, 'tourn.create.defaultCategory')
+        : prev;
+    });
+  }, [adminLanguage]);
 
   // Settings form state (Ajustes tab + dedicated edit form page)
   const [isEditingSettings, setIsEditingSettings] = useState(false);
@@ -1535,7 +1577,7 @@ export const AdminTournaments: React.FC = () => {
     entryFee: 25,
     prizes: '',
     officialBall: 'Bullpadel Next Pro',
-    welcomePack: 'Camiseta técnica + Overgrip',
+    welcomePack: adminT(adminLanguage, 'tourn.set.defaultWelcome'),
     description: '',
     rankingCategory: '',
   });
@@ -1652,10 +1694,12 @@ export const AdminTournaments: React.FC = () => {
       status: item.status,
       format: item.format || 'elimination',
       entryFee: item.entryFee,
-      prizes: item.prizes,
+      prizes: localizeTournamentDemoField(item, 'prizes', adminLanguage),
       officialBall: item.officialBall || 'Bullpadel Next Pro',
-      welcomePack: item.welcomePack ?? 'Sin welcome pack',
-      description: item.description,
+      welcomePack: item.welcomePack
+        ? localizeTournamentDemoField(item, 'welcome', adminLanguage)
+        : tt('tourn.set.noWelcome'),
+      description: localizeTournamentDemoField(item, 'desc', adminLanguage),
       rankingCategory: item.rankingCategory || '',
     });
   };
@@ -2174,10 +2218,10 @@ export const AdminTournaments: React.FC = () => {
       matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
     const feeScope = getTournamentFeeScopeText(selectedTournament.entryFeeScope, adminLanguage);
     const welcomeText = hasTournamentWelcomePack(selectedTournament.welcomePack)
-      ? selectedTournament.welcomePack!.trim()
+      ? localizeTournamentDemoField(selectedTournament, 'welcome', adminLanguage).trim()
       : tt('tourn.set.noWelcome');
     const prizesText = hasTournamentPrizes(selectedTournament.prizes)
-      ? selectedTournament.prizes.trim()
+      ? localizeTournamentDemoField(selectedTournament, 'prizes', adminLanguage).trim()
       : tt('tourn.sum.noPrizes');
     setActaViewerDoc({
       kind: 'recibo',
@@ -2323,7 +2367,7 @@ export const AdminTournaments: React.FC = () => {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-'),
-      dates: newDates.trim() || 'Próxima edición',
+      dates: newDates.trim() || tt('tourn.create.fallbackDates'),
       registrationDeadline: new Date().toISOString(),
       entryFee: Number(newEntryFee) || 0,
       entryFeeScope: newFormat === 'teams' ? 'team' : newFormat === 'league' ? 'pair' : 'player',
@@ -2339,9 +2383,9 @@ export const AdminTournaments: React.FC = () => {
       registeredPairs: [],
       brackets: [],
       officialBall: 'Bullpadel Next Pro',
-      welcomePack: 'Camiseta técnica oficial + Overgrip',
-      prizes: newPrizes.trim() || 'Trofeos oficiales y material deportivo.',
-      description: 'Nueva competición oficial abierta a inscripción en el club.',
+      welcomePack: tt('tourn.create.fallbackWelcome'),
+      prizes: newPrizes.trim() || tt('tourn.create.fallbackPrizes'),
+      description: tt('tourn.create.fallbackDesc'),
     });
     setNewTitle('');
     setIsCreateModalOpen(false);
@@ -2357,7 +2401,7 @@ export const AdminTournaments: React.FC = () => {
       season: newRankingForm.season,
       description:
         newRankingForm.description.trim() ||
-        'Ranking oficial de competición y partidas puntuables.',
+        tt('tourn.create.fallbackRankingDesc'),
       active: true,
       linkedTournamentIds: [],
       leaderboard: [
@@ -3026,7 +3070,7 @@ export const AdminTournaments: React.FC = () => {
                               {tournament.title}
                             </h2>
                             <p className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
-                              {tournament.description}
+                              {localizeTournamentDemoField(tournament, 'desc', adminLanguage)}
                             </p>
                           </div>
 
@@ -3896,7 +3940,9 @@ export const AdminTournaments: React.FC = () => {
                               : 'font-semibold text-[#64748B] dark:text-slate-300'
                           }`}
                         >
-                          {prizesPresent ? selectedTournament.prizes.trim() : tt('tourn.sum.noPrizes')}
+                          {prizesPresent
+                            ? localizeTournamentDemoField(selectedTournament, 'prizes', adminLanguage).trim()
+                            : tt('tourn.sum.noPrizes')}
                         </div>
                       </div>
                     </div>
@@ -3917,7 +3963,7 @@ export const AdminTournaments: React.FC = () => {
                           }`}
                         >
                           {welcomePackPresent
-                            ? selectedTournament.welcomePack!.trim()
+                            ? localizeTournamentDemoField(selectedTournament, 'welcome', adminLanguage).trim()
                             : tt('tourn.sum.noWelcomePack')}
                         </div>
                       </div>
@@ -6305,7 +6351,9 @@ export const AdminTournaments: React.FC = () => {
                     {tt('tourn.set.fieldWelcome')}
                   </dt>
                   <dd className="mt-1 font-semibold text-[#0B1A2D] dark:text-slate-100 break-words">
-                    {selectedTournament.welcomePack || tt('tourn.set.noWelcome')}
+                    {selectedTournament.welcomePack
+                      ? localizeTournamentDemoField(selectedTournament, 'welcome', adminLanguage)
+                      : tt('tourn.set.noWelcome')}
                   </dd>
                 </div>
 
@@ -6314,7 +6362,9 @@ export const AdminTournaments: React.FC = () => {
                     {tt('tourn.set.fieldPrizes')}
                   </dt>
                   <dd className="mt-1 font-semibold text-[#0B1A2D] dark:text-slate-100 break-words leading-relaxed">
-                    {selectedTournament.prizes || tt('tourn.set.noPrizes')}
+                    {selectedTournament.prizes
+                      ? localizeTournamentDemoField(selectedTournament, 'prizes', adminLanguage)
+                      : tt('tourn.set.noPrizes')}
                   </dd>
                 </div>
 
@@ -6323,7 +6373,9 @@ export const AdminTournaments: React.FC = () => {
                     {tt('tourn.set.fieldDesc')}
                   </dt>
                   <dd className="mt-1 font-medium text-[#0B1A2D] dark:text-slate-200 break-words leading-relaxed">
-                    {selectedTournament.description || tt('tourn.set.noDesc')}
+                    {selectedTournament.description
+                      ? localizeTournamentDemoField(selectedTournament, 'desc', adminLanguage)
+                      : tt('tourn.set.noDesc')}
                   </dd>
                 </div>
               </dl>

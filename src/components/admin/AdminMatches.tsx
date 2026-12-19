@@ -365,7 +365,9 @@ export const AdminMatches: React.FC = () => {
   const [memberPricePerPlayer, setMemberPricePerPlayer] = useState(6.0);
   const [matchMode, setMatchMode] = useState<'competitive' | 'friendly'>('competitive');
   const [visibility, setVisibility] = useState<'public' | 'private' | 'group'>('public');
-  const [restrictedGroupName, setRestrictedGroupName] = useState('Comunidad Nivel 3,50 - 4,25');
+  const [restrictedGroupName, setRestrictedGroupName] = useState(() =>
+    adminT(adminLanguage, 'matches.defaults.restrictedGroup')
+  );
   const [audienceCategory, setAudienceCategory] = useState<'groups' | 'teams'>('groups');
   const [convocatoriaAudienceCategory, setConvocatoriaAudienceCategory] = useState<'groups' | 'teams'>('teams');
   const [gender, setGender] = useState<'male' | 'female' | 'mixed'>('male');
@@ -444,7 +446,27 @@ export const AdminMatches: React.FC = () => {
   const [guestPosition, setGuestPosition] = useState<'drive' | 'reves' | 'both'>('both');
   const [externalChannel, setExternalChannel] = useState<'whatsapp' | 'email'>('whatsapp');
   const [externalContact, setExternalContact] = useState('+34 654 321 987');
-  const [externalPlayerName, setExternalPlayerName] = useState('Invitado Pro');
+  const [externalPlayerName, setExternalPlayerName] = useState(() =>
+    adminT(adminLanguage, 'matches.defaults.externalPlayer')
+  );
+  React.useEffect(() => {
+    setRestrictedGroupName((prev) => {
+      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) =>
+        adminT(l, 'matches.defaults.restrictedGroup')
+      );
+      return defaults.includes(prev)
+        ? adminT(adminLanguage, 'matches.defaults.restrictedGroup')
+        : prev;
+    });
+    setExternalPlayerName((prev) => {
+      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) =>
+        adminT(l, 'matches.defaults.externalPlayer')
+      );
+      return defaults.includes(prev)
+        ? adminT(adminLanguage, 'matches.defaults.externalPlayer')
+        : prev;
+    });
+  }, [adminLanguage]);
 
   // Request slot by level state
   const [reqPlayerName, setReqPlayerName] = useState('Marcos Soto');
@@ -913,7 +935,7 @@ export const AdminMatches: React.FC = () => {
       finalName = found ? found.name : selectedMemberOption;
       if (found) finalLevel = found.level;
     } else if (inviteTab === 'external') {
-      finalName = externalPlayerName.trim() || 'Invitado Externo';
+      finalName = externalPlayerName.trim() || mt('matches.defaults.externalGuest');
       finalLevel = guestLevel;
     } else {
       if (!guestName.trim()) return;

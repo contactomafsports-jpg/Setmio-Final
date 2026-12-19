@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, MoreHorizontal, Search, SlidersHorizontal, Trophy, X, type LucideIcon } from 'lucide-react';
-import type { AdminTab } from '../../context/AppContext';
+import { useApp, type AdminTab } from '../../context/AppContext';
+import { adminT, formatAdminLevel } from '../../lib/adminI18n';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
   if (node === null || node === undefined || typeof node === 'boolean') return '';
@@ -724,9 +725,11 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
   metaLine,
   actions = [],
   menuItems = [],
-  moreLabel = 'Más',
+  moreLabel,
   className = '',
 }) => {
+  const { adminLanguage } = useApp();
+  const resolvedMoreLabel = moreLabel ?? adminT(adminLanguage, 'dialog.more');
   const titleTriggerRef = useRef<HTMLHeadingElement>(null);
   const ownerRef = useRef<symbol | null>(null);
   if (!ownerRef.current) ownerRef.current = Symbol('AdminProfileDetailHeader');
@@ -856,8 +859,8 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
           type="button"
           onClick={onAvatarClick}
           className={`${avatarContainerClass} cursor-pointer transition hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]`}
-          title={avatarAriaLabel || `Ver foto de ${name}`}
-          aria-label={avatarAriaLabel || `Ver foto de ${name}`}
+          title={avatarAriaLabel || adminT(adminLanguage, 'dialog.viewPhoto', { name })}
+          aria-label={avatarAriaLabel || adminT(adminLanguage, 'dialog.viewPhoto', { name })}
         >
           {avatarNode}
         </button>
@@ -930,11 +933,11 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
                 onClick={toggleMenu}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
-                aria-label="Más opciones"
+                aria-label={adminT(adminLanguage, 'dialog.moreOptions')}
                 className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
               >
                 <MoreHorizontal className="w-4 h-4 shrink-0" />
-                <span>{moreLabel}</span>
+                <span>{resolvedMoreLabel}</span>
               </button>
 
               {menuOpen && (
@@ -1052,10 +1055,12 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
   onBack,
   actions = [],
   menuItems = [],
-  moreLabel = 'Más',
+  moreLabel,
   syncKey,
   className = '',
 }) => {
+  const { adminLanguage } = useApp();
+  const resolvedMoreLabel = moreLabel ?? adminT(adminLanguage, 'dialog.more');
   const bannerRef = useRef<HTMLDivElement>(null);
   const titleTriggerRef = useRef<HTMLHeadingElement>(null);
   const ownerRef = useRef<symbol | null>(null);
@@ -1279,11 +1284,11 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
                   onClick={toggleMenu}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  aria-label="Más opciones"
+                  aria-label={adminT(adminLanguage, 'dialog.moreOptions')}
                   className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   <MoreHorizontal className="w-4 h-4 shrink-0" />
-                  <span>{moreLabel}</span>
+                  <span>{resolvedMoreLabel}</span>
                 </button>
 
                 {menuOpen && (
@@ -1651,6 +1656,9 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
 
   useHeaderCollapseObserver(sentinelRef, true, handleCollapseChange, `${title}|${compactTitle || ''}`);
 
+  const { adminLanguage } = useApp();
+  const backLabel = adminT(adminLanguage, 'dialog.back');
+
   return (
     <div className={`space-y-2.5 ${className}`}>
       <div className="flex items-center justify-between gap-2">
@@ -1658,10 +1666,10 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
           type="button"
           onClick={onBack}
           className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-2 transition active:scale-95 cursor-pointer"
-          aria-label="Volver"
+          aria-label={backLabel}
         >
           <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-          <span>Volver</span>
+          <span>{backLabel}</span>
         </button>
         {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
       </div>
@@ -2214,6 +2222,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
     };
   }, [isOpen, onClose]);
 
+  const { adminLanguage } = useApp();
   if (!isOpen) return null;
 
   const sheetNode = (
@@ -2245,7 +2254,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
             type="button"
             onClick={onClose}
             className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
-            aria-label="Cerrar"
+            aria-label={adminT(adminLanguage, 'dialog.close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -2290,11 +2299,14 @@ export const AdminConfirmModal: React.FC<AdminConfirmModalProps> = ({
   onConfirm,
   title,
   description,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   tone = 'primary',
   detailContent,
 }) => {
+  const { adminLanguage } = useApp();
+  const resolvedConfirmLabel = confirmLabel ?? adminT(adminLanguage, 'dialog.confirm');
+  const resolvedCancelLabel = cancelLabel ?? adminT(adminLanguage, 'dialog.cancel');
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -2362,7 +2374,7 @@ export const AdminConfirmModal: React.FC<AdminConfirmModalProps> = ({
               onClick={onClose}
               className="flex-1 min-h-[46px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs cursor-pointer transition"
             >
-              {cancelLabel}
+              {resolvedCancelLabel}
             </button>
             <button
               type="button"
@@ -2373,7 +2385,7 @@ export const AdminConfirmModal: React.FC<AdminConfirmModalProps> = ({
                   : 'bg-[#B7F229] hover:brightness-95 text-[#0B1A2D]'
               }`}
             >
-              {confirmLabel}
+              {resolvedConfirmLabel}
             </button>
           </div>
         </div>
@@ -2403,13 +2415,15 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
   summaryLeft,
   summaryRight,
   onCancel,
-  cancelLabel = 'Cancelar',
+  cancelLabel,
   submitLabel,
   formId,
   onSubmitClick,
   disabled,
 }) => {
+  const { adminLanguage } = useApp();
   const { isSidebarCollapsed } = useAdminShell();
+  const resolvedCancelLabel = cancelLabel ?? adminT(adminLanguage, 'dialog.cancel');
   return (
     <footer
       className={`fixed bottom-0 left-0 right-0 ${
@@ -2435,7 +2449,7 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
           onClick={onCancel}
           className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
         >
-          {cancelLabel}
+          {resolvedCancelLabel}
         </button>
         <button
           type={formId ? 'submit' : 'button'}
@@ -2480,12 +2494,14 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
   children,
   summaryLeft,
   summaryRight,
-  cancelLabel = 'Cancelar',
+  cancelLabel,
   submitLabel,
   formId,
   disabled = false,
   maxWidthClass = 'sm:max-w-2xl lg:max-w-3xl',
 }) => {
+  const { adminLanguage } = useApp();
+  const resolvedCancelLabel = cancelLabel ?? adminT(adminLanguage, 'dialog.cancel');
   const savedScrollYRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
 
@@ -2564,7 +2580,7 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
             type="button"
             onClick={onClose}
             className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
-            aria-label="Cerrar"
+            aria-label={adminT(adminLanguage, 'dialog.close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -2596,7 +2612,7 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
                 onClick={onClose}
                 className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
               >
-                {cancelLabel}
+                {resolvedCancelLabel}
               </button>
               <button
                 type="submit"
@@ -2632,27 +2648,26 @@ export interface AdminPlayerLevelSelectorProps {
 
 const PLAYER_LEVEL_PRESETS = [1.0, 2.5, 3.5, 4.0, 5.0, 6.0, 7.0];
 
-function getPlayerLevelTierLabel(level: number): string {
-  if (level < 2.0) return 'Iniciación';
-  if (level < 3.25) return 'Medio-bajo';
-  if (level < 4.25) return 'Intermedio';
-  if (level < 5.25) return 'Avanzado';
-  return 'Competición';
-}
-
-function formatCommaLevel(level: number): string {
-  return level.toFixed(2).replace('.', ',');
+function getPlayerLevelTierLabel(level: number, lang: string): string {
+  if (level < 2.0) return adminT(lang, 'dialog.levelTier.beginner');
+  if (level < 3.25) return adminT(lang, 'dialog.levelTier.lowMid');
+  if (level < 4.25) return adminT(lang, 'dialog.levelTier.mid');
+  if (level < 5.25) return adminT(lang, 'dialog.levelTier.advanced');
+  return adminT(lang, 'dialog.levelTier.competition');
 }
 
 export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> = ({
   value,
   onChange,
-  label = 'Nivel oficial',
+  label,
   helperText,
   id,
   className = '',
 }) => {
+  const { adminLanguage } = useApp();
+  const resolvedLabel = label ?? adminT(adminLanguage, 'dialog.officialLevel');
   const safeValue = Math.min(7.0, Math.max(1.0, Math.round((Number(value) || 3.5) * 20) / 20));
+  const formattedLevel = formatAdminLevel(adminLanguage, safeValue);
   const inputId = id || 'admin-player-level-range';
   const progressPct = ((safeValue - 1.0) / 6.0) * 100;
 
@@ -2665,14 +2680,14 @@ export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> =
     <div className={`space-y-2 ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={inputId} className="text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200">
-          {label}
+          {resolvedLabel}
         </label>
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-            {getPlayerLevelTierLabel(safeValue)}
+            {getPlayerLevelTierLabel(safeValue, adminLanguage)}
           </span>
           <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-extrabold tabular-nums">
-            {formatCommaLevel(safeValue)}
+            {formattedLevel}
           </span>
         </div>
       </div>
@@ -2683,7 +2698,7 @@ export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> =
             type="button"
             onClick={() => adjustLevel(-0.05)}
             disabled={safeValue <= 1.0}
-            aria-label="Reducir nivel en 0,05"
+            aria-label={adminT(adminLanguage, 'dialog.levelDown')}
             className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-extrabold text-sm flex items-center justify-center transition hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229] disabled:opacity-40 cursor-pointer shrink-0 active:scale-95"
           >
             −
@@ -2698,7 +2713,7 @@ export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> =
               step={0.05}
               value={safeValue}
               onChange={(e) => onChange(parseFloat(e.target.value))}
-              aria-valuetext={`Nivel ${formatCommaLevel(safeValue)}`}
+              aria-valuetext={adminT(adminLanguage, 'dialog.levelValue', { value: formattedLevel })}
               style={{
                 background: `linear-gradient(to right, #8B5CF6 0%, #8B5CF6 ${progressPct}%, rgba(100,116,139,0.22) ${progressPct}%, rgba(100,116,139,0.22) 100%)`,
               }}
@@ -2710,7 +2725,7 @@ export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> =
             type="button"
             onClick={() => adjustLevel(0.05)}
             disabled={safeValue >= 7.0}
-            aria-label="Aumentar nivel en 0,05"
+            aria-label={adminT(adminLanguage, 'dialog.levelUp')}
             className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-extrabold text-sm flex items-center justify-center transition hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229] disabled:opacity-40 cursor-pointer shrink-0 active:scale-95"
           >
             +
@@ -2731,7 +2746,7 @@ export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> =
                     : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-white dark:hover:bg-[#0E2239]'
                 }`}
               >
-                {formatCommaLevel(preset)}
+                {formatAdminLevel(adminLanguage, preset)}
               </button>
             );
           })}
@@ -2816,7 +2831,11 @@ export const AdminSearchFilterRow: React.FC<AdminSearchFilterRowProps> = ({
   filterAriaLabel,
   className = '',
 }) => {
+  const { adminLanguage } = useApp();
   const hasActiveFilters = activeFiltersCount > 0;
+  const defaultFiltersLabel = hasActiveFilters
+    ? adminT(adminLanguage, 'dialog.filtersActive', { count: activeFiltersCount })
+    : adminT(adminLanguage, 'dialog.filters');
   return (
     <div className={`flex items-center gap-2.5 w-full ${className}`}>
       <div className="relative flex-1 min-w-0">
@@ -2833,7 +2852,7 @@ export const AdminSearchFilterRow: React.FC<AdminSearchFilterRowProps> = ({
           <button
             type="button"
             onClick={() => onSearchChange('')}
-            aria-label="Limpiar búsqueda"
+            aria-label={adminT(adminLanguage, 'dialog.clearSearch')}
             className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -2844,11 +2863,8 @@ export const AdminSearchFilterRow: React.FC<AdminSearchFilterRowProps> = ({
       <button
         type="button"
         onClick={onOpenFilters}
-        aria-label={
-          filterAriaLabel ||
-          (hasActiveFilters ? `Filtros (${activeFiltersCount} activos)` : 'Filtros')
-        }
-        title={hasActiveFilters ? `Filtros (${activeFiltersCount} activos)` : 'Filtros'}
+        aria-label={filterAriaLabel || defaultFiltersLabel}
+        title={defaultFiltersLabel}
         className={`relative w-12 h-12 min-w-[48px] min-h-[48px] rounded-full shrink-0 inline-flex items-center justify-center border transition active:scale-95 cursor-pointer shadow-2xs ${
           hasActiveFilters
             ? 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D]'
@@ -2935,21 +2951,25 @@ export interface AdminFilterFormPageProps {
 
 export const AdminFilterFormPage: React.FC<AdminFilterFormPageProps> = ({
   eyebrow,
-  title = 'Filtros',
+  title,
   onBack,
   onApply,
   onClear,
-  applyLabel = 'Aplicar',
-  clearLabel = 'Limpiar',
+  applyLabel,
+  clearLabel,
   children,
 }) => {
+  const { adminLanguage } = useApp();
+  const resolvedTitle = title ?? adminT(adminLanguage, 'dialog.filters');
+  const resolvedApplyLabel = applyLabel ?? adminT(adminLanguage, 'dialog.apply');
+  const resolvedClearLabel = clearLabel ?? adminT(adminLanguage, 'dialog.clear');
   useScrollResetOnOpen(true);
 
   return (
     <div className="space-y-5 pb-24 sm:pb-12 animate-in fade-in duration-150" data-level="2">
       <AdminCollapsibleTitle
         variant="detalle"
-        title={title}
+        title={resolvedTitle}
         eyebrow={eyebrow}
         onBack={onBack}
       />
@@ -2971,13 +2991,13 @@ export const AdminFilterFormPage: React.FC<AdminFilterFormPageProps> = ({
             onClick={onClear}
             className={`${ADMIN_BTN_SECONDARY} w-full`}
           >
-            {clearLabel}
+            {resolvedClearLabel}
           </button>
           <button
             type="submit"
             className={`${ADMIN_BTN_PRIMARY} w-full`}
           >
-            {applyLabel}
+            {resolvedApplyLabel}
           </button>
         </div>
       </form>
