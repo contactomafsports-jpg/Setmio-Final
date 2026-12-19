@@ -21,6 +21,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
     currentTenant,
     courts,
     venues,
+    isMultiVenue,
     bookings,
     createBooking,
     currentUser,
@@ -37,19 +38,27 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
     };
   };
 
+  const concreteVenues = useMemo(
+    () => venues.filter((v) => v.id !== 'all'),
+    [venues]
+  );
+  const primaryVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
   const hasMultiVenueFilter = Array.isArray(selectedVenueIds);
   const activeCourts = useMemo(() => {
     const tenantCourts = courts.filter((c) => !c.tenantId || c.tenantId === currentTenant.id);
-    if (hasMultiVenueFilter) {
-      if (selectedVenueIds.length === 0) {
-        return tenantCourts.length > 0 ? tenantCourts : courts;
+    if (showVenueUI) {
+      if (hasMultiVenueFilter) {
+        if (selectedVenueIds.length === 0) {
+          return tenantCourts.length > 0 ? tenantCourts : courts;
+        }
+        return tenantCourts.filter((c) => c.venueId && selectedVenueIds.includes(c.venueId));
       }
-      const byVenues = tenantCourts.filter((c) => c.venueId && selectedVenueIds.includes(c.venueId));
-      return byVenues;
+      return tenantCourts.length > 0 ? tenantCourts : courts;
     }
-    const sanMateoOnly = tenantCourts.filter((c) => !c.venueId || c.venueId === 'venue-san-mateo');
-    return sanMateoOnly.length > 0 ? sanMateoOnly : tenantCourts.length > 0 ? tenantCourts : courts;
-  }, [courts, currentTenant.id, hasMultiVenueFilter, selectedVenueIds]);
+    const primaryOnly = tenantCourts.filter((c) => !c.venueId || c.venueId === primaryVenueId);
+    return primaryOnly.length > 0 ? primaryOnly : tenantCourts.length > 0 ? tenantCourts : courts;
+  }, [courts, currentTenant.id, showVenueUI, primaryVenueId, hasMultiVenueFilter, selectedVenueIds]);
 
   const [selectedDate, setSelectedDate] = useState(
     () => newBookingDraft?.date || new Date().toISOString().slice(0, 10)
@@ -163,12 +172,14 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
 
           {/* Ticket Summary (clean divider rows, no double boxed container nesting) */}
           <div className="border-t border-b border-slate-200/80 dark:border-[#1A314D] divide-y divide-slate-200/70 dark:divide-[#1A314D] text-left text-xs">
-            <div className="flex justify-between py-3">
-              <span className="text-slate-500 dark:text-slate-400">Sede</span>
-              <span className="text-[#0B1A2D] dark:text-white font-semibold">
-                {confirmedBooking.venueShortName || resolveCourtVenue(confirmedBooking.venueId).shortName}
-              </span>
-            </div>
+            {showVenueUI && (
+              <div className="flex justify-between py-3">
+                <span className="text-slate-500 dark:text-slate-400">Sede</span>
+                <span className="text-[#0B1A2D] dark:text-white font-semibold">
+                  {confirmedBooking.venueShortName || resolveCourtVenue(confirmedBooking.venueId).shortName}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between py-3">
               <span className="text-slate-500 dark:text-slate-400">Pista</span>
               <span className="text-[#0B1A2D] dark:text-white font-semibold">{confirmedBooking.courtName}</span>
@@ -305,7 +316,9 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
 
                 {activeCourts.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
-                    No hay pistas disponibles en las sedes seleccionadas.
+                    {showVenueUI
+                      ? 'No hay pistas disponibles en las sedes seleccionadas.'
+                      : 'No hay pistas disponibles ahora mismo.'}
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -330,10 +343,12 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                             <div className={`text-[11px] mt-0.5 truncate ${isSelected ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
                               {court.surface}
                             </div>
-                            <div className={`text-[11px] mt-1 inline-flex items-center gap-1 font-medium ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
-                              <MapPin className="w-3 h-3 shrink-0" />
-                              <span className="truncate">{venueLabel}</span>
-                            </div>
+                            {showVenueUI && (
+                              <div className={`text-[11px] mt-1 inline-flex items-center gap-1 font-medium ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
+                                <MapPin className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{venueLabel}</span>
+                              </div>
+                            )}
                           </div>
                           <div className="text-right shrink-0">
                             <div className={`text-xs font-mono tabular-nums font-bold ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
@@ -360,11 +375,15 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                   {selectedCourt && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                       <span>{selectedCourt.name}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-medium">
-                        <MapPin className="w-3 h-3 shrink-0" />
-                        <span>{selectedCourtVenue.shortName}</span>
-                      </span>
+                      {showVenueUI && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-medium">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            <span>{selectedCourtVenue.shortName}</span>
+                          </span>
+                        </>
+                      )}
                     </p>
                   )}
                 </div>
@@ -482,10 +501,12 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                     <span className="text-slate-500 dark:text-slate-400">Club</span>
                     <span className="font-semibold text-[#0B1A2D] dark:text-white text-right">{currentTenant.shortName}</span>
                   </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-slate-500 dark:text-slate-400">Sede</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-right">{selectedCourtVenue.shortName}</span>
-                  </div>
+                  {showVenueUI && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400">Sede</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-right">{selectedCourtVenue.shortName}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Pista</span>
                     <span className="font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-right">{selectedCourt?.name}</span>

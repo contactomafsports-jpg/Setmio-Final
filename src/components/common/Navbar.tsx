@@ -46,6 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
     language,
     setLanguage,
     logoutOrExitDemo,
+    isMultiVenue,
     t,
   } = useApp();
 
@@ -401,7 +402,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                   { id: 'tournaments', label: 'Torneos y Ligas', icon: Trophy },
                   { id: 'teams', label: 'Equipos del Club', icon: Shield },
                   { id: 'shop', label: 'Tienda Oficial', icon: Store },
-                  { id: 'contact', label: 'Sede y Contacto', icon: MapPin },
+                  { id: 'contact', label: isMultiVenue ? 'Sede y Contacto' : 'Ubicación y Contacto', icon: MapPin },
                 ].map((item) => {
                   const Icon = item.icon;
                   const isActive = publicPage === item.id;

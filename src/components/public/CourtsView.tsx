@@ -17,14 +17,14 @@ import {
 } from 'lucide-react';
 
 export const CourtsView: React.FC = () => {
-  const { courts, currentTenant, setPublicPage, setSelectedCourtsForBooking } = useApp();
+  const { courts, currentTenant, isMultiVenue, setPublicPage, setSelectedCourtsForBooking } = useApp();
   const [filterType, setFilterType] = useState<'all' | 'panoramic' | 'single' | 'covered'>('all');
   const [selectedCourt, setSelectedCourt] = useState<Court | null>(null);
 
   const tenantCourts = courts.filter(
     (court) =>
       (!court.tenantId || court.tenantId === currentTenant.id) &&
-      (currentTenant.settings.isMultiVenue || !court.venueId || court.venueId === 'venue-san-mateo')
+      (isMultiVenue || !court.venueId || court.venueId === 'venue-san-mateo')
   );
 
   const filteredCourts = tenantCourts.filter((court) => {

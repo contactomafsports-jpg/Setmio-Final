@@ -20,7 +20,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
   onBack,
   onSelectPlayer,
 }) => {
-  const { currentTenant, setPublicPage } = useApp();
+  const { currentTenant, isMultiVenue, setPublicPage } = useApp();
 
   const handleBack = () => {
     if (onBack) {
@@ -129,7 +129,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
               <div className="text-[10px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">Líder en pista</div>
             </div>
             <div className="p-5">
-              <div className="text-slate-500 dark:text-slate-400">Club Sede</div>
+              <div className="text-slate-500 dark:text-slate-400">{isMultiVenue ? 'Club Sede' : 'Club'}</div>
               <div className="text-base font-bold text-[#0B1A2D] dark:text-white mt-1 truncate">
                 {currentTenant.name}
               </div>

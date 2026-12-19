@@ -31,6 +31,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
     currentUser,
     courts,
     venues,
+    isMultiVenue,
     currentTenant,
     triggerDemoToast,
   } = useApp();
@@ -65,6 +66,12 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
     return currentTenant.shortName || currentTenant.name;
   };
 
+  const concreteVenues = useMemo(
+    () => venues.filter((v) => v.id !== 'all'),
+    [venues]
+  );
+  const primaryVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
   const hasMultiVenueFilter = Array.isArray(selectedVenueIds);
   const cleanName = (n?: string) => (n || '').split(' (')[0].trim().toLocaleLowerCase();
   const currentCleanName = cleanName(currentUser.name);
@@ -72,14 +79,16 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
   // New match form state
   const availableMatchCourts = useMemo(() => {
     const tenantCourts = courts.filter((c) => !c.tenantId || c.tenantId === currentTenant.id);
-    if (hasMultiVenueFilter) {
-      if (selectedVenueIds.length === 0) return tenantCourts.length > 0 ? tenantCourts : courts;
-      return tenantCourts.filter((c) => c.venueId && selectedVenueIds.includes(c.venueId));
+    if (showVenueUI) {
+      if (hasMultiVenueFilter) {
+        if (selectedVenueIds.length === 0) return tenantCourts.length > 0 ? tenantCourts : courts;
+        return tenantCourts.filter((c) => c.venueId && selectedVenueIds.includes(c.venueId));
+      }
+      return tenantCourts.length > 0 ? tenantCourts : courts;
     }
-    return tenantCourts.filter(
-      (c) => currentTenant.settings.isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo'
-    );
-  }, [courts, currentTenant.id, currentTenant.settings.isMultiVenue, hasMultiVenueFilter, selectedVenueIds]);
+    const primaryOnly = tenantCourts.filter((c) => !c.venueId || c.venueId === primaryVenueId);
+    return primaryOnly.length > 0 ? primaryOnly : tenantCourts.length > 0 ? tenantCourts : courts;
+  }, [courts, currentTenant.id, showVenueUI, primaryVenueId, hasMultiVenueFilter, selectedVenueIds]);
 
   const [selectedCourtId, setSelectedCourtId] = useState(
     availableMatchCourts[0]?.id || courts[0]?.id || 'court-1'
@@ -107,12 +116,12 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
   const [matchMode] = useState<'friendly' | 'competitive'>('competitive');
 
   const filteredMatches = openMatches.filter((m) => {
-    if (hasMultiVenueFilter) {
-      if (m.tenantId && m.tenantId !== currentTenant.id) return false;
-      if (selectedVenueIds.length > 0 && (!m.venueId || !selectedVenueIds.includes(m.venueId))) {
+    if (m.tenantId && m.tenantId !== currentTenant.id) return false;
+    if (showVenueUI) {
+      if (hasMultiVenueFilter && selectedVenueIds.length > 0 && (!m.venueId || !selectedVenueIds.includes(m.venueId))) {
         return false;
       }
-    } else if (!currentTenant.settings.isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') {
+    } else if (m.venueId && m.venueId !== primaryVenueId) {
       return false;
     }
     if (levelFilter === 'iniciacion' && m.maxLevel > 3.25) return false;
@@ -125,7 +134,9 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchCourt = m.courtName.toLowerCase().includes(q);
-      const matchVenue = resolveVenueLabel(m.venueId, m.venueShortName, m.venueName).toLowerCase().includes(q);
+      const matchVenue = showVenueUI
+        ? resolveVenueLabel(m.venueId, m.venueShortName, m.venueName).toLowerCase().includes(q)
+        : false;
       const matchPlayer = m.players.some((p) => p.name.toLowerCase().includes(q));
       if (!matchCourt && !matchVenue && !matchPlayer) return false;
     }
@@ -403,12 +414,14 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                   </div>
                 </div>
 
-                {/* Venue, Date & Time */}
+                {/* Date & Time (plus Venue in multi-venue mode) */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                  <div className="flex items-center gap-1.5 font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>{resolveVenueLabel(m.venueId, m.venueShortName, m.venueName)}</span>
-                  </div>
+                  {showVenueUI && (
+                    <div className="flex items-center gap-1.5 font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{resolveVenueLabel(m.venueId, m.venueShortName, m.venueName)}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5 font-mono tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                     <span>{formatDateDdMmYyyy(m.startTime)}</span>
@@ -573,7 +586,9 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
               No hay partidas que coincidan con tu filtro
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Prueba a cambiar de sede o crea una partida nueva.
+              {showVenueUI
+                ? 'Prueba a cambiar de sede o crea una partida nueva.'
+                : 'Prueba con otro nivel o crea una partida nueva.'}
             </p>
           </div>
         )}
@@ -589,7 +604,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                   Reservar Plaza en Partida
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
-                  {resolveVenueLabel(selectedMatchForJoin.venueId, selectedMatchForJoin.venueShortName, selectedMatchForJoin.venueName)} · {selectedMatchForJoin.courtName} · {formatDateDdMmYyyy(selectedMatchForJoin.startTime)} · {formatTime24h(selectedMatchForJoin.startTime, true)}
+                  {showVenueUI
+                    ? `${resolveVenueLabel(selectedMatchForJoin.venueId, selectedMatchForJoin.venueShortName, selectedMatchForJoin.venueName)} · `
+                    : ''}
+                  {selectedMatchForJoin.courtName} · {formatDateDdMmYyyy(selectedMatchForJoin.startTime)} · {formatTime24h(selectedMatchForJoin.startTime, true)}
                 </p>
               </div>
               <button
@@ -827,8 +845,14 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
             <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span>{resolveVenueLabel(selectedMatchForDetail.venueId, selectedMatchForDetail.venueShortName, selectedMatchForDetail.venueName)}</span>
+                  {showVenueUI ? (
+                    <>
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{resolveVenueLabel(selectedMatchForDetail.venueId, selectedMatchForDetail.venueShortName, selectedMatchForDetail.venueName)}</span>
+                    </>
+                  ) : (
+                    <span>Partida abierta</span>
+                  )}
                 </div>
                 <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white mt-0.5">
                   {selectedMatchForDetail.courtName}
@@ -970,7 +994,9 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                 >
                   {availableMatchCourts.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} · {resolveVenueLabel(c.venueId)} ({c.surface})
+                      {showVenueUI
+                        ? `${c.name} · ${resolveVenueLabel(c.venueId)} (${c.surface})`
+                        : `${c.name} (${c.surface})`}
                     </option>
                   ))}
                 </select>

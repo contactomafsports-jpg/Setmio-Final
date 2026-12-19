@@ -92,6 +92,7 @@ export const HomeView: React.FC = () => {
     addToCart,
     toggleFavorite,
     isFavorite,
+    isMultiVenue,
     triggerDemoToast,
   } = useApp();
 
@@ -125,11 +126,11 @@ export const HomeView: React.FC = () => {
   const [contactConsent, setContactConsent] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
-  // Scoped San Mateo data
+  // Scoped club courts & open matches
   const clubCourts = courts.filter(
     (c) =>
       (!c.tenantId || c.tenantId === currentTenant.id) &&
-      (currentTenant.settings.isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo')
+      (isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo')
   );
 
   const filteredCourts = clubCourts.filter((c) => {
@@ -142,7 +143,7 @@ export const HomeView: React.FC = () => {
   const nowTs = Date.now();
   const upcomingOpenMatches = openMatches
     .filter((m) => {
-      if (!currentTenant.settings.isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') return false;
+      if (!isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') return false;
       const startTs = new Date(m.startTime).getTime();
       return isNaN(startTs) ? true : startTs >= nowTs - 3600 * 1000;
     })
@@ -1371,9 +1372,12 @@ export const HomeView: React.FC = () => {
       case 'venues_map': {
         const meta = blockMeta(
           'venues_map',
-          'Sede en Narón y Cómo Llegar',
+          isMultiVenue ? 'Sedes y Cómo Llegar' : 'Ubicación y Cómo Llegar',
           currentTenant.address
         );
+        const locationHeading = isMultiVenue
+          ? meta.title.replace(/^Sede\s+y\s+/i, 'Sedes y ')
+          : meta.title.replace(/^Sede(\s+en\s+[^y]+)?\s+y\s+/i, 'Ubicación y ');
         return (
           <RevealSection key="venues_map" id="sede" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -1386,7 +1390,7 @@ export const HomeView: React.FC = () => {
                     style={{ fontFamily: fontStack.heading }}
                     className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
                   >
-                    {meta.title}
+                    {locationHeading}
                   </h2>
                   <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
                     {currentTenant.address}

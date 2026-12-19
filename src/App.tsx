@@ -102,6 +102,7 @@ export function App() {
     isWhiteLabelPlayerPreview,
     language,
     isMultiVenue,
+    setIsMultiVenueMode,
     getAccessibleVenues,
     triggerDemoToast,
     agendaScrollY,
@@ -1286,6 +1287,47 @@ export function App() {
           style={getClubThemeCssVars(currentTenant.branding)}
           className="flex min-h-screen flex-col selection:bg-[var(--club-accent)] selection:text-[var(--club-accent-ink)]"
         >
+          <aside
+            aria-label="Previsualización de club"
+            className="relative z-[55] h-10 bg-[var(--club-brand-dark)] border-b border-[var(--club-brand-border)] px-3 sm:px-6 text-white flex items-center justify-between gap-2 text-xs"
+          >
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="font-semibold text-white/90 truncate">{currentTenant.name}</span>
+              <span className="text-white/40 hidden sm:inline" aria-hidden="true">·</span>
+              <span className="text-white/75 hidden sm:inline truncate">Web del club</span>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Modo de sedes en previsualización"
+              className="inline-flex items-center rounded-full bg-white/10 p-0.5 border border-white/15 shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setIsMultiVenueMode(false)}
+                aria-pressed={!isMultiVenue}
+                className={`min-h-[26px] px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
+                  !isMultiVenue
+                    ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Una sede
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMultiVenueMode(true)}
+                aria-pressed={isMultiVenue}
+                className={`min-h-[26px] px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
+                  isMultiVenue
+                    ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Multisede
+              </button>
+            </div>
+          </aside>
           <Navbar onOpenCart={() => setCartOpen(true)} onOpenAuth={() => setAuthOpen(true)} onOpenDemo={() => setRoleSelectorOpen(true)} />
           <main className="flex-1">{renderPublicPage()}</main>
           <Footer />

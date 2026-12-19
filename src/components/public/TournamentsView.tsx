@@ -12,7 +12,7 @@ import {
 import { formatEuro } from '../../lib/format';
 
 export const TournamentsView: React.FC = () => {
-  const { tournaments, registerTournamentTeam, currentTenant, t } = useApp();
+  const { tournaments, registerTournamentTeam, currentTenant, isMultiVenue, t } = useApp();
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'bracket' | 'categories'>('info');
 
@@ -232,7 +232,9 @@ export const TournamentsView: React.FC = () => {
                   <Calendar className="w-4 h-4 shrink-0" />
                   <span>{selectedTournament.dates}</span>
                   <span className="text-slate-400">·</span>
-                  <span className="text-slate-500 dark:text-slate-400 font-sans">Sede Oficial {currentTenant.name}</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-sans">
+                    {isMultiVenue ? `Sede Oficial ${currentTenant.name}` : currentTenant.name}
+                  </span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   {selectedTournament.title}
@@ -327,7 +329,10 @@ export const TournamentsView: React.FC = () => {
                   <div className="md:border-l md:border-slate-200/80 md:dark:border-[#1A314D] md:pl-8 space-y-3">
                     <h4 className="font-bold text-[#0B1A2D] dark:text-white">Detalles Rápidos</h4>
                     <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
-                      <div>Sede: <strong className="text-[#0B1A2D] dark:text-white">{currentTenant.name}</strong></div>
+                      <div>
+                        {isMultiVenue ? 'Sede:' : 'Club:'}{' '}
+                        <strong className="text-[#0B1A2D] dark:text-white">{currentTenant.name}</strong>
+                      </div>
                       <div>Superficie: <strong className="text-[#0B1A2D] dark:text-white">Mondo Supercourt WPT</strong></div>
                       <div>Bola Oficial: <strong className="text-[#0B1A2D] dark:text-white">Bullpadel Next Pro</strong></div>
                       <div>Pago: <strong className="text-[#0B1A2D] dark:text-white">Online o en Recepción</strong></div>
