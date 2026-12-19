@@ -253,8 +253,8 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
               Sincronizados en vivo con Inicio para la sede seleccionada.
             </p>
           </div>
-          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-300 shrink-0">
-            Hoy · {liveContext.venueLabel}
+          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-300 shrink-0 whitespace-nowrap">
+            Hoy {'·'} {liveContext.venueLabel}
           </span>
         </div>
 
@@ -383,8 +383,8 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
                       <div className="sm:hidden text-right tabular-nums shrink-0 whitespace-nowrap">
                         <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                           {count}
-                        </span>
-                        <span className="text-xs text-slate-400 ml-1">({sharePct}%)</span>
+                        </span>{' '}
+                        <span className="text-xs text-slate-400">({sharePct}%)</span>
                       </div>
                     </div>
 
@@ -401,8 +401,8 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
                       <div className="hidden sm:block w-20 text-right tabular-nums shrink-0 whitespace-nowrap">
                         <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                           {count}
-                        </span>
-                        <span className="text-xs text-slate-400 ml-1">({sharePct}%)</span>
+                        </span>{' '}
+                        <span className="text-xs text-slate-400">({sharePct}%)</span>
                       </div>
 
                       {/* Acción compacta en móvil */}

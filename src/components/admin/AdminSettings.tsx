@@ -54,6 +54,70 @@ const DEFAULT_WEEKLY_SCHEDULE: DaySchedule[] = [
   { day: 'Domingo', isOpen: true, openTime: '09:00', closeTime: '21:30' },
 ];
 
+type GeneralEditSection = 'identity' | 'appearance' | 'policies' | 'schedule' | null;
+
+const CLUB_COUNTRIES = [
+  'España',
+  'Portugal',
+  'Francia',
+  'Italia',
+  'Alemania',
+  'Reino Unido',
+  'Andorra',
+  'México',
+  'Argentina',
+  'Estados Unidos',
+  'Otro',
+];
+
+const CURRENCY_LABELS: Record<string, string> = {
+  EUR: 'EUR (€) — Euro',
+  USD: 'USD ($) — Dólar estadounidense',
+  GBP: 'GBP (£) — Libra esterlina',
+  MXN: 'MXN ($) — Peso mexicano',
+  ARS: 'ARS ($) — Peso argentino',
+};
+
+const VAT_LABELS: Record<number, string> = {
+  21: '21 % · General',
+  10: '10 % · Reducido',
+  4: '4 % · Superreducido',
+  0: '0 % · Exento',
+};
+
+const APPEARANCE_OPTIONS = [
+  { id: 'light' as const, label: 'Modo Claro', desc: 'Recepción y luz día', Icon: Sun },
+  { id: 'dark' as const, label: 'Modo Oscuro', desc: 'Azul profundo nocturno', Icon: Moon },
+  { id: 'system' as const, label: 'Automático', desc: 'Sincronizado con sistema', Icon: Laptop },
+];
+
+function buildOpeningHours(schedule: DaySchedule[]) {
+  const openDays = schedule.filter((d) => d.isOpen);
+  const weekdayItems = schedule.slice(0, 5);
+  const allWeekdaysOpenSame = weekdayItems.every(
+    (d) => d.isOpen && d.openTime === weekdayItems[0]?.openTime && d.closeTime === weekdayItems[0]?.closeTime
+  );
+  const satItem = schedule[5];
+  const sunItem = schedule[6];
+
+  return allWeekdaysOpenSame && weekdayItems[0]
+    ? [
+        { days: 'Lunes a Viernes', hours: `${weekdayItems[0].openTime} - ${weekdayItems[0].closeTime}` },
+        ...(satItem
+          ? [{ days: 'Sábados', hours: satItem.isOpen ? `${satItem.openTime} - ${satItem.closeTime}` : 'Cerrado' }]
+          : []),
+        ...(sunItem
+          ? [
+              {
+                days: 'Domingos y Festivos',
+                hours: sunItem.isOpen ? `${sunItem.openTime} - ${sunItem.closeTime}` : 'Cerrado',
+              },
+            ]
+          : []),
+      ]
+    : openDays.map((d) => ({ days: d.day, hours: `${d.openTime} - ${d.closeTime}` }));
+}
+
 const INPUT_CLASS = ADMIN_INPUT_CLASS;
 
 const LABEL_CLASS = ADMIN_FORM_LABEL_CLASS;
@@ -314,6 +378,58 @@ export const AdminSettings: React.FC = () => {
     }
   });
 
+  // Per-section inline editing on General tab (read-only by default)
+  const [editingGeneralSection, setEditingGeneralSection] = useState<GeneralEditSection>(null);
+  const [identityDraft, setIdentityDraft] = useState({
+    clubName,
+    country,
+    taxId,
+    address,
+    contactPhone,
+    contactEmail,
+    currency,
+    defaultVat,
+  });
+  const [appearanceDraft, setAppearanceDraft] = useState<'light' | 'dark' | 'system'>(theme);
+  const [policiesDraft, setPoliciesDraft] = useState({
+    bookingAdvanceDays,
+    cancellationHours,
+    splitPayment,
+    allowPlayerCustomDurations,
+  });
+  const [scheduleDraft, setScheduleDraft] = useState<DaySchedule[]>(weeklySchedule);
+
+  const openGeneralEdit = (section: Exclude<GeneralEditSection, null>) => {
+    if (section === 'identity') {
+      setIdentityDraft({
+        clubName,
+        country,
+        taxId,
+        address,
+        contactPhone,
+        contactEmail,
+        currency,
+        defaultVat,
+      });
+    } else if (section === 'appearance') {
+      setAppearanceDraft(theme);
+    } else if (section === 'policies') {
+      setPoliciesDraft({
+        bookingAdvanceDays,
+        cancellationHours,
+        splitPayment,
+        allowPlayerCustomDurations,
+      });
+    } else if (section === 'schedule') {
+      setScheduleDraft(weeklySchedule.map((d) => ({ ...d })));
+    }
+    setEditingGeneralSection(section);
+  };
+
+  const cancelGeneralEdit = () => {
+    setEditingGeneralSection(null);
+  };
+
   // Court Lockouts
   const [isLockoutModalOpen, setIsLockoutModalOpen] = useState(false);
   const [courtBlocks, setCourtBlocks] = useState([
@@ -474,9 +590,9 @@ export const AdminSettings: React.FC = () => {
     freeShippingThreshold: 60.0,
     enableFreeShipping: true,
     rates: [
-      { id: 'r-1', zone: 'Local / Ferrolterra (A Coruña)', price: 2.9, estimatedDays: '24h' },
-      { id: 'r-2', zone: 'Península (España y Portugal)', price: 4.9, estimatedDays: '24-48h' },
-      { id: 'r-3', zone: 'Baleares y Canarias', price: 8.9, estimatedDays: '48-72h' },
+      { id: 'r-1', zone: 'Local / Ferrolterra (A Coruña)', price: 2.9, estimatedDays: '24 h' },
+      { id: 'r-2', zone: 'Península (España y Portugal)', price: 4.9, estimatedDays: '24-48 h' },
+      { id: 'r-3', zone: 'Baleares y Canarias', price: 8.9, estimatedDays: '48-72 h' },
       { id: 'r-4', zone: 'Internacional / UE', price: 14.5, estimatedDays: '3-5 días' },
     ],
     apiIntegration: {
@@ -496,69 +612,117 @@ export const AdminSettings: React.FC = () => {
     },
   });
 
-  // Handlers
-  const handleSaveGeneral = (e: React.FormEvent) => {
+  // Handlers for per-section saves in General tab
+  const handleSaveIdentitySection = (e: React.FormEvent) => {
     e.preventDefault();
+    const resolvedName = identityDraft.clubName.trim() || currentTenant.name;
+    const resolvedCountry = identityDraft.country.trim() || 'España';
+    const resolvedTaxId = identityDraft.taxId.trim().toUpperCase() || VERIFACTU_EMITTER_NIF;
+    const resolvedAddress = identityDraft.address.trim();
+    const resolvedPhone = identityDraft.contactPhone.trim();
+    const resolvedEmail = identityDraft.contactEmail.trim();
+    const resolvedCurrency = identityDraft.currency;
+    const resolvedVat = identityDraft.defaultVat;
+
+    setClubName(resolvedName);
+    setCountry(resolvedCountry);
+    setTaxId(resolvedTaxId);
+    setAddress(resolvedAddress);
+    setContactPhone(resolvedPhone);
+    setContactEmail(resolvedEmail);
+    setCurrency(resolvedCurrency);
+    setDefaultVat(resolvedVat);
+
     try {
-      localStorage.setItem('setmio_club_weekly_schedule', JSON.stringify(weeklySchedule));
-      localStorage.setItem(
-        'setmio_allow_player_durations',
-        JSON.stringify(allowPlayerCustomDurations)
-      );
-      localStorage.setItem('setmio_club_default_vat', String(defaultVat));
+      localStorage.setItem('setmio_club_default_vat', String(resolvedVat));
     } catch {
       // ignore storage errors
     }
 
-    const openDays = weeklySchedule.filter((d) => d.isOpen);
-    const weekdayItems = weeklySchedule.slice(0, 5);
-    const allWeekdaysOpenSame =
-      weekdayItems.every(
-        (d) => d.isOpen && d.openTime === weekdayItems[0]?.openTime && d.closeTime === weekdayItems[0]?.closeTime
+    updateCurrentTenant({
+      name: resolvedName,
+      country: resolvedCountry,
+      taxId: resolvedTaxId,
+      address: resolvedAddress,
+      contactPhone: resolvedPhone,
+      contactEmail: resolvedEmail,
+      currency: resolvedCurrency,
+    });
+
+    setEditingGeneralSection(null);
+    triggerDemoToast(
+      'Datos del club guardados',
+      `País (${resolvedCountry}), moneda (${resolvedCurrency}) e IVA (${resolvedVat} %) actualizados.`,
+      'success'
+    );
+  };
+
+  const handleSaveAppearanceSection = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTheme(appearanceDraft);
+    setEditingGeneralSection(null);
+    const chosenLabel =
+      APPEARANCE_OPTIONS.find((opt) => opt.id === appearanceDraft)?.label || appearanceDraft;
+    triggerDemoToast(
+      'Apariencia actualizada',
+      `El panel ahora usa ${chosenLabel}.`,
+      'success'
+    );
+  };
+
+  const handleSavePoliciesSection = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextAdvance = Math.max(1, Math.min(90, policiesDraft.bookingAdvanceDays || 7));
+    const nextCancel = Math.max(0, Math.min(72, policiesDraft.cancellationHours ?? 12));
+    setBookingAdvanceDays(nextAdvance);
+    setCancellationHours(nextCancel);
+    setSplitPayment(policiesDraft.splitPayment);
+    setAllowPlayerCustomDurations(policiesDraft.allowPlayerCustomDurations);
+
+    try {
+      localStorage.setItem(
+        'setmio_allow_player_durations',
+        JSON.stringify(policiesDraft.allowPlayerCustomDurations)
       );
-    const satItem = weeklySchedule[5];
-    const sunItem = weeklySchedule[6];
-
-    const computedOpeningHours =
-      allWeekdaysOpenSame && weekdayItems[0]
-        ? [
-            { days: 'Lunes a Viernes', hours: `${weekdayItems[0].openTime} - ${weekdayItems[0].closeTime}` },
-            ...(satItem
-              ? [{ days: 'Sábados', hours: satItem.isOpen ? `${satItem.openTime} - ${satItem.closeTime}` : 'Cerrado' }]
-              : []),
-            ...(sunItem
-              ? [
-                  {
-                    days: 'Domingos y Festivos',
-                    hours: sunItem.isOpen ? `${sunItem.openTime} - ${sunItem.closeTime}` : 'Cerrado',
-                  },
-                ]
-              : []),
-          ]
-        : openDays.map((d) => ({ days: d.day, hours: `${d.openTime} - ${d.closeTime}` }));
-
-    const resolvedCountry = country.trim() || 'España';
+    } catch {
+      // ignore storage errors
+    }
 
     updateCurrentTenant({
-      name: clubName.trim() || currentTenant.name,
-      country: resolvedCountry,
-      taxId: taxId.trim().toUpperCase() || VERIFACTU_EMITTER_NIF,
-      address: address.trim(),
-      contactPhone: contactPhone.trim(),
-      contactEmail: contactEmail.trim(),
-      currency,
       settings: {
         ...currentTenant.settings,
-        bookingAdvanceDays,
-        cancellationWindowHours: cancellationHours,
-        splitPaymentAllowed: splitPayment,
-        openingHours: computedOpeningHours,
+        bookingAdvanceDays: nextAdvance,
+        cancellationWindowHours: nextCancel,
+        splitPaymentAllowed: policiesDraft.splitPayment,
       },
     });
 
+    setEditingGeneralSection(null);
     triggerDemoToast(
-      'Configuración guardada',
-      `Datos generales, país (${resolvedCountry}), moneda (${currency}), IVA (${defaultVat}%) y horarios actualizados.`,
+      'Políticas de reserva guardadas',
+      `${nextAdvance} días de antelación y ${nextCancel} h de cancelación libre.`,
+      'success'
+    );
+  };
+
+  const handleSaveScheduleSection = (e: React.FormEvent) => {
+    e.preventDefault();
+    setWeeklySchedule(scheduleDraft);
+    try {
+      localStorage.setItem('setmio_club_weekly_schedule', JSON.stringify(scheduleDraft));
+    } catch {
+      // ignore storage errors
+    }
+    updateCurrentTenant({
+      settings: {
+        ...currentTenant.settings,
+        openingHours: buildOpeningHours(scheduleDraft),
+      },
+    });
+    setEditingGeneralSection(null);
+    triggerDemoToast(
+      'Horarios actualizados',
+      'La franja semanal de apertura se ha guardado correctamente.',
       'success'
     );
   };
@@ -776,12 +940,12 @@ export const AdminSettings: React.FC = () => {
         query.toLowerCase().includes('tarifa') ||
         query.toLowerCase().includes('pista')
       ) {
-        reply = `En ${clubName} disponemos de pistas desde 18€/h según franja horaria.`;
+        reply = `En ${clubName} disponemos de pistas desde 18 €/h según franja horaria.`;
       } else if (
         query.toLowerCase().includes('clase') ||
         query.toLowerCase().includes('escuela')
       ) {
-        reply = `Contamos con grupos de iniciación, perfeccionamiento y competición desde 55€/mes.`;
+        reply = `Contamos con grupos de iniciación, perfeccionamiento y competición desde 55 €/mes.`;
       } else {
         reply = `Consulta procesada con tono ${aiTone} mediante ${aiProvider.toUpperCase()} (${aiModel}).`;
       }
@@ -1028,25 +1192,32 @@ export const AdminSettings: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => {
                     setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: true }));
                     updateVenueSettingsOverride(configVenue.id, { inheritClubSettings: true });
                   }}
-                  className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
-                    venueOverrideDraft.inheritClubSettings
-                      ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
-                      : 'border-slate-200/80 dark:border-[#1A314D]'
-                  }`}
+                  className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
                 >
-                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                    Heredado del club
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                      Heredado del club
+                    </div>
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
+                      Usa las reglas globales definidas en General y Pagos ({currentTenant.settings?.bookingAdvanceDays ?? 14} días antelación, {currentTenant.settings?.cancellationWindowHours ?? 12} h cancelación).
+                    </p>
                   </div>
-                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1">
-                    Usa las reglas globales definidas en General y Pagos ({currentTenant.settings?.bookingAdvanceDays ?? 14} días antelación, {currentTenant.settings?.cancellationWindowHours ?? 12}h cancelación).
-                  </p>
+                  <span
+                    className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
+                      venueOverrideDraft.inheritClubSettings
+                        ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'border-slate-300 dark:border-slate-600'
+                    }`}
+                  >
+                    {venueOverrideDraft.inheritClubSettings && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </span>
                 </button>
 
                 <button
@@ -1054,18 +1225,25 @@ export const AdminSettings: React.FC = () => {
                   onClick={() =>
                     setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: false }))
                   }
-                  className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
-                    !venueOverrideDraft.inheritClubSettings
-                      ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
-                      : 'border-slate-200/80 dark:border-[#1A314D]'
-                  }`}
+                  className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
                 >
-                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                    Personalizado en esta sede
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                      Personalizado en esta sede
+                    </div>
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
+                      Sobrescribe reglas de reserva, cobro y contacto solo para {configVenue.shortName}.
+                    </p>
                   </div>
-                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1">
-                    Sobrescribe reglas de reserva, cobro y contacto solo para {configVenue.shortName}.
-                  </p>
+                  <span
+                    className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
+                      !venueOverrideDraft.inheritClubSettings
+                        ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'border-slate-300 dark:border-slate-600'
+                    }`}
+                  >
+                    {!venueOverrideDraft.inheritClubSettings && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </span>
                 </button>
               </div>
 
@@ -1199,344 +1377,544 @@ export const AdminSettings: React.FC = () => {
       )}
 
       {/* =====================================================================
-          PESTAÑA 1: GENERAL (SIN GRANDES CONTENEDORES EN BLOQUE)
+          PESTAÑA 1: GENERAL (LECTURA POR DEFECTO CON EDITAR POR SECCIÓN)
           ===================================================================== */}
       {activeSection === 'general' && (
-        <form onSubmit={handleSaveGeneral} className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
           {/* Sección 1: Datos Generales y Fiscales del Club */}
-          <section className="pb-8 space-y-6">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Datos Generales del Club
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Información principal, datos fiscales, divisa operativa e impuesto por defecto.
-              </p>
+          <section className="pb-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Datos Generales del Club
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Información principal, datos fiscales, divisa operativa e impuesto por defecto.
+                </p>
+              </div>
+              {editingGeneralSection !== 'identity' && (
+                <button
+                  type="button"
+                  onClick={() => openGeneralEdit('identity')}
+                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar</span>
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-              <div>
-                <label htmlFor="club-name" className={LABEL_CLASS}>
-                  Nombre del Club
-                </label>
-                <input
-                  id="club-name"
-                  type="text"
-                  required
-                  value={clubName}
-                  onChange={(e) => setClubName(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+            {editingGeneralSection === 'identity' ? (
+              <form onSubmit={handleSaveIdentitySection} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                  <div>
+                    <label htmlFor="club-name" className={LABEL_CLASS}>
+                      Nombre del Club
+                    </label>
+                    <input
+                      id="club-name"
+                      type="text"
+                      required
+                      value={identityDraft.clubName}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, clubName: e.target.value }))
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </div>
 
-              <div>
-                <label htmlFor="club-country" className={LABEL_CLASS}>
-                  País del club
-                </label>
-                <select
-                  id="club-country"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  {[
-                    'España',
-                    'Portugal',
-                    'Francia',
-                    'Italia',
-                    'Alemania',
-                    'Reino Unido',
-                    'Andorra',
-                    'México',
-                    'Argentina',
-                    'Estados Unidos',
-                    'Otro',
-                  ]
-                    .concat(
-                      country &&
-                        ![
-                          'España',
-                          'Portugal',
-                          'Francia',
-                          'Italia',
-                          'Alemania',
-                          'Reino Unido',
-                          'Andorra',
-                          'México',
-                          'Argentina',
-                          'Estados Unidos',
-                          'Otro',
-                        ].includes(country)
-                        ? [country]
-                        : []
-                    )
-                    .map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                </select>
-              </div>
+                  <div>
+                    <label htmlFor="club-country" className={LABEL_CLASS}>
+                      País del club
+                    </label>
+                    <select
+                      id="club-country"
+                      value={identityDraft.country}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, country: e.target.value }))
+                      }
+                      className={INPUT_CLASS}
+                    >
+                      {CLUB_COUNTRIES.concat(
+                        identityDraft.country && !CLUB_COUNTRIES.includes(identityDraft.country)
+                          ? [identityDraft.country]
+                          : []
+                      ).map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div>
-                <label htmlFor="club-tax-id" className={LABEL_CLASS}>
-                  {['españa', 'spain', 'es'].includes((country || 'España').trim().toLowerCase())
-                    ? 'NIF / CIF'
-                    : 'ID fiscal / Tax ID'}
-                </label>
-                <input
-                  id="club-tax-id"
-                  type="text"
-                  value={taxId}
-                  onChange={(e) => setTaxId(e.target.value)}
-                  placeholder={VERIFACTU_EMITTER_NIF}
-                  className={`${INPUT_CLASS} tabular-nums uppercase`}
-                />
-              </div>
+                  <div>
+                    <label htmlFor="club-tax-id" className={LABEL_CLASS}>
+                      {['españa', 'spain', 'es'].includes(
+                        (identityDraft.country || 'España').trim().toLowerCase()
+                      )
+                        ? 'NIF / CIF'
+                        : 'ID fiscal / Tax ID'}
+                    </label>
+                    <input
+                      id="club-tax-id"
+                      type="text"
+                      value={identityDraft.taxId}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, taxId: e.target.value }))
+                      }
+                      placeholder={VERIFACTU_EMITTER_NIF}
+                      className={`${INPUT_CLASS} tabular-nums uppercase`}
+                    />
+                  </div>
 
-              <div className="sm:col-span-2">
-                <label htmlFor="club-address" className={LABEL_CLASS}>
-                  Dirección Fiscal
-                </label>
-                <input
-                  id="club-address"
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Calle, número, código postal y ciudad"
-                  className={INPUT_CLASS}
-                />
-              </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="club-address" className={LABEL_CLASS}>
+                      Dirección Fiscal
+                    </label>
+                    <input
+                      id="club-address"
+                      type="text"
+                      value={identityDraft.address}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, address: e.target.value }))
+                      }
+                      placeholder="Calle, número, código postal y ciudad"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
 
-              <div>
-                <label htmlFor="club-phone" className={LABEL_CLASS}>
-                  Teléfono de Contacto
-                </label>
-                <input
-                  id="club-phone"
-                  type="tel"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+                  <div>
+                    <label htmlFor="club-phone" className={LABEL_CLASS}>
+                      Teléfono de Contacto
+                    </label>
+                    <input
+                      id="club-phone"
+                      type="tel"
+                      value={identityDraft.contactPhone}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, contactPhone: e.target.value }))
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </div>
 
-              <div>
-                <label htmlFor="club-email" className={LABEL_CLASS}>
-                  Email de Recepción
-                </label>
-                <input
-                  id="club-email"
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+                  <div>
+                    <label htmlFor="club-email" className={LABEL_CLASS}>
+                      Email de Recepción
+                    </label>
+                    <input
+                      id="club-email"
+                      type="email"
+                      value={identityDraft.contactEmail}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, contactEmail: e.target.value }))
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </div>
 
-              <div>
-                <label htmlFor="club-currency" className={LABEL_CLASS}>
-                  Moneda
-                </label>
-                <select
-                  id="club-currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  <option value="EUR">EUR (€) — Euro</option>
-                  <option value="USD">USD ($) — Dólar estadounidense</option>
-                  <option value="GBP">GBP (£) — Libra esterlina</option>
-                  <option value="MXN">MXN ($) — Peso mexicano</option>
-                  <option value="ARS">ARS ($) — Peso argentino</option>
-                </select>
-              </div>
+                  <div>
+                    <label htmlFor="club-currency" className={LABEL_CLASS}>
+                      Moneda
+                    </label>
+                    <select
+                      id="club-currency"
+                      value={identityDraft.currency}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, currency: e.target.value }))
+                      }
+                      className={INPUT_CLASS}
+                    >
+                      {Object.entries(CURRENCY_LABELS).map(([val, label]) => (
+                        <option key={val} value={val}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div>
-                <label htmlFor="club-vat" className={LABEL_CLASS}>
-                  IVA por Defecto (%)
-                </label>
-                <select
-                  id="club-vat"
-                  value={defaultVat}
-                  onChange={(e) => setDefaultVat(Number(e.target.value))}
-                  className={`${INPUT_CLASS} tabular-nums`}
-                >
-                  <option value={21}>21% · General</option>
-                  <option value={10}>10% · Reducido</option>
-                  <option value={4}>4% · Superreducido</option>
-                  <option value={0}>0% · Exento</option>
-                </select>
-              </div>
-            </div>
+                  <div>
+                    <label htmlFor="club-vat" className={LABEL_CLASS}>
+                      IVA por Defecto (%)
+                    </label>
+                    <select
+                      id="club-vat"
+                      value={identityDraft.defaultVat}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({
+                          ...prev,
+                          defaultVat: Number(e.target.value),
+                        }))
+                      }
+                      className={`${INPUT_CLASS} tabular-nums`}
+                    >
+                      <option value={21}>21 % · General</option>
+                      <option value={10}>10 % · Reducido</option>
+                      <option value={4}>4 % · Superreducido</option>
+                      <option value={0}>0 % · Exento</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={cancelGeneralEdit}
+                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Guardar</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
+                {[
+                  { label: 'Nombre del club', value: clubName },
+                  { label: 'País del club', value: country || 'España' },
+                  {
+                    label: ['españa', 'spain', 'es'].includes((country || 'España').trim().toLowerCase())
+                      ? 'NIF / CIF'
+                      : 'ID fiscal / Tax ID',
+                    value: taxId || '—',
+                    mono: true,
+                  },
+                  { label: 'Dirección fiscal', value: address || 'Sin especificar' },
+                  { label: 'Teléfono de contacto', value: contactPhone || 'Sin especificar', tabular: true },
+                  { label: 'Email de recepción', value: contactEmail || 'Sin especificar' },
+                  { label: 'Moneda', value: CURRENCY_LABELS[currency] || currency },
+                  { label: 'IVA por defecto', value: VAT_LABELS[defaultVat] || `${defaultVat} %`, tabular: true },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6"
+                  >
+                    <dt className="text-slate-500 dark:text-slate-400 shrink-0">{row.label}</dt>
+                    <dd
+                      className={`font-semibold text-[#0B1A2D] dark:text-white sm:text-right break-words ${
+                        row.mono ? 'tabular-nums uppercase' : row.tabular ? 'tabular-nums' : ''
+                      }`}
+                    >
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </section>
 
           {/* Sección 2: Modo Visual */}
           <section className="py-8 space-y-5">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Apariencia del Panel
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Elige el contraste preferido para el equipo de gestión y recepción.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Apariencia del Panel
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Elige el contraste preferido para el equipo de gestión y recepción.
+                </p>
+              </div>
+              {editingGeneralSection !== 'appearance' && (
+                <button
+                  type="button"
+                  onClick={() => openGeneralEdit('appearance')}
+                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar</span>
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { id: 'light' as const, label: 'Modo Claro', desc: 'Recepción y luz día', Icon: Sun },
-                { id: 'dark' as const, label: 'Modo Oscuro', desc: 'Azul profundo nocturno', Icon: Moon },
-                { id: 'system' as const, label: 'Automático', desc: 'Sincronizado con sistema', Icon: Laptop },
-              ].map(({ id, label, desc, Icon }) => {
-                const selected = theme === id;
-                return (
+            {editingGeneralSection === 'appearance' ? (
+              <form onSubmit={handleSaveAppearanceSection} className="space-y-5">
+                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+                  {APPEARANCE_OPTIONS.map(({ id, label, desc, Icon }) => {
+                    const selected = appearanceDraft === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setAppearanceDraft(id)}
+                        className="w-full py-3.5 text-left flex items-center justify-between gap-3 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              selected ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-slate-400'
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{label}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">{desc}</div>
+                          </div>
+                        </div>
+                        <span
+                          className={`w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
+                            selected
+                              ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                              : 'border-slate-300 dark:border-slate-600'
+                          }`}
+                        >
+                          {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2">
                   <button
-                    key={id}
                     type="button"
-                    onClick={() => setTheme(id)}
-                    className={`p-4 rounded-[18px] border text-left flex items-center gap-3 transition cursor-pointer ${
-                      selected
-                        ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
-                        : 'border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
-                    }`}
+                    onClick={cancelGeneralEdit}
+                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
                   >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        selected ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-slate-400'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{label}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">{desc}</div>
-                    </div>
+                    Cancelar
                   </button>
+                  <button
+                    type="submit"
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Guardar</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              (() => {
+                const activeOpt =
+                  APPEARANCE_OPTIONS.find((opt) => opt.id === theme) || APPEARANCE_OPTIONS[0];
+                const ActiveIcon = activeOpt.Icon;
+                return (
+                  <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
+                    <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6">
+                      <dt className="text-slate-500 dark:text-slate-400">Tema activo</dt>
+                      <dd className="font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-2">
+                        <ActiveIcon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                        <span>
+                          {activeOpt.label} {'·'} {activeOpt.desc}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
                 );
-              })}
-            </div>
+              })()
+            )}
           </section>
 
           {/* Sección 3: Políticas de Reserva */}
-          <section className="py-8 space-y-6">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Políticas de Reserva y Turnos
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Reglas de antelación, cancelaciones gratuitas y duración permitida en pistas.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
+          <section className="py-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <label htmlFor="advance-days" className={LABEL_CLASS}>
-                  Días de Antelación
-                </label>
-                <input
-                  id="advance-days"
-                  type="number"
-                  min={1}
-                  max={90}
-                  value={bookingAdvanceDays}
-                  onChange={(e) => setBookingAdvanceDays(parseInt(e.target.value, 10) || 7)}
-                  className={`${INPUT_CLASS} tabular-nums`}
-                />
-                <p className={SUBTEXT_CLASS}>Días visibles en calendario público.</p>
-              </div>
-
-              <div>
-                <label htmlFor="cancel-hours" className={LABEL_CLASS}>
-                  Cancelación Libre (Horas)
-                </label>
-                <input
-                  id="cancel-hours"
-                  type="number"
-                  min={0}
-                  max={72}
-                  value={cancellationHours}
-                  onChange={(e) => setCancellationHours(parseInt(e.target.value, 10) || 12)}
-                  className={`${INPUT_CLASS} tabular-nums`}
-                />
-                <p className={SUBTEXT_CLASS}>Antelación mínima sin penalización.</p>
-              </div>
-
-              <div>
-                <span className={LABEL_CLASS}>Pago Dividido entre Jugadores</span>
-                <button
-                  type="button"
-                  onClick={() => setSplitPayment(!splitPayment)}
-                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] border text-xs font-bold transition text-left flex items-center justify-between cursor-pointer ${
-                    splitPayment
-                      ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white'
-                      : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  <span>{splitPayment ? 'Activado (1/4 por plaza)' : 'Desactivado (titular)'}</span>
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      splitPayment ? 'bg-[#B7F229] ring-2 ring-[#0B1A2D]/20' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  />
-                </button>
-                <p className={SUBTEXT_CLASS}>Permite abonar la parte proporcional en partidas.</p>
-              </div>
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                  Duración Permitida en Reservas
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  El estándar oficial es 90 min. Puedes habilitar también 60 y 120 min.
+                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Políticas de Reserva y Turnos
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Reglas de antelación, cancelaciones gratuitas y duración permitida en pistas.
                 </p>
               </div>
-
-              <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] self-start sm:self-auto shrink-0">
+              {editingGeneralSection !== 'policies' && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setAllowPlayerCustomDurations(false);
-                    try {
-                      localStorage.setItem('setmio_allow_player_durations', JSON.stringify(false));
-                    } catch {
-                      // ignore
-                    }
-                    triggerDemoToast('Duración actualizada', 'Solo turnos estándar de 90 min.', 'info');
-                  }}
-                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                    !allowPlayerCustomDurations
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
+                  onClick={() => openGeneralEdit('policies')}
+                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  Solo 90 min
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAllowPlayerCustomDurations(true);
-                    try {
-                      localStorage.setItem('setmio_allow_player_durations', JSON.stringify(true));
-                    } catch {
-                      // ignore
-                    }
-                    triggerDemoToast('Duración actualizada', 'Turnos de 60, 90 y 120 min activos.', 'success');
-                  }}
-                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                    allowPlayerCustomDurations
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  60, 90 y 120 min
-                </button>
-              </div>
+              )}
             </div>
+
+            {editingGeneralSection === 'policies' ? (
+              <form onSubmit={handleSavePoliciesSection} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
+                  <div>
+                    <label htmlFor="advance-days" className={LABEL_CLASS}>
+                      Días de Antelación
+                    </label>
+                    <input
+                      id="advance-days"
+                      type="number"
+                      min={1}
+                      max={90}
+                      value={policiesDraft.bookingAdvanceDays}
+                      onChange={(e) =>
+                        setPoliciesDraft((prev) => ({
+                          ...prev,
+                          bookingAdvanceDays: parseInt(e.target.value, 10) || 7,
+                        }))
+                      }
+                      className={`${INPUT_CLASS} tabular-nums`}
+                    />
+                    <p className={SUBTEXT_CLASS}>Días visibles en calendario público.</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="cancel-hours" className={LABEL_CLASS}>
+                      Cancelación Libre (Horas)
+                    </label>
+                    <input
+                      id="cancel-hours"
+                      type="number"
+                      min={0}
+                      max={72}
+                      value={policiesDraft.cancellationHours}
+                      onChange={(e) =>
+                        setPoliciesDraft((prev) => ({
+                          ...prev,
+                          cancellationHours: parseInt(e.target.value, 10) || 12,
+                        }))
+                      }
+                      className={`${INPUT_CLASS} tabular-nums`}
+                    />
+                    <p className={SUBTEXT_CLASS}>Antelación mínima sin penalización.</p>
+                  </div>
+
+                  <div>
+                    <span className={LABEL_CLASS}>Pago Dividido entre Jugadores</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPoliciesDraft((prev) => ({
+                          ...prev,
+                          splitPayment: !prev.splitPayment,
+                        }))
+                      }
+                      className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] border text-xs font-bold transition text-left flex items-center justify-between cursor-pointer ${
+                        policiesDraft.splitPayment
+                          ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white'
+                          : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      <span>
+                        {policiesDraft.splitPayment
+                          ? 'Activado (1/4 por plaza)'
+                          : 'Desactivado (titular)'}
+                      </span>
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          policiesDraft.splitPayment
+                            ? 'bg-[#B7F229] ring-2 ring-[#0B1A2D]/20'
+                            : 'bg-slate-300 dark:bg-slate-700'
+                        }`}
+                      />
+                    </button>
+                    <p className={SUBTEXT_CLASS}>Permite abonar la parte proporcional en partidas.</p>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200/70 dark:border-[#1A314D]">
+                  <div>
+                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                      Duración Permitida en Reservas
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      El estándar oficial es 90 min. Puedes habilitar también 60 y 120 min.
+                    </p>
+                  </div>
+
+                  <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] self-start sm:self-auto shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPoliciesDraft((prev) => ({
+                          ...prev,
+                          allowPlayerCustomDurations: false,
+                        }))
+                      }
+                      className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                        !policiesDraft.allowPlayerCustomDurations
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      Solo 90 min
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPoliciesDraft((prev) => ({
+                          ...prev,
+                          allowPlayerCustomDurations: true,
+                        }))
+                      }
+                      className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                        policiesDraft.allowPlayerCustomDurations
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      60, 90 y 120 min
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={cancelGeneralEdit}
+                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Guardar</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
+                {[
+                  {
+                    label: 'Días de antelación',
+                    value: `${bookingAdvanceDays} días`,
+                    tabular: true,
+                  },
+                  {
+                    label: 'Cancelación libre',
+                    value: `${cancellationHours} h antes`,
+                    tabular: true,
+                  },
+                  {
+                    label: 'Pago dividido entre jugadores',
+                    value: splitPayment ? 'Activado (1/4 por plaza)' : 'Desactivado (titular)',
+                  },
+                  {
+                    label: 'Duración permitida en reservas',
+                    value: allowPlayerCustomDurations ? '60, 90 y 120 min' : 'Solo 90 min',
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6"
+                  >
+                    <dt className="text-slate-500 dark:text-slate-400">{row.label}</dt>
+                    <dd
+                      className={`font-semibold text-[#0B1A2D] dark:text-white sm:text-right ${
+                        row.tabular ? 'tabular-nums' : ''
+                      }`}
+                    >
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </section>
 
           {/* Sección 4: Horarios Semanales */}
           <section className="py-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                   Horarios de Apertura Semanal
@@ -1545,90 +1923,143 @@ export const AdminSettings: React.FC = () => {
                   Franja horaria general aplicada al cuadrante de pistas y reservas online.
                 </p>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const base = weeklySchedule[0] || { openTime: '08:00', closeTime: '23:30' };
-                  setWeeklySchedule((prev) =>
-                    prev.map((d) => ({ ...d, openTime: base.openTime, closeTime: base.closeTime }))
-                  );
-                  triggerDemoToast(
-                    'Horarios copiados',
-                    `Aplicado ${base.openTime} - ${base.closeTime} a toda la semana.`,
-                    'info'
-                  );
-                }}
-                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition self-start sm:self-auto cursor-pointer whitespace-nowrap"
-              >
-                Copiar lunes a toda la semana
-              </button>
+              {editingGeneralSection !== 'schedule' && (
+                <button
+                  type="button"
+                  onClick={() => openGeneralEdit('schedule')}
+                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar</span>
+                </button>
+              )}
             </div>
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-              {weeklySchedule.map((item, idx) => (
-                <div
-                  key={item.day}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="flex items-center justify-between sm:justify-start gap-4 sm:w-44">
-                    <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      {item.day}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated = [...weeklySchedule];
-                        updated[idx] = { ...updated[idx], isOpen: !updated[idx].isOpen };
-                        setWeeklySchedule(updated);
-                      }}
-                      className={`min-h-[34px] text-[11px] font-bold px-3 py-1 rounded-full border transition cursor-pointer ${
+            {editingGeneralSection === 'schedule' ? (
+              <form onSubmit={handleSaveScheduleSection} className="space-y-4">
+                <div className="flex justify-start sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const base = scheduleDraft[0] || { openTime: '08:00', closeTime: '23:30' };
+                      setScheduleDraft((prev) =>
+                        prev.map((d) => ({ ...d, openTime: base.openTime, closeTime: base.closeTime }))
+                      );
+                      triggerDemoToast(
+                        'Horarios copiados',
+                        `Aplicado ${base.openTime} - ${base.closeTime} al borrador semanal.`,
+                        'info'
+                      );
+                    }}
+                    className="min-h-[38px] px-4 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer whitespace-nowrap"
+                  >
+                    Copiar lunes a toda la semana
+                  </button>
+                </div>
+
+                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+                  {scheduleDraft.map((item, idx) => (
+                    <div
+                      key={item.day}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center justify-between sm:justify-start gap-4 sm:w-44">
+                        <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                          {item.day}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = [...scheduleDraft];
+                            updated[idx] = { ...updated[idx], isOpen: !updated[idx].isOpen };
+                            setScheduleDraft(updated);
+                          }}
+                          className={`min-h-[34px] text-[11px] font-bold px-3 py-1 rounded-full border transition cursor-pointer ${
+                            item.isOpen
+                              ? 'border-[#0B1A2D]/20 dark:border-[#B7F229]/40 text-[#0B1A2D] dark:text-[#B7F229]'
+                              : 'border-slate-200 dark:border-[#1A314D] text-slate-400'
+                          }`}
+                        >
+                          {item.isOpen ? 'Abierto' : 'Cerrado'}
+                        </button>
+                      </div>
+
+                      {item.isOpen ? (
+                        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] text-slate-400 shrink-0">De</span>
+                            <input
+                              type="time"
+                              aria-label={`Apertura ${item.day}`}
+                              value={item.openTime}
+                              onChange={(e) => {
+                                const updated = [...scheduleDraft];
+                                updated[idx] = { ...updated[idx], openTime: e.target.value };
+                                setScheduleDraft(updated);
+                              }}
+                              className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] text-slate-400 shrink-0">a</span>
+                            <input
+                              type="time"
+                              aria-label={`Cierre ${item.day}`}
+                              value={item.closeTime}
+                              onChange={(e) => {
+                                const updated = [...scheduleDraft];
+                                updated[idx] = { ...updated[idx], closeTime: e.target.value };
+                                setScheduleDraft(updated);
+                              }}
+                              className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Sin actividad programada</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={cancelGeneralEdit}
+                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Guardar</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
+                {weeklySchedule.map((item) => (
+                  <div
+                    key={item.day}
+                    className="py-3 flex items-center justify-between gap-4"
+                  >
+                    <dt className="text-slate-500 dark:text-slate-400 font-medium">{item.day}</dt>
+                    <dd
+                      className={`tabular-nums font-semibold ${
                         item.isOpen
-                          ? 'border-[#0B1A2D]/20 dark:border-[#B7F229]/40 text-[#0B1A2D] dark:text-[#B7F229]'
-                          : 'border-slate-200 dark:border-[#1A314D] text-slate-400'
+                          ? 'text-[#0B1A2D] dark:text-white'
+                          : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
-                      {item.isOpen ? 'Abierto' : 'Cerrado'}
-                    </button>
+                      {item.isOpen ? `${item.openTime} – ${item.closeTime}` : 'Cerrado'}
+                    </dd>
                   </div>
-
-                  {item.isOpen ? (
-                    <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-slate-400 shrink-0">De</span>
-                        <input
-                          type="time"
-                          aria-label={`Apertura ${item.day}`}
-                          value={item.openTime}
-                          onChange={(e) => {
-                            const updated = [...weeklySchedule];
-                            updated[idx] = { ...updated[idx], openTime: e.target.value };
-                            setWeeklySchedule(updated);
-                          }}
-                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-slate-400 shrink-0">a</span>
-                        <input
-                          type="time"
-                          aria-label={`Cierre ${item.day}`}
-                          value={item.closeTime}
-                          onChange={(e) => {
-                            const updated = [...weeklySchedule];
-                            updated[idx] = { ...updated[idx], closeTime: e.target.value };
-                            setWeeklySchedule(updated);
-                          }}
-                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-400">Sin actividad programada</span>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </dl>
+            )}
           </section>
 
           {/* Sección 5: Bloqueos de Pistas */}
@@ -1665,12 +2096,14 @@ export const AdminSettings: React.FC = () => {
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
                     <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-[#0B1A2D] dark:text-white font-semibold">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#0B1A2D] dark:text-white font-semibold">
                         <span>{blk.courtName}</span>
-                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                          {' '}·{' '}
+                        </span>
                         <span className="tabular-nums text-slate-600 dark:text-slate-300">
                           {formatDateDdMmYyyy(blk.startDate)}
-                          {blk.startDate !== blk.endDate && ` - ${formatDateDdMmYyyy(blk.endDate)}`} ({blk.startTime}–{blk.endTime})
+                          {blk.startDate !== blk.endDate && ` - ${formatDateDdMmYyyy(blk.endDate)}`} ({blk.startTime} – {blk.endTime})
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -1712,7 +2145,9 @@ export const AdminSettings: React.FC = () => {
                 <div key={gw.name} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <span className="font-bold text-[#0B1A2D] dark:text-white">{gw.name}</span>
-                    <span className="text-slate-400 mx-2" aria-hidden="true">·</span>
+                    <span className="text-slate-400 mx-2" aria-hidden="true">
+                      {' '}·{' '}
+                    </span>
                     <span className="text-slate-500 dark:text-slate-400">{gw.detail}</span>
                   </div>
                   <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
@@ -1722,18 +2157,7 @@ export const AdminSettings: React.FC = () => {
               ))}
             </div>
           </section>
-
-          {/* Botón Guardar Cambios con margen inferior holgado */}
-          <div className="pt-6 pb-2 mb-8 flex justify-end">
-            <button
-              type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-            >
-              <Save className="w-4 h-4" />
-              <span>Guardar Cambios</span>
-            </button>
-          </div>
-        </form>
+        </div>
       )}
 
       {/* =====================================================================
@@ -1752,7 +2176,7 @@ export const AdminSettings: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
               {[
                 {
                   id: 'both' as const,
@@ -1776,16 +2200,23 @@ export const AdminSettings: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => setGlobalPaymentOption(opt.id)}
-                    className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
-                      selected
-                        ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
-                        : 'border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
-                    }`}
+                    className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
                   >
-                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{opt.title}</div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      {opt.desc}
-                    </p>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{opt.title}</div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                        {opt.desc}
+                      </p>
+                    </div>
+                    <span
+                      className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
+                        selected
+                          ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
+                      {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </span>
                   </button>
                 );
               })}
@@ -1933,7 +2364,7 @@ export const AdminSettings: React.FC = () => {
                   }
                   className={INPUT_CLASS}
                 >
-                  <option value="full">Reembolso 100%</option>
+                  <option value="full">Reembolso 100 %</option>
                   <option value="partial">Reembolso parcial</option>
                   <option value="no_refund">Sin reembolso</option>
                 </select>
@@ -2064,13 +2495,13 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             {coupons.length === 0 ? (
-              <div className="p-8 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400">
+              <p className="py-6 border-t border-b border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
                 No hay cupones configurados todavía. Crea el primero desde &quot;Nuevo cupón&quot;.
-              </div>
+              </p>
             ) : (
               <>
-                {/* Vista móvil en tarjetas limpias */}
-                <div className="md:hidden bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {/* Vista móvil en filas limpias con divisiones de línea */}
+                <div className="md:hidden divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
                   {coupons.map((cp) => {
                     const scopeLabel =
                       cp.scope === 'global'
@@ -2079,7 +2510,7 @@ export const AdminSettings: React.FC = () => {
                         ? 'Solo pistas'
                         : 'Solo tienda';
                     return (
-                      <div key={cp.id} className="p-4 space-y-3 text-xs">
+                      <div key={cp.id} className="py-4 space-y-3 text-xs">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -2102,12 +2533,12 @@ export const AdminSettings: React.FC = () => {
                           </div>
                           <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                             {cp.discountType === 'percent'
-                              ? `-${cp.discountValue}%`
+                              ? `-${cp.discountValue} %`
                               : `-${formatEuro(cp.discountValue)}`}
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D]">
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => handleToggleCoupon(cp.id)}
@@ -2136,19 +2567,19 @@ export const AdminSettings: React.FC = () => {
                   })}
                 </div>
 
-                {/* Vista tablet/escritorio en tabla encapsulada */}
-                <div className="hidden md:block bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] overflow-hidden">
+                {/* Vista tablet/escritorio en tabla limpia con divisiones de línea */}
+                <div className="hidden md:block border-t border-b border-slate-200/70 dark:border-[#1A314D] overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8]/70 dark:bg-[#071220]/70 text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                        <th className="py-3 px-5">Código</th>
+                      <tr className="border-b border-slate-200/70 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                        <th className="py-3 pr-4">Código</th>
                         <th className="py-3 px-4">Descuento</th>
                         <th className="py-3 px-4">Ámbito</th>
                         <th className="py-3 px-4">Estado</th>
-                        <th className="py-3 px-5 text-right">Acciones</th>
+                        <th className="py-3 pl-4 text-right">Acciones</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
+                    <tbody className="divide-y divide-slate-200/70 dark:divide-[#1A314D]">
                       {coupons.map((cp) => {
                         const scopeLabel =
                           cp.scope === 'global'
@@ -2157,13 +2588,13 @@ export const AdminSettings: React.FC = () => {
                             ? 'Solo pistas'
                             : 'Solo tienda';
                         return (
-                          <tr key={cp.id} className="hover:bg-[#F5F7F8]/60 dark:hover:bg-[#132A45]/40 transition-colors">
-                            <td className="py-3.5 px-5 font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                          <tr key={cp.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 transition-colors">
+                            <td className="py-3.5 pr-4 font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white">
                               {cp.code}
                             </td>
                             <td className="py-3.5 px-4 font-extrabold tabular-nums text-sm text-[#0B1A2D] dark:text-[#B7F229]">
                               {cp.discountType === 'percent'
-                                ? `-${cp.discountValue}%`
+                                ? `-${cp.discountValue} %`
                                 : `-${formatEuro(cp.discountValue)}`}
                             </td>
                             <td className="py-3.5 px-4 text-[#64748B] dark:text-slate-300 font-semibold">
@@ -2180,7 +2611,7 @@ export const AdminSettings: React.FC = () => {
                                 {cp.active ? 'Activo' : 'Pausado'}
                               </span>
                             </td>
-                            <td className="py-3.5 px-5">
+                            <td className="py-3.5 pl-4">
                               <div className="flex items-center justify-end gap-2">
                                 <button
                                   type="button"
@@ -2237,17 +2668,17 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             {vouchers.length === 0 ? (
-              <div className="p-8 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400">
+              <p className="py-6 border-t border-b border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
                 No hay bonos publicados todavía. Añade uno nuevo con el botón &quot;Nuevo bono&quot;.
-              </div>
+              </p>
             ) : (
-              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
                 {vouchers.map((v) => {
                   const isActive = v.active !== false;
                   return (
                     <div
                       key={v.id}
-                      className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -2265,14 +2696,14 @@ export const AdminSettings: React.FC = () => {
                           </span>
                         </div>
                         <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                          {v.classesCount} clases · Validez {v.validityDays} días ·{' '}
+                          {v.classesCount} clases {'·'} Validez {v.validityDays} días {'·'}{' '}
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                            {formatEuro(v.price / Math.max(1, v.classesCount))}/clase
+                            {formatEuro(v.price / Math.max(1, v.classesCount))} / clase
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB]/70 dark:border-[#1A314D]">
+                      <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0">
                         <span className="text-base font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                           {formatEuro(v.price)}
                         </span>
@@ -2405,7 +2836,7 @@ export const AdminSettings: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
               {[
                 { label: 'Web Pública', active: channelWeb, toggle: () => setChannelWeb(!channelWeb) },
                 { label: 'WhatsApp', active: channelWhatsApp, toggle: () => setChannelWhatsApp(!channelWhatsApp) },
@@ -2416,19 +2847,19 @@ export const AdminSettings: React.FC = () => {
                   key={ch.label}
                   type="button"
                   onClick={ch.toggle}
-                  className={`p-3.5 rounded-[16px] border text-left transition cursor-pointer ${
-                    ch.active
-                      ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
-                      : 'border-slate-200/80 dark:border-[#1A314D] opacity-65'
-                  }`}
+                  className="w-full py-3.5 text-left flex items-center justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs font-bold text-[#0B1A2D] dark:text-white">
-                    <span>{ch.label}</span>
-                    {ch.active && <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-1">
-                    {ch.active ? 'Activo' : 'Pausado'}
-                  </div>
+                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">{ch.label}</span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[11px] font-bold shrink-0 ${
+                      ch.active
+                        ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    {ch.active && <Check className="w-3.5 h-3.5" />}
+                    <span>{ch.active ? 'Activo' : 'Pausado'}</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -2555,7 +2986,7 @@ export const AdminSettings: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
               {[
                 { id: 'flat_rate' as const, title: 'Tarifa Plana', desc: 'Coste único con portes gratis.' },
                 { id: 'custom' as const, title: 'Por Zonas', desc: 'Precio diferenciado por destino.' },
@@ -2567,14 +2998,21 @@ export const AdminSettings: React.FC = () => {
                     key={m.id}
                     type="button"
                     onClick={() => setShippingConfig({ ...shippingConfig, mode: m.id })}
-                    className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
-                      selected
-                        ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
-                        : 'border-slate-200/80 dark:border-[#1A314D]'
-                    }`}
+                    className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
                   >
-                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{m.title}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{m.desc}</div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{m.title}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{m.desc}</div>
+                    </div>
+                    <span
+                      className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
+                        selected
+                          ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
+                      {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </span>
                   </button>
                 );
               })}

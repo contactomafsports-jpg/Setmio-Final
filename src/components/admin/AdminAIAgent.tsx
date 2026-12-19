@@ -887,8 +887,10 @@ export function AdminAIAgent() {
                 ? 'IA Propia'
                 : 'Setmio IA'}
             </span>
-            <span className="text-[#64748B]">·</span>
-            <span className="tabular-nums text-[#64748B] dark:text-slate-300">{liveContext.courtsCount} pistas en vivo</span>
+            <span className="text-[#64748B]">{' '}·{' '}</span>
+            <span className="tabular-nums text-[#64748B] dark:text-slate-300">
+              {liveContext.courtsCount} {liveContext.courtsCount === 1 ? 'pista en vivo' : 'pistas en vivo'}
+            </span>
           </span>
         }
       />

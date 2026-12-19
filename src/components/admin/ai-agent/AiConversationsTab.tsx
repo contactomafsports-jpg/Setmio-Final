@@ -435,11 +435,11 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                           {activeConv.anonimizada ? 'ID oculto' : activeConv.id_externo}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-500 dark:text-slate-400">
                         <ChannelBadge canal={activeConv.canal} />
-                        <span>·</span>
+                        <span>{' '}·{' '}</span>
                         <span>{getVenueShortName(activeConv.sede_id)}</span>
-                        <span>·</span>
+                        <span>{' '}·{' '}</span>
                         <span className={getStatusLabel(activeConv.estado).textClass}>
                           {getStatusLabel(activeConv.estado).label}
                         </span>

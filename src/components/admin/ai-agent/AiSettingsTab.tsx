@@ -138,22 +138,22 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
   const guide = setupGuideChannel ? getChannelSetupGuide(setupGuideChannel) : null;
 
   return (
-    <div className="space-y-6">
+    <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
       {!canManageSettings && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-[#8B5CF6]/35 flex items-center gap-3 text-xs">
+        <div className="pb-5 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
           <Lock className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-          <span className="text-slate-600 dark:text-slate-300">
+          <span>
             Modo solo lectura: necesitas permiso de Propietario o Administrador para modificar canales, reglas o conocimiento del agente.
           </span>
         </div>
       )}
 
       {/* 1. Motor de IA Propia o Setmio Cloud */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-5 space-y-4">
+      <section className="pb-7 pt-1 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-            <div>
+          <div className="flex items-center gap-2 min-w-0">
+            <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+            <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Motor de IA (Setmio o IA propia)
               </h2>
@@ -162,12 +162,12 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200">
+          <span className="text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] shrink-0 whitespace-nowrap">
             {ajustes.motor_ia === 'ia_propia' ? 'IA Propia activa' : 'Setmio IA Cloud'}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
           {[
             {
               id: 'setmio_cloud' as const,
@@ -192,26 +192,32 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     `Cambió motor de IA a "${mode.title}"`
                   )
                 }
-                className={`p-3.5 rounded-[18px] border text-left transition cursor-pointer disabled:opacity-60 ${
-                  active
-                    ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-slate-50 dark:bg-[#071220]'
-                    : 'border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
-                }`}
+                className="w-full py-3.5 text-left transition flex items-start justify-between gap-3 cursor-pointer disabled:opacity-60 hover:opacity-90"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white block">
                     {mode.title}
                   </span>
-                  {active && <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />}
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    {mode.desc}
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{mode.desc}</p>
+                <span
+                  className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                    active
+                      ? 'bg-[#0B1A2D] border-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'border-[#CBD5E1] dark:border-[#1A314D]'
+                  }`}
+                >
+                  {active && <Check className="w-3 h-3 stroke-[3]" />}
+                </span>
               </button>
             );
           })}
         </div>
 
         {ajustes.motor_ia === 'ia_propia' && (
-          <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3 text-xs">
+          <div className="pt-2 space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
@@ -303,8 +309,8 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       </section>
 
       {/* 2. Canales */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+      <section className="py-7 space-y-4">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
               Canales de atención
@@ -318,7 +324,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           </span>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-white/5">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
           {canales.map((ch) => {
             const meta = CHANNEL_META[ch.canal];
             const Icon = meta.icon;
@@ -338,19 +344,19 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             return (
               <div
                 key={ch.id}
-                className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <span className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
                     <Icon className={`w-[18px] h-[18px] shrink-0 ${meta.iconColor}`} />
                   </span>
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                         {ch.nombre}
                       </span>
                       <span className={`text-[11px] font-semibold shrink-0 whitespace-nowrap ${statusColor}`}>
-                        · {statusLabel}
+                        {' '}· {statusLabel}
                       </span>
                     </div>
                     {ch.cuenta_etiqueta && (
@@ -403,11 +409,11 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
         {/* Guía de pasos de conexión (sin simular conexión real) */}
         {guide && (
-          <div className="p-5 bg-slate-50 dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] space-y-4">
+          <div className="pt-4 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
-                  Pasos de conexión · {guide.proveedor}
+                  Pasos de conexión {'·'} {guide.proveedor}
                 </span>
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
                   Cómo conectar {guide.nombre}
@@ -426,11 +432,11 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
               {guide.setupSteps.map((step) => (
                 <div
                   key={step.orden}
-                  className="flex items-start gap-3 text-xs bg-white dark:bg-[#0E2239] p-3.5 rounded-[16px] border border-slate-200/80 dark:border-[#1A314D]"
+                  className="py-3 flex items-start gap-3 text-xs"
                 >
                   <span className="w-5 h-5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold text-[11px] flex items-center justify-center shrink-0">
                     {step.orden}
@@ -462,75 +468,78 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         )}
       </section>
 
-      {/* 2. Horario + Capacidades + Escalado */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Horario y Capacidades */}
-        <div className="space-y-4">
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                Horario de actuación
-              </h2>
-            </div>
+      {/* 3. Horario + Capacidades + Escalado */}
+      <div className="py-7 space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          {/* Horario y Capacidades */}
+          <div className="space-y-8">
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Horario de actuación
+                </h2>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {[
-                {
-                  id: 'siempre_activo' as const,
-                  title: 'Siempre activo',
-                  desc: 'Responde 24/7 en todos los canales activos.',
-                },
-                {
-                  id: 'solo_fuera_horario' as const,
-                  title: 'Solo fuera del horario del club',
-                  desc: `Actúa fuera de ${ajustes.horario_club_resumen}.`,
-                },
-              ].map((opt) => {
-                const active = ajustes.horario === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={!canManageSettings}
-                    onClick={() =>
-                      onUpdateAjustes(
-                        { horario: opt.id },
-                        `Cambió horario del agente a "${opt.title}"`
-                      )
-                    }
-                    className={`p-3.5 rounded-[18px] border text-left transition cursor-pointer disabled:opacity-60 ${
-                      active
-                        ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-slate-50 dark:bg-[#071220]'
-                        : 'border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                        {opt.title}
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
+                {[
+                  {
+                    id: 'siempre_activo' as const,
+                    title: 'Siempre activo',
+                    desc: 'Responde 24/7 en todos los canales activos.',
+                  },
+                  {
+                    id: 'solo_fuera_horario' as const,
+                    title: 'Solo fuera del horario del club',
+                    desc: `Actúa fuera de ${ajustes.horario_club_resumen}.`,
+                  },
+                ].map((opt) => {
+                  const active = ajustes.horario === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={!canManageSettings}
+                      onClick={() =>
+                        onUpdateAjustes(
+                          { horario: opt.id },
+                          `Cambió horario del agente a "${opt.title}"`
+                        )
+                      }
+                      className="w-full py-3.5 text-left transition flex items-start justify-between gap-3 cursor-pointer disabled:opacity-60 hover:opacity-90"
+                    >
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-[#0B1A2D] dark:text-white block">
+                          {opt.title}
+                        </span>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {opt.desc}
+                        </p>
+                      </div>
+                      <span
+                        className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                          active
+                            ? 'bg-[#0B1A2D] border-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D]'
+                            : 'border-[#CBD5E1] dark:border-[#1A314D]'
+                        }`}
+                      >
+                        {active && <Check className="w-3 h-3 stroke-[3]" />}
                       </span>
-                      {active && (
-                        <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      {opt.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-              <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                Permisos operativos del agente
-              </h2>
-            </div>
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Permisos operativos del agente
+                </h2>
+              </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-white/5">
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
               {[
                 {
                   key: 'consultar_disponibilidad' as const,
@@ -562,7 +571,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 return (
                   <div
                     key={perm.key}
-                    className="px-5 py-3 flex items-center justify-between gap-3"
+                    className="py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
@@ -606,10 +615,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             </div>
           </section>
 
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5 text-xs">
+          <section className="space-y-3.5 text-xs pt-2">
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Límites de seguridad
               </h2>
             </div>
@@ -703,16 +712,16 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         </div>
 
         {/* Cuándo pasar a una persona + Identidad / Marca blanca */}
-        <div className="space-y-4">
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
+        <div className="space-y-8">
+          <section className="space-y-3">
+            <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-[#8B5CF6]" />
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Cuándo pasar a una persona
               </h2>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-white/5">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
               {[
                 {
                   key: 'cliente_enfadado' as const,
@@ -739,7 +748,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 return (
                   <div
                     key={esc.key}
-                    className="px-5 py-3 flex items-center justify-between gap-3"
+                    className="py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
@@ -784,9 +793,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           </section>
 
           {/* Identidad, saludo, idioma y marca blanca */}
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+          <section className="space-y-3.5 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Identidad y marca blanca
               </h2>
               <span className="text-[11px] font-semibold text-slate-400">
@@ -870,13 +879,14 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             </div>
           </section>
         </div>
+        </div>
       </div>
 
-      {/* 3. Conocimiento editable por el club */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+      {/* 4. Conocimiento editable por el club */}
+      <section className="py-7 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <BookOpen className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Conocimiento del club
@@ -900,8 +910,8 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         </div>
 
         {/* Filtro de categoría */}
-        <div className="px-5 py-2.5 border-b border-slate-100 dark:border-white/5">
-          <AdminHorizontalScroll fadeSurface="card" trackClassName="flex items-center gap-2">
+        <div>
+          <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setKnowledgeFilter('all')}
@@ -985,7 +995,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           </form>
         )}
 
-        <div className="divide-y divide-slate-100 dark:divide-white/5">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D]">
           {filteredKnowledge.map((item) => {
             const catLabel =
               KNOWLEDGE_CATEGORIES.find((c) => c.id === item.categoria)?.label ||
@@ -993,7 +1003,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             return (
               <div
                 key={item.id}
-                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                className="py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

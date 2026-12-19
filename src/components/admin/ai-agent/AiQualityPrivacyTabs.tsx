@@ -241,7 +241,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                   {log.usuario}
                 </span>{' '}
                 <span className="text-slate-400">({log.rol})</span>
-                <span className="mx-1.5 text-slate-300">·</span>
+                <span className="mx-1.5 text-slate-300">{' '}·{' '}</span>
                 <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229]">{log.accion}</span>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   {log.detalle}
