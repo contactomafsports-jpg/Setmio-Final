@@ -96,10 +96,10 @@ export const TopBarDemo: React.FC = () => {
       color: 'text-emerald-400',
       desc: 'Gestión integral con roles anidados: Admin Club, Jugador Club, Profesor y Recepción.',
       nestedRoles: [
-        { id: 'admin', label: 'Administrador Club', badge: 'Setmio Pro', view: 'Admin' },
+        { id: 'admin', label: 'Administrador Club', badge: 'Setmio', view: 'Admin' },
         { id: 'player', label: 'Jugador Club', badge: 'Marca Blanca', view: 'Player' },
-        { id: 'coach', label: 'Profesor / Entrenador', badge: 'Marca Blanca', view: 'Coach' },
-        { id: 'reception', label: 'Recepción', badge: 'Marca Blanca', view: 'Admin' },
+        { id: 'coach', label: 'Profesor / Entrenador', badge: 'Setmio', view: 'Coach' },
+        { id: 'reception', label: 'Recepción', badge: 'Setmio', view: 'Admin' },
       ],
     },
     {
@@ -110,7 +110,7 @@ export const TopBarDemo: React.FC = () => {
       color: 'text-indigo-400',
       desc: 'Gestión de escuela independiente con previsualización anidada de Vista Alumno.',
       nestedRoles: [
-        { id: 'admin', label: 'Administrador Escuela', badge: 'Setmio Pro', view: 'Admin' },
+        { id: 'admin', label: 'Administrador Escuela', badge: 'Setmio', view: 'Admin' },
         { id: 'student', label: 'Vista Alumno', badge: 'Marca Blanca', view: 'Player' },
       ],
     },
@@ -321,7 +321,7 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
-                  title="Administrador Club (Setmio Pro)"
+                  title="Administrador Club (Setmio)"
                 >
                   Admin Club
                 </button>
@@ -346,10 +346,9 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
-                  title="Profesor / Entrenador (Marca Blanca San Mateo)"
+                  title="Profesor del Club (Setmio)"
                 >
                   <span>Profesor</span>
-                  <span className="text-[9px] opacity-75 font-mono hidden sm:inline">[MB]</span>
                 </button>
                 <button
                   type="button"
@@ -359,10 +358,9 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
-                  title="Recepción de Club (Marca Blanca San Mateo)"
+                  title="Recepción de Club (Setmio)"
                 >
                   <span>Recepción</span>
-                  <span className="text-[9px] opacity-75 font-mono hidden sm:inline">[MB]</span>
                 </button>
               </div>
             )}
@@ -380,7 +378,7 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
-                  title="Administrador Escuela (Setmio Pro)"
+                  title="Administrador Escuela (Setmio)"
                 >
                   Admin Escuela
                 </button>
@@ -413,7 +411,7 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-sky-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
-                  title="Panel Profesor (Setmio Pro)"
+                  title="Panel Profesor Independiente (Setmio Pro)"
                 >
                   Panel Profesor
                 </button>

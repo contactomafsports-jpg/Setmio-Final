@@ -870,7 +870,7 @@ export const AdminCustomers: React.FC<{
         ? (editCustomerForm.memberNum || editingCustomer.memberNum)
         : roleLabel(editCustomerForm.name, { isMember: false }),
       level: Number(editCustomerForm.level),
-      balance: Number(editCustomerForm.balance),
+      balance: isReception ? editingCustomer.balance : Number(editCustomerForm.balance),
       isMember: editCustomerForm.isMember,
       position: editCustomerForm.position,
       hand: editCustomerForm.hand,
@@ -2689,18 +2689,20 @@ export const AdminCustomers: React.FC<{
                 onChange={(next) => setEditCustomerForm({ ...editCustomerForm, level: next })}
               />
 
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.balance')}
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={editCustomerForm.balance}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, balance: parseFloat(e.target.value) || 0 })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
+              {!isReception && (
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.balance')}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={editCustomerForm.balance}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, balance: parseFloat(e.target.value) || 0 })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3.5">
@@ -2781,10 +2783,12 @@ export const AdminCustomers: React.FC<{
                 <span className="text-slate-500">{tt('cust.del.number')}</span>{' '}
                 <span className="tabular-nums font-bold">{customerToDelete.memberNum}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">{tt('cust.del.balance')}</span>{' '}
-                <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">{fmtCurrency(customerToDelete.balance)}</span>
-              </div>
+              {!isReception && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{tt('cust.del.balance')}</span>{' '}
+                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">{fmtCurrency(customerToDelete.balance)}</span>
+                </div>
+              )}
             </div>
           ) : undefined
         }

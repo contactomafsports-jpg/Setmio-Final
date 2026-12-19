@@ -115,6 +115,7 @@ const STATUS_CHIP_NEUTRAL =
 export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, onBack }) => {
   const {
     currentTenant,
+    currentUser,
     customers,
     updateCustomer,
     bookings,
@@ -132,6 +133,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     topUpCustomerWallet,
     adminLanguage,
   } = useApp();
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
   const tt = (key: string, params?: Record<string, string | number>) =>
     adminT(adminLanguage, key, params);
   const fmtCurrency = (val: number) =>
@@ -313,14 +315,48 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     [liveMember, bookings, openMatches, posTransactions, invoices, courts, todayIso]
   );
 
+  const isWalletMovement = (mov: CustomerMovementRow) =>
+    mov.kind === 'topup' ||
+    mov.status === 'topup' ||
+    mov.invoice?.paymentMethod === 'wallet' ||
+    mov.posTx?.conceptType === 'wallet_topup' ||
+    Boolean(mov.posTx?.items?.some((it) => it.category === 'Monedero')) ||
+    /monedero|wallet/i.test(mov.concept || '') ||
+    /monedero|wallet/i.test(mov.paymentMethodLabel || '');
+
   const playerBookings = ledgerStats.playerBookings;
-  const customerMovements = ledgerStats.movements;
-  const financialTotals = {
-    paidTotal: ledgerStats.paidTotal,
-    pendingTotal: ledgerStats.pendingTotal,
-  };
+  const customerMovements = isReception
+    ? ledgerStats.movements.filter((mov) => !isWalletMovement(mov))
+    : ledgerStats.movements;
+  const financialTotals = isReception
+    ? {
+        paidTotal: Math.max(
+          0,
+          Math.round(
+            customerMovements.reduce((sum, mov) => {
+              if (mov.isFuture) return sum;
+              if (mov.status === 'paid') return sum + mov.amountAbs;
+              if (mov.status === 'rectified') return sum - mov.amountAbs;
+              return sum;
+            }, 0) * 100
+          ) / 100
+        ),
+        pendingTotal: Math.max(
+          0,
+          Math.round(
+            customerMovements.reduce((sum, mov) => {
+              if (mov.status === 'pending') return sum + mov.amountAbs;
+              return sum;
+            }, 0) * 100
+          ) / 100
+        ),
+      }
+    : {
+        paidTotal: ledgerStats.paidTotal,
+        pendingTotal: ledgerStats.pendingTotal,
+      };
   const bookingsThisMonth = ledgerStats.bookingsThisMonth;
-  const totalSpent = ledgerStats.paidTotal;
+  const totalSpent = financialTotals.paidTotal;
   const lastVisitLabel = ledgerStats.lastVisitLabel;
 
   const playerMatches = useMemo(() => {
@@ -516,12 +552,42 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   };
 
   const handleOpenExtracto = () => {
+    const statementItems =
+      customerMovements.length > 0
+        ? customerMovements.map((mov) => ({
+            id: mov.id,
+            description: mov.concept,
+            subtitle: mov.paymentMethodLabel,
+            date: mov.dateLabel,
+            total: mov.amountAbs,
+            badge: mov.statusLabel,
+            statusTone: (mov.status === 'pending'
+              ? 'pending'
+              : mov.status === 'canceled' || mov.status === 'rectified'
+              ? 'neutral'
+              : 'paid') as 'paid' | 'pending' | 'neutral',
+          }))
+        : isReception
+        ? []
+        : [
+            {
+              id: 'saldo-actual',
+              description: tt('mp.doc.walletAvail'),
+              date: tt('mp.today'),
+              total: liveMember.balance,
+              badge: tt('mp.doc.available'),
+              statusTone: 'paid' as const,
+            },
+          ];
+
     setMemberViewerDoc({
       kind: 'movimientos',
       id: `mov-${liveMember.id}`,
       number: `EXT-${liveMember.memberNum && liveMember.isMember ? liveMember.memberNum : liveMember.id.slice(-4).toUpperCase()}`,
       title: tt('mp.doc.statementTitle', { name: liveMember.name }),
-      subtitle: tt('mp.doc.statementSub', { club: currentTenant.name }),
+      subtitle: isReception
+        ? currentTenant.name
+        : tt('mp.doc.statementSub', { club: currentTenant.name }),
       issueDate: fmtShortDate(todayIso),
       statusLabel: liveMember.status || tt('mp.enabled'),
       statusTone: 'paid',
@@ -535,38 +601,17 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         email: liveMember.email,
         phone: liveMember.phone,
       },
-      walletSummary: {
-        balance: liveMember.balance,
-        paidTotal: financialTotals.paidTotal,
-        pendingTotal: financialTotals.pendingTotal,
-        movementsCount: customerMovements.length,
-      },
-      items:
-        customerMovements.length > 0
-          ? customerMovements.map((mov) => ({
-              id: mov.id,
-              description: mov.concept,
-              subtitle: mov.paymentMethodLabel,
-              date: mov.dateLabel,
-              total: mov.signedDirection === 'credit' ? mov.amountAbs : mov.amountAbs,
-              badge: mov.statusLabel,
-              statusTone:
-                mov.status === 'pending'
-                  ? 'pending'
-                  : mov.status === 'canceled' || mov.status === 'rectified'
-                  ? 'neutral'
-                  : 'paid',
-            }))
-          : [
-              {
-                id: 'saldo-actual',
-                description: tt('mp.doc.walletAvail'),
-                date: tt('mp.today'),
-                total: liveMember.balance,
-                badge: tt('mp.doc.available'),
-                statusTone: 'paid',
-              },
-            ],
+      ...(isReception
+        ? {}
+        : {
+            walletSummary: {
+              balance: liveMember.balance,
+              paidTotal: financialTotals.paidTotal,
+              pendingTotal: financialTotals.pendingTotal,
+              movementsCount: customerMovements.length,
+            },
+          }),
+      items: statementItems,
       total: Number((financialTotals.paidTotal + financialTotals.pendingTotal).toFixed(2)),
       shareRecipientHint: liveMember.email || liveMember.name,
     });
@@ -792,13 +837,17 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             value: lastVisitLabel,
             tone: 'neutral',
           },
-          {
-            id: 'wallet-balance',
-            label: tt('mp.kpi.balance'),
-            value: fmtCurrency(liveMember.balance),
-            tone: liveMember.balance > 0 ? 'delta' : 'neutral',
-            hint: liveMember.balance > 0 ? tt('mp.kpi.wallet') : undefined,
-          },
+          ...(!isReception
+            ? [
+                {
+                  id: 'wallet-balance',
+                  label: tt('mp.kpi.balance'),
+                  value: fmtCurrency(liveMember.balance),
+                  tone: (liveMember.balance > 0 ? 'delta' : 'neutral') as 'delta' | 'neutral',
+                  hint: liveMember.balance > 0 ? tt('mp.kpi.wallet') : undefined,
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -1075,30 +1124,32 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         {/* TAB 2: PAGOS Y MONEDERO */}
         {activeTab === 'pagos' && (
           <div className="space-y-8">
-            {/* Recarga rápida de monedero (sin duplicar cifra de saldo) */}
-            <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-              <div className="space-y-0.5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  {tt('mp.topupTitle')}
-                </h2>
-                <p className="text-xs text-[#64748B] dark:text-slate-400">
-                  {tt('mp.topupDesc')}
-                </p>
-              </div>
+            {/* Recarga rápida de monedero (solo roles con acceso económico) */}
+            {!isReception && (
+              <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                <div className="space-y-0.5">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    {tt('mp.topupTitle')}
+                  </h2>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    {tt('mp.topupDesc')}
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {[10, 25, 50].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setPendingTopUpAmount(amt)}
-                    className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    +{fmtCurrency(amt)}
-                  </button>
-                ))}
-              </div>
-            </section>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {[10, 25, 50].map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setPendingTopUpAmount(amt)}
+                      className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95 shadow-2xs"
+                    >
+                      +{fmtCurrency(amt)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Regla de método de pago autorizado */}
             <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
@@ -1710,32 +1761,34 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         </div>
       )}
 
-      <AdminConfirmModal
-        isOpen={pendingTopUpAmount !== null}
-        title={tt('mp.topupConfirmTitle')}
-        description={
-          pendingTopUpAmount !== null
-            ? tt('mp.topupConfirmDesc', {
-                amount: fmtCurrency(pendingTopUpAmount),
-                name: liveMember.name,
-                next: fmtCurrency(liveMember.balance + pendingTopUpAmount),
-              })
-            : ''
-        }
-        cancelLabel={tt('common.cancel')}
-        confirmLabel={
-          pendingTopUpAmount !== null
-            ? tt('mp.topupConfirmBtn', { amount: fmtCurrency(pendingTopUpAmount) })
-            : tt('ai.chat.confirm')
-        }
-        onClose={() => setPendingTopUpAmount(null)}
-        onConfirm={() => {
-          if (pendingTopUpAmount !== null) {
-            handleWalletTopUp(pendingTopUpAmount);
+      {!isReception && (
+        <AdminConfirmModal
+          isOpen={pendingTopUpAmount !== null}
+          title={tt('mp.topupConfirmTitle')}
+          description={
+            pendingTopUpAmount !== null
+              ? tt('mp.topupConfirmDesc', {
+                  amount: fmtCurrency(pendingTopUpAmount),
+                  name: liveMember.name,
+                  next: fmtCurrency(liveMember.balance + pendingTopUpAmount),
+                })
+              : ''
           }
-          setPendingTopUpAmount(null);
-        }}
-      />
+          cancelLabel={tt('common.cancel')}
+          confirmLabel={
+            pendingTopUpAmount !== null
+              ? tt('mp.topupConfirmBtn', { amount: fmtCurrency(pendingTopUpAmount) })
+              : tt('ai.chat.confirm')
+          }
+          onClose={() => setPendingTopUpAmount(null)}
+          onConfirm={() => {
+            if (pendingTopUpAmount !== null) {
+              handleWalletTopUp(pendingTopUpAmount);
+            }
+            setPendingTopUpAmount(null);
+          }}
+        />
+      )}
     </div>
   );
 };

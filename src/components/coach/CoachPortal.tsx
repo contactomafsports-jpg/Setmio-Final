@@ -37,6 +37,7 @@ import {
   ADMIN_TAB_INACTIVE,
   AdminHorizontalScroll,
 } from '../admin/AdminUI';
+import { ClubCoachPortal } from './ClubCoachPortal';
 
 interface PrivateClass {
   id: string;
@@ -249,6 +250,14 @@ const RESTRICTED_CLUB_COACH_SEGMENTS = [
 const formatCoachLevel = (lvl: number) => lvl.toFixed(2).replace('.', ',');
 
 export const CoachPortal: React.FC = () => {
+  const { currentTenant } = useApp();
+  if (currentTenant.type === 'PADEL_CLUB') {
+    return <ClubCoachPortal />;
+  }
+  return <IndependentCoachPortal />;
+};
+
+const IndependentCoachPortal: React.FC = () => {
   const {
     currentTenant,
     setCurrentView,

@@ -320,7 +320,7 @@ export function App() {
         return;
       }
       document.title = isAdminBrandRole
-        ? `Setmio Pro — ${clubName}`
+        ? `Setmio — ${clubName}`
         : `${clubName} — Gestión del Club`;
       return;
     }

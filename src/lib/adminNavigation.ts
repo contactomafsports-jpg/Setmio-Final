@@ -150,7 +150,7 @@ export function getAdminNavConfig(
 
   let primaryItems: AdminNavItem[] = [];
   let secondaryItems: AdminNavItem[] = [];
-  let roleTitle = 'Setmio Pro';
+  let roleTitle = 'Setmio';
   let roleSubtitle = 'Admin Club (SaaS)';
 
   if (isReception) {
@@ -158,7 +158,7 @@ export function getAdminNavConfig(
     // RECEPCIÓN DEL CLUB (MOSTRADOR OPERATIVO CON MARCA SETMIO)
     // Menú unificado único, adaptado, limpio y sin duplicaciones
     // -------------------------------------------------------------
-    roleTitle = 'Setmio Pro';
+    roleTitle = 'Setmio';
     roleSubtitle = adminT(language, 'role.reception.subtitle', undefined, 'Recepción · Mostrador');
 
     primaryItems = [
@@ -526,7 +526,7 @@ export function getAdminNavConfig(
     // -------------------------------------------------------------
     // CLUB DE PÁDEL (ADMINISTRACIÓN GENERAL CON PISTAS E INSTALACIONES)
     // -------------------------------------------------------------
-    roleTitle = 'Setmio Pro';
+    roleTitle = 'Setmio';
     roleSubtitle = adminT(language, 'role.club.title', undefined, 'Admin Club (SaaS)');
 
     primaryItems = [

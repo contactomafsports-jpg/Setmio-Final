@@ -133,10 +133,10 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
 
                 <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/[0.15] grid grid-cols-2 gap-1.5">
                   {[
-                    { role: 'admin', label: modal.cards.club.roles.admin, sub: 'Setmio Pro' },
+                    { role: 'admin', label: modal.cards.club.roles.admin, sub: 'Setmio' },
                     { role: 'player', label: modal.cards.club.roles.player, sub: 'Marca Blanca' },
-                    { role: 'coach', label: modal.cards.club.roles.coach, sub: 'Marca Blanca' },
-                    { role: 'reception', label: modal.cards.club.roles.reception, sub: 'Marca Blanca' },
+                    { role: 'coach', label: modal.cards.club.roles.coach, sub: 'Setmio' },
+                    { role: 'reception', label: modal.cards.club.roles.reception, sub: 'Setmio' },
                   ].map((r) => (
                     <button
                       key={r.role}
@@ -191,7 +191,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     className="px-2.5 py-1.5 rounded-lg text-start bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer min-w-0"
                   >
                     <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">{modal.cards.academy.adminRole}</div>
-                    <div className="text-[9px] font-mono text-slate-500 dark:text-slate-300 truncate">Setmio Pro</div>
+                    <div className="text-[9px] font-mono text-slate-500 dark:text-slate-300 truncate">Setmio</div>
                   </button>
                   <button
                     type="button"
@@ -239,7 +239,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
 
                 <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/[0.15] grid grid-cols-3 gap-1">
                   {[
-                    { role: 'coach', label: modal.cards.coach.panelRole, sub: 'Profesor Setmio' },
+                    { role: 'coach', label: modal.cards.coach.panelRole, sub: 'Setmio Pro' },
                     { role: 'player', label: modal.cards.coach.playerRole, sub: coachOwnSub },
                     { role: 'student', label: modal.cards.coach.studentRole, sub: 'Marca Blanca' },
                   ].map((r) => (

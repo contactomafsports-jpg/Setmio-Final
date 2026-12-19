@@ -547,7 +547,7 @@ const ES_PAGES: PagesCopy = {
   demos: {
     pageTitle: 'Entornos Demo Interactivos — Setmio',
     breadcrumbCurrent: 'Demos',
-    eyebrow: 'Setmio Pro · Entornos Interactivos',
+    eyebrow: 'Demos interactivas',
     title: 'Explora cada perfil de Setmio en vivo.',
     subtitle: 'Elige una cuenta de demostración para probar el cuadrante, la marca blanca y los permisos reales de cada rol antes de iniciar tu alta.',
     filterAria: 'Filtrar entornos de demostración',
@@ -584,7 +584,7 @@ const ES_PAGES: PagesCopy = {
         cta: 'Entrar a Demo Academia',
       },
       coach: {
-        tag: 'Entrenador',
+        tag: 'Setmio Pro · Independiente',
         title: 'Profesor Independiente',
         desc: 'Agenda particular, bonos de clases, seguimiento técnico y cobros propios del entrenador.',
         person: 'Carlos Varela · Entrenador Pro',
@@ -1139,7 +1139,7 @@ const EN_PAGES: PagesCopy = {
   demos: {
     pageTitle: 'Interactive Demo Environments — Setmio',
     breadcrumbCurrent: 'Demos',
-    eyebrow: 'Setmio Pro · Interactive Environments',
+    eyebrow: 'Interactive demos',
     title: 'Explore every Setmio profile live.',
     subtitle: 'Pick a demo account to test the court grid, white-label storefront, and real role permissions before requesting onboarding.',
     filterAria: 'Filter demo environments',
@@ -1176,7 +1176,7 @@ const EN_PAGES: PagesCopy = {
         cta: 'Open Academy Demo',
       },
       coach: {
-        tag: 'Independent coach',
+        tag: 'Setmio Pro · Independent',
         title: 'Independent Coach',
         desc: 'Private lesson schedule, class packs, technical tracking, and direct payouts for the coach.',
         person: 'Carlos Varela · Pro Coach',
