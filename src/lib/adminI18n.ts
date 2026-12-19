@@ -15,8 +15,12 @@ import { STAFF_I18N } from './adminI18nStaff';
 import { TEAMS_I18N } from './adminI18nTeams';
 import { POS_I18N } from './adminI18nPos';
 import { SHOP_I18N } from './adminI18nShop';
+import { buildEsArDict, localizeAdminDemoText } from './adminI18nEsAr';
 
-export type AdminLanguageCode = 'es' | 'gl' | 'en' | 'it' | 'pt' | 'sv';
+export { localizeAdminDemoText };
+
+export type AdminBaseLanguageCode = 'es' | 'gl' | 'en' | 'it' | 'pt' | 'sv';
+export type AdminLanguageCode = AdminBaseLanguageCode | 'es-AR';
 
 export interface AdminLanguageCatalogItem {
   code: AdminLanguageCode;
@@ -27,6 +31,7 @@ export interface AdminLanguageCatalogItem {
 
 export const ADMIN_CATALOG_LANGUAGES: AdminLanguageCatalogItem[] = [
   { code: 'es', nativeName: 'Español', translated: true, countryCode: 'ES' },
+  { code: 'es-AR', nativeName: 'Español (Argentina)', translated: true, countryCode: 'AR' },
   { code: 'gl', nativeName: 'Galego', translated: true, countryCode: 'GL' },
   { code: 'en', nativeName: 'English', translated: true, countryCode: 'GB' },
   { code: 'it', nativeName: 'Italiano', translated: true, countryCode: 'IT' },
@@ -45,6 +50,7 @@ export const ADMIN_DEFAULT_ACTIVE_LANGUAGES: AdminLanguageCode[] = [
 
 export const ADMIN_LOCALE_TAGS: Record<AdminLanguageCode, string> = {
   es: 'es-ES',
+  'es-AR': 'es-AR',
   gl: 'gl-ES',
   en: 'en-GB',
   it: 'it-IT',
@@ -56,18 +62,18 @@ const ADMIN_CATALOG_CODES = new Set<AdminLanguageCode>(
   ADMIN_CATALOG_LANGUAGES.map((l) => l.code)
 );
 
-export function isAdminLanguageCode(code?: string | null): code is AdminLanguageCode {
-  if (!code) return false;
-  const clean = code.split('-')[0].trim().toLowerCase();
-  return ADMIN_CATALOG_CODES.has(clean as AdminLanguageCode);
-}
-
 export function normalizeAdminLanguage(code?: string | null): AdminLanguageCode | null {
   if (!code) return null;
-  const clean = code.split('-')[0].trim().toLowerCase();
-  return ADMIN_CATALOG_CODES.has(clean as AdminLanguageCode)
-    ? (clean as AdminLanguageCode)
+  const raw = code.trim().toLowerCase().replace('_', '-');
+  if (raw === 'es-ar') return 'es-AR';
+  const base = raw.split('-')[0];
+  return ADMIN_CATALOG_CODES.has(base as AdminLanguageCode)
+    ? (base as AdminLanguageCode)
     : null;
+}
+
+export function isAdminLanguageCode(code?: string | null): code is AdminLanguageCode {
+  return normalizeAdminLanguage(code) !== null;
 }
 
 export function getAdminLocaleTag(lang?: string | null): string {
@@ -76,8 +82,8 @@ export function getAdminLocaleTag(lang?: string | null): string {
 }
 
 /**
- * Returns the ordered subset of the 6 catalog languages currently enabled on the club.
- * Defaults to all 6 languages when empty or missing.
+ * Returns the ordered subset of the catalog languages currently enabled on the club.
+ * Defaults to the 6 base languages when empty or missing.
  */
 export function getClubActiveLanguages(
   tenant?: Pick<Tenant, 'supportedLanguages' | 'defaultLanguage'> | null
@@ -85,12 +91,14 @@ export function getClubActiveLanguages(
   const raw = Array.isArray(tenant?.supportedLanguages) ? tenant!.supportedLanguages : [];
   const enabledCodes = new Set<AdminLanguageCode>();
   for (const code of raw) {
-    if (isAdminLanguageCode(code)) {
-      enabledCodes.add(code);
+    const norm = normalizeAdminLanguage(code);
+    if (norm) {
+      enabledCodes.add(norm);
     }
   }
-  if (tenant?.defaultLanguage && isAdminLanguageCode(tenant.defaultLanguage)) {
-    enabledCodes.add(tenant.defaultLanguage);
+  const defaultNorm = normalizeAdminLanguage(tenant?.defaultLanguage);
+  if (defaultNorm) {
+    enabledCodes.add(defaultNorm);
   }
   if (enabledCodes.size === 0) {
     ADMIN_DEFAULT_ACTIVE_LANGUAGES.forEach((c) => enabledCodes.add(c));
@@ -103,12 +111,9 @@ export function getClubDefaultLanguage(
 ): AdminLanguageCode {
   const active = getClubActiveLanguages(tenant);
   const activeCodes = active.map((l) => l.code);
-  if (
-    tenant?.defaultLanguage &&
-    isAdminLanguageCode(tenant.defaultLanguage) &&
-    activeCodes.includes(tenant.defaultLanguage)
-  ) {
-    return tenant.defaultLanguage;
+  const defaultNorm = normalizeAdminLanguage(tenant?.defaultLanguage);
+  if (defaultNorm && activeCodes.includes(defaultNorm)) {
+    return defaultNorm;
   }
   if (activeCodes.includes('es')) return 'es';
   return activeCodes[0] || 'es';
@@ -317,6 +322,7 @@ const ES_DICT: Record<string, string> = {
   'settings.lang.toastPrimary': 'Idioma principal actualizado',
   'settings.lang.toastPrimaryDesc': '{name} es ahora el idioma principal del club.',
   'settings.lang.name.es': 'Español',
+  'settings.lang.name.es-AR': 'Español (Argentina)',
   'settings.lang.name.gl': 'Gallego',
   'settings.lang.name.en': 'Inglés',
   'settings.lang.name.it': 'Italiano',
@@ -695,6 +701,7 @@ const GL_DICT: Record<string, string> = {
   'settings.lang.toastPrimary': 'Idioma principal actualizado',
   'settings.lang.toastPrimaryDesc': '{name} é agora o idioma principal do club.',
   'settings.lang.name.es': 'Español',
+  'settings.lang.name.es-AR': 'Español (Argentina)',
   'settings.lang.name.gl': 'Galego',
   'settings.lang.name.en': 'Inglés',
   'settings.lang.name.it': 'Italiano',
@@ -1073,6 +1080,7 @@ const EN_DICT: Record<string, string> = {
   'settings.lang.toastPrimary': 'Primary language updated',
   'settings.lang.toastPrimaryDesc': '{name} is now the club primary language.',
   'settings.lang.name.es': 'Spanish',
+  'settings.lang.name.es-AR': 'Spanish (Argentina)',
   'settings.lang.name.gl': 'Galician',
   'settings.lang.name.en': 'English',
   'settings.lang.name.it': 'Italian',
@@ -1451,6 +1459,7 @@ const IT_DICT: Record<string, string> = {
   'settings.lang.toastPrimary': 'Lingua principale aggiornata',
   'settings.lang.toastPrimaryDesc': '{name} è ora la lingua principale del club.',
   'settings.lang.name.es': 'Spagnolo',
+  'settings.lang.name.es-AR': 'Spagnolo (Argentina)',
   'settings.lang.name.gl': 'Galiziano',
   'settings.lang.name.en': 'Inglese',
   'settings.lang.name.it': 'Italiano',
@@ -1829,6 +1838,7 @@ const PT_DICT: Record<string, string> = {
   'settings.lang.toastPrimary': 'Idioma principal atualizado',
   'settings.lang.toastPrimaryDesc': '{name} é agora o idioma principal do clube.',
   'settings.lang.name.es': 'Espanhol',
+  'settings.lang.name.es-AR': 'Espanhol (Argentina)',
   'settings.lang.name.gl': 'Galego',
   'settings.lang.name.en': 'Inglês',
   'settings.lang.name.it': 'Italiano',
@@ -2207,6 +2217,7 @@ const SV_DICT: Record<string, string> = {
   'settings.lang.toastPrimary': 'Standardspråk uppdaterat',
   'settings.lang.toastPrimaryDesc': '{name} är nu klubbens standardspråk.',
   'settings.lang.name.es': 'Spanska',
+  'settings.lang.name.es-AR': 'Spanska (Argentina)',
   'settings.lang.name.gl': 'Galiciska',
   'settings.lang.name.en': 'Engelska',
   'settings.lang.name.it': 'Italienska',
@@ -2387,8 +2398,11 @@ const SV_DICT: Record<string, string> = {
   'settings.notif.toastTestTitle': 'Test skickat',
 };
 
+const BASE_ES_DICT: Record<string, string> = { ...ES_DICT, ...SHELL_I18N.es, ...DASHBOARD_I18N.es, ...BOOKINGS_I18N.es, ...BOOKING_MODALS_I18N.es, ...MATCHES_I18N.es, ...TOURNAMENTS_I18N.es, ...SCHOOL_I18N.es, ...FINANCE_I18N.es, ...SETTINGS_I18N.es, ...COURTS_I18N.es, ...AI_I18N.es, ...CUSTOMERS_I18N.es, ...STAFF_I18N.es, ...TEAMS_I18N.es, ...POS_I18N.es, ...SHOP_I18N.es };
+
 const DICTS: Record<AdminLanguageCode, Record<string, string>> = {
-  es: { ...ES_DICT, ...SHELL_I18N.es, ...DASHBOARD_I18N.es, ...BOOKINGS_I18N.es, ...BOOKING_MODALS_I18N.es, ...MATCHES_I18N.es, ...TOURNAMENTS_I18N.es, ...SCHOOL_I18N.es, ...FINANCE_I18N.es, ...SETTINGS_I18N.es, ...COURTS_I18N.es, ...AI_I18N.es, ...CUSTOMERS_I18N.es, ...STAFF_I18N.es, ...TEAMS_I18N.es, ...POS_I18N.es, ...SHOP_I18N.es },
+  es: BASE_ES_DICT,
+  'es-AR': buildEsArDict(BASE_ES_DICT),
   gl: { ...GL_DICT, ...SHELL_I18N.gl, ...DASHBOARD_I18N.gl, ...BOOKINGS_I18N.gl, ...BOOKING_MODALS_I18N.gl, ...MATCHES_I18N.gl, ...TOURNAMENTS_I18N.gl, ...SCHOOL_I18N.gl, ...FINANCE_I18N.gl, ...SETTINGS_I18N.gl, ...COURTS_I18N.gl, ...AI_I18N.gl, ...CUSTOMERS_I18N.gl, ...STAFF_I18N.gl, ...TEAMS_I18N.gl, ...POS_I18N.gl, ...SHOP_I18N.gl },
   en: { ...EN_DICT, ...SHELL_I18N.en, ...DASHBOARD_I18N.en, ...BOOKINGS_I18N.en, ...BOOKING_MODALS_I18N.en, ...MATCHES_I18N.en, ...TOURNAMENTS_I18N.en, ...SCHOOL_I18N.en, ...FINANCE_I18N.en, ...SETTINGS_I18N.en, ...COURTS_I18N.en, ...AI_I18N.en, ...CUSTOMERS_I18N.en, ...STAFF_I18N.en, ...TEAMS_I18N.en, ...POS_I18N.en, ...SHOP_I18N.en },
   it: { ...IT_DICT, ...SHELL_I18N.it, ...DASHBOARD_I18N.it, ...BOOKINGS_I18N.it, ...BOOKING_MODALS_I18N.it, ...MATCHES_I18N.it, ...TOURNAMENTS_I18N.it, ...SCHOOL_I18N.it, ...FINANCE_I18N.it, ...SETTINGS_I18N.it, ...COURTS_I18N.it, ...AI_I18N.it, ...CUSTOMERS_I18N.it, ...STAFF_I18N.it, ...TEAMS_I18N.it, ...POS_I18N.it, ...SHOP_I18N.it },
@@ -2426,7 +2440,7 @@ export function formatAdminNumber(
   return new Intl.NumberFormat(getAdminLocaleTag(norm), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-    ...(norm === 'es' ? { useGrouping: 'always' } : {}),
+    ...(norm === 'es' || norm === 'es-AR' ? { useGrouping: 'always' } : {}),
   } as Intl.NumberFormatOptions).format(safeNum);
 }
 
@@ -2465,7 +2479,7 @@ export function formatAdminCurrency(
       currency: currency || 'EUR',
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
-      ...(norm === 'es' ? { useGrouping: 'always' } : {}),
+      ...(norm === 'es' || norm === 'es-AR' ? { useGrouping: 'always' } : {}),
     } as Intl.NumberFormatOptions).format(safeNum);
   } catch {
     return `${formatAdminNumber(norm, safeNum, decimals)}\u00A0€`;
@@ -2749,6 +2763,19 @@ export function translateAdminPageTitle(lang: string | undefined | null, text: s
   return text;
 }
 
+const ES_REL_TIME_WORDS = {
+  now: 'Ahora',
+  justNow: 'Ahora mismo',
+  today: 'Hoy',
+  yesterday: 'Ayer',
+  minAgo: (n: string) => `Hace ${n} min`,
+  hmAgo: (h: string, m: string) => `Hace ${h} h ${m} min`,
+  hAgo: (h: string) => `Hace ${h} h`,
+  dayAgo: (n: number) => `Hace ${n} ${n === 1 ? 'día' : 'días'}`,
+  weekAgo: (n: number) => `Hace ${n} ${n === 1 ? 'semana' : 'semanas'}`,
+  toSep: 'a',
+};
+
 const REL_TIME_WORDS: Record<
   AdminLanguageCode,
   {
@@ -2764,18 +2791,8 @@ const REL_TIME_WORDS: Record<
     toSep: string;
   }
 > = {
-  es: {
-    now: 'Ahora',
-    justNow: 'Ahora mismo',
-    today: 'Hoy',
-    yesterday: 'Ayer',
-    minAgo: (n) => `Hace ${n} min`,
-    hmAgo: (h, m) => `Hace ${h} h ${m} min`,
-    hAgo: (h) => `Hace ${h} h`,
-    dayAgo: (n) => `Hace ${n} ${n === 1 ? 'día' : 'días'}`,
-    weekAgo: (n) => `Hace ${n} ${n === 1 ? 'semana' : 'semanas'}`,
-    toSep: 'a',
-  },
+  es: ES_REL_TIME_WORDS,
+  'es-AR': ES_REL_TIME_WORDS,
   gl: {
     now: 'Agora',
     justNow: 'Agora mesmo',
@@ -2844,7 +2861,7 @@ export function localizeRelativeTimestamp(
 ): string {
   if (!raw) return '';
   const norm = normalizeAdminLanguage(lang) || 'es';
-  if (norm === 'es') return raw;
+  if (norm === 'es' || norm === 'es-AR') return raw;
   const w = REL_TIME_WORDS[norm] || REL_TIME_WORDS.es;
   const t = raw.trim();
 
@@ -2906,7 +2923,7 @@ export function localizeWeekdayRangeSchedule(
 ): string {
   if (!raw) return '';
   const norm = normalizeAdminLanguage(lang) || 'es';
-  if (norm === 'es') return raw;
+  if (norm === 'es' || norm === 'es-AR') return raw;
   const w = REL_TIME_WORDS[norm] || REL_TIME_WORDS.es;
   const m = raw.trim().match(/^([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s+a\s+([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s*·\s*(\d{1,2}:\d{2})\s+a\s+(\d{1,2}:\d{2})$/);
   if (!m) return raw;

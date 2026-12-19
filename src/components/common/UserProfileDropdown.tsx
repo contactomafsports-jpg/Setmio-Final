@@ -99,9 +99,9 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
   const isClubAdminVariant = variant === 'admin' && currentTenant?.type === 'PADEL_CLUB';
   const activeMenuLang = isClubAdminVariant ? adminLanguage : language;
   const availableLanguages = isClubAdminVariant
-    ? getClubActiveLanguages(currentTenant).map((l) => ({ code: l.code as SupportedLanguage | 'sv', name: l.nativeName }))
+    ? getClubActiveLanguages(currentTenant).map((l) => ({ code: l.code as SupportedLanguage | 'sv' | 'es-AR', name: l.nativeName }))
     : SUPPORTED_LANGUAGES;
-  const selectMenuLanguage = (code: SupportedLanguage | 'sv') => {
+  const selectMenuLanguage = (code: SupportedLanguage | 'sv' | 'es-AR') => {
     if (isClubAdminVariant) {
       setAdminLanguage(code as AdminLanguageCode);
     } else {

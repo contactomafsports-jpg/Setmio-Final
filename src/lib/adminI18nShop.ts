@@ -1,6 +1,6 @@
-import type { AdminLanguageCode } from './adminI18n';
+import type { AdminBaseLanguageCode } from './adminI18n';
 
-export const SHOP_I18N: Record<AdminLanguageCode, Record<string, string>> = {
+export const SHOP_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
   es: {
     'shop.title': 'Tienda y pedidos',
     'shop.eyebrow': 'Tienda y pedidos',

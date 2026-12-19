@@ -62,6 +62,7 @@ import {
   formatAdminCurrency,
   formatAdminNumber,
   getAdminLocaleTag,
+  localizeAdminDemoText,
 } from '../../lib/adminI18n';
 import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
@@ -2077,13 +2078,13 @@ export const AdminShopOrders: React.FC<{
                               </span>
                               <ProductThumb
                                 src={item.avatar}
-                                alt={item.name}
+                                alt={localizeAdminDemoText(item.name, adminLanguage)}
                                 category={item.category}
                                 className="w-11 h-11 rounded-xl"
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
-                                  {item.name}
+                                  {localizeAdminDemoText(item.name, adminLanguage)}
                                 </div>
                                 <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
                                   {item.brand} · {st('shop.newOrder.pricePerUnit', { price: fmtMoney(item.unitPrice) })} · {st('shop.form.stock')}: {venueStock}
@@ -2502,13 +2503,13 @@ export const AdminShopOrders: React.FC<{
                             </span>
                             <ProductThumb
                               src={item.avatar}
-                              alt={item.name}
+                              alt={localizeAdminDemoText(item.name, adminLanguage)}
                               category={item.category}
                               className="w-11 h-11 rounded-xl"
                             />
                             <div className="min-w-0">
                               <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                                {item.name}
+                                {localizeAdminDemoText(item.name, adminLanguage)}
                               </div>
                               <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
                                 {item.unitsSold} {unitWord(item.unitsSold)} · {fmtMoney(item.unitPrice)} · {st('shop.form.stock')}: {matchedProduct ? getVenueStockForProduct(matchedProduct) : item.stock}
@@ -2616,7 +2617,7 @@ export const AdminShopOrders: React.FC<{
                         >
                           <ProductThumb
                             src={p.imageUrl}
-                            alt={p.name}
+                            alt={localizeAdminDemoText(p.name, adminLanguage)}
                             category={p.category}
                             className="w-full h-40 rounded-xl"
                           />
@@ -2640,10 +2641,10 @@ export const AdminShopOrders: React.FC<{
                             onClick={() => openProductDetail(p)}
                             className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-1 cursor-pointer hover:underline"
                           >
-                            {p.name}
+                            {localizeAdminDemoText(p.name, adminLanguage)}
                           </h3>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                            {p.description}
+                            {localizeAdminDemoText(p.description, adminLanguage)}
                           </p>
                         </div>
                       </div>
@@ -3162,13 +3163,13 @@ export const AdminShopOrders: React.FC<{
                     <div className="flex items-center gap-2.5 min-w-0">
                       <ProductThumb
                         src={product.imageUrl}
-                        alt={product.name}
+                        alt={localizeAdminDemoText(product.name, adminLanguage)}
                         category={product.category}
                         className="w-10 h-10 rounded-xl"
                       />
                       <div className="min-w-0">
                         <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {product.name}
+                          {localizeAdminDemoText(product.name, adminLanguage)}
                         </div>
                         <div className="text-[11.5px] text-[#64748B] tabular-nums">
                           {fmtMoney(product.price)} · {st('shop.form.stock')}: {product.stock}
@@ -3282,7 +3283,7 @@ export const AdminShopOrders: React.FC<{
                     <div key={item.product.id} className="py-2.5 flex items-center justify-between text-xs gap-2">
                       <div className="min-w-0">
                         <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {item.product.name}
+                          {localizeAdminDemoText(item.product.name, adminLanguage)}
                         </div>
                         <div className="text-[10px] text-[#64748B] tabular-nums">
                           {st('shop.newOrder.pricePerUnit', { price: fmtMoney(item.product.price) })}

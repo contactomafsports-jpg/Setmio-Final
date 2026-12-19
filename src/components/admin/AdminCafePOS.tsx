@@ -68,7 +68,7 @@ import {
 } from './AdminUI';
 import { formatTime24h, getTodayIso, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
-import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag, localizeSpanishDateText } from '../../lib/adminI18n';
+import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag, localizeAdminDemoText, localizeSpanishDateText } from '../../lib/adminI18n';
 import {
   computeBookingPaymentBreakdown,
   extractBookingDateIso,
@@ -3382,9 +3382,9 @@ export const AdminCafePOS: React.FC<{
                         </span>
                         <span
                           className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug"
-                          title={product.name}
+                          title={localizeAdminDemoText(product.name, adminLanguage)}
                         >
-                          {product.name}
+                          {localizeAdminDemoText(product.name, adminLanguage)}
                         </span>
                       </div>
                       <div className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 break-words tabular-nums">
@@ -4050,7 +4050,7 @@ export const AdminCafePOS: React.FC<{
                             </span>
                           )}
                           <span className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {item.name}
+                            {localizeAdminDemoText(item.name, adminLanguage)}
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
@@ -4398,7 +4398,7 @@ export const AdminCafePOS: React.FC<{
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={p.imageUrl || getFallbackProductImage(p.category)}
-                  alt={p.name}
+                  alt={localizeAdminDemoText(p.name, adminLanguage)}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = getFallbackProductImage(p.category);
@@ -4407,7 +4407,7 @@ export const AdminCafePOS: React.FC<{
                 />
                 <div className="min-w-0">
                   <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                    {p.name}
+                    {localizeAdminDemoText(p.name, adminLanguage)}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {localizePosCategory(p.category, adminLanguage)} · {pt('pos.catalog.stockInline')}{' '}

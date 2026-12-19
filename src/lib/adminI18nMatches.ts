@@ -1,6 +1,6 @@
-import type { AdminLanguageCode } from './adminI18n';
+import type { AdminBaseLanguageCode } from './adminI18n';
 
-export const MATCHES_I18N: Record<AdminLanguageCode, Record<string, string>> = {
+export const MATCHES_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
   es: {
     // General & section header
     'matches.title': 'Partidas',

@@ -1,4 +1,4 @@
-import type { AdminLanguageCode } from './adminI18n';
+import type { AdminBaseLanguageCode } from './adminI18n';
 
 const ES_SCHOOL: Record<string, string> = {
   // Section header & tabs
@@ -3368,7 +3368,7 @@ const SV_SCHOOL: Record<string, string> = {
   'school.toast.whatsappDesc': 'Skickar meddelande till {name} ({phone}).',
 };
 
-export const SCHOOL_I18N: Record<AdminLanguageCode, Record<string, string>> = {
+export const SCHOOL_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
   es: ES_SCHOOL,
   gl: GL_SCHOOL,
   en: EN_SCHOOL,

@@ -1552,7 +1552,7 @@ export const AdminSchool: React.FC = () => {
   });
 
   useEffect(() => {
-    const langs = ['es', 'gl', 'en', 'it', 'pt', 'sv'];
+    const langs = ['es', 'es-AR', 'gl', 'en', 'it', 'pt', 'sv'];
     setGroupFormData((prev) => {
       const defaults = langs.map((l) => adminT(l, 'school.groupForm.defaultLevel'));
       return defaults.includes(prev.levelCategory)

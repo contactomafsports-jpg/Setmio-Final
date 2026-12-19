@@ -1552,7 +1552,7 @@ export const AdminTournaments: React.FC = () => {
 
   // Keep untouched pre-filled create defaults synced when switching admin language
   useEffect(() => {
-    const langs = ['es', 'gl', 'en', 'it', 'pt', 'sv'];
+    const langs = ['es', 'es-AR', 'gl', 'en', 'it', 'pt', 'sv'];
     setNewPrizes((prev) => {
       const defaults = langs.map((l) => adminT(l, 'tourn.create.defaultPrizes'));
       return defaults.includes(prev)

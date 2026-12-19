@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { NotificationItem } from '../../types/database';
-import { adminT } from '../../lib/adminI18n';
+import { adminT, localizeAdminDemoText } from '../../lib/adminI18n';
 import {
   Bell,
   CheckCheck,
@@ -38,6 +38,8 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     variant === 'admin'
       ? adminT(adminLanguage, key, params, fallback)
       : adminT('es', key, params, fallback);
+  const locDemo = (text?: string) =>
+    variant === 'admin' ? localizeAdminDemoText(text, adminLanguage) : text || '';
 
   const [isOpen, setIsOpen] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'booking' | 'match' | 'system'>('all');
@@ -368,10 +370,10 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                         </span>
                       </div>
                       <h5 className="font-bold text-xs text-[#0B1A2D] dark:text-white leading-tight">
-                        {notif.title}
+                        {locDemo(notif.title)}
                       </h5>
                       <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                        {notif.message}
+                        {locDemo(notif.message)}
                       </p>
                     </div>
                     {!notif.read && (
@@ -478,14 +480,14 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                       id="notification-detail-title"
                       className="text-base font-black text-[#0B1A2D] dark:text-white mt-1.5 leading-snug break-words"
                     >
-                      {selectedNotification.title}
+                      {locDemo(selectedNotification.title)}
                     </h3>
                   </div>
                 </div>
 
                 {/* Mensaje principal */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed break-words">
-                  {selectedNotification.message}
+                  {locDemo(selectedNotification.message)}
                 </div>
 
                 {/* Sección de Origen */}

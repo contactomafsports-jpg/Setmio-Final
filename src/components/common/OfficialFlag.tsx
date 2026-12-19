@@ -2,7 +2,7 @@ import React from 'react';
 import { SupportedLanguage } from '../../lib/i18n';
 
 interface OfficialFlagProps {
-  code: SupportedLanguage | 'sv';
+  code: SupportedLanguage | 'sv' | 'es-AR';
   className?: string;
   showCode?: boolean;
 }
@@ -69,6 +69,31 @@ export const OfficialFlag: React.FC<OfficialFlagProps> = ({
             <rect width="750" height="125" fill="#aa151b" />
             <rect y="125" width="750" height="250" fill="#f1bf00" />
             <rect y="375" width="750" height="125" fill="#aa151b" />
+          </svg>
+        );
+
+      case 'es-AR':
+        // Bandera de la República Argentina: tres franjas celeste-blanco-celeste con Sol de Mayo
+        return (
+          <svg viewBox="0 0 800 500" className={`${className} rounded-sm shadow-xs border border-slate-300 dark:border-slate-700 inline-block shrink-0`} aria-label="Bandera de Argentina">
+            <rect width="800" height="500" fill="#74ACDF" />
+            <rect y="166.67" width="800" height="166.67" fill="#FFFFFF" />
+            <g transform="translate(400,250)">
+              {Array.from({ length: 16 }).map((_, idx) => (
+                <line
+                  key={idx}
+                  x1="0"
+                  y1="-62"
+                  x2="0"
+                  y2="-38"
+                  stroke="#F6B40E"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  transform={`rotate(${idx * 22.5})`}
+                />
+              ))}
+              <circle r="34" fill="#F6B40E" stroke="#85340A" strokeWidth="4" />
+            </g>
           </svg>
         );
 

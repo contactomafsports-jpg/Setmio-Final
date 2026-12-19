@@ -1,6 +1,6 @@
-import type { AdminLanguageCode } from './adminI18n';
+import type { AdminBaseLanguageCode } from './adminI18n';
 
-export const AI_I18N: Record<AdminLanguageCode, Record<string, string>> = {
+export const AI_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
   es: {
     'ai.title': 'Agente IA',
     'ai.navAria': 'Secciones de Agente IA',

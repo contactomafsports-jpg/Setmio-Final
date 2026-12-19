@@ -1,6 +1,6 @@
-import type { AdminLanguageCode } from './adminI18n';
+import type { AdminBaseLanguageCode } from './adminI18n';
 
-export const TEAMS_I18N: Record<AdminLanguageCode, Record<string, string>> = {
+export const TEAMS_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
   es: {
     'teams.title': 'Equipos',
     'teams.createBtn': 'Crear nuevo equipo',

@@ -1569,17 +1569,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setAdminLanguage = useCallback((lang: AdminLanguageCode) => {
     const norm = normalizeAdminLanguage(lang) || 'es';
     setAdminLanguageState(norm);
-    if (norm === 'sv') {
-      // Keep base i18n/language on Spanish so untranslated admin screens never fall back to English
+    if (norm === 'sv' || norm === 'es-AR') {
+      // Keep base i18n/language on Spanish so untranslated admin screens stay in Spanish
       setLanguageState('es');
       try {
-        localStorage.setItem('setmio_lang', 'sv');
+        localStorage.setItem('setmio_lang', norm);
       } catch {
         // Ignore
       }
-      syncLangQueryParam('sv');
+      syncLangQueryParam(norm);
       if (typeof document !== 'undefined') {
-        document.documentElement.lang = 'sv';
+        document.documentElement.lang = norm;
         document.documentElement.dir = 'ltr';
       }
       if (i18n && typeof i18n.changeLanguage === 'function' && i18n.language !== 'es') {
@@ -1594,7 +1594,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopStateLang = () => {
-      const urlLang = normalizeSupportedLanguage(new URLSearchParams(window.location.search).get('lang'));
+      const rawUrlLang = new URLSearchParams(window.location.search).get('lang');
+      const adminUrlLang = normalizeAdminLanguage(rawUrlLang);
+      if (adminUrlLang === 'sv' || adminUrlLang === 'es-AR') {
+        if (adminUrlLang !== adminLanguage) {
+          setAdminLanguageState(adminUrlLang);
+        }
+        try {
+          localStorage.setItem('setmio_lang', adminUrlLang);
+        } catch {
+          // Ignore
+        }
+        return;
+      }
+      const urlLang = normalizeSupportedLanguage(rawUrlLang);
       if (urlLang) {
         if (urlLang !== language) {
           setLanguageState(urlLang);
@@ -1604,13 +1617,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             // Ignore
           }
         }
+      } else if (adminLanguage === 'sv' || adminLanguage === 'es-AR') {
+        syncLangQueryParam(adminLanguage);
       } else if (language !== 'es') {
         syncLangQueryParam(language);
       }
     };
     window.addEventListener('popstate', handlePopStateLang);
     return () => window.removeEventListener('popstate', handlePopStateLang);
-  }, [language, syncLangQueryParam]);
+  }, [language, adminLanguage, syncLangQueryParam]);
 
   // Listen to external i18n language changes (e.g. i18n.changeLanguage or useTranslation)
   useEffect(() => {
@@ -1633,7 +1648,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [language]);
 
   useEffect(() => {
-    document.documentElement.lang = adminLanguage === 'sv' ? 'sv' : language;
+    document.documentElement.lang = adminLanguage === 'sv' || adminLanguage === 'es-AR' ? adminLanguage : language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     if (i18n && typeof i18n.changeLanguage === 'function' && i18n.language !== language) {
       i18n.changeLanguage(language);
@@ -2283,7 +2298,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentTenantId(target.id);
       if (!target.supportedLanguages.includes(language)) {
         const nextLang = getClubDefaultLanguage(target);
-        setLanguage(nextLang === 'sv' ? 'es' : nextLang);
+        setLanguage(nextLang === 'sv' || nextLang === 'es-AR' ? 'es' : nextLang);
       }
     }
     setCurrentViewState('public');
@@ -2625,7 +2640,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // If user language is not supported by target tenant, fallback to default supported
       if (!target.supportedLanguages.includes(language)) {
         const nextLang = getClubDefaultLanguage(target);
-        setLanguage(nextLang === 'sv' ? 'es' : nextLang);
+        setLanguage(nextLang === 'sv' || nextLang === 'es-AR' ? 'es' : nextLang);
       }
     }
     if (options?.silent || !isChanged) return;

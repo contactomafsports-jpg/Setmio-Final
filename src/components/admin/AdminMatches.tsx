@@ -451,7 +451,7 @@ export const AdminMatches: React.FC = () => {
   );
   React.useEffect(() => {
     setRestrictedGroupName((prev) => {
-      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) =>
+      const defaults = ['es', 'es-AR', 'gl', 'en', 'it', 'pt', 'sv'].map((l) =>
         adminT(l, 'matches.defaults.restrictedGroup')
       );
       return defaults.includes(prev)
@@ -459,7 +459,7 @@ export const AdminMatches: React.FC = () => {
         : prev;
     });
     setExternalPlayerName((prev) => {
-      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) =>
+      const defaults = ['es', 'es-AR', 'gl', 'en', 'it', 'pt', 'sv'].map((l) =>
         adminT(l, 'matches.defaults.externalPlayer')
       );
       return defaults.includes(prev)

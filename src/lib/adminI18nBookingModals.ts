@@ -1,6 +1,6 @@
-import type { AdminLanguageCode } from './adminI18n';
+import type { AdminBaseLanguageCode } from './adminI18n';
 
-export const BOOKING_MODALS_I18N: Record<AdminLanguageCode, Record<string, string>> = {
+export const BOOKING_MODALS_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
   es: {
     // Schedule overlaps
     'overlap.court': '{court} ya tiene {source} de {start} a {end}.',

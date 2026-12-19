@@ -259,11 +259,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
   useEffect(() => {
     setClubResponsible((prev) => {
-      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) => adminT(l, 'nb.club.defaultResponsible'));
+      const defaults = ['es', 'es-AR', 'gl', 'en', 'it', 'pt', 'sv'].map((l) => adminT(l, 'nb.club.defaultResponsible'));
       return defaults.includes(prev) ? adminT(adminLanguage, 'nb.club.defaultResponsible') : prev;
     });
     setBlockResponsible((prev) => {
-      const defaults = ['es', 'gl', 'en', 'it', 'pt', 'sv'].map((l) => adminT(l, 'nb.block.defaultResponsible'));
+      const defaults = ['es', 'es-AR', 'gl', 'en', 'it', 'pt', 'sv'].map((l) => adminT(l, 'nb.block.defaultResponsible'));
       return defaults.includes(prev) ? adminT(adminLanguage, 'nb.block.defaultResponsible') : prev;
     });
   }, [adminLanguage]);
