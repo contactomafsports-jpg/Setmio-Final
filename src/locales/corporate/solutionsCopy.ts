@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 import type {
   SegmentCapability,
   SegmentDeploymentItem,
@@ -2538,6 +2539,9 @@ const SOLUTIONS_BY_LANG: Record<SupportedLanguage, SolutionsCopy> = {
   ar: AR_SOLUTIONS,
 };
 
-export function getSolutionsCopy(language: SupportedLanguage): SolutionsCopy {
+export function getSolutionsCopy(language: PublicLanguageCode): SolutionsCopy {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr(SOLUTIONS_BY_LANG.es);
+  }
   return SOLUTIONS_BY_LANG[language] || SOLUTIONS_BY_LANG.es;
 }

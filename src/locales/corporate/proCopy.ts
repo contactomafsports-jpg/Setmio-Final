@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 
 export interface ProOverviewCopy {
   breadcrumbCurrent: string;
@@ -552,6 +553,9 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
 };
 
-export function getProOverviewCopy(language: SupportedLanguage): ProOverviewCopy {
+export function getProOverviewCopy(language: PublicLanguageCode): ProOverviewCopy {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr(PRO_COPY.es);
+  }
   return PRO_COPY[language] || PRO_COPY.es;
 }

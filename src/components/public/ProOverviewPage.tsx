@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { PublicPage, useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   getCorporateCommon,
   getHomeLocalized,
@@ -127,7 +128,8 @@ export function ProOverviewPage({
   onOpenDemo: _onOpenDemo,
   onOpenRegister: _onOpenRegister,
 }: ProOverviewPageProps) {
-  const { setPublicPage, language } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const reducedMotion = usePrefersReducedMotion();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [heroEntered, setHeroEntered] = useState<boolean>(() => reducedMotion);

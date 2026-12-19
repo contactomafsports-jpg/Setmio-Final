@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   CorporateContainer,
   CorporateEyebrow,
@@ -205,7 +206,7 @@ const OtherProfilesCarousel: React.FC<{
   onViewAll: () => void;
   reducedMotion: boolean;
 }> = ({ segments, onSelectRole, onViewAll, reducedMotion }) => {
-  const { language } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getSolutionsCopy(language);
   const carouselDotAriaTemplate = getPagesCopy(language).blog.carouselDotAriaTemplate;
   const trackRef = useRef<HTMLDivElement>(null);
@@ -399,7 +400,8 @@ export function SolucionesPage({
   roleId,
   onOpenRole,
 }: SolucionesPageProps) {
-  const { setPublicPage, language } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const copy = getSolutionsCopy(language);
 

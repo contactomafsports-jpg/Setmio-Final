@@ -17,6 +17,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { getCorporateCommon, getFeaturesCopy } from '../../locales/corporate';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
@@ -216,7 +217,8 @@ export function ModulosDomoticaPage({
   onOpenDemo,
   onOpenRegister,
 }: ModulosDomoticaPageProps) {
-  const { setPublicPage, language } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const copy = getFeaturesCopy(language);
   const domotica = copy.domotica;

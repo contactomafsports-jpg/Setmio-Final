@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   X,
   Building2,
@@ -23,7 +24,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { language, switchDemoAccount } = useApp();
+  const { switchDemoAccount } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const [activeFilter, setActiveFilter] = useState<'all' | 'business' | 'player_hq'>('all');
 
   if (!isOpen) return null;

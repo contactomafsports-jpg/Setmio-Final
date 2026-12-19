@@ -12,7 +12,7 @@ import {
   Trophy,
   UserCheck,
 } from 'lucide-react';
-import { useApp } from '../../../context/AppContext';
+import { usePublicLanguage } from '../../../context/PublicLanguageContext';
 import { getFeaturesCopy } from '../../../locales/corporate';
 import { FeatureModuleDetail } from './corporateData';
 
@@ -75,7 +75,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
   module,
   reducedMotion,
 }) => {
-  const { language } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getFeaturesCopy(language);
   const p = copy.preview;
   const localizedTitle = copy.modules[module.id]?.title || module.title;

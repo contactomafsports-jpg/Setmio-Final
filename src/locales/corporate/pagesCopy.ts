@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 import { GL_PAGES } from './pages/gl';
 import { PT_PAGES } from './pages/pt';
 import { FR_PAGES } from './pages/fr';
@@ -1631,6 +1632,9 @@ const PAGES_COPY: Record<SupportedLanguage, PagesCopy> = {
   ar: AR_PAGES,
 };
 
-export function getPagesCopy(language: SupportedLanguage): PagesCopy {
+export function getPagesCopy(language: PublicLanguageCode): PagesCopy {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr(ES_PAGES);
+  }
   return PAGES_COPY[language] || ES_PAGES;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   CorporateContainer,
   CorporateEyebrow,
@@ -9,7 +10,8 @@ import {
 import { getCorporateCommon } from '../../locales/corporate';
 
 export const NotFoundPage: React.FC<{ onGoHome?: () => void }> = ({ onGoHome }) => {
-  const { language, setPublicPage } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const copy = common.notFound;
 

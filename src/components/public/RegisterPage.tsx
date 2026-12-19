@@ -20,6 +20,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { EcosystemTrack, OnboardingRole, ProProfileId } from './AuthModal';
@@ -224,8 +225,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     triggerDemoToast,
     setCurrentView,
     setPublicPage,
-    language,
   } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getPagesCopy(language).register;
 
   const localizedProProfiles = PRO_PROFILES.map((base) => {

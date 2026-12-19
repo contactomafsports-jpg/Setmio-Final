@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Cookie, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 import { getCorporateCommon } from '../../locales/corporate';
 
@@ -9,7 +10,8 @@ const COOKIE_STORAGE_KEY = 'setmio_cookie_consent_v1';
 type ConsentValue = 'all' | 'essential';
 
 export const CookieBanner: React.FC = () => {
-  const { language, setPublicPage } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getCorporateCommon(language).cookieBanner;
   const [open, setOpen] = useState(false);
 

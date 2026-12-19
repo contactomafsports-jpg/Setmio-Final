@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { SupportedLanguage } from '../../../lib/i18n';
+import type { PublicLanguageCode } from '../../../lib/publicEsAr';
 import { BlogPost } from '../../../types/database';
 import { formatDateDdMmYyyy } from '../../../lib/format';
 import { getPagesCopy } from '../../../locales/corporate';
@@ -8,7 +8,7 @@ import { CorporateEyebrow } from './CorporatePrimitives';
 
 export function formatCorporateBlogDate(
   isoDate: string,
-  language: SupportedLanguage | string
+  language: PublicLanguageCode | string
 ): string {
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return formatDateDdMmYyyy(isoDate);
@@ -22,7 +22,7 @@ export function formatCorporateBlogDate(
 
 export function getCorporateBlogPostCopy(
   post: BlogPost,
-  language: SupportedLanguage
+  language: PublicLanguageCode
 ) {
   const blogCopy = getPagesCopy(language).blog;
   const corpEntry =
@@ -86,7 +86,7 @@ interface CorporateBlogCarouselProps {
   articles: BlogPost[];
   onSelectArticle: (article: BlogPost) => void;
   onViewAll: () => void;
-  language: SupportedLanguage;
+  language: PublicLanguageCode;
   reducedMotion: boolean;
   title: string;
   eyebrow?: string;

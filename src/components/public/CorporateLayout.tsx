@@ -3,6 +3,7 @@ import { Building2, Home, Smartphone, Tag } from 'lucide-react';
 import { CorporateHeader, CorporateFooter } from './CorporateHeader';
 import { CookieBanner } from './CookieBanner';
 import { PublicPage, useApp } from '../../context/AppContext';
+import { PublicLanguageProvider, usePublicLanguage } from '../../context/PublicLanguageContext';
 import { getCorporateCommon } from '../../locales/corporate';
 import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 
@@ -74,7 +75,8 @@ function getActiveDockIndex(page: PublicPage, pathname: string): number {
 }
 
 const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
-  const { publicPage, setPublicPage, language } = useApp();
+  const { publicPage, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const isRtl = language === 'ar';
   const activeIndex = getActiveDockIndex(publicPage, pathname);
@@ -190,14 +192,16 @@ export function CorporateLayout({
   const isHomeRoute = !isAuthRoute && publicPage === 'home';
 
   return (
-    <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
-      {!isAuthRoute && (
-        <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
-      )}
-      <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
-      {!isAuthRoute && <CookieBanner />}
-      <CorporateFooter minimized={shouldMinimize} />
-      {!isAuthRoute && <MobileCorporateDock pathname={pathname} />}
-    </div>
+    <PublicLanguageProvider>
+      <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
+        {!isAuthRoute && (
+          <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
+        )}
+        <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
+        {!isAuthRoute && <CookieBanner />}
+        <CorporateFooter minimized={shouldMinimize} />
+        {!isAuthRoute && <MobileCorporateDock pathname={pathname} />}
+      </div>
+    </PublicLanguageProvider>
   );
 }

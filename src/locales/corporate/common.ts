@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 
 export interface CorporateCommonCopy {
   selectLanguage: string;
@@ -2308,6 +2309,9 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   },
 };
 
-export function getCorporateCommon(language: SupportedLanguage): CorporateCommonCopy {
+export function getCorporateCommon(language: PublicLanguageCode): CorporateCommonCopy {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr(CORPORATE_COMMON.es);
+  }
   return CORPORATE_COMMON[language] || CORPORATE_COMMON.es;
 }

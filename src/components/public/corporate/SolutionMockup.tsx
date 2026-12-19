@@ -17,7 +17,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { useApp } from '../../../context/AppContext';
+import { usePublicLanguage } from '../../../context/PublicLanguageContext';
 import { getSolutionsCopy } from '../../../locales/corporate';
 import { SetmioProSegmentId } from './corporateData';
 
@@ -26,7 +26,7 @@ interface SolutionMockupProps {
 }
 
 export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => {
-  const { language } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getSolutionsCopy(language);
   const meta = copy.mockupMeta[segmentId];
   const L = copy.mockupLabels;

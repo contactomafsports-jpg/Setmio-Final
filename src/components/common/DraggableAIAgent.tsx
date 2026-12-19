@@ -27,6 +27,12 @@ import {
 import { getCorporateCommon } from '../../locales/corporate';
 import { navigateCorporateRoute } from '../public/corporate/CorporatePrimitives';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
+import { PUBLIC_LANG_CHANGE_EVENT } from '../../context/PublicLanguageContext';
+import {
+  normalizePublicLanguage,
+  PUBLIC_LANG_STORAGE_KEY,
+  type PublicLanguageCode,
+} from '../../lib/publicEsAr';
 
 type CorporatePromptHint =
   | 'pricing'
@@ -49,11 +55,44 @@ export const DraggableAIAgent: React.FC = () => {
     isAiThinking,
     currentView,
     isCorporateLanding,
-    language,
+    language: appLanguage,
     setPublicPage,
   } = useApp();
 
   const isPublicCorporate = isCorporateLanding && currentView === 'public';
+  const [publicLang, setPublicLang] = useState<PublicLanguageCode>(() => {
+    if (typeof window === 'undefined') return appLanguage;
+    try {
+      const fromUrl = normalizePublicLanguage(new URLSearchParams(window.location.search).get('lang'));
+      if (fromUrl) return fromUrl;
+      const saved = normalizePublicLanguage(localStorage.getItem(PUBLIC_LANG_STORAGE_KEY));
+      if (saved) return saved;
+    } catch {
+      // Ignore storage/URL errors
+    }
+    return appLanguage;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleCustom = (ev: Event) => {
+      const detail = (ev as CustomEvent<PublicLanguageCode>).detail;
+      const normalized = normalizePublicLanguage(detail);
+      if (normalized) setPublicLang(normalized);
+    };
+    const handlePop = () => {
+      const fromUrl = normalizePublicLanguage(new URLSearchParams(window.location.search).get('lang'));
+      if (fromUrl) setPublicLang(fromUrl);
+    };
+    window.addEventListener(PUBLIC_LANG_CHANGE_EVENT, handleCustom);
+    window.addEventListener('popstate', handlePop);
+    return () => {
+      window.removeEventListener(PUBLIC_LANG_CHANGE_EVENT, handleCustom);
+      window.removeEventListener('popstate', handlePop);
+    };
+  }, []);
+
+  const language: PublicLanguageCode = isPublicCorporate ? publicLang : appLanguage;
   const commonCopy = getCorporateCommon(language);
   const aiModalCopy = commonCopy.aiModal;
 

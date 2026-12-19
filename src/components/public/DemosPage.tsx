@@ -18,6 +18,7 @@ import {
   CorporateEyebrow,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
 
 interface DemosPageProps {
@@ -27,7 +28,8 @@ interface DemosPageProps {
 type DemoFilter = 'all' | 'business' | 'player_hq';
 
 export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
-  const { switchDemoAccount, setPublicPage, language } = useApp();
+  const { switchDemoAccount, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const [activeFilter, setActiveFilter] = useState<DemoFilter>('all');
   const common = getCorporateCommon(language);
   const copy = getPagesCopy(language).demos;

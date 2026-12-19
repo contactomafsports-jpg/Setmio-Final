@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
+import { adaptCorporateCopyToEsAr } from '../../lib/publicEsAr';
 import {
   ArrowDown,
   ArrowRight,
@@ -333,7 +335,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
   onOpenDemoRoleModal,
   onOpenOnboarding,
 }) => {
-  const { triggerDemoToast, setPublicPage, language } = useApp();
+  const { triggerDemoToast, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   void _onExploreClub;
   const loc = getHomeLocalized(language);
   const common = getCorporateCommon(language);
@@ -341,7 +344,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
   const ex = loc.extras;
   const useLoc = language !== 'es';
 
-  const [content, setContent] = useState<HomeContent>(() => loadHomeContent());
+  const [rawContent, setContent] = useState<HomeContent>(() => loadHomeContent());
+  const content = language === 'es-AR' ? adaptCorporateCopyToEsAr(rawContent) : rawContent;
 
   const [shouldAnimateHero] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;

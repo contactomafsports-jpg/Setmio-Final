@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   CorporateContainer,
   CorporateEyebrow,
@@ -23,7 +24,8 @@ import { CORPORATE_CONTACT } from '../../config/corporateContact';
 import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
 
 export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onBack }) => {
-  const { triggerDemoToast, setPublicPage, language } = useApp();
+  const { triggerDemoToast, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const copy = getPagesCopy(language).contact;
 

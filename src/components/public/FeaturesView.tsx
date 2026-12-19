@@ -16,6 +16,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { getCorporateCommon, getFeaturesCopy, getHomeLocalized, getPagesCopy } from '../../locales/corporate';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
@@ -226,7 +227,7 @@ export const RelatedModulesCarousel: React.FC<{
   onBackToCatalog: () => void;
   reducedMotion: boolean;
 }> = ({ modules, onSelectModule, onBackToCatalog, reducedMotion }) => {
-  const { language } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getFeaturesCopy(language);
   const carouselDotAriaTemplate = getPagesCopy(language).blog.carouselDotAriaTemplate;
   const trackRef = useRef<HTMLDivElement>(null);
@@ -427,7 +428,8 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   onOpenOnboarding,
   onOpenDemo,
 }) => {
-  const { setPublicPage, language } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const copy = getFeaturesCopy(language);
   const homeLoc = getHomeLocalized(language);

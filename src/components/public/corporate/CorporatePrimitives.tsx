@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Mail } from 'lucide-react';
 import { PublicPage, useApp } from '../../../context/AppContext';
+import { usePublicLanguage } from '../../../context/PublicLanguageContext';
 import { getCorporateCommon, getHomeLocalized } from '../../../locales/corporate';
 
 export function navigateCorporateRoute(
@@ -176,7 +177,7 @@ export const CorporateBreadcrumb: React.FC<{
   backLabel?: string;
   className?: string;
 }> = ({ items, onBack, backLabel, className = '' }) => {
-  const { language } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const resolvedBackLabel = backLabel || common.nav.backToHome;
 
@@ -350,7 +351,8 @@ export const CorporateCtaBanner: React.FC<{
 export const CorporateDirectAttentionBand: React.FC<{
   contactEmail?: string;
 }> = ({ contactEmail = 'contacto@setmio.com' }) => {
-  const { language, setPublicPage } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const extras = getHomeLocalized(language).extras;
 
   const handleGoContact = (e: React.MouseEvent<HTMLAnchorElement>) => {

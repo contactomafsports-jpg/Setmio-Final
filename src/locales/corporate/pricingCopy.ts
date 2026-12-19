@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 
 export interface PricingTierLocalized {
   id: string;
@@ -2465,7 +2466,13 @@ export interface ResolvedPricingCopy extends PricingCopy {
   comparisonExtras: PricingComparisonExtras;
 }
 
-export function getPricingCopy(language: SupportedLanguage): ResolvedPricingCopy {
+export function getPricingCopy(language: PublicLanguageCode): ResolvedPricingCopy {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr({
+      ...PRICING_COPY.es,
+      comparisonExtras: COMPARISON_EXTRAS.es,
+    });
+  }
   const base = PRICING_COPY[language] || PRICING_COPY.es;
   const comparisonExtras = COMPARISON_EXTRAS[language] || COMPARISON_EXTRAS.es;
   return { ...base, comparisonExtras };

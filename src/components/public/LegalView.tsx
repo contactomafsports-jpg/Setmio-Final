@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Cookie, FileText, Lock, Shield } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { SubpageHeaderNav } from './SubpageHeaderNav';
 import {
   CorporateBreadcrumb,
@@ -31,7 +32,8 @@ function getLegalTabFromUrl(): LegalSection {
 }
 
 export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
-  const { currentTenant, isCorporateLanding, setPublicPage, language } = useApp();
+  const { currentTenant, isCorporateLanding, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const [activeTab, setActiveTab] = useState<LegalSection>(getLegalTabFromUrl);
   const common = getCorporateCommon(language);
   const copy = getPagesCopy(language).legal;

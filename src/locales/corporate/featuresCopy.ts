@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 
 export interface LocalizedModuleCopy {
   categoryLabel: string;
@@ -5468,6 +5469,9 @@ const FEATURES_BY_LANG: Record<SupportedLanguage, FeaturesCopy> = {
   ar: AR_FEATURES,
 };
 
-export function getFeaturesCopy(language: SupportedLanguage): FeaturesCopy {
+export function getFeaturesCopy(language: PublicLanguageCode): FeaturesCopy {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr(FEATURES_BY_LANG.es);
+  }
   return FEATURES_BY_LANG[language] || FEATURES_BY_LANG.es;
 }

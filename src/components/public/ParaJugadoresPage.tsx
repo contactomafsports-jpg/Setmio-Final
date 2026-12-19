@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { getCorporateCommon, getHomeLocalized, getSolutionsCopy } from '../../locales/corporate';
 import {
   CorporateContainer,
@@ -98,7 +99,8 @@ export function ParaJugadoresPage({
   onOpenDemo,
   onOpenRegister: _onOpenRegister,
 }: ParaJugadoresPageProps) {
-  const { setCurrentView, setPublicPage, language } = useApp();
+  const { setCurrentView, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const p = getSolutionsCopy(language).playerAppSection;
   const ex = getHomeLocalized(language).extras;

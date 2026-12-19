@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { Mail, Phone } from 'lucide-react';
 import { SetmioLogo } from './SetmioLogo';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
@@ -11,7 +12,8 @@ interface CorporateFooterProps {
 }
 
 export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = false }) => {
-  const { language, setPublicPage } = useApp();
+  const { setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const solutionsCopy = getSolutionsCopy(language);
 

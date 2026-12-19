@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   getCorporateCommon,
   getPricingCopy,
@@ -72,7 +73,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
   const playerComparisonScrollRef = useRef<HTMLDivElement>(null);
   const proComparisonScrollRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const { setPublicPage, triggerDemoToast, language } = useApp();
+  const { setPublicPage, triggerDemoToast } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
 
   const copy = getPricingCopy(language);
   const common = getCorporateCommon(language);

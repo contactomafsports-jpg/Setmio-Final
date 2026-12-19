@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '../../lib/i18n';
+import { adaptCorporateCopyToEsAr, type PublicLanguageCode } from '../../lib/publicEsAr';
 import type { HomeContent } from '../../content/home';
 
 export interface HomeUiExtras {
@@ -2290,6 +2291,9 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   },
 };
 
-export function getHomeLocalized(language: SupportedLanguage): LocalizedHomeOverlay {
+export function getHomeLocalized(language: PublicLanguageCode): LocalizedHomeOverlay {
+  if (language === 'es-AR') {
+    return adaptCorporateCopyToEsAr(HOME_LOCALIZED.es);
+  }
   return HOME_LOCALIZED[language] || HOME_LOCALIZED.es;
 }

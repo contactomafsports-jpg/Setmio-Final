@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { SubpageHeaderNav } from './SubpageHeaderNav';
 import { CORPORATE_BLOG_POSTS } from '../../data/corporateBlogData';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
@@ -67,10 +68,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
     triggerDemoToast,
     setPublicPage,
     currentTenant,
-    language,
     t,
     isCorporateLanding,
   } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
 
   const reducedMotion = usePrefersReducedMotion();
   const common = getCorporateCommon(language);

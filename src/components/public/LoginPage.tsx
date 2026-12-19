@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { GoogleContinueButton } from './RegisterPage';
 import { getPagesCopy } from '../../locales/corporate';
@@ -24,7 +25,8 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose }) => {
-  const { loginUser, triggerDemoToast, setPublicPage, language } = useApp();
+  const { loginUser, triggerDemoToast, setPublicPage } = useApp();
+  const { publicLanguage: language } = usePublicLanguage();
   const copy = getPagesCopy(language).login;
 
   const [email, setEmail] = useState('');

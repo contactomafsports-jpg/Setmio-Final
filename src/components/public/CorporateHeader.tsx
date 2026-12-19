@@ -10,7 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
-import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
+import { usePublicLanguage } from '../../context/PublicLanguageContext';
+import { PUBLIC_LANGUAGES, type PublicLanguageCode } from '../../lib/publicEsAr';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
@@ -22,7 +23,7 @@ interface CorporateHeaderProps {
   onOpenRegister?: () => void;
 }
 
-const renderLangFlag = (code: SupportedLanguage) => {
+const renderLangFlag = (code: PublicLanguageCode) => {
   const frameClass =
     'inline-block w-[18px] h-[13px] rounded-[2px] border border-[#E5E7EB] dark:border-white/25 overflow-hidden shrink-0';
 
@@ -33,6 +34,17 @@ const renderLangFlag = (code: SupportedLanguage) => {
         <rect y="4.5" width="24" height="9" fill="#F1BF00" />
         <rect x="4.5" y="6.2" width="3.2" height="5.2" rx="0.8" fill="#AA151B" />
         <rect x="5.3" y="7.1" width="1.6" height="3.2" fill="#F1BF00" />
+      </svg>
+    );
+  }
+
+  if (code === 'es-AR') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="24" height="18" fill="#74ACDF" />
+        <rect y="6" width="24" height="6" fill="#FFFFFF" />
+        <circle cx="12" cy="9" r="2.1" fill="#F6B40E" />
+        <circle cx="12" cy="9" r="1.2" fill="#D99100" />
       </svg>
     );
   }
@@ -185,13 +197,12 @@ function getContextDrawerGroup(
 
 export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: CorporateHeaderProps) {
   const {
-    language,
-    setLanguage,
     corporateTheme,
     toggleCorporateTheme,
     publicPage,
     setPublicPage,
   } = useApp();
+  const { publicLanguage: language, setPublicLanguage: setLanguage } = usePublicLanguage();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
@@ -225,7 +236,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const common = getCorporateCommon(language);
   const solutionsCopy = getSolutionsCopy(language);
   const currentLangOption =
-    SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES[0];
+    PUBLIC_LANGUAGES.find((l) => l.code === language) || PUBLIC_LANGUAGES[0];
 
   const closeAll = () => {
     setMobileOpen(false);
@@ -348,7 +359,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     navigateCorporateRoute(path, page || publicPage, setPublicPage, 'instant');
   };
 
-  const handleSelectLanguage = (code: SupportedLanguage) => {
+  const handleSelectLanguage = (code: PublicLanguageCode) => {
     const savedScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
     setLanguage(code);
     closeAll();
@@ -659,7 +670,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   aria-label={common.selectLanguage}
                   className="absolute end-0 top-12 md:top-11 z-50 w-60 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)] flex flex-col gap-0.5"
                 >
-                  {SUPPORTED_LANGUAGES.map((lang) => {
+                  {PUBLIC_LANGUAGES.map((lang) => {
                     const isSelected = language === lang.code;
                     const displayName = lang.code === 'ar' ? 'العربية' : lang.name;
                     return (
