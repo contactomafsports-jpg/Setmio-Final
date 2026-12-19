@@ -28,6 +28,7 @@ import {
 } from '../../lib/adminI18n';
 import { localizeVenueName } from '../../lib/bookingStatus';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
+import { getCountryFiscalProfile } from '../../lib/countryFiscal';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export const AdminSubscription: React.FC = () => {
@@ -222,7 +223,9 @@ export const AdminSubscription: React.FC = () => {
                 {formatAdminCurrency(adminLanguage, getDisplayPrice(currentPlan.priceMonthly), currency)}
               </span>
               <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 font-medium">
-                {tt('sub.perMonthVat')}
+                {getCountryFiscalProfile(currentTenant.country).isSpain
+                  ? tt('sub.perMonthVat')
+                  : tt('sub.perMonthVat').replace(/\b(IVA|IVE|VAT|moms)\b/i, getCountryFiscalProfile(currentTenant.country).taxName)}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-xl">
@@ -247,7 +250,12 @@ export const AdminSubscription: React.FC = () => {
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                {tt('sub.taxId')} <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{currentTenant.taxId || VERIFACTU_EMITTER_NIF}</strong>
+                {getCountryFiscalProfile(currentTenant.country).isSpain
+                  ? tt('sub.taxId')
+                  : `${getCountryFiscalProfile(currentTenant.country).taxIdShort}:`}{' '}
+                <strong className="text-[#0B1A2D] dark:text-white tabular-nums">
+                  {currentTenant.taxId || (getCountryFiscalProfile(currentTenant.country).isSpain ? VERIFACTU_EMITTER_NIF : '—')}
+                </strong>
               </span>
             </div>
           </div>
@@ -514,7 +522,7 @@ export const AdminSubscription: React.FC = () => {
                         recipient: {
                           label: tt('sub.clientLabel'),
                           name: currentTenant.name,
-                          taxId: `CIF: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
+                          taxId: `${getCountryFiscalProfile(currentTenant.country).isSpain ? 'CIF' : getCountryFiscalProfile(currentTenant.country).taxIdShort}: ${currentTenant.taxId || (getCountryFiscalProfile(currentTenant.country).isSpain ? VERIFACTU_EMITTER_NIF : '—')}`,
                           address: currentTenant.address,
                           email: currentTenant.contactEmail,
                         },
@@ -524,14 +532,16 @@ export const AdminSubscription: React.FC = () => {
                             description: tt('sub.itemDesc', { plan: inv.plan }),
                             subtitle: tt('sub.itemSub', { count: activeVenuesCount, unit: activeVenuesCount === 1 ? tt('sub.venueOne') : tt('sub.venueMany') }),
                             quantity: 1,
-                            unitPrice: Number((numericAmount / 1.21).toFixed(2)),
-                            taxPercent: 21,
+                            unitPrice: Number((numericAmount / (1 + getCountryFiscalProfile(currentTenant.country).defaultTaxRate / 100)).toFixed(2)),
+                            taxPercent: getCountryFiscalProfile(currentTenant.country).defaultTaxRate,
                             total: numericAmount,
                           },
                         ],
-                        subtotal: Number((numericAmount / 1.21).toFixed(2)),
-                        taxLabel: tt('sub.vat21'),
-                        taxAmount: Number((numericAmount - numericAmount / 1.21).toFixed(2)),
+                        subtotal: Number((numericAmount / (1 + getCountryFiscalProfile(currentTenant.country).defaultTaxRate / 100)).toFixed(2)),
+                        taxLabel: getCountryFiscalProfile(currentTenant.country).isSpain
+                          ? tt('sub.vat21')
+                          : `${getCountryFiscalProfile(currentTenant.country).taxName} (${getCountryFiscalProfile(currentTenant.country).defaultTaxRate}%)`,
+                        taxAmount: Number((numericAmount - numericAmount / (1 + getCountryFiscalProfile(currentTenant.country).defaultTaxRate / 100)).toFixed(2)),
                         total: numericAmount,
                         shareRecipientHint: currentTenant.contactEmail,
                       });

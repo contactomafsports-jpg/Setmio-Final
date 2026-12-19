@@ -25,6 +25,7 @@ import { useApp } from '../../context/AppContext';
 import { adminT, formatAdminCurrency, formatAdminNumber } from '../../lib/adminI18n';
 import { localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
+import { getCountryFiscalProfile } from '../../lib/countryFiscal';
 
 export type AdminDocumentKind = 'factura' | 'recibo' | 'ticket' | 'acta' | 'movimientos';
 
@@ -287,11 +288,15 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
   if (!isOpen || !documentData) return null;
 
   const kindLabel = tt(`doc.kind.${documentData.kind}`);
-  const resolvedIssuerTaxId = currentTenant.taxId || VERIFACTU_EMITTER_NIF;
+  const docFiscal = getCountryFiscalProfile(currentTenant.country);
+  const resolvedIssuerTaxId =
+    currentTenant.taxId || (docFiscal.isSpain ? VERIFACTU_EMITTER_NIF : '');
   const issuer: AdminDocParty = documentData.issuer || {
     label: tt('doc.issuer'),
     name: currentTenant.name,
-    taxId: resolvedIssuerTaxId ? `${tt('doc.taxIdPrefix')}: ${resolvedIssuerTaxId}` : undefined,
+    taxId: resolvedIssuerTaxId
+      ? `${docFiscal.isSpain ? tt('doc.taxIdPrefix') : docFiscal.taxIdShort}: ${resolvedIssuerTaxId}`
+      : undefined,
     address: currentTenant.address,
     email: currentTenant.contactEmail,
   };
@@ -721,7 +726,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                           {item.date || item.subtitle || (item.quantity ? tt('doc.unitShort', { qty: formatAdminNumber(adminLanguage, item.quantity) }) : tt('doc.concept'))}
                           {typeof item.unitPrice === 'number' ? ` · ${fmtMoney(item.unitPrice)}` : ''}
-                          {typeof item.taxPercent === 'number' ? ` · ${tt('doc.tax')} ${item.taxPercent}%` : ''}
+                          {typeof item.taxPercent === 'number' ? ` · ${docFiscal.isSpain ? tt('doc.tax') : docFiscal.taxName} ${item.taxPercent}%` : ''}
                         </div>
                       </div>
                       <div className="text-right shrink-0 space-y-0.5">
@@ -761,7 +766,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                           <>
                             <th className="py-2.5 px-2 text-center">{tt('doc.qty')}</th>
                             <th className="py-2.5 px-3 text-right">{tt('doc.unitPrice')}</th>
-                            <th className="py-2.5 px-2 text-center">{tt('doc.tax')}</th>
+                            <th className="py-2.5 px-2 text-center">{docFiscal.isSpain ? tt('doc.tax') : docFiscal.taxName}</th>
                           </>
                         )}
                         <th className="py-2.5 px-3 text-right">{tt('doc.amount')}</th>

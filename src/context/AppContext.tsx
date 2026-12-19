@@ -30,6 +30,7 @@ import {
   PaymentChannel,
 } from '../types/database';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../lib/bookingStatus';
+import { getCountryFiscalProfile, resolveClubTaxRate } from '../lib/countryFiscal';
 import { buildProductVenueStockMap, resolveTransactionChannel } from '../lib/demoMetrics';
 import {
   AdminLanguageCode,
@@ -5325,8 +5326,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [triggerDemoToast]);
 
   const createInvoice = useCallback((invoiceData: Partial<Invoice>) => {
-    const subtotal = Number(((invoiceData.total || 28.0) / 1.21).toFixed(2));
-    const taxAmount = Number(((invoiceData.total || 28.0) - subtotal).toFixed(2));
+    const fiscal = getCountryFiscalProfile(currentTenant?.country);
+    let savedVat: number | undefined;
+    try {
+      const rawVat = localStorage.getItem('setmio_club_default_vat');
+      if (rawVat !== null) savedVat = Number(rawVat);
+    } catch {
+      // Ignore storage errors
+    }
+    const taxRate = resolveClubTaxRate(currentTenant?.country, savedVat);
+    const totalAmt = invoiceData.total || 28.0;
+    const subtotal = Number((totalAmt / (1 + taxRate / 100)).toFixed(2));
+    const taxAmount = Number((totalAmt - subtotal).toFixed(2));
     const nextFacNumber = (list: Invoice[]) => {
       const maxNum = list.reduce((max, inv) => {
         const m = /^FAC-2026-(\d+)$/.exec(inv.number || '');
@@ -5349,7 +5360,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: invoiceData.status || 'paid',
       type: invoiceData.type || 'standard',
       customerName: invoiceData.customerName || 'Cliente General',
-      customerNif: invoiceData.customerNif || VERIFACTU_DEFAULT_RECEPTOR_NIF,
+      customerNif:
+        invoiceData.customerNif ?? (fiscal.isSpain ? VERIFACTU_DEFAULT_RECEPTOR_NIF : ''),
       customerEmail: invoiceData.customerEmail,
       concept: invoiceData.concept || 'Servicios Deportivos Pádel',
       category: invoiceData.category || 'courts',
@@ -5358,14 +5370,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           id: `ii-${Date.now()}`,
           description: invoiceData.concept || 'Servicios Deportivos Pádel',
           quantity: 1,
-          unitPrice: invoiceData.total || 28.0,
-          taxPercent: 21,
-          total: invoiceData.total || 28.0,
+          unitPrice: totalAmt,
+          taxPercent: taxRate,
+          total: totalAmt,
         },
       ],
       subtotal,
       taxAmount,
-      total: invoiceData.total || 28.0,
+      total: totalAmt,
       paymentMethod: invoiceData.paymentMethod || 'online',
       paymentDate: new Date().toISOString(),
       verifactu_status: 'opt_out',

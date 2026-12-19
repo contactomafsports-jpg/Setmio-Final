@@ -3,6 +3,7 @@ import { ClubVenue, useApp } from '../../context/AppContext';
 import { DiscountCoupon, ClassVoucher, VenueSettingsOverride } from '../../types/database';
 import { getRelativeIsoDate } from '../../lib/format';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
+import { getCountryFiscalProfile, resolveClubTaxRate } from '../../lib/countryFiscal';
 import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import {
   ADMIN_CATALOG_LANGUAGES,
@@ -337,7 +338,9 @@ export const AdminSettings: React.FC = () => {
   // General Club Identity & Fiscal Fields
   const [clubName, setClubName] = useState(currentTenant.name || 'Centro de Pádel San Mateo');
   const [country, setCountry] = useState(currentTenant.country || 'España');
-  const [taxId, setTaxId] = useState(currentTenant.taxId || VERIFACTU_EMITTER_NIF);
+  const [taxId, setTaxId] = useState(
+    currentTenant.taxId || (getCountryFiscalProfile(currentTenant.country).isSpain ? VERIFACTU_EMITTER_NIF : '')
+  );
   const [address, setAddress] = useState(currentTenant.address || '');
   const [contactPhone, setContactPhone] = useState(currentTenant.contactPhone || '');
   const [contactEmail, setContactEmail] = useState(currentTenant.contactEmail || '');
@@ -346,7 +349,9 @@ export const AdminSettings: React.FC = () => {
   useEffect(() => {
     setClubName(currentTenant.name || 'Centro de Pádel San Mateo');
     setCountry(currentTenant.country || 'España');
-    setTaxId(currentTenant.taxId || VERIFACTU_EMITTER_NIF);
+    setTaxId(
+      currentTenant.taxId || (getCountryFiscalProfile(currentTenant.country).isSpain ? VERIFACTU_EMITTER_NIF : '')
+    );
     setAddress(currentTenant.address || '');
     setContactPhone(currentTenant.contactPhone || '');
     setContactEmail(currentTenant.contactEmail || '');
@@ -364,11 +369,15 @@ export const AdminSettings: React.FC = () => {
   const [defaultVat, setDefaultVat] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('setmio_club_default_vat');
-      return saved !== null ? Number(saved) : 21;
+      return resolveClubTaxRate(currentTenant.country, saved !== null ? Number(saved) : undefined);
     } catch {
-      return 21;
+      return resolveClubTaxRate(currentTenant.country);
     }
   });
+  useEffect(() => {
+    setDefaultVat((prev) => resolveClubTaxRate(country, prev));
+  }, [country]);
+  const activeFiscal = getCountryFiscalProfile(country);
 
   // Booking & Operational Policies
   const [bookingAdvanceDays, setBookingAdvanceDays] = useState(
@@ -411,6 +420,7 @@ export const AdminSettings: React.FC = () => {
     currency,
     defaultVat,
   });
+  const draftFiscal = getCountryFiscalProfile(identityDraft.country);
   const [appearanceDraft, setAppearanceDraft] = useState<'light' | 'dark' | 'system'>(theme);
   const [policiesDraft, setPoliciesDraft] = useState({
     bookingAdvanceDays,
@@ -638,12 +648,15 @@ export const AdminSettings: React.FC = () => {
     e.preventDefault();
     const resolvedName = identityDraft.clubName.trim() || currentTenant.name;
     const resolvedCountry = identityDraft.country.trim() || 'España';
-    const resolvedTaxId = identityDraft.taxId.trim().toUpperCase() || VERIFACTU_EMITTER_NIF;
+    const resolvedFiscal = getCountryFiscalProfile(resolvedCountry);
+    const resolvedTaxId =
+      identityDraft.taxId.trim().toUpperCase() ||
+      (resolvedFiscal.isSpain ? VERIFACTU_EMITTER_NIF : '');
     const resolvedAddress = identityDraft.address.trim();
     const resolvedPhone = identityDraft.contactPhone.trim();
     const resolvedEmail = identityDraft.contactEmail.trim();
     const resolvedCurrency = identityDraft.currency;
-    const resolvedVat = identityDraft.defaultVat;
+    const resolvedVat = resolveClubTaxRate(resolvedCountry, identityDraft.defaultVat);
 
     setClubName(resolvedName);
     setCountry(resolvedCountry);
@@ -673,11 +686,13 @@ export const AdminSettings: React.FC = () => {
     setEditingGeneralSection(null);
     triggerDemoToast(
       adminT(adminLanguage, 'settings.general.toastIdentityTitle'),
-      adminT(adminLanguage, 'settings.general.toastIdentityDesc', {
-        country: resolvedCountry,
-        currency: resolvedCurrency,
-        vat: formatAdminPercent(adminLanguage, resolvedVat),
-      }),
+      resolvedFiscal.isSpain
+        ? adminT(adminLanguage, 'settings.general.toastIdentityDesc', {
+            country: resolvedCountry,
+            currency: resolvedCurrency,
+            vat: formatAdminPercent(adminLanguage, resolvedVat),
+          })
+        : `${resolvedCountry}, ${resolvedCurrency} · ${resolvedFiscal.taxName}: ${formatAdminPercent(adminLanguage, resolvedVat)}.`,
       'success'
     );
   };
@@ -1740,9 +1755,14 @@ export const AdminSettings: React.FC = () => {
                     <select
                       id="club-country"
                       value={identityDraft.country}
-                      onChange={(e) =>
-                        setIdentityDraft((prev) => ({ ...prev, country: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        const nextCountry = e.target.value;
+                        setIdentityDraft((prev) => ({
+                          ...prev,
+                          country: nextCountry,
+                          defaultVat: resolveClubTaxRate(nextCountry, prev.defaultVat),
+                        }));
+                      }}
                       className={INPUT_CLASS}
                     >
                       {CLUB_COUNTRIES.concat(
@@ -1759,11 +1779,9 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label htmlFor="club-tax-id" className={LABEL_CLASS}>
-                      {['españa', 'spain', 'es'].includes(
-                        (identityDraft.country || 'España').trim().toLowerCase()
-                      )
+                      {draftFiscal.isSpain
                         ? adminT(adminLanguage, 'settings.general.nif')
-                        : adminT(adminLanguage, 'settings.general.taxId')}
+                        : draftFiscal.taxIdLabel}
                     </label>
                     <input
                       id="club-tax-id"
@@ -1772,7 +1790,7 @@ export const AdminSettings: React.FC = () => {
                       onChange={(e) =>
                         setIdentityDraft((prev) => ({ ...prev, taxId: e.target.value }))
                       }
-                      placeholder={VERIFACTU_EMITTER_NIF}
+                      placeholder={draftFiscal.taxIdPlaceholder}
                       className={`${INPUT_CLASS} tabular-nums uppercase`}
                     />
                   </div>
@@ -1845,11 +1863,13 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label htmlFor="club-vat" className={LABEL_CLASS}>
-                      {adminT(adminLanguage, 'settings.general.defaultVatForm')}
+                      {draftFiscal.isSpain
+                        ? adminT(adminLanguage, 'settings.general.defaultVatForm')
+                        : draftFiscal.taxFieldLabelForm}
                     </label>
                     <select
                       id="club-vat"
-                      value={identityDraft.defaultVat}
+                      value={resolveClubTaxRate(identityDraft.country, identityDraft.defaultVat)}
                       onChange={(e) =>
                         setIdentityDraft((prev) => ({
                           ...prev,
@@ -1858,10 +1878,15 @@ export const AdminSettings: React.FC = () => {
                       }
                       className={`${INPUT_CLASS} tabular-nums`}
                     >
-                      <option value={21}>{adminT(adminLanguage, 'settings.general.vat21', { rate: formatAdminPercent(adminLanguage, 21) })}</option>
-                      <option value={10}>{adminT(adminLanguage, 'settings.general.vat10', { rate: formatAdminPercent(adminLanguage, 10) })}</option>
-                      <option value={4}>{adminT(adminLanguage, 'settings.general.vat4', { rate: formatAdminPercent(adminLanguage, 4) })}</option>
-                      <option value={0}>{adminT(adminLanguage, 'settings.general.vat0', { rate: formatAdminPercent(adminLanguage, 0) })}</option>
+                      {draftFiscal.taxRates.map((rate) => (
+                        <option key={rate.value} value={rate.value}>
+                          {draftFiscal.isSpain
+                            ? adminT(adminLanguage, `settings.general.vat${rate.value}`, {
+                                rate: formatAdminPercent(adminLanguage, rate.value),
+                              })
+                            : `${formatAdminPercent(adminLanguage, rate.value, Number.isInteger(rate.value) ? 0 : 1)} · ${rate.label}`}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -1889,9 +1914,9 @@ export const AdminSettings: React.FC = () => {
                   { label: adminT(adminLanguage, 'settings.general.clubName'), value: clubName },
                   { label: adminT(adminLanguage, 'settings.general.country'), value: adminT(adminLanguage, `settings.country.${country || 'España'}`, undefined, country || 'España') },
                   {
-                    label: ['españa', 'spain', 'es'].includes((country || 'España').trim().toLowerCase())
+                    label: activeFiscal.isSpain
                       ? adminT(adminLanguage, 'settings.general.nif')
-                      : adminT(adminLanguage, 'settings.general.taxId'),
+                      : activeFiscal.taxIdLabel,
                     value: taxId || '—',
                     mono: true,
                   },
@@ -1899,7 +1924,28 @@ export const AdminSettings: React.FC = () => {
                   { label: adminT(adminLanguage, 'settings.general.phone'), value: contactPhone || adminT(adminLanguage, 'common.unspecified'), tabular: true },
                   { label: adminT(adminLanguage, 'settings.general.email'), value: contactEmail || adminT(adminLanguage, 'common.unspecified') },
                   { label: adminT(adminLanguage, 'settings.general.currency'), value: adminT(adminLanguage, `settings.currency.${currency}`, undefined, CURRENCY_LABELS[currency] || currency) },
-                  { label: adminT(adminLanguage, 'settings.general.defaultVat'), value: adminT(adminLanguage, `settings.general.vat${defaultVat}`, { rate: formatAdminPercent(adminLanguage, defaultVat) }, formatAdminPercent(adminLanguage, defaultVat)), tabular: true },
+                  {
+                    label: activeFiscal.isSpain
+                      ? adminT(adminLanguage, 'settings.general.defaultVat')
+                      : activeFiscal.taxFieldLabel,
+                    value: activeFiscal.isSpain
+                      ? adminT(
+                          adminLanguage,
+                          `settings.general.vat${defaultVat}`,
+                          { rate: formatAdminPercent(adminLanguage, defaultVat) },
+                          formatAdminPercent(adminLanguage, defaultVat)
+                        )
+                      : (() => {
+                          const found = activeFiscal.taxRates.find((r) => r.value === defaultVat);
+                          const pct = formatAdminPercent(
+                            adminLanguage,
+                            defaultVat,
+                            Number.isInteger(defaultVat) ? 0 : 1
+                          );
+                          return found ? `${pct} · ${found.label}` : pct;
+                        })(),
+                    tabular: true,
+                  },
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -2458,23 +2504,13 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
-              {[
-                {
-                  name: 'Stripe Connect',
-                  detail: adminT(adminLanguage, 'settings.general.gwStripeDetail'),
-                  state: adminT(adminLanguage, 'settings.general.gwConnected'),
-                },
-                {
-                  name: 'Redsys TPV Virtual',
-                  detail: adminT(adminLanguage, 'settings.general.gwRedsysDetail'),
-                  state: adminT(adminLanguage, 'settings.general.gwAvailable'),
-                },
-                {
-                  name: 'Bizum Pay',
-                  detail: adminT(adminLanguage, 'settings.general.gwBizumDetail'),
-                  state: adminT(adminLanguage, 'settings.general.gwEnabled'),
-                },
-              ].map((gw) => (
+              {activeFiscal.gateways.map((gw) => ({
+                name: gw.name,
+                detail: gw.detailKey
+                  ? adminT(adminLanguage, gw.detailKey, undefined, gw.detailFallback)
+                  : gw.detailFallback,
+                state: adminT(adminLanguage, gw.stateKey),
+              })).map((gw) => (
                 <div key={gw.name} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <span className="font-bold text-[#0B1A2D] dark:text-white">{gw.name}</span>

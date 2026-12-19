@@ -57,6 +57,7 @@ import {
   VERIFACTU_DEFAULT_COMPANY_NIF,
   VERIFACTU_EMITTER_NIF,
 } from '../../lib/verifactu';
+import { getCountryFiscalProfile } from '../../lib/countryFiscal';
 
 const DEFAULT_INVOICE_CONCEPTS = new Set([
   'Alquiler de Pista Pádel',
@@ -111,12 +112,12 @@ export const AdminInvoices: React.FC = () => {
     );
   };
 
-  // Validación geográfica y fiscal: Veri*factu / AEAT solo existe si el país del club es España (por defecto si no existe)
-  const isSpainClub = useMemo(() => {
-    const countryRaw = (currentTenant?.country || '').trim().toLowerCase();
-    if (!countryRaw) return true;
-    return countryRaw === 'españa' || countryRaw === 'spain' || countryRaw === 'es';
-  }, [currentTenant?.country]);
+  // Validación geográfica y fiscal: Veri*factu / AEAT y fiscalidad española solo aplican a clubes en España
+  const countryFiscal = useMemo(
+    () => getCountryFiscalProfile(currentTenant?.country),
+    [currentTenant?.country]
+  );
+  const isSpainClub = countryFiscal.isSpain;
 
   // Filters state
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending' | 'rectified'>('all');
@@ -422,7 +423,7 @@ export const AdminInvoices: React.FC = () => {
       issuer: {
         label: tt('inv.doc.issuer'),
         name: currentTenant.name,
-        taxId: `${isSpainClub ? 'CIF' : tt('inv.doc.taxIdLabel')}: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
+        taxId: `${isSpainClub ? 'CIF' : countryFiscal.taxIdShort}: ${currentTenant.taxId || (isSpainClub ? VERIFACTU_EMITTER_NIF : '—')}`,
         address: currentTenant.address,
         email: currentTenant.contactEmail,
       },
@@ -430,7 +431,7 @@ export const AdminInvoices: React.FC = () => {
         label: tt('inv.doc.recipient'),
         name: selectedInvoice.customerName,
         taxId: selectedInvoice.customerNif
-          ? `${isSpainClub ? 'NIF/CIF' : tt('inv.doc.taxIdLabel')}: ${selectedInvoice.customerNif}`
+          ? `${isSpainClub ? 'NIF/CIF' : countryFiscal.taxIdShort}: ${selectedInvoice.customerNif}`
           : undefined,
         address: selectedInvoice.customerAddress || tt('inv.doc.registeredClient'),
         email: selectedInvoice.customerEmail,
@@ -444,7 +445,7 @@ export const AdminInvoices: React.FC = () => {
         total: item.total,
       })),
       subtotal: selectedInvoice.subtotal,
-      taxLabel: tt('inv.doc.taxLabel'),
+      taxLabel: isSpainClub ? tt('inv.doc.taxLabel') : countryFiscal.taxName,
       taxAmount: selectedInvoice.taxAmount,
       total: selectedInvoice.total,
       notes:
@@ -909,7 +910,7 @@ export const AdminInvoices: React.FC = () => {
                       </div>
                       {inv.customerNif && (
                         <div className="text-[11px] text-slate-400 tabular-nums">
-                          {isSpainClub ? tt('inv.tax.nif') : tt('inv.tax.id')}: {inv.customerNif}
+                          {isSpainClub ? tt('inv.tax.nif') : countryFiscal.taxIdShort}: {inv.customerNif}
                         </div>
                       )}
                     </div>
@@ -1024,7 +1025,7 @@ export const AdminInvoices: React.FC = () => {
               <tr className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.number')}</th>
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.date')}</th>
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{isSpainClub ? tt('inv.tbl.clientSpain') : tt('inv.tbl.clientIntl')}</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{isSpainClub ? tt('inv.tbl.clientSpain') : `Cliente / ${countryFiscal.taxIdShort}`}</th>
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.concept')}</th>
                 <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.channel')}</th>
                 <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">{tt('inv.tbl.amount')}</th>
@@ -1079,7 +1080,7 @@ export const AdminInvoices: React.FC = () => {
                         </div>
                         {inv.customerNif && (
                           <div className="text-[10px] text-slate-400 tabular-nums">
-                            {isSpainClub ? tt('inv.tax.nif') : tt('inv.tax.id')}: {inv.customerNif}
+                            {isSpainClub ? tt('inv.tax.nif') : countryFiscal.taxIdShort}: {inv.customerNif}
                           </div>
                         )}
                       </td>
@@ -1486,7 +1487,7 @@ export const AdminInvoices: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {isSpainClub ? tt('inv.form.nifSpain') : tt('inv.form.nifIntl')}
+                {isSpainClub ? tt('inv.form.nifSpain') : `${countryFiscal.taxIdLabel} (receptor)`}
               </label>
               <input
                 type="text"
@@ -1535,7 +1536,9 @@ export const AdminInvoices: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.amountLabel')}
+                {isSpainClub
+                  ? tt('inv.form.amountLabel')
+                  : `Importe Total (${currency} con ${countryFiscal.taxName}) *`}
               </label>
               <input
                 type="number"

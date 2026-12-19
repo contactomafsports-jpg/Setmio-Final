@@ -68,6 +68,7 @@ import {
 } from './AdminUI';
 import { formatTime24h, getTodayIso, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
+import { isSpainCountry } from '../../lib/countryFiscal';
 import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag, localizeAdminDemoText, localizeSpanishDateText } from '../../lib/adminI18n';
 import {
   computeBookingPaymentBreakdown,
@@ -3626,7 +3627,9 @@ export const AdminCafePOS: React.FC<{
               { value: 'Monedero', label: pt('pos.pm.member_wallet') },
               { value: 'Pago Online', label: pt('pos.pm.online') },
               { value: 'Cobro App', label: pt('pos.pm.push_charge') },
-              { value: 'Bizum', label: pt('pos.pm.bizum') },
+              ...(isSpainCountry(currentTenant?.country)
+                ? [{ value: 'Bizum', label: pt('pos.pm.bizum') }]
+                : []),
             ]}
           />
 
