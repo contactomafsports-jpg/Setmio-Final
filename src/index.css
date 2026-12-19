@@ -77,17 +77,59 @@ body { margin: 0; min-width: 320px; background: var(--color-background); color: 
 /* MODO OSCURO CORPORATIVO (#0B1A2D - Azul Profundo) */
 .dark body, body.dark { background: #0B1A2D; color: #FFFFFF; --color-background: #0B1A2D; --color-foreground: #FFFFFF; }
 .dark { color-scheme: dark; }
-html[data-cold-intro="1"], html[data-cold-intro="1"] body { background: #0B1A2D !important; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-  .animate-hero-scroll-arrow, .animate-hero-media-settle { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .animate-hero-scroll-arrow, .animate-hero-media-settle, .setmio-logo-enter-full, .setmio-logo-enter-reload { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .setmio-logo-lime-track, .setmio-logo-lime-sweep { display: none !important; animation: none !important; }
 }
 
 @keyframes float-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .animate-float-in { animation: float-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes hero-media-settle { from { transform: scale(1.06); } to { transform: scale(1); } }
 .animate-hero-media-settle { animation: hero-media-settle 1300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes setmio-logo-enter-full {
+  0% { opacity: 0.25; transform: scale(0.95); }
+  52% { opacity: 1; transform: scale(1.015); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.setmio-logo-enter-full {
+  transform-origin: left center;
+  animation: setmio-logo-enter-full 960ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[dir="rtl"] .setmio-logo-enter-full { transform-origin: right center; }
+@keyframes setmio-logo-enter-reload {
+  0% { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+.setmio-logo-enter-reload {
+  animation: setmio-logo-enter-reload 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes setmio-logo-lime-sweep {
+  0% { opacity: 0; transform: translateX(-115%) skewX(-18deg); }
+  22% { opacity: 1; }
+  72% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(115%) skewX(-18deg); }
+}
+.setmio-logo-lime-sweep {
+  background: linear-gradient(
+    90deg,
+    rgba(183, 242, 41, 0) 0%,
+    rgba(183, 242, 41, 0.42) 48%,
+    rgba(183, 242, 41, 0.58) 54%,
+    rgba(183, 242, 41, 0) 100%
+  );
+  filter: blur(4px);
+  animation: setmio-logo-lime-sweep 1020ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dark .setmio-logo-lime-sweep {
+  background: linear-gradient(
+    90deg,
+    rgba(183, 242, 41, 0) 0%,
+    rgba(183, 242, 41, 0.32) 48%,
+    rgba(183, 242, 41, 0.48) 54%,
+    rgba(183, 242, 41, 0) 100%
+  );
+}
 @keyframes dialog-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .animate-dialog-enter { animation: dialog-enter 200ms ease-out both; }
 @keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }

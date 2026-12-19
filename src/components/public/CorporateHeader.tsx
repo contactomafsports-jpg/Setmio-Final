@@ -13,7 +13,7 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { PUBLIC_LANGUAGES, type PublicLanguageCode } from '../../lib/publicEsAr';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
-import { SetmioLogo } from '../common/SetmioLogo';
+import { PublicSetmioLogo, type PublicLogoEntranceMode } from './PublicSetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
 import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 
@@ -164,7 +164,23 @@ const renderLangFlag = (code: PublicLanguageCode) => {
   );
 };
 
-let hasPlayedHeaderEntrance = false;
+let hasPlayedLogoIntroInMemory = false;
+const LOGO_INTRO_SESSION_KEY = 'setmio_intro_played';
+
+function resolveLogoEntranceMode(): PublicLogoEntranceMode {
+  if (typeof window === 'undefined') return 'none';
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'none';
+  if (hasPlayedLogoIntroInMemory) return 'none';
+  try {
+    if (window.sessionStorage.getItem(LOGO_INTRO_SESSION_KEY) === '1') {
+      return 'reload';
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'full';
+}
+
 type HeroHeaderStage = 'top' | 'blur' | 'solid';
 type MobileDrawerGroup = 'pro' | null;
 
@@ -219,19 +235,16 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const solutionsRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
 
-  const [headerEntered, setHeaderEntered] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    if (hasPlayedHeaderEntrance) return true;
-    if (publicPage !== 'home') {
-      hasPlayedHeaderEntrance = true;
-      return true;
+  const [logoEntrance] = useState<PublicLogoEntranceMode>(() => resolveLogoEntranceMode());
+
+  useEffect(() => {
+    hasPlayedLogoIntroInMemory = true;
+    try {
+      window.sessionStorage.setItem(LOGO_INTRO_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage write errors
     }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.scrollY > 24) {
-      hasPlayedHeaderEntrance = true;
-      return true;
-    }
-    return false;
-  });
+  }, []);
 
   const common = getCorporateCommon(language);
   const solutionsCopy = getSolutionsCopy(language);
@@ -269,30 +282,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     };
   }, [publicPage]);
 
-  useEffect(() => {
-    if (headerEntered || typeof window === 'undefined') return;
-    if (
-      publicPage !== 'home' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      window.scrollY > 24
-    ) {
-      hasPlayedHeaderEntrance = true;
-      setHeaderEntered(true);
-      return;
-    }
 
-    const completeEntrance = () => {
-      hasPlayedHeaderEntrance = true;
-      setHeaderEntered(true);
-    };
-
-    window.addEventListener('setmio:hero-entrance', completeEntrance, { once: true });
-    const safetyTimer = window.setTimeout(completeEntrance, 2000);
-    return () => {
-      window.removeEventListener('setmio:hero-entrance', completeEntrance);
-      window.clearTimeout(safetyTimer);
-    };
-  }, [headerEntered, publicPage]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -460,23 +450,20 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           }`}
         />
         <div
-          className={`relative z-10 mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1 sm:gap-3 px-3 sm:px-6 lg:px-8 transition-[transform,opacity] duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-            headerEntered ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
-          }`}
+          className="relative z-10 mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1 sm:gap-3 px-3 sm:px-6 lg:px-8"
         >
           {/* Brand Logo */}
           <a
             href="/"
             onClick={(e) => navigate('/', 'home', e)}
-            className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[108px] sm:max-w-none"
+            className="flex items-center cursor-pointer focus:outline-none shrink-0"
             title={common.nav.backToHome}
             aria-label={common.nav.backToHome}
           >
-            <SetmioLogo
-              variant="horizontal"
+            <PublicSetmioLogo
               size="sm"
-              showSubtitle={true}
               theme={isOverHero ? 'dark' : 'auto'}
+              entrance={logoEntrance}
             />
           </a>
 

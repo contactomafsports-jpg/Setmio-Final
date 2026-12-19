@@ -20,7 +20,6 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/branding/setmio-apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/branding/setmio-icon-192.png" />
-    <link rel="preload" as="image" href="/branding/setmio-horizontal-white.png" fetchpriority="high" />
     <link rel="preload" as="image" href="/media/hero.jpg" fetchpriority="high" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
@@ -28,36 +27,27 @@
         try {
           var root = document.documentElement;
           var theme = localStorage.getItem('setmio_corporate_theme');
-          if (theme === 'dark') {
+          var isDark = theme === 'dark';
+          if (isDark) {
             root.classList.remove('light');
             root.classList.add('dark');
           }
           var path = window.location.pathname || '/';
           var isHome = path === '/' || /^\/(es|gl|en|pt|fr|de|it|ca|eu|va|ar)\/?$/.test(path);
-          var played = sessionStorage.getItem('setmio_intro_played') === '1';
-          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (isHome && !played && !reduced && window.scrollY <= 24) {
-            root.setAttribute('data-cold-intro', '1');
-            root.style.backgroundColor = '#0B1A2D';
-          }
+          var preloadHref = isHome || isDark
+            ? '/branding/setmio-horizontal-white.png'
+            : '/branding/setmio-horizontal-navy.png';
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.href = preloadHref;
+          link.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(link);
         } catch (e) {}
       })();
     </script>
   </head>
   <body class="bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white antialiased selection:bg-[#B7F229] selection:text-[#0B1A2D] transition-colors duration-200">
-    <div id="setmio-preboot-splash" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:59;background:#0B1A2D;align-items:center;justify-content:center;padding:0 24px;">
-      <img src="/branding/setmio-horizontal-white.png" alt="" style="display:block;height:48px;width:auto;max-width:100%;object-fit:contain;" />
-    </div>
-    <script>
-      (function () {
-        try {
-          if (document.documentElement.getAttribute('data-cold-intro') === '1') {
-            var el = document.getElementById('setmio-preboot-splash');
-            if (el) el.style.display = 'flex';
-          }
-        } catch (e) {}
-      })();
-    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { adaptCorporateCopyToEsAr } from '../../lib/publicEsAr';
@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
-import { SetmioLogo } from '../common/SetmioLogo';
+import { PublicSetmioLogo } from './PublicSetmioLogo';
 import {
   CorporateContainer,
   CorporateEyebrow,
@@ -355,19 +355,6 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     return true;
   });
 
-  const [introStage, setIntroStage] = useState<'poise' | 'exit' | 'done'>(() => {
-    if (typeof window === 'undefined') return 'done';
-    if (hasPlayedHeroEntrance) return 'done';
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'done';
-    if (window.scrollY > 24) return 'done';
-    try {
-      if (window.sessionStorage.getItem('setmio_intro_played') === '1') return 'done';
-    } catch {
-      // Ignore storage access errors
-    }
-    return loadHomeContent().introBrand.enabled ? 'poise' : 'done';
-  });
-
   const [heroVisible, setHeroVisible] = useState<boolean>(() => !shouldAnimateHero);
 
   const reducedMotion = usePrefersReducedMotion();
@@ -528,22 +515,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     };
   }, []);
 
-  useLayoutEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.getElementById('setmio-preboot-splash')?.remove();
-    }
-  }, []);
-
-  // 0. Animación de entrada fría PWA (1,8 s) y disparo único de coreografía Hero (900-1100 ms)
+  // 0. Disparo único de coreografía Hero (sin splash de pantalla completa)
   useEffect(() => {
-    const clearColdIntroAttr = () => {
-      if (typeof document !== 'undefined') {
-        document.getElementById('setmio-preboot-splash')?.remove();
-        document.documentElement.removeAttribute('data-cold-intro');
-        document.documentElement.style.removeProperty('background-color');
-      }
-    };
-
     const triggerHeroEntrance = () => {
       hasPlayedHeroEntrance = true;
       setHeroVisible(true);
@@ -553,67 +526,19 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     };
 
     if (reducedMotion || !shouldAnimateHero) {
-      clearColdIntroAttr();
-      if (introStage !== 'done') setIntroStage('done');
       triggerHeroEntrance();
-      return () => clearColdIntroAttr();
+      return;
     }
 
-    if (introStage === 'done') {
-      clearColdIntroAttr();
-      let raf2 = 0;
-      const raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(triggerHeroEntrance);
-      });
-      return () => {
-        window.cancelAnimationFrame(raf1);
-        if (raf2) window.cancelAnimationFrame(raf2);
-        clearColdIntroAttr();
-      };
-    }
-
-    try {
-      window.sessionStorage.setItem('setmio_intro_played', '1');
-    } catch {
-      // Ignore storage write errors
-    }
-
-    const dismissNow = () => {
-      clearColdIntroAttr();
-      setIntroStage('done');
-      triggerHeroEntrance();
-    };
-
-    window.addEventListener('wheel', dismissNow, { passive: true, once: true });
-    window.addEventListener('touchstart', dismissNow, { passive: true, once: true });
-    window.addEventListener('scroll', dismissNow, { passive: true, once: true });
-    window.addEventListener('keydown', dismissNow, { once: true });
-    window.addEventListener('pointerdown', dismissNow, { passive: true, once: true });
-    window.addEventListener('click', dismissNow, { once: true });
-
-    const exitTimer = window.setTimeout(() => {
-      setIntroStage((prev) => (prev === 'poise' ? 'exit' : prev));
-      triggerHeroEntrance();
-    }, 1300);
-
-    const endTimer = window.setTimeout(() => {
-      clearColdIntroAttr();
-      setIntroStage('done');
-      triggerHeroEntrance();
-    }, 1800);
-
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(triggerHeroEntrance);
+    });
     return () => {
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(endTimer);
-      window.removeEventListener('wheel', dismissNow);
-      window.removeEventListener('touchstart', dismissNow);
-      window.removeEventListener('scroll', dismissNow);
-      window.removeEventListener('keydown', dismissNow);
-      window.removeEventListener('pointerdown', dismissNow);
-      window.removeEventListener('click', dismissNow);
-      clearColdIntroAttr();
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
     };
-  }, [introStage, reducedMotion, shouldAnimateHero]);
+  }, [reducedMotion, shouldAnimateHero]);
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
@@ -712,28 +637,6 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 0. ANIMACIÓN DE ENTRADA PWA (1,8 s total, omitible al tocar, fundido suave a Hero) */}
-      {introStage !== 'done' && !reducedMotion && (
-        <div
-          aria-hidden="true"
-          onClick={() => {
-            document.documentElement.removeAttribute('data-cold-intro');
-            document.documentElement.style.removeProperty('background-color');
-            setIntroStage('done');
-            setHeroVisible(true);
-          }}
-          className={`fixed inset-0 z-[60] bg-[#0B1A2D] flex items-center justify-center transition-opacity duration-[500ms] ease-out motion-reduce:hidden ${
-            introStage === 'exit'
-              ? 'opacity-0 pointer-events-none'
-              : 'opacity-100 pointer-events-auto cursor-pointer'
-          }`}
-        >
-          <div className="px-6">
-            <SetmioLogo variant="horizontal" theme="dark" size="xl" showSubtitle={true} />
-          </div>
-        </div>
-      )}
-
       {/* 1. HERO — Pantalla completa 100svh, composición inferior intencional y DESLIZA sobre menú móvil */}
       <section
         id="home-hero"
@@ -1046,7 +949,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               {/* Portátil: Resumen del club fiel a ClubDashboard */}
               <div className="lg:col-span-8 rounded-[24px] border border-[#E5E7EB] dark:border-white/[0.16] bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_16px_40px_rgba(3,9,20,0.5)] flex flex-col">
                 <div className="px-5 py-3 border-b border-white/[0.12] dark:border-white/[0.14] flex items-center justify-between gap-3 bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)]">
-                  <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
+                  <PublicSetmioLogo theme="dark" size="xs" />
                   <span className="text-[11px] font-medium text-white/75 dark:text-slate-300 truncate">
                     {laptopMockup.clubName} · {ex.sampleView}
                   </span>
@@ -1288,7 +1191,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     {platformCopy.whiteLabel.adminLabel}
                   </div>
                   <div className="h-5 flex items-center">
-                    <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
+                    <PublicSetmioLogo theme="dark" size="xs" />
                   </div>
                   <div className="space-y-1.5 pt-1">
                     <div className="h-2 w-4/5 rounded bg-white/20" />
