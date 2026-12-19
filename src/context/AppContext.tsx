@@ -1890,25 +1890,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const currentTenant = tenants.find((t) => t.id === currentTenantId) || tenants[0];
 
-  // Ensure club-admin active language is always enabled on the current club;
-  // automatically revert to the club's primary language if deactivated.
-  useEffect(() => {
-    if (isCorporateLanding || currentView !== 'admin' || currentTenant?.type !== 'PADEL_CLUB') {
-      return;
-    }
-    const activeCodes = getClubActiveLanguages(currentTenant).map((l) => l.code);
-    if (!activeCodes.includes(adminLanguage)) {
-      const nextPrimary = getClubDefaultLanguage(currentTenant);
-      setAdminLanguage(nextPrimary);
-    }
-  }, [
-    isCorporateLanding,
-    currentView,
-    currentTenant,
-    adminLanguage,
-    setAdminLanguage,
-  ]);
-
   // --- CONDICIONALIDAD DINÁMICA: SINGLE-SEDE VS MULTI-SEDE ---
   const [isMultiVenueOverride, setIsMultiVenueOverride] = useState<boolean | null>(() => {
     try {
@@ -3546,6 +3527,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     () => initialRoute.view === 'player' && Boolean(initialRoute.clubSlug)
   );
 
+  // Ensure club-admin and white-label player active language is always enabled on the current club;
+  // automatically revert to the club's primary language if deactivated.
+  useEffect(() => {
+    const isClubAdminScope =
+      !isCorporateLanding && currentView === 'admin' && currentTenant?.type === 'PADEL_CLUB';
+    const isWhiteLabelPlayerScope =
+      !isCorporateLanding && currentView === 'player' && isWhiteLabelPlayerPreview;
+    if (!isClubAdminScope && !isWhiteLabelPlayerScope) {
+      return;
+    }
+    const activeCodes = getClubActiveLanguages(currentTenant).map((l) => l.code);
+    if (!activeCodes.includes(adminLanguage)) {
+      const nextPrimary = getClubDefaultLanguage(currentTenant);
+      setAdminLanguage(nextPrimary);
+    }
+  }, [
+    isCorporateLanding,
+    currentView,
+    currentTenant,
+    adminLanguage,
+    setAdminLanguage,
+    isWhiteLabelPlayerPreview,
+  ]);
+
   // Garantiza que en modo demo la identidad activa corresponda siempre a la ruta y entidad visibles
   useEffect(() => {
     if (isCorporateLanding || hasSupabaseSession) return;
@@ -3611,6 +3616,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsWhiteLabelPlayerPreview(true);
     setCurrentUser(ROLE_PROFILES.PLAYER);
     setCurrentViewState('player');
+    const activeCodes = getClubActiveLanguages(currentTenant).map((l) => l.code);
+    if (!activeCodes.includes(adminLanguage)) {
+      setAdminLanguage(getClubDefaultLanguage(currentTenant));
+    }
     triggerDemoToast(
       t('white_label.player_view', 'Vista Jugador'),
       `Cargando la app del socio con la agenda, pistas y catálogo de ${currentTenant.name}`,

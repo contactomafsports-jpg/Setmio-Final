@@ -1314,8 +1314,10 @@ export function App() {
     </AppErrorBoundary>
   )}
 
-      {/* 3. Floating AI Agent (Draggable, session memory, tenant branded on public/player views) */}
-      {currentView !== 'admin' && currentView !== 'coach' && <DraggableAIAgent />}
+      {/* 3. Floating AI Agent (Draggable, session memory, hidden on admin, coach & white-label club player views) */}
+      {currentView !== 'admin' &&
+        currentView !== 'coach' &&
+        !(currentView === 'player' && isWhiteLabelPlayerPreview) && <DraggableAIAgent />}
 
       {/* 4. WhatsApp Floating CTA button */}
       <WhatsAppFloat />
@@ -1349,16 +1351,20 @@ export function App() {
       />
 
       {/* 8. Demo Action Notification Toast */}
-      {demoToast && (
+      {demoToast && (() => {
+        const isWhiteLabelToast =
+          (currentView === 'public' && !isCorporateLanding) ||
+          (currentView === 'player' && isWhiteLabelPlayerPreview);
+        return (
         <aside
           aria-label="Notificación del sistema"
           style={
-            currentView === 'public' && !isCorporateLanding
+            isWhiteLabelToast
               ? getClubThemeCssVars(currentTenant.branding)
               : undefined
           }
           className={`fixed top-16 sm:top-20 right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-4 shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-3 duration-150 ${
-            currentView === 'public' && !isCorporateLanding
+            isWhiteLabelToast
               ? 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'
               : 'bg-[#0B1A2D] border border-[#1A314D]'
           }`}
@@ -1366,7 +1372,7 @@ export function App() {
           {demoToast.type === 'success' ? (
             <CheckCircle2
               className={`w-5 h-5 shrink-0 mt-0.5 ${
-                currentView === 'public' && !isCorporateLanding
+                isWhiteLabelToast
                   ? 'text-[var(--club-emphasis-dark)]'
                   : 'text-[#B7F229]'
               }`}
@@ -1376,7 +1382,7 @@ export function App() {
           ) : (
             <Info
               className={`w-5 h-5 shrink-0 mt-0.5 ${
-                currentView === 'public' && !isCorporateLanding
+                isWhiteLabelToast
                   ? 'text-[var(--club-emphasis-dark)]'
                   : 'text-[#B7F229]'
               }`}
@@ -1397,7 +1403,8 @@ export function App() {
             <X className="w-4 h-4" />
           </button>
         </aside>
-      )}
+        );
+      })()}
     </div>
   );
 }

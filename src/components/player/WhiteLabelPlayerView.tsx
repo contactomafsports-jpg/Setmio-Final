@@ -1,0 +1,1658 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useApp } from '../../context/AppContext';
+import {
+  Home,
+  Calendar,
+  Users,
+  GraduationCap,
+  ShoppingBag,
+  MoreHorizontal,
+  Trophy,
+  Shield,
+  Activity,
+  UserRound,
+  User,
+  Bell,
+  FileText,
+  ExternalLink,
+  LogOut,
+  ArrowLeft,
+  ArrowRight,
+  ChevronRight,
+  Clock,
+  Eye,
+  EyeOff,
+  X,
+  CreditCard,
+  Search,
+  UserPlus,
+  Swords,
+  CheckCircle2,
+} from 'lucide-react';
+import { BookingFlow } from '../public/BookingFlow';
+import { OpenMatchesView } from '../public/OpenMatchesView';
+import { PlayerPublicProfileView } from '../public/PlayerPublicProfileView';
+import { PlayerHeader } from './PlayerHeader';
+import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
+import { getClubThemeCssVars } from '../../lib/clubTheme';
+import { playerT } from '../../lib/playerI18n';
+import {
+  formatEuro,
+  formatDateDdMmYyyy,
+  formatTime24h,
+  formatDateTimeDdMmYyyy24h,
+} from '../../lib/format';
+import { getAdminLocaleTag } from '../../lib/adminI18n';
+import type { Booking } from '../../types/database';
+
+type WhiteLabelPlayerTab =
+  | 'overview'
+  | 'booking'
+  | 'matches'
+  | 'academy'
+  | 'shop'
+  | 'tournaments'
+  | 'teams'
+  | 'stats'
+  | 'friends'
+  | 'profile'
+  | 'notifications';
+
+interface ClubFriend {
+  id: string;
+  name: string;
+  level: number;
+  position: 'Drive' | 'Revés' | 'Ambas';
+  matchesTogether: number;
+  status: 'available' | 'in_match' | 'offline';
+}
+
+const INITIAL_CLUB_FRIENDS: ClubFriend[] = [
+  { id: 'f-mateo', name: 'Mateo Varela', level: 4.1, position: 'Revés', matchesTogether: 14, status: 'available' },
+  { id: 'f-lucas', name: 'Lucas Piñeiro', level: 3.85, position: 'Drive', matchesTogether: 9, status: 'available' },
+  { id: 'f-david', name: 'David Castro', level: 3.75, position: 'Ambas', matchesTogether: 7, status: 'in_match' },
+  { id: 'f-diego', name: 'Diego Soto', level: 3.9, position: 'Drive', matchesTogether: 6, status: 'offline' },
+];
+
+export const WhiteLabelPlayerView: React.FC = () => {
+  const {
+    currentTenant,
+    currentUser,
+    bookings,
+    openMatches,
+    products,
+    tournaments,
+    courts,
+    venues,
+    triggerDemoToast,
+    setCurrentView,
+    logoutOrExitDemo,
+    cancelBooking,
+    switchDemoAccount,
+    activeDemoAccount,
+    adminLanguage,
+    addToCart,
+  } = useApp();
+
+  const [activeTab, setActiveTab] = useState<WhiteLabelPlayerTab>('overview');
+  const [showUpcomingPin, setShowUpcomingPin] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [bookingDetail, setBookingDetail] = useState<Booking | null>(null);
+  const [showDetailPin, setShowDetailPin] = useState(false);
+  const [tournamentFilter, setTournamentFilter] = useState<'inscribed' | 'in_progress' | 'upcoming'>('inscribed');
+
+  const [friends, setFriends] = useState<ClubFriend[]>(INITIAL_CLUB_FRIENDS);
+  const [friendSearch, setFriendSearch] = useState('');
+  const [friendPos, setFriendPos] = useState<'all' | 'Drive' | 'Revés' | 'Ambas'>('all');
+  const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const [newFriendName, setNewFriendName] = useState('');
+  const [newFriendLevel, setNewFriendLevel] = useState('3.75');
+  const [newFriendPos, setNewFriendPos] = useState<'Drive' | 'Revés' | 'Ambas'>('Drive');
+
+  const prevScopeRef = useRef(`${activeDemoAccount}:${currentUser.id}:${currentTenant.id}`);
+  useEffect(() => {
+    const next = `${activeDemoAccount}:${currentUser.id}:${currentTenant.id}`;
+    if (prevScopeRef.current !== next) {
+      prevScopeRef.current = next;
+      setActiveTab('overview');
+      setMoreSheetOpen(false);
+      setBookingDetail(null);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      }
+    }
+  }, [activeDemoAccount, currentUser.id, currentTenant.id]);
+
+  useEffect(() => {
+    if (!showUpcomingPin) return;
+    const t = window.setTimeout(() => setShowUpcomingPin(false), 8000);
+    return () => window.clearTimeout(t);
+  }, [showUpcomingPin]);
+
+  useEffect(() => {
+    if (!showDetailPin) return;
+    const t = window.setTimeout(() => setShowDetailPin(false), 8000);
+    return () => window.clearTimeout(t);
+  }, [showDetailPin]);
+
+  const navigateTab = (tab: WhiteLabelPlayerTab) => {
+    setActiveTab(tab);
+    setMoreSheetOpen(false);
+    const urls: Record<WhiteLabelPlayerTab, string> = {
+      overview: '/jugador',
+      booking: '/jugador/reservas',
+      matches: '/jugador/partidos',
+      academy: '/jugador/escuela',
+      shop: '/jugador/tienda',
+      tournaments: '/jugador/torneos',
+      teams: '/jugador/equipos',
+      stats: '/jugador/estadisticas',
+      friends: '/jugador/amigos',
+      profile: '/jugador/perfil',
+      notifications: '/jugador/perfil/notificaciones',
+    };
+    const target = urls[tab] || '/jugador';
+    if (typeof window !== 'undefined' && window.location.pathname !== target) {
+      window.history.pushState({}, '', target);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
+
+  useEffect(() => {
+    const syncFromPath = () => {
+      if (typeof window === 'undefined') return;
+      const p = window.location.pathname;
+      if (p === '/jugador/reservas' || p === '/app/reservas') setActiveTab('booking');
+      else if (p === '/jugador/partidos' || p === '/app/partidos') setActiveTab('matches');
+      else if (p === '/jugador/escuela' || p === '/app/escuela') setActiveTab('academy');
+      else if (p === '/jugador/tienda' || p === '/app/tienda') setActiveTab('shop');
+      else if (p === '/jugador/torneos' || p === '/app/torneos') setActiveTab('tournaments');
+      else if (p === '/jugador/equipos' || p === '/app/equipos') setActiveTab('teams');
+      else if (p === '/jugador/estadisticas' || p === '/app/estadisticas') setActiveTab('stats');
+      else if (p === '/jugador/amigos' || p === '/app/amigos') setActiveTab('friends');
+      else if (p === '/jugador/perfil/notificaciones' || p.endsWith('/notificaciones')) setActiveTab('notifications');
+      else if (p === '/jugador/perfil' || p === '/app/perfil') setActiveTab('profile');
+      else if (p === '/jugador' || p === '/app') setActiveTab('overview');
+    };
+    syncFromPath();
+    window.addEventListener('popstate', syncFromPath);
+    return () => window.removeEventListener('popstate', syncFromPath);
+  }, []);
+
+  const pt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
+    playerT(adminLanguage, key, params, fallback);
+
+  const localeTag = getAdminLocaleTag(adminLanguage);
+  const formatMoney = (value: number) => {
+    try {
+      return new Intl.NumberFormat(localeTag, {
+        style: 'currency',
+        currency: currentTenant.currency || 'EUR',
+      }).format(value);
+    } catch {
+      return formatEuro(value);
+    }
+  };
+
+  const isStudentTenant = currentTenant.type === 'ACADEMY' || currentTenant.type === 'COACH';
+  const clubName = currentTenant.type === 'COACH' ? currentTenant.shortName : currentTenant.name;
+  const firstName = currentUser.name.split(' ')[0] || currentUser.name;
+
+  const normalizedName = currentUser.name.split(' (')[0].trim().toLocaleLowerCase();
+  const upcomingBooking = useMemo(() => {
+    const mine = bookings.filter(
+      (b) =>
+        b.creatorId === currentUser.id ||
+        b.creatorName.split(' (')[0].trim().toLocaleLowerCase() === normalizedName
+    );
+    return mine.find(
+      (b) =>
+        new Date(b.startTime).getTime() >= Date.now() &&
+        (b.status === 'confirmed' || b.status === 'pending')
+    );
+  }, [bookings, currentUser.id, normalizedName]);
+
+  const userPendingMatch = useMemo(
+    () =>
+      openMatches.find((m) =>
+        m.players.some((p) => p.name === currentUser.name && !p.paid)
+      ),
+    [openMatches, currentUser.name]
+  );
+
+  // Strictly single-club open matches (never show rival clubs inside a white-label portal)
+  const clubOpenMatches = useMemo(() => {
+    return openMatches
+      .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
+      .filter((m) => m.status === 'open' && m.players.length < 4)
+      .slice(0, 3);
+  }, [openMatches, currentTenant.id]);
+
+  const clubProducts = useMemo(
+    () => products.filter((p) => !p.tenantId || p.tenantId === currentTenant.id),
+    [products, currentTenant.id]
+  );
+
+  const enrolledTournaments = tournaments.slice(0, 1);
+  const inProgressTournaments = tournaments.filter((tr) => tr.status === 'in_progress');
+  const upcomingTournaments = tournaments.filter(
+    (tr) => tr.status === 'registration_open' || tr.status === 'upcoming'
+  );
+
+  const myTeams = [
+    {
+      id: 'team-1',
+      name: 'Absoluto Masculino A',
+      category: '1ª Categoría · División de Honor',
+      role: 'Titular',
+      nextMatch: 'vs Club de Campo Ferrol · Dom 11:00',
+      status: 'Convocado',
+    },
+    {
+      id: 'team-2',
+      name: `Liga Social ${currentTenant.shortName}`,
+      category: 'Nivel 3.5 – 4.5',
+      role: 'Capitán de pareja',
+      nextMatch: 'vs Pareja Gómez / Permuy · Jue 19:30',
+      status: 'Confirmado',
+    },
+  ];
+
+  const handleExitPreview = () => {
+    if (currentTenant.type === 'ACADEMY') {
+      switchDemoAccount('academy', 'admin');
+    } else if (currentTenant.type === 'COACH') {
+      switchDemoAccount('coach', 'coach');
+    } else {
+      switchDemoAccount('club', 'admin');
+    }
+  };
+
+  const exitLabel =
+    currentTenant.type === 'ACADEMY'
+      ? pt('banner.backAcademy')
+      : currentTenant.type === 'COACH'
+      ? pt('banner.backCoach')
+      : pt('banner.backAdmin');
+
+  const roleSubtitle = isStudentTenant ? pt('banner.studentRole') : pt('banner.playerRole');
+
+  const primaryBtnClass =
+    'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] hover:opacity-92 transition active:scale-[0.98] cursor-pointer';
+  const emphasisTextClass =
+    'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
+  const iconTintClass =
+    'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
+
+  const desktopPrimaryNav: { id: WhiteLabelPlayerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'overview', label: pt('nav.home'), icon: Home },
+    { id: 'booking', label: pt('nav.booking'), icon: Calendar },
+    { id: 'matches', label: pt('nav.matches'), icon: Users },
+    { id: 'academy', label: pt('nav.school'), icon: GraduationCap },
+    { id: 'shop', label: pt('nav.shop'), icon: ShoppingBag },
+  ];
+
+  const desktopSecondaryNav: { id: WhiteLabelPlayerTab; label: string }[] = [
+    { id: 'tournaments', label: pt('nav.tournaments') },
+    { id: 'teams', label: pt('nav.teams') },
+    { id: 'stats', label: pt('nav.activity') },
+    { id: 'friends', label: pt('nav.friends') },
+    { id: 'profile', label: pt('nav.profile') },
+  ];
+
+  const mobileDockTabs: { id: WhiteLabelPlayerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'overview', label: pt('nav.home'), icon: Home },
+    { id: 'booking', label: pt('nav.booking'), icon: Calendar },
+    { id: 'matches', label: pt('nav.matches'), icon: Users },
+    { id: 'academy', label: pt('nav.school'), icon: GraduationCap },
+  ];
+
+  const isSecondaryTabActive =
+    activeTab === 'shop' ||
+    activeTab === 'tournaments' ||
+    activeTab === 'teams' ||
+    activeTab === 'stats' ||
+    activeTab === 'friends' ||
+    activeTab === 'profile' ||
+    activeTab === 'notifications';
+
+  const filteredFriends = friends.filter((f) => {
+    const matchesSearch = f.name.toLowerCase().includes(friendSearch.toLowerCase());
+    const matchesPos = friendPos === 'all' || f.position === friendPos;
+    return matchesSearch && matchesPos;
+  });
+
+  const detailCourt = bookingDetail ? courts.find((c) => c.id === bookingDetail.courtId) : null;
+  const detailVenue = bookingDetail?.venueId ? venues.find((v) => v.id === bookingDetail.venueId) : null;
+
+  return (
+    <div
+      data-club-whitelabel="true"
+      style={getClubThemeCssVars(currentTenant.branding)}
+      className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10 transition-colors duration-200 w-full max-w-full overflow-x-hidden"
+    >
+      {/* Discreet preview return bar using club palette */}
+      <aside
+        aria-label={roleSubtitle}
+        className="sticky top-0 z-50 h-10 bg-[var(--club-brand-dark)] border-b border-[var(--club-brand-border)] px-3.5 sm:px-6 text-white flex items-center justify-between gap-3 text-xs"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-semibold text-white/90 truncate">{clubName}</span>
+          <span className="text-white/40 hidden sm:inline" aria-hidden="true">·</span>
+          <span className="text-white/75 hidden sm:inline truncate">{roleSubtitle}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleExitPreview}
+          className="shrink-0 min-h-[28px] px-3 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-[11px] hover:opacity-90 transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+        >
+          <ArrowLeft className="w-3 h-3 shrink-0" />
+          <span>{exitLabel}</span>
+        </button>
+      </aside>
+
+      {/* Club-branded App Header */}
+      <PlayerHeader
+        onOpenPublicProfile={() => setProfileModalOpen(true)}
+        onOpenLegalModal={() => setLegalModalOpen(true)}
+      />
+
+      {/* Desktop clean pill navigation */}
+      <div className="hidden lg:block bg-white dark:bg-[#0E2239] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+        <div className="max-w-5xl mx-auto px-6">
+          <nav className="flex items-center justify-between gap-4 py-2.5" aria-label="Navegación principal">
+            <div className="flex items-center gap-1.5">
+              {desktopPrimaryNav.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => navigateTab(tab.id)}
+                    className={`min-h-[38px] px-4 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                      active
+                        ? primaryBtnClass
+                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1 border-l border-[#E5E7EB] dark:border-[#1A314D] pl-3">
+              {desktopSecondaryNav.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateTab(item.id)}
+                    className={`min-h-[34px] px-3 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#F5F7F8] dark:bg-white/[0.1] text-[#0B1A2D] dark:text-white font-bold'
+                        : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+        {/* INICIO — Play-first, low-density consumer home */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Compact Greeting */}
+            <header className="space-y-1">
+              <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight">
+                {pt('home.greeting', { name: firstName })}
+              </h1>
+              <p className="text-[13.5px] font-medium text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                <span>{clubName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{pt('home.levelMeta', { level: currentUser.playLevel.toFixed(2) })}</span>
+              </p>
+            </header>
+
+            {/* Pending Split Payment Reminder (only shown if player has an unpaid share) */}
+            {userPendingMatch && (
+              <section className="rounded-[20px] bg-amber-50 dark:bg-amber-950/35 border border-amber-300/80 dark:border-amber-700/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="text-[13px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>{pt('home.pendingPaymentTitle')}</span>
+                  </div>
+                  <p className="text-xs text-amber-800/90 dark:text-amber-100/80 tabular-nums">
+                    {pt('home.pendingPaymentDesc', {
+                      court: userPendingMatch.courtName,
+                      date: formatDateDdMmYyyy(userPendingMatch.startTime),
+                      time: formatTime24h(userPendingMatch.startTime, true),
+                    })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('matches')}
+                  className={`min-h-[44px] px-5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 ${primaryBtnClass}`}
+                >
+                  <CreditCard className="w-4 h-4 shrink-0" />
+                  <span className="tabular-nums">
+                    {pt('home.payShare', { amount: formatMoney(userPendingMatch.pricePerPlayer) })}
+                  </span>
+                </button>
+              </section>
+            )}
+
+            {/* Focal Anchor: Highlighted Next Booking */}
+            {upcomingBooking ? (
+              <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 space-y-5 shadow-[0_10px_30px_rgba(11,26,45,0.14)]">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <span>{pt('home.nextBooking')}</span>
+                  </div>
+                  <span className="text-[11px] font-bold text-white/85">
+                    {pt('home.nextBookingActive')}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                  <div>
+                    <div className="text-xs text-white/65">{pt('home.court')}</div>
+                    <div className="text-[17px] font-extrabold text-white mt-0.5 leading-snug">
+                      {upcomingBooking.courtName}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-white/65">{pt('home.schedule')}</div>
+                    <div className="text-[15px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
+                      {formatDateTimeDdMmYyyy24h(upcomingBooking.startTime)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-white/65">{pt('home.pin')}</div>
+                    <div className="flex items-center gap-2.5 mt-0.5">
+                      <span className="font-mono font-extrabold text-lg tabular-nums tracking-wider text-white">
+                        {showUpcomingPin ? (upcomingBooking.accessPin || '4829#') : '••••'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowUpcomingPin((prev) => !prev)}
+                        className="min-h-[30px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
+                        aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
+                      >
+                        {showUpcomingPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-white/75 leading-relaxed">
+                    {pt('home.lightsNote')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDetailPin(false);
+                      setBookingDetail(upcomingBooking);
+                    }}
+                    className="min-h-[42px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer shrink-0 active:scale-[0.98]"
+                  >
+                    <span>{pt('home.viewBooking')}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="text-xl font-extrabold text-white tracking-tight">
+                    {pt('home.noBookingTitle')}
+                  </h2>
+                  <p className="text-[13px] text-white/75 max-w-md">
+                    {pt('home.noBookingDesc')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('booking')}
+                  className="min-h-[44px] px-6 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer shrink-0"
+                >
+                  <Calendar className="w-4 h-4 shrink-0" />
+                  <span>{pt('home.bookCourt')}</span>
+                </button>
+              </section>
+            )}
+
+            {/* Direct Action Pair: Book a Court + Open Matches */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <button
+                type="button"
+                onClick={() => navigateTab('booking')}
+                className={`rounded-[20px] p-5 text-left flex items-center justify-between gap-4 min-h-[84px] ${primaryBtnClass}`}
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-[16px] font-extrabold tracking-tight">
+                    {pt('home.bookCourt')}
+                  </div>
+                  <div className="text-xs opacity-80">
+                    {pt('home.bookCourtDesc')}
+                  </div>
+                </div>
+                <div className="w-11 h-11 rounded-full bg-white/15 dark:bg-black/10 flex items-center justify-center shrink-0">
+                  <Calendar className="w-5 h-5" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateTab('matches')}
+                className="rounded-[20px] p-5 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)]/50 dark:hover:border-[var(--club-emphasis-dark)]/50 text-left flex items-center justify-between gap-4 min-h-[84px] transition cursor-pointer active:scale-[0.99]"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-[16px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                    {pt('home.openMatches')}
+                  </div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400">
+                    {pt('home.openMatchesDesc')}
+                  </div>
+                </div>
+                <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${iconTintClass}`}>
+                  <Users className="w-5 h-5" />
+                </div>
+              </button>
+            </div>
+
+            {/* Upcoming Open Matches at THIS club (hairline list, no stacked KPI boxes) */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-3 px-0.5">
+                <h2 className="text-[17px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  {pt('home.upcomingMatchesTitle')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('matches')}
+                  className={`text-xs font-bold inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0 ${emphasisTextClass}`}
+                >
+                  <span>{pt('home.viewAllMatches')}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {clubOpenMatches.length === 0 ? (
+                  <div className="p-6 text-center space-y-2">
+                    <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                      {pt('home.noMatches')}
+                    </p>
+                  </div>
+                ) : (
+                  clubOpenMatches.map((match) => {
+                    const freeSpots = Math.max(0, 4 - match.players.length);
+                    return (
+                      <div
+                        key={match.id}
+                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] font-bold text-[#0B1A2D] dark:text-white">
+                            <span>{match.courtName}</span>
+                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                            <span className="tabular-nums font-semibold text-[13px]">
+                              {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+                            <span>{pt('home.levelMeta', { level: `${match.minLevel.toFixed(1)}–${match.maxLevel.toFixed(1)}` })}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className={`font-semibold ${emphasisTextClass}`}>
+                              {pt(freeSpots === 1 ? 'home.spotsFree' : 'home.spotsFreePlural', { count: freeSpots })}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                          <div className="text-right">
+                            <span className="font-mono font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white">
+                              {formatMoney(match.pricePerPlayer)}
+                            </span>
+                            <span className="text-[11px] text-[#64748B] dark:text-slate-400 ml-1">
+                              {pt('home.perPlayer')}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigateTab('matches')}
+                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                          >
+                            {pt('home.joinMatch')}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+
+            {/* Clean Consumer Club Shortcuts (hairline rows, NO stat panels) */}
+            <section className="space-y-3">
+              <h2 className="text-[17px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white px-0.5">
+                {pt('home.shortcutsTitle')}
+              </h2>
+
+              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {[
+                  {
+                    id: 'academy' as const,
+                    icon: GraduationCap,
+                    title: pt('home.shortcutSchool'),
+                    desc: pt('home.shortcutSchoolDesc'),
+                  },
+                  {
+                    id: 'shop' as const,
+                    icon: ShoppingBag,
+                    title: pt('home.shortcutShop'),
+                    desc: pt('home.shortcutShopDesc'),
+                  },
+                  {
+                    id: 'stats' as const,
+                    icon: Activity,
+                    title: pt('home.shortcutActivity'),
+                    desc: pt('home.shortcutActivityDesc'),
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTab(item.id)}
+                      className="w-full min-h-[68px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-white/[0.04] transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconTintClass}`}>
+                          <Icon className="w-[18px] h-[18px]" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                            {item.title}
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                            {item.desc}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* RESERVAR */}
+        {activeTab === 'booking' && (
+          <div className="animate-in fade-in duration-150">
+            <BookingFlow />
+          </div>
+        )}
+
+        {/* PARTIDAS */}
+        {activeTab === 'matches' && (
+          <div className="animate-in fade-in duration-150">
+            <OpenMatchesView />
+          </div>
+        )}
+
+        {/* ESCUELA Y CLASES */}
+        {activeTab === 'academy' && (
+          <div className="space-y-5 animate-in fade-in duration-150">
+            <header className="space-y-1">
+              <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                {pt('school.title')}
+              </h1>
+              <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                {pt('school.subtitle')}
+              </p>
+            </header>
+
+            <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+              <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className={`text-xs font-bold ${emphasisTextClass}`}>
+                    Grupo activo
+                  </div>
+                  <h2 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Perfeccionamiento · Nivel 3.5 – 4.5
+                  </h2>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Laura Senra · Martes y jueves · 19:30 – 20:30
+                  </p>
+                </div>
+                <div className="sm:text-right shrink-0">
+                  <div className="text-xs text-[#64748B] dark:text-slate-400">Asistencia</div>
+                  <div className={`text-base font-extrabold font-mono tabular-nums mt-0.5 ${emphasisTextClass}`}>
+                    14 / 16 sesiones
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 sm:px-5 bg-[#F5F7F8]/70 dark:bg-[#071220]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">
+                  <strong>Próxima clase:</strong> Mañana a las 19:30. Salida de pared y bloqueo en red.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerDemoToast(
+                      'Asistencia confirmada',
+                      'Tu plaza para la próxima clase ha quedado confirmada.',
+                      'success'
+                    )
+                  }
+                  className={`min-h-[38px] px-4 rounded-full font-bold text-xs shrink-0 inline-flex items-center justify-center gap-1.5 ${primaryBtnClass}`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Confirmar asistencia</span>
+                </button>
+              </div>
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
+                Últimas sesiones
+              </h2>
+              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {[
+                  { title: 'Revés y control desde el fondo', meta: '60 min · Laura Senra', note: 'Completada' },
+                  { title: 'Volea y transición a red', meta: '60 min · Laura Senra', note: 'Completada' },
+                  { title: 'Salida de pared y globo', meta: '60 min · Laura Senra', note: 'Completada' },
+                ].map((cls, i) => (
+                  <div key={i} className="p-4 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                        {cls.title}
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                        {cls.meta}
+                      </div>
+                    </div>
+                    <span className={`font-semibold shrink-0 ${emphasisTextClass}`}>
+                      {cls.note}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* TIENDA DEL CLUB */}
+        {activeTab === 'shop' && (
+          <div className="space-y-5 animate-in fade-in duration-150">
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div className="space-y-1">
+                <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  {pt('shop.title')}
+                </h1>
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                  {pt('shop.subtitle')}
+                </p>
+              </div>
+              <span className={`text-xs font-bold shrink-0 ${emphasisTextClass}`}>
+                {pt('shop.memberPrice')}
+              </span>
+            </header>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {clubProducts.map((product) => {
+                const memberPrice = product.price * 0.85;
+                return (
+                  <article
+                    key={product.id}
+                    className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden">
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
+                          {product.brand} · {product.category}
+                        </div>
+                        <h3 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 leading-snug">
+                          {product.name}
+                        </h3>
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 leading-relaxed">
+                          {product.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-400 line-through tabular-nums">
+                          {formatMoney(product.price)}
+                        </div>
+                        <div className={`font-mono font-extrabold text-[17px] tabular-nums leading-tight ${emphasisTextClass}`}>
+                          {formatMoney(memberPrice)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          addToCart({ ...product, price: Number(memberPrice.toFixed(2)) }, 1);
+                          triggerDemoToast(
+                            'Añadido a tu cesta',
+                            `${product.name} añadido con precio socio.`,
+                            'success'
+                          );
+                        }}
+                        className={`min-h-[40px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                      >
+                        {pt('shop.reserve')}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* COMPETICIONES */}
+        {activeTab === 'tournaments' && (
+          <div className="space-y-5 animate-in fade-in duration-150">
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-1">
+                <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  {pt('tournaments.title')}
+                </h1>
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                  {pt('tournaments.subtitle')}
+                </p>
+              </div>
+
+              <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full flex items-center gap-1 self-start sm:self-auto">
+                {[
+                  { id: 'inscribed' as const, label: `Inscrito (${enrolledTournaments.length})` },
+                  { id: 'in_progress' as const, label: `En juego (${inProgressTournaments.length})` },
+                  { id: 'upcoming' as const, label: `Próximas (${upcomingTournaments.length})` },
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setTournamentFilter(sub.id)}
+                    className={`min-h-[34px] px-3 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
+                      tournamentFilter === sub.id
+                        ? primaryBtnClass
+                        : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+            </header>
+
+            <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+              {(tournamentFilter === 'inscribed'
+                ? enrolledTournaments
+                : tournamentFilter === 'in_progress'
+                ? inProgressTournaments
+                : upcomingTournaments
+              ).map((tr) => (
+                <div key={tr.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className={`text-xs font-bold ${emphasisTextClass}`}>
+                      {tournamentFilter === 'inscribed'
+                        ? 'Pareja confirmada'
+                        : tournamentFilter === 'in_progress'
+                        ? 'En juego'
+                        : 'Inscripción abierta'}
+                    </div>
+                    <h3 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                      {tr.title}
+                    </h3>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {tr.dates}
+                      {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)} / jugador` : ''}
+                    </p>
+                  </div>
+                  {tournamentFilter === 'upcoming' ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerDemoToast(
+                          'Solicitud enviada',
+                          `Te has preinscrito en ${tr.title}.`,
+                          'success'
+                        )
+                      }
+                      className={`min-h-[40px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                    >
+                      Inscribirme
+                    </button>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300 shrink-0">
+                      Viernes · 19:00
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* EQUIPOS */}
+        {activeTab === 'teams' && (
+          <div className="space-y-5 animate-in fade-in duration-150">
+            <header className="space-y-1">
+              <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                {pt('teams.title')}
+              </h1>
+              <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                {pt('teams.subtitle')}
+              </p>
+            </header>
+
+            <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+              {myTeams.map((team) => (
+                <div key={team.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                      {team.role} · <span className={emphasisTextClass}>{team.status}</span>
+                    </div>
+                    <h3 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                      {team.name}
+                    </h3>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
+                      {team.category} · {team.nextMatch}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerDemoToast(
+                        'Asistencia confirmada',
+                        `Confirmada tu participación con ${team.name}.`,
+                        'success'
+                      )
+                    }
+                    className={`min-h-[40px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* MI ACTIVIDAD (moved off Inicio so Home stays play-first) */}
+        {activeTab === 'stats' && (
+          <div className="space-y-5 animate-in fade-in duration-150">
+            <header className="space-y-1">
+              <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                {pt('activity.title')}
+              </h1>
+              <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                {pt('activity.subtitle')}
+              </p>
+            </header>
+
+            <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+              <div className="p-5 flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400">Nivel actual</div>
+                  <div className={`text-2xl font-extrabold font-mono tabular-nums mt-0.5 ${emphasisTextClass}`}>
+                    {currentUser.playLevel.toFixed(2)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-[#64748B] dark:text-slate-400">Partidos jugados</div>
+                  <div className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white mt-0.5">
+                    34
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-5 space-y-2.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Partidos ganados</span>
+                  <span className={`font-mono font-bold tabular-nums ${emphasisTextClass}`}>22 (65%)</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)]"
+                    style={{ width: '65%' }}
+                  />
+                </div>
+                <div className="flex justify-between text-[#64748B] dark:text-slate-400 tabular-nums pt-1">
+                  <span>Posición habitual: Revés</span>
+                  <span>Tie-breaks: 8 de 11</span>
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
+                Últimos partidos
+              </h2>
+              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {[
+                  { rival: 'vs Castro / Vello', score: '6-4, 7-5', outcome: 'Victoria' },
+                  { rival: 'vs Gómez / Permuy', score: '4-6, 5-7', outcome: 'Derrota' },
+                  { rival: 'vs Soto / Díaz', score: '6-2, 6-3', outcome: 'Victoria' },
+                ].map((m, idx) => (
+                  <div key={idx} className="p-4 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white">{m.rival}</div>
+                      <div className="text-xs font-mono tabular-nums text-[#64748B] dark:text-slate-400 mt-0.5">{m.score}</div>
+                    </div>
+                    <span
+                      className={`font-bold shrink-0 ${
+                        m.outcome === 'Victoria' ? emphasisTextClass : 'text-[#64748B] dark:text-slate-400'
+                      }`}
+                    >
+                      {m.outcome}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* COMPAÑEROS DE JUEGO */}
+        {activeTab === 'friends' && (
+          <div className="space-y-5 animate-in fade-in duration-150">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  {pt('friends.title')}
+                </h1>
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                  {pt('friends.subtitle')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddFriendOpen(true)}
+                className={`min-h-[42px] px-5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 self-start sm:self-auto ${primaryBtnClass}`}
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Añadir compañero</span>
+              </button>
+            </header>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+                <input
+                  type="text"
+                  value={friendSearch}
+                  onChange={(e) => setFriendSearch(e.target.value)}
+                  placeholder="Buscar por nombre..."
+                  className="w-full min-h-[44px] pl-10 pr-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[var(--club-primary)] dark:focus:ring-[var(--club-accent)]"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto">
+                {(['all', 'Drive', 'Revés', 'Ambas'] as const).map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    onClick={() => setFriendPos(pos)}
+                    className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition cursor-pointer ${
+                      friendPos === pos
+                        ? `${primaryBtnClass} border-transparent`
+                        : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                    }`}
+                  >
+                    {pos === 'all' ? 'Todos' : pos}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+              {filteredFriends.length === 0 ? (
+                <div className="p-8 text-center text-xs text-[#64748B] dark:text-slate-400">
+                  No se encontraron compañeros con ese filtro.
+                </div>
+              ) : (
+                filteredFriends.map((f) => {
+                  const initials = f.name
+                    .split(' ')
+                    .slice(0, 2)
+                    .map((n) => n[0])
+                    .join('')
+                    .toUpperCase();
+                  return (
+                    <div key={f.id} className="p-4 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] font-bold text-xs flex items-center justify-center shrink-0">
+                          {initials}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                            {f.name}
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                            Nivel {f.level.toFixed(2)} · {f.position} · {f.matchesTogether} partidos juntos
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerDemoToast(
+                              'Invitación enviada',
+                              `Has invitado a ${f.name} a jugar.`,
+                              'success'
+                            );
+                            navigateTab('matches');
+                          }}
+                          className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold ${primaryBtnClass}`}
+                        >
+                          Invitar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            triggerDemoToast(
+                              'Reto enviado',
+                              `${f.name} ha recibido tu propuesta de partido.`,
+                              'info'
+                            )
+                          }
+                          aria-label={`Proponer partido a ${f.name}`}
+                          className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 flex items-center justify-center cursor-pointer"
+                        >
+                          <Swords className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* MI PERFIL */}
+        {activeTab === 'profile' && (
+          <PlayerPublicProfileView
+            playerId="user-player-carlos"
+            onBack={() => navigateTab('overview')}
+            onOpenNotifications={() => navigateTab('notifications')}
+          />
+        )}
+
+        {/* PREFERENCIAS DE AVISOS */}
+        {activeTab === 'notifications' && (
+          <PlayerNotificationPreferences onBack={() => navigateTab('profile')} />
+        )}
+      </main>
+
+      {/* Mobile 5-slot Bottom Dock (Admin-aligned geometry, club palette) */}
+      <nav
+        aria-label="Navegación inferior"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center"
+      >
+        {mobileDockTabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => navigateTab(tab.id)}
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition cursor-pointer ${
+                active
+                  ? `${emphasisTextClass} font-bold`
+                  : 'text-[#64748B] dark:text-slate-400 font-medium'
+              }`}
+            >
+              <Icon className="w-[21px] h-[21px]" />
+              <span className="text-[11px] leading-none truncate max-w-full">{tab.label}</span>
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => setMoreSheetOpen(true)}
+          className={`min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition cursor-pointer ${
+            moreSheetOpen || isSecondaryTabActive
+              ? `${emphasisTextClass} font-bold`
+              : 'text-[#64748B] dark:text-slate-400 font-medium'
+          }`}
+          aria-label={pt('nav.moreTitle')}
+        >
+          <MoreHorizontal className="w-[21px] h-[21px]" />
+          <span className="text-[11px] leading-none truncate max-w-full">{pt('nav.more')}</span>
+        </button>
+      </nav>
+
+      {/* "Más" Bottom Sheet (Mobile) */}
+      {moreSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={getClubThemeCssVars(currentTenant.branding)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={pt('nav.moreTitle')}
+            className="lg:hidden fixed inset-0 z-[110] flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs animate-in fade-in duration-150"
+            onClick={() => setMoreSheetOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-h-[82dvh] rounded-t-[24px] bg-white dark:bg-[#0E2239] border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
+            >
+              <div className="w-10 h-1 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
+              <div className="px-5 py-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
+                <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                  {pt('nav.moreTitle')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setMoreSheetOpen(false)}
+                  aria-label={pt('nav.close')}
+                  className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto px-4 py-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                {[
+                  { id: 'shop' as const, label: pt('nav.shop'), icon: ShoppingBag },
+                  { id: 'tournaments' as const, label: pt('nav.tournaments'), icon: Trophy },
+                  { id: 'teams' as const, label: pt('nav.teams'), icon: Shield },
+                  { id: 'stats' as const, label: pt('nav.activity'), icon: Activity },
+                  { id: 'friends' as const, label: pt('nav.friends'), icon: UserRound },
+                  { id: 'profile' as const, label: pt('nav.profile'), icon: User },
+                  { id: 'notifications' as const, label: pt('nav.notifications'), icon: Bell },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTab(item.id)}
+                      className="w-full min-h-[52px] px-2 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconTintClass}`}>
+                          <Icon className="w-[18px] h-[18px]" />
+                        </span>
+                        <span className={`text-[14.5px] font-bold ${active ? emphasisTextClass : 'text-[#0B1A2D] dark:text-white'}`}>
+                          {item.label}
+                        </span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                    </button>
+                  );
+                })}
+
+                <div className="pt-2 space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreSheetOpen(false);
+                      setLegalModalOpen(true);
+                    }}
+                    className="w-full min-h-[46px] px-2 flex items-center gap-3 text-[13.5px] font-semibold text-[#64748B] dark:text-slate-300 cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span>{pt('nav.legal')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreSheetOpen(false);
+                      setCurrentView('public');
+                    }}
+                    className={`w-full min-h-[46px] px-2 flex items-center gap-3 text-[13.5px] font-bold cursor-pointer ${emphasisTextClass}`}
+                  >
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                    <span>{pt('nav.publicWeb')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreSheetOpen(false);
+                      logoutOrExitDemo();
+                    }}
+                    className="w-full min-h-[46px] px-2 flex items-center gap-3 text-[13.5px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>{pt('nav.exit')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Consumer-friendly Booking Detail Sheet (zero admin controls, club-branded) */}
+      {bookingDetail &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={getClubThemeCssVars(currentTenant.branding)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={pt('home.nextBooking')}
+            className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-[#071220]/75 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150"
+            onClick={() => setBookingDetail(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-lg max-h-[88dvh] rounded-t-[24px] sm:rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
+            >
+              <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+                <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                  {bookingDetail.courtName}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setBookingDetail(null)}
+                  aria-label={pt('nav.close')}
+                  className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                <div className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="text-xs text-[var(--club-emphasis-dark)] font-bold">
+                        {detailVenue?.name || currentTenant.name}
+                      </div>
+                      <div className="text-[15px] font-extrabold font-mono tabular-nums">
+                        {formatDateTimeDdMmYyyy24h(bookingDetail.startTime)}
+                      </div>
+                      <div className="text-xs text-white/75">
+                        {detailCourt?.courtType || 'Pista cubierta'}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xl font-extrabold font-mono tabular-nums">
+                        {formatMoney(bookingDetail.totalPrice || 28)}
+                      </div>
+                      <div className="text-[11px] text-white/75">Confirmada</div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/12 flex items-center justify-between">
+                    <span className="text-xs text-white/75">{pt('home.pin')}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-extrabold tracking-wider tabular-nums">
+                        {showDetailPin ? (bookingDetail.accessPin || '4829#') : '••••'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowDetailPin((p) => !p)}
+                        className="px-2.5 py-1 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {showDetailPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showDetailPin ? pt('home.hidePin') : pt('home.showPin')}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {bookingDetail.participants && bookingDetail.participants.length > 0 && (
+                  <div className="rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                    {bookingDetail.participants.map((p, i) => (
+                      <div key={i} className="px-4 py-3 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#0B1A2D] dark:text-white">{p.name}</span>
+                        <span className={`font-bold tabular-nums ${p.paid ? emphasisTextClass : 'text-amber-600 dark:text-amber-400'}`}>
+                          {p.paid ? 'Pagado' : 'Pendiente'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
+                  {pt('home.lightsNote')} Cancelación gratuita hasta {currentTenant.settings.cancellationWindowHours} h antes.
+                </p>
+              </div>
+
+              <div className="px-5 py-4 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    cancelBooking(bookingDetail.id);
+                    setBookingDetail(null);
+                  }}
+                  className="min-h-[44px] px-4 rounded-full text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 transition cursor-pointer"
+                >
+                  Cancelar reserva
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBookingDetail(null)}
+                  className={`min-h-[44px] px-6 rounded-full text-xs font-bold ${primaryBtnClass}`}
+                >
+                  {pt('nav.close')}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal: Perfil público */}
+      {profileModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={getClubThemeCssVars(currentTenant.branding)}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-xs overflow-y-auto"
+            onClick={() => setProfileModalOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-4xl max-h-[90dvh] overflow-y-auto bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[24px] p-4 sm:p-6 shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                aria-label={pt('nav.close')}
+                className="sticky top-0 float-right w-10 h-10 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center cursor-pointer z-10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <PlayerPublicProfileView
+                playerId="user-player-carlos"
+                onBack={() => setProfileModalOpen(false)}
+                onOpenNotifications={() => {
+                  setProfileModalOpen(false);
+                  navigateTab('notifications');
+                }}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal: Normativa */}
+      {legalModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={getClubThemeCssVars(currentTenant.branding)}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-xs"
+            onClick={() => setLegalModalOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[24px] p-6 space-y-4 max-h-[85dvh] overflow-y-auto text-[#0B1A2D] dark:text-slate-100"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-extrabold">{pt('nav.legal')}</h2>
+                <button
+                  type="button"
+                  onClick={() => setLegalModalOpen(false)}
+                  aria-label={pt('nav.close')}
+                  className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-3 text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
+                <p><strong className="text-[#0B1A2D] dark:text-white">Club:</strong> {currentTenant.name} · {currentTenant.address}</p>
+                <p><strong className="text-[#0B1A2D] dark:text-white">Cancelaciones:</strong> Sin coste hasta {currentTenant.settings.cancellationWindowHours} horas antes del inicio.</p>
+                <p><strong className="text-[#0B1A2D] dark:text-white">Uso de pistas:</strong> Calzado específico de pádel obligatorio. No se permite vidrio en pista.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLegalModalOpen(false)}
+                className={`w-full min-h-[44px] rounded-full text-xs font-bold ${primaryBtnClass}`}
+              >
+                {pt('nav.close')}
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal: Añadir compañero */}
+      {addFriendOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={getClubThemeCssVars(currentTenant.branding)}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-xs"
+            onClick={() => setAddFriendOpen(false)}
+          >
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newFriendName.trim()) return;
+                setFriends((prev) => [
+                  {
+                    id: `f-${Date.now()}`,
+                    name: newFriendName.trim(),
+                    level: parseFloat(newFriendLevel) || 3.75,
+                    position: newFriendPos,
+                    matchesTogether: 0,
+                    status: 'available',
+                  },
+                  ...prev,
+                ]);
+                setNewFriendName('');
+                setAddFriendOpen(false);
+                triggerDemoToast('Compañero añadido', 'Ya puedes invitarle a tus partidas.', 'success');
+              }}
+              className="w-full max-w-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[24px] p-6 space-y-4 text-[#0B1A2D] dark:text-slate-100"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold">Añadir compañero</h2>
+                <button
+                  type="button"
+                  onClick={() => setAddFriendOpen(false)}
+                  aria-label={pt('nav.close')}
+                  className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-3 text-xs">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Nombre</span>
+                  <input
+                    type="text"
+                    required
+                    value={newFriendName}
+                    onChange={(e) => setNewFriendName(e.target.value)}
+                    placeholder="Ej. Mario Gómez"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Nivel</span>
+                    <select
+                      value={newFriendLevel}
+                      onChange={(e) => setNewFriendLevel(e.target.value)}
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
+                    >
+                      {[1.5, 2.0, 2.5, 3.0, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5].map((l) => (
+                        <option key={l} value={l.toFixed(2)}>{l.toFixed(2)}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Lado</span>
+                    <select
+                      value={newFriendPos}
+                      onChange={(e) => setNewFriendPos(e.target.value as 'Drive' | 'Revés' | 'Ambas')}
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
+                    >
+                      <option value="Drive">Drive</option>
+                      <option value="Revés">Revés</option>
+                      <option value="Ambas">Ambas</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setAddFriendOpen(false)}
+                  className="min-h-[44px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-xs font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className={`min-h-[44px] px-5 rounded-full text-xs font-bold ${primaryBtnClass}`}
+                >
+                  Guardar
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};
+
+export default WhiteLabelPlayerView;

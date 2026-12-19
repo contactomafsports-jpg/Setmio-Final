@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  Bell,
   Smartphone,
   MessageCircle,
   Mail,
-  CheckCircle2,
   Save,
   Moon,
-  Clock,
   Trophy,
   Calendar,
   Wallet,
@@ -25,16 +22,14 @@ interface PlayerNotificationPreferencesProps {
 export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferencesProps> = ({
   onBack,
 }) => {
-  const { currentUser, currentTenant, triggerDemoToast } = useApp();
+  const { currentUser, currentTenant, triggerDemoToast, isWhiteLabelPlayerPreview } = useApp();
 
-  // Canales de Recepción
   const [channels, setChannels] = useState({
     push: true,
     whatsapp: true,
     email: false,
   });
 
-  // Preferencias Granulares
   const [preferences, setPreferences] = useState({
     levelMatches: true,
     bookingReminders: true,
@@ -44,7 +39,6 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
     shopPromos: false,
   });
 
-  // Horario Silencioso
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(true);
   const [quietStart, setQuietStart] = useState('23:00');
   const [quietEnd, setQuietEnd] = useState('08:30');
@@ -52,381 +46,281 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     triggerDemoToast(
-      'Preferencias Actualizadas',
-      'Tus canales de notificación y filtros de avisos se han guardado con éxito.',
+      'Preferencias guardadas',
+      'Tus canales y avisos han quedado actualizados.',
       'success'
     );
   };
 
+  const accentBtnClass = isWhiteLabelPlayerPreview
+    ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] hover:opacity-90'
+    : 'bg-emerald-600 hover:bg-emerald-500 text-white';
+
+  const emphasisTextClass = isWhiteLabelPlayerPreview
+    ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+    : 'text-emerald-600 dark:text-emerald-400';
+
+  const iconBoxClass = isWhiteLabelPlayerPreview
+    ? 'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+    : 'bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400';
+
+  const toggleCheckedClass = isWhiteLabelPlayerPreview
+    ? 'peer-checked:bg-[var(--club-primary)] dark:peer-checked:bg-[var(--club-accent)]'
+    : 'peer-checked:bg-emerald-600';
+
+  const channelItems = [
+    {
+      key: 'push' as const,
+      icon: Smartphone,
+      title: 'Avisos en la app',
+      desc: 'Alertas al momento en tu móvil o navegador.',
+      status: channels.push ? 'Activo' : 'Desactivado',
+    },
+    {
+      key: 'whatsapp' as const,
+      icon: MessageCircle,
+      title: 'WhatsApp',
+      desc: 'Recordatorios de reservas y partidas en tu número.',
+      status: channels.whatsapp ? 'Activo · +34 611 22 33 44' : 'Desactivado',
+    },
+    {
+      key: 'email' as const,
+      icon: Mail,
+      title: 'Correo electrónico',
+      desc: 'Confirmaciones y resúmenes de tus reservas.',
+      status: channels.email ? currentUser.email || 'Activo' : 'Desactivado',
+    },
+  ];
+
+  const alertRows = [
+    {
+      key: 'levelMatches' as const,
+      icon: Trophy,
+      title: 'Partidas abiertas de tu nivel',
+      desc: 'Te avisamos cuando queda una plaza libre para tu nivel.',
+    },
+    {
+      key: 'bookingReminders' as const,
+      icon: Calendar,
+      title: 'Recordatorios de reserva',
+      desc: 'Aviso 2 horas antes con tu pista y acceso.',
+    },
+    {
+      key: 'tournaments' as const,
+      icon: ShieldCheck,
+      title: 'Torneos y ligas',
+      desc: 'Apertura de inscripciones y horarios de tus partidos.',
+    },
+    {
+      key: 'academyMessages' as const,
+      icon: GraduationCap,
+      title: 'Escuela y clases',
+      desc: 'Cambios de horario y avisos de tu entrenador.',
+    },
+    {
+      key: 'walletAlerts' as const,
+      icon: Wallet,
+      title: 'Saldo y devoluciones',
+      desc: 'Avisos cuando se actualiza tu saldo en el club.',
+    },
+    {
+      key: 'shopPromos' as const,
+      icon: Tag,
+      title: 'Novedades de la tienda',
+      desc: 'Promociones y descuentos exclusivos para socios.',
+    },
+  ];
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6 text-slate-900 dark:text-slate-100 pb-12 animate-in fade-in duration-150">
-      {/* Top Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <form
+      onSubmit={handleSave}
+      className="max-w-3xl mx-auto space-y-5 text-[#0B1A2D] dark:text-slate-100 pb-10 animate-in fade-in duration-150"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-              title="Volver"
+              className="w-10 h-10 min-w-[40px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+              aria-label="Volver"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+              <ArrowLeft className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
             </button>
           )}
-          <div>
-            <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Bell className="w-3.5 h-3.5" />
-              <span>{currentTenant.name} · Área del Jugador</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">
-              Preferencias de Notificaciones
+          <div className="min-w-0">
+            <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white truncate">
+              Preferencias de avisos
             </h1>
+            <p className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+              {currentTenant.shortName || currentTenant.name} · Elige cómo y qué quieres recibir
+            </p>
           </div>
         </div>
 
         <button
-          type="button"
-          onClick={handleSave}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+          type="submit"
+          className={`min-h-[42px] px-5 rounded-full font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98] ${accentBtnClass}`}
         >
-          <Save className="w-4 h-4" />
+          <Save className="w-3.5 h-3.5" />
           <span>Guardar</span>
         </button>
       </div>
 
-      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Elige por qué canales deseas recibir convocatorias de partidas, avisos de reservas y comunicaciones del club. Tus datos se tratan de forma privada bajo normativa europea.
-      </p>
-
-      {/* 1. Selector de Canales Principales */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-emerald-500" />
-          <span>Tus Canales Preferidos de Recepción</span>
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Push App */}
-          <div
-            onClick={() => setChannels({ ...channels, push: !channels.push })}
-            className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between space-y-3 ${
-              channels.push
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-500 shadow-2xs'
-                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 opacity-60'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="p-2 rounded-xl bg-emerald-500 text-white shadow-2xs">
-                <Smartphone className="w-4 h-4" />
+      {/* Canales */}
+      <section className="space-y-2.5">
+        <h2 className="text-[13px] font-bold text-[#64748B] dark:text-slate-400 px-1">
+          Canales
+        </h2>
+        <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+          {channelItems.map((item) => {
+            const Icon = item.icon;
+            const enabled = channels[item.key];
+            return (
+              <div key={item.key} className="p-4 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                    <Icon className="w-[18px] h-[18px]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[14px] text-[#0B1A2D] dark:text-white leading-snug">
+                      {item.title}
+                    </div>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug">
+                      {item.desc}
+                    </p>
+                    <span className={`text-[11px] font-semibold mt-0.5 block ${enabled ? emphasisTextClass : 'text-slate-400'}`}>
+                      {item.status}
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    onChange={(e) => setChannels({ ...channels, [item.key]: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div
+                    className={`w-10 h-6 bg-slate-200 dark:bg-[#071220] border border-transparent dark:border-[#1A314D] rounded-full peer after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:shadow-xs after:transition-transform peer-checked:after:translate-x-4 ${toggleCheckedClass}`}
+                  />
+                </label>
               </div>
-              <span className={`w-2.5 h-2.5 rounded-full ${channels.push ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-            </div>
-            <div>
-              <div className="font-bold text-xs text-slate-900 dark:text-white">Push en App Móvil</div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                Avisos instantáneos en la app del club y navegador.
-              </p>
-            </div>
-            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-              {channels.push ? 'Recomendado (Activo)' : 'Desactivado'}
-            </div>
-          </div>
-
-          {/* WhatsApp */}
-          <div
-            onClick={() => setChannels({ ...channels, whatsapp: !channels.whatsapp })}
-            className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between space-y-3 ${
-              channels.whatsapp
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-500 shadow-2xs'
-                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 opacity-60'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="p-2 rounded-xl bg-emerald-600 text-white shadow-2xs">
-                <MessageCircle className="w-4 h-4" />
-              </div>
-              <span className={`w-2.5 h-2.5 rounded-full ${channels.whatsapp ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-            </div>
-            <div>
-              <div className="font-bold text-xs text-slate-900 dark:text-white">WhatsApp Directo</div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                Convocatorias oficiales al móvil registrado.
-              </p>
-            </div>
-            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-              {channels.whatsapp ? '+34 611 22 33 44 (Activo)' : 'Desactivado'}
-            </div>
-          </div>
-
-          {/* Email */}
-          <div
-            onClick={() => setChannels({ ...channels, email: !channels.email })}
-            className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between space-y-3 ${
-              channels.email
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-500 shadow-2xs'
-                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 opacity-60'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="p-2 rounded-xl bg-indigo-600 text-white shadow-2xs">
-                <Mail className="w-4 h-4" />
-              </div>
-              <span className={`w-2.5 h-2.5 rounded-full ${channels.email ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-            </div>
-            <div>
-              <div className="font-bold text-xs text-slate-900 dark:text-white">Correo Electrónico</div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                Recibos de pago y extractos de reservas.
-              </p>
-            </div>
-            <div className="text-[10px] font-bold text-slate-500">
-              {channels.email ? `${currentUser.email || 'carlos@padel.es'}` : 'Desactivado'}
-            </div>
-          </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* 2. Tipos de Notificaciones a Recibir */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-amber-500" />
-          <span>Tipos de Avisos que Deseo Recibir</span>
-        </h3>
-
-        <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-          {/* Convocatorias de mi nivel */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 shrink-0">
-                <Trophy className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-xs text-slate-900 dark:text-white">
-                  Partidas abiertas de mi nivel Play!
+      {/* Tipos de avisos */}
+      <section className="space-y-2.5">
+        <h2 className="text-[13px] font-bold text-[#64748B] dark:text-slate-400 px-1">
+          Qué avisos recibir
+        </h2>
+        <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+          {alertRows.map((row) => {
+            const Icon = row.icon;
+            const enabled = preferences[row.key];
+            return (
+              <div key={row.key} className="p-4 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                    <Icon className="w-[18px] h-[18px]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[14px] text-[#0B1A2D] dark:text-white leading-snug">
+                      {row.title}
+                    </div>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug">
+                      {row.desc}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Avisos inmediatos cuando se abre una plaza en partidas de nivel afín a tu rating.
-                </p>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    onChange={(e) => setPreferences({ ...preferences, [row.key]: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div
+                    className={`w-10 h-6 bg-slate-200 dark:bg-[#071220] border border-transparent dark:border-[#1A314D] rounded-full peer after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:shadow-xs after:transition-transform peer-checked:after:translate-x-4 ${toggleCheckedClass}`}
+                  />
+                </label>
               </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={preferences.levelMatches}
-                onChange={(e) =>
-                  setPreferences({ ...preferences, levelMatches: e.target.checked })
-                }
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
-          </div>
-
-          {/* Recordatorios de reservas */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 shrink-0">
-                <Calendar className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-xs text-slate-900 dark:text-white">
-                  Recordatorios de reservas (2h antes)
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Aviso con tu pista asignada y previsión meteorológica antes de saltar a la cancha.
-                </p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={preferences.bookingReminders}
-                onChange={(e) =>
-                  setPreferences({ ...preferences, bookingReminders: e.target.checked })
-                }
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
-          </div>
-
-          {/* Torneos y competiciones */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 shrink-0">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-xs text-slate-900 dark:text-white">
-                  Torneos y ligas del club
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Apertura de inscripciones para torneos federados, open y ligas sociales.
-                </p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={preferences.tournaments}
-                onChange={(e) =>
-                  setPreferences({ ...preferences, tournaments: e.target.checked })
-                }
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
-          </div>
-
-          {/* Escuela y clases particulares */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-cyan-50 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-xs text-slate-900 dark:text-white">
-                  Clases y avisos de entrenadores
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Mensajes de tus profesores, cambios de horario o plazas libres en grupos técnicos.
-                </p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={preferences.academyMessages}
-                onChange={(e) =>
-                  setPreferences({ ...preferences, academyMessages: e.target.checked })
-                }
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
-          </div>
-
-          {/* Saldo monedero */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 shrink-0">
-                <Wallet className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-xs text-slate-900 dark:text-white">
-                  Movimientos de saldo monedero
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Avisos de recarga completada, devoluciones y bonificaciones de fidelidad.
-                </p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={preferences.walletAlerts}
-                onChange={(e) =>
-                  setPreferences({ ...preferences, walletAlerts: e.target.checked })
-                }
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
-          </div>
-
-          {/* Promociones y tienda */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-400 shrink-0">
-                <Tag className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-xs text-slate-900 dark:text-white">
-                  Ofertas Pro Shop y descuentos exclusivos
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Promociones en palas oficiales, accesorios y textil con descuento de socio.
-                </p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={preferences.shopPromos}
-                onChange={(e) =>
-                  setPreferences({ ...preferences, shopPromos: e.target.checked })
-                }
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
-          </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* 3. Modo Silencioso / No Molestar */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">
-              <Moon className="w-4 h-4" />
+      {/* Horario silencioso */}
+      <section className="space-y-2.5">
+        <h2 className="text-[13px] font-bold text-[#64748B] dark:text-slate-400 px-1">
+          Descanso
+        </h2>
+        <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] p-4 space-y-3.5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                <Moon className="w-[18px] h-[18px]" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-[14px] text-[#0B1A2D] dark:text-white leading-snug">
+                  Horario no molestar
+                </div>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug">
+                  Pausa los avisos durante la noche.
+                </p>
+              </div>
             </div>
-            <div>
-              <h4 className="font-bold text-xs text-slate-900 dark:text-white">
-                Horario No Molestar
-              </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Pausa el envío de avisos y llamadas WhatsApp en horario nocturno.
-              </p>
-            </div>
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={quietHoursEnabled}
+                onChange={(e) => setQuietHoursEnabled(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div
+                className={`w-10 h-6 bg-slate-200 dark:bg-[#071220] border border-transparent dark:border-[#1A314D] rounded-full peer after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:shadow-xs after:transition-transform peer-checked:after:translate-x-4 ${toggleCheckedClass}`}
+              />
+            </label>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={quietHoursEnabled}
-              onChange={(e) => setQuietHoursEnabled(e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
-          </label>
+
+          {quietHoursEnabled && (
+            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+              <label className="flex items-center gap-2">
+                <span className="text-[#64748B] dark:text-slate-400 font-semibold">Desde</span>
+                <input
+                  type="time"
+                  value={quietStart}
+                  onChange={(e) => setQuietStart(e.target.value)}
+                  className="min-h-[40px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white"
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <span className="text-[#64748B] dark:text-slate-400 font-semibold">Hasta</span>
+                <input
+                  type="time"
+                  value={quietEnd}
+                  onChange={(e) => setQuietEnd(e.target.value)}
+                  className="min-h-[40px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white"
+                />
+              </label>
+            </div>
+          )}
         </div>
+      </section>
 
-        {quietHoursEnabled && (
-          <div className="flex items-center gap-3 pt-2 text-xs border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="text-slate-500 font-bold">Desde:</span>
-              <input
-                type="time"
-                value={quietStart}
-                onChange={(e) => setQuietStart(e.target.value)}
-                className="px-2.5 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs font-mono font-bold"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-slate-500 font-bold">Hasta:</span>
-              <input
-                type="time"
-                value={quietEnd}
-                onChange={(e) => setQuietEnd(e.target.value)}
-                className="px-2.5 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs font-mono font-bold"
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Botón Guardar Inferior */}
-      <div className="pt-2 flex justify-end">
+      <div className="pt-1 flex justify-end">
         <button
-          type="button"
-          onClick={handleSave}
-          className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg transition flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+          type="submit"
+          className={`w-full sm:w-auto min-h-[46px] px-6 rounded-full font-bold text-sm transition inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${accentBtnClass}`}
         >
           <Save className="w-4 h-4" />
-          <span>Guardar Mis Preferencias de Notificación</span>
+          <span>Guardar preferencias</span>
         </button>
       </div>
-    </div>
+    </form>
   );
 };
 

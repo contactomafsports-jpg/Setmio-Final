@@ -44,6 +44,7 @@ import { OpenMatchesView } from '../public/OpenMatchesView';
 import { PlayerHeader } from './PlayerHeader';
 import { PlayerPublicProfileView } from '../public/PlayerPublicProfileView';
 import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
+import { WhiteLabelPlayerView } from './WhiteLabelPlayerView';
 import { ReservationDrawer, ReservationDrawerData } from '../admin/ReservationDrawer';
 import { CorporateLayout } from '../public/CorporateLayout';
 import { SetmioCorporateLanding } from '../public/SetmioCorporateLanding';
@@ -361,6 +362,11 @@ export const PlayerPortal: React.FC = () => {
   const enrolledTournaments = tournaments.slice(0, 1);
   const inProgressTournaments = tournaments.filter((t) => t.status === 'in_progress');
   const upcomingTournamentsList = tournaments.filter((t) => t.status === 'registration_open' || t.status === 'upcoming');
+
+  // White-label club player/student view (isolated design system & club branding)
+  if (isWhiteLabelPlayerPreview) {
+    return <WhiteLabelPlayerView />;
+  }
 
   // ESTADO 1: Usuario No Registrado / Visitante
   // Renderiza la Web corporativa pública oficial de Setmio con opciones de registro/login
