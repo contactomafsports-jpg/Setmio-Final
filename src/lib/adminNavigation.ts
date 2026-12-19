@@ -133,6 +133,10 @@ export function getAdminNavConfig(
     Array.isArray(venues) &&
     venues.length > 1;
 
+  const countryRaw = (currentTenant?.country || '').trim().toLowerCase();
+  const isSpainClub =
+    !countryRaw || countryRaw === 'españa' || countryRaw === 'spain' || countryRaw === 'es';
+
   let primaryItems: AdminNavItem[] = [];
   let secondaryItems: AdminNavItem[] = [];
   let roleTitle = 'Setmio Pro';
@@ -611,10 +615,12 @@ export function getAdminNavConfig(
       },
       {
         id: 'invoicing',
-        label: 'Facturación & AEAT',
+        label: isSpainClub ? 'Facturación & AEAT' : 'Facturación',
         icon: Receipt,
-        desc: 'Dashboard financiero, facturas y Veri*factu AEAT',
-        badge: 'Veri*factu',
+        desc: isSpainClub
+          ? 'Dashboard financiero, facturas y Veri*factu AEAT'
+          : 'Dashboard financiero y facturas',
+        ...(isSpainClub ? { badge: 'Veri*factu' } : {}),
         isPrimary: false,
       },
       {
