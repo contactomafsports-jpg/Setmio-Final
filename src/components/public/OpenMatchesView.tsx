@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
-import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatLevelEs } from '../../lib/format';
 import {
   Plus,
   Calendar,
@@ -227,13 +227,13 @@ export const OpenMatchesView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-[#1A314D]">
         <div className="space-y-2 max-w-2xl">
           <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-            Partidos Abiertos Play! · Split 1/4
+            Partidas abiertas · Pago por plaza
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
             Partidas Abiertas en {currentTenant.shortName}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Únete a partidas niveladas por ELO decimal, asegura tu plaza con pago dividido automático y disfruta del pádel sin complicaciones.
+            Únete a partidas equilibradas por nivel, paga solo tu plaza y disfruta del pádel sin complicaciones.
           </p>
         </div>
 
@@ -322,7 +322,7 @@ export const OpenMatchesView: React.FC = () => {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums">
                       <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                        ELO {m.minLevel.toFixed(2)}–{m.maxLevel.toFixed(2)}
+                        Nivel {formatLevelEs(m.minLevel)}–{formatLevelEs(m.maxLevel)}
                       </span>
                       <span className="text-slate-300 dark:text-slate-600">·</span>
                       <span className={isFull ? 'text-slate-500' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold'}>
@@ -331,7 +331,7 @@ export const OpenMatchesView: React.FC = () => {
                           : `${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''}`}
                       </span>
                       <span className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className="text-slate-500 dark:text-slate-400">Split 1/4</span>
+                      <span className="text-slate-500 dark:text-slate-400">Pago por plaza</span>
                     </div>
 
                     <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
@@ -388,7 +388,7 @@ export const OpenMatchesView: React.FC = () => {
                       <div
                         key={idx}
                         className="relative"
-                        title={`${p.name} · Nivel ${p.level.toFixed(2)} (${p.position}) · ${p.paid ? 'Pagado' : 'Pendiente de pago'}`}
+                        title={`${p.name} · Nivel ${formatLevelEs(p.level)} (${p.position}) · ${p.paid ? 'Pagado' : 'Pendiente de pago'}`}
                       >
                         <div
                           className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border ${
@@ -787,9 +787,9 @@ export const OpenMatchesView: React.FC = () => {
               </div>
 
               <div className="p-3.5 space-y-1">
-                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">Nivel ELO</span>
+                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">Nivel</span>
                 <div className="font-mono tabular-nums font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-sm">
-                  {selectedMatchForDetail.minLevel.toFixed(2)} – {selectedMatchForDetail.maxLevel.toFixed(2)}
+                  {formatLevelEs(selectedMatchForDetail.minLevel)} – {formatLevelEs(selectedMatchForDetail.maxLevel)}
                 </div>
                 <span className="text-[11px] text-slate-500">Partida nivelada</span>
               </div>
@@ -823,7 +823,7 @@ export const OpenMatchesView: React.FC = () => {
 
                     <div className="flex items-center gap-2.5">
                       <span className="font-mono tabular-nums font-bold text-xs text-[#0B1A2D] dark:text-slate-200">
-                        Niv {p.level.toFixed(2)}
+                        Nivel {formatLevelEs(p.level)}
                       </span>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                         p.paid
@@ -940,7 +940,7 @@ export const OpenMatchesView: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                    Nivel Mínimo (ELO)
+                    Nivel mínimo
                   </label>
                   <select
                     value={minLevel}
@@ -949,14 +949,14 @@ export const OpenMatchesView: React.FC = () => {
                   >
                     {ELO_SCALE.map((lvl) => (
                       <option key={`pub-min-${lvl}`} value={lvl}>
-                        Nivel {lvl.toFixed(2)}
+                        Nivel {formatLevelEs(lvl)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                    Nivel Máximo (ELO)
+                    Nivel máximo
                   </label>
                   <select
                     value={maxLevel}
@@ -965,7 +965,7 @@ export const OpenMatchesView: React.FC = () => {
                   >
                     {ELO_SCALE.map((lvl) => (
                       <option key={`pub-max-${lvl}`} value={lvl}>
-                        Nivel {lvl.toFixed(2)}
+                        Nivel {formatLevelEs(lvl)}
                       </option>
                     ))}
                   </select>

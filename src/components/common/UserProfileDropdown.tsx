@@ -11,6 +11,7 @@ import {
   Globe,
   Check,
   X,
+  Calendar,
 } from 'lucide-react';
 import { OfficialFlag } from './OfficialFlag';
 import { i18n } from '../../i18n';
@@ -23,10 +24,13 @@ import {
   AdminLanguageCode,
 } from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
+import { getClubThemeCssVars, getLuminance } from '../../lib/clubTheme';
+import { playerT } from '../../lib/playerI18n';
 
 interface UserProfileDropdownProps {
   variant?: 'admin' | 'player' | 'coach';
   onOpenProfileModal?: () => void;
+  onOpenMyBookings?: () => void;
   onSelectTab?: (tab: AdminTab) => void;
   onOpenLegalModal?: () => void;
 }
@@ -34,6 +38,7 @@ interface UserProfileDropdownProps {
 export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
   variant = 'admin',
   onOpenProfileModal,
+  onOpenMyBookings,
   onSelectTab,
 }) => {
   const {
@@ -130,6 +135,22 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     language: isClubScopedLang ? adminLanguage : undefined,
   });
 
+  const clubThemeVars = isWhiteLabelClubPlayer
+    ? getClubThemeCssVars(currentTenant.branding)
+    : undefined;
+
+  const wlPrimaryHex = currentTenant.branding?.primaryColor?.trim() || '#0B1A2D';
+  const wlAccentHex = currentTenant.branding?.accentColor?.trim() || '#B7F229';
+  const wlActiveBg = isDark ? wlAccentHex : wlPrimaryHex;
+  const wlActiveInk = getLuminance(wlActiveBg) > 0.2 ? '#0B1A2D' : '#FFFFFF';
+  const activePillInlineStyle: React.CSSProperties | undefined = isWhiteLabelClubPlayer
+    ? {
+        backgroundColor: wlActiveBg,
+        borderColor: wlActiveBg,
+        color: wlActiveInk,
+      }
+    : undefined;
+
   const focusRingClass = isWhiteLabelClubPlayer
     ? 'focus-visible:ring-[var(--club-primary)] dark:focus-visible:ring-[var(--club-accent)]'
     : 'focus-visible:ring-[#B7F229]';
@@ -140,7 +161,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     ? 'text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
     : 'text-[#B7F229] bg-[#0B1A2D] dark:bg-[#132A45]';
   const activePillClass = isWhiteLabelClubPlayer
-    ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:border-[var(--club-accent)] dark:text-[var(--club-accent-ink)] font-bold'
+    ? 'font-bold shadow-2xs'
     : 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] font-bold';
   const darkAccentTextClass = isWhiteLabelClubPlayer
     ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
@@ -259,7 +280,10 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
       {/* MENÚ DESPLEGABLE DESKTOP (hidden sm:block) + SHEET MÓVIL LIGERO (sm:hidden via portal) */}
       {isOpen && (
-        <div className="hidden sm:block absolute right-0 mt-2.5 w-[296px] rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-3.5 z-50 animate-in fade-in-50 zoom-in-95 duration-150 text-[#0B1A2D] dark:text-slate-100">
+        <div
+          style={clubThemeVars}
+          className="hidden sm:block absolute right-0 mt-2.5 w-[296px] rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-3.5 z-50 animate-in fade-in-50 zoom-in-95 duration-150 text-[#0B1A2D] dark:text-slate-100"
+        >
           {/* Cabecera compacta de usuario */}
           <div className="flex items-center gap-3 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
             <div
@@ -363,6 +387,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                           selectMenuLanguage(l.code);
                           setIsLanguageExpanded(false);
                         }}
+                        style={isSelected ? activePillInlineStyle : undefined}
                         className={`inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-full text-[11.5px] whitespace-nowrap shrink-0 transition cursor-pointer border ${
                           isSelected
                             ? activePillClass
@@ -394,6 +419,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                       setIsOpen(false);
                       switchDemoAccount(activeDemoAccount, option.subRole);
                     }}
+                    style={option.active ? activePillInlineStyle : undefined}
                     className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1 border ${
                       option.active
                         ? activePillClass
@@ -404,7 +430,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     {option.brand === 'Marca blanca' && (
                       <span
                         className={`text-[9.5px] font-semibold ${
-                          option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
+                          option.active ? 'opacity-90' : 'text-[#64748B] dark:text-slate-400'
                         }`}
                       >
                         · {useClubLabels ? option.brandLabel : option.brand}
@@ -418,6 +444,20 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
           {/* Acciones ligeras */}
           <div className="pt-1.5 space-y-0.5">
+            {isWhiteLabelClubPlayer && onOpenMyBookings && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onOpenMyBookings();
+                }}
+                className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[13px] font-semibold transition text-left cursor-pointer"
+              >
+                <Calendar className={`w-4 h-4 ${secondaryIconClass} shrink-0`} />
+                <span>{playerT(adminLanguage, 'nav.myBookings')}</span>
+              </button>
+            )}
+
             {variant !== 'admin' && (
               <button
                 type="button"
@@ -457,6 +497,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            style={clubThemeVars}
             role="dialog"
             aria-modal="true"
             aria-label={useClubLabels ? adminT(adminLanguage, 'nav.account') : 'Cuenta'}
@@ -590,6 +631,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                                 selectMenuLanguage(l.code);
                                 setIsLanguageExpanded(false);
                               }}
+                              style={isSelected ? activePillInlineStyle : undefined}
                               className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 transition cursor-pointer border ${
                                 isSelected
                                   ? activePillClass
@@ -622,6 +664,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                             setIsOpen(false);
                             switchDemoAccount(activeDemoAccount, option.subRole);
                           }}
+                          style={option.active ? activePillInlineStyle : undefined}
                           className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center gap-1 border ${
                             option.active
                               ? activePillClass
@@ -632,7 +675,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                           {option.brand === 'Marca blanca' && (
                             <span
                               className={`text-[10px] font-semibold ${
-                                option.active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-400'
+                                option.active ? 'opacity-90' : 'text-[#64748B] dark:text-slate-400'
                               }`}
                             >
                               · {useClubLabels ? option.brandLabel : option.brand}
@@ -646,6 +689,20 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
                 {/* Lista ligera de acciones */}
                 <div className="py-1.5 space-y-0.5">
+                  {isWhiteLabelClubPlayer && onOpenMyBookings && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOpen(false);
+                        onOpenMyBookings();
+                      }}
+                      className="w-full min-h-[46px] flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[14px] font-semibold transition text-left cursor-pointer"
+                    >
+                      <Calendar className={`w-4 h-4 ${secondaryIconClass} shrink-0`} />
+                      <span>{playerT(adminLanguage, 'nav.myBookings')}</span>
+                    </button>
+                  )}
+
                   {variant !== 'admin' && (
                     <button
                       type="button"

@@ -13,12 +13,14 @@ import { playerT } from '../../lib/playerI18n';
 interface PlayerHeaderProps {
   onToggleMobileDrawer?: () => void;
   onOpenPublicProfile?: () => void;
+  onOpenMyBookings?: () => void;
   onOpenLegalModal?: () => void;
 }
 
 export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
   onToggleMobileDrawer,
   onOpenPublicProfile,
+  onOpenMyBookings,
   onOpenLegalModal,
 }) => {
   const {
@@ -135,6 +137,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
           <UserProfileDropdown
             variant="player"
             onOpenProfileModal={onOpenPublicProfile}
+            onOpenMyBookings={onOpenMyBookings}
             onOpenLegalModal={onOpenLegalModal}
           />
         </div>

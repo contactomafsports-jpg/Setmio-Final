@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { formatEuro, formatLevelEs } from '../../lib/format';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
 import {
   ArrowLeft,
@@ -296,7 +297,7 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
             <div className="flex-1 space-y-3">
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-mono">
                 <span className="px-2.5 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold tabular-nums">
-                  Nivel {player.level.toFixed(2)}
+                  Nivel {formatLevelEs(player.level)}
                 </span>
                 <span className="text-slate-300">·</span>
                 <span className="text-slate-300">{currentTenant.name}</span>
@@ -333,7 +334,7 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                     Saldo en Monedero
                   </span>
                   <div className="text-3xl font-extrabold font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] mt-1">
-                    {(player.balance || 24.50).toFixed(2)} €
+                    {formatEuro(player.balance || 24.50)}
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">Activo para reservas y tienda</span>
                 </div>
@@ -371,7 +372,7 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                 </div>
 
                 <div className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                  {player.level.toFixed(2)}
+                  {formatLevelEs(player.level)}
                 </div>
 
                 <div className="flex items-end justify-between gap-2 pt-2 h-16">
@@ -463,7 +464,7 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                             {p.name}
                           </div>
                           <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                            Niv {p.level.toFixed(2)} · {p.matchesTogether} partidos
+                            Nivel {formatLevelEs(p.level)} · {p.matchesTogether} partidos
                           </div>
                         </div>
                       </div>

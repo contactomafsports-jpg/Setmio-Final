@@ -29,6 +29,8 @@ import {
   UserPlus,
   Swords,
   CheckCircle2,
+  MapPin,
+  CalendarCheck,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
 import { OpenMatchesView } from '../public/OpenMatchesView';
@@ -44,11 +46,12 @@ import {
   formatDateTimeDdMmYyyy24h,
 } from '../../lib/format';
 import { getAdminLocaleTag } from '../../lib/adminI18n';
-import type { Booking } from '../../types/database';
+import type { Booking, OpenMatch } from '../../types/database';
 
 type WhiteLabelPlayerTab =
   | 'overview'
   | 'booking'
+  | 'my-bookings'
   | 'matches'
   | 'academy'
   | 'shop'
@@ -102,6 +105,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [bookingDetail, setBookingDetail] = useState<Booking | null>(null);
   const [showDetailPin, setShowDetailPin] = useState(false);
+  const [myBookingsFilter, setMyBookingsFilter] = useState<'upcoming' | 'past'>('upcoming');
   const [tournamentFilter, setTournamentFilter] = useState<'inscribed' | 'in_progress' | 'upcoming'>('inscribed');
 
   const [friends, setFriends] = useState<ClubFriend[]>(INITIAL_CLUB_FRIENDS);
@@ -144,6 +148,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     const urls: Record<WhiteLabelPlayerTab, string> = {
       overview: '/jugador',
       booking: '/jugador/reservas',
+      'my-bookings': '/jugador/mis-reservas',
       matches: '/jugador/partidos',
       academy: '/jugador/escuela',
       shop: '/jugador/tienda',
@@ -167,7 +172,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
     const syncFromPath = () => {
       if (typeof window === 'undefined') return;
       const p = window.location.pathname;
-      if (p === '/jugador/reservas' || p === '/app/reservas') setActiveTab('booking');
+      if (p === '/jugador/mis-reservas' || p === '/app/mis-reservas') setActiveTab('my-bookings');
+      else if (p === '/jugador/reservas' || p === '/app/reservas') setActiveTab('booking');
       else if (p === '/jugador/partidos' || p === '/app/partidos') setActiveTab('matches');
       else if (p === '/jugador/escuela' || p === '/app/escuela') setActiveTab('academy');
       else if (p === '/jugador/tienda' || p === '/app/tienda') setActiveTab('shop');
@@ -199,30 +205,110 @@ export const WhiteLabelPlayerView: React.FC = () => {
     }
   };
 
+  const formatLevel = (value: number) => {
+    try {
+      return new Intl.NumberFormat(localeTag, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(value);
+    } catch {
+      return value.toFixed(2).replace('.', ',');
+    }
+  };
+
+  const resolveVenueLabel = (
+    venueId?: string,
+    venueShortName?: string,
+    venueName?: string
+  ): string => {
+    const matched = venueId ? venues.find((v) => v.id === venueId) : null;
+    if (matched?.shortName) return matched.shortName;
+    if (venueShortName) return venueShortName;
+    if (venueName) return venueName.split('·')[0].trim();
+    if (matched?.name) return matched.name.split('·')[0].trim();
+    return currentTenant.shortName || currentTenant.name;
+  };
+
   const isStudentTenant = currentTenant.type === 'ACADEMY' || currentTenant.type === 'COACH';
   const clubName = currentTenant.type === 'COACH' ? currentTenant.shortName : currentTenant.name;
   const firstName = currentUser.name.split(' ')[0] || currentUser.name;
 
   const normalizedName = currentUser.name.split(' (')[0].trim().toLocaleLowerCase();
-  const upcomingBooking = useMemo(() => {
-    const mine = bookings.filter(
-      (b) =>
-        b.creatorId === currentUser.id ||
-        b.creatorName.split(' (')[0].trim().toLocaleLowerCase() === normalizedName
-    );
-    return mine.find(
-      (b) =>
-        new Date(b.startTime).getTime() >= Date.now() &&
-        (b.status === 'confirmed' || b.status === 'pending')
-    );
-  }, [bookings, currentUser.id, normalizedName]);
+  const cleanPerson = (name?: string) => (name || '').split(' (')[0].trim().toLocaleLowerCase();
+
+  type PlayerActivityItem =
+    | { kind: 'booking'; id: string; startMs: number; booking: Booking; venueLabel: string }
+    | { kind: 'match'; id: string; startMs: number; match: OpenMatch; venueLabel: string };
+
+  const { upcomingItems, pastItems } = useMemo(() => {
+    const nowMs = Date.now();
+    const myBookings = bookings
+      .filter((b) => !b.tenantId || b.tenantId === currentTenant.id)
+      .filter(
+        (b) =>
+          b.creatorId === currentUser.id ||
+          cleanPerson(b.creatorName) === normalizedName ||
+          (b.participants || []).some((p) => cleanPerson(p.name) === normalizedName)
+      );
+
+    const myMatches = openMatches
+      .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
+      .filter(
+        (m) =>
+          cleanPerson(m.creatorName) === normalizedName ||
+          m.players.some((p) => cleanPerson(p.name) === normalizedName)
+      );
+
+    const upcoming: PlayerActivityItem[] = [];
+    const past: PlayerActivityItem[] = [];
+
+    for (const b of myBookings) {
+      const startMs = new Date(b.startTime).getTime();
+      const endMs = b.endTime ? new Date(b.endTime).getTime() : startMs + 90 * 60 * 1000;
+      const item: PlayerActivityItem = {
+        kind: 'booking',
+        id: `b-${b.id}`,
+        startMs: Number.isNaN(startMs) ? 0 : startMs,
+        booking: b,
+        venueLabel: resolveVenueLabel(b.venueId, b.venueShortName, b.venueName),
+      };
+      if ((b.status === 'confirmed' || b.status === 'pending') && endMs >= nowMs) {
+        upcoming.push(item);
+      } else {
+        past.push(item);
+      }
+    }
+
+    for (const m of myMatches) {
+      const startMs = new Date(m.startTime).getTime();
+      const endMs = startMs + (m.durationMinutes || 90) * 60 * 1000;
+      const item: PlayerActivityItem = {
+        kind: 'match',
+        id: `m-${m.id}`,
+        startMs: Number.isNaN(startMs) ? 0 : startMs,
+        match: m,
+        venueLabel: resolveVenueLabel(m.venueId, m.venueShortName, m.venueName),
+      };
+      if ((m.status === 'open' || m.status === 'full') && endMs >= nowMs) {
+        upcoming.push(item);
+      } else {
+        past.push(item);
+      }
+    }
+
+    upcoming.sort((a, b) => a.startMs - b.startMs);
+    past.sort((a, b) => b.startMs - a.startMs);
+    return { upcomingItems: upcoming, pastItems: past };
+  }, [bookings, openMatches, currentTenant.id, currentUser.id, normalizedName, venues]);
+
+  const nextActivity = upcomingItems[0] || null;
 
   const userPendingMatch = useMemo(
     () =>
-      openMatches.find((m) =>
-        m.players.some((p) => p.name === currentUser.name && !p.paid)
-      ),
-    [openMatches, currentUser.name]
+      openMatches
+        .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
+        .find((m) => m.players.some((p) => cleanPerson(p.name) === normalizedName && !p.paid)),
+    [openMatches, currentTenant.id, normalizedName]
   );
 
   // Strictly single-club open matches (never show rival clubs inside a white-label portal)
@@ -298,6 +384,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
   ];
 
   const desktopSecondaryNav: { id: WhiteLabelPlayerTab; label: string }[] = [
+    { id: 'my-bookings', label: pt('nav.myBookings') },
     { id: 'tournaments', label: pt('nav.tournaments') },
     { id: 'teams', label: pt('nav.teams') },
     { id: 'stats', label: pt('nav.activity') },
@@ -313,6 +400,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
   ];
 
   const isSecondaryTabActive =
+    activeTab === 'my-bookings' ||
     activeTab === 'shop' ||
     activeTab === 'tournaments' ||
     activeTab === 'teams' ||
@@ -360,6 +448,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
       {/* Club-branded App Header */}
       <PlayerHeader
         onOpenPublicProfile={() => setProfileModalOpen(true)}
+        onOpenMyBookings={() => navigateTab('my-bookings')}
         onOpenLegalModal={() => setLegalModalOpen(true)}
       />
 
@@ -425,7 +514,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               <p className="text-[13.5px] font-medium text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                 <span>{clubName}</span>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{pt('home.levelMeta', { level: currentUser.playLevel.toFixed(2) })}</span>
+                <span className="tabular-nums">{pt('home.levelMeta', { level: formatLevel(currentUser.playLevel) })}</span>
               </p>
             </header>
 
@@ -458,68 +547,137 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </section>
             )}
 
-            {/* Focal Anchor: Highlighted Next Booking */}
-            {upcomingBooking ? (
-              <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 space-y-5 shadow-[0_10px_30px_rgba(11,26,45,0.14)]">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--club-emphasis-dark)]">
-                    <Clock className="w-4 h-4 shrink-0" />
-                    <span>{pt('home.nextBooking')}</span>
+            {/* Focal Anchor: Highlighted Next Booking or Next Match (with date, time, court, venue) */}
+            {nextActivity ? (
+              nextActivity.kind === 'booking' ? (
+                <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 space-y-5 shadow-[0_10px_30px_rgba(11,26,45,0.14)]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                      <CalendarCheck className="w-4 h-4 shrink-0" />
+                      <span>{pt('home.nextBooking')}</span>
+                    </div>
+                    <span className="text-[11px] font-bold text-white/85">
+                      {nextActivity.booking.status === 'pending'
+                        ? pt('home.nextBookingPending')
+                        : pt('home.nextBookingActive')}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-bold text-white/85">
-                    {pt('home.nextBookingActive')}
-                  </span>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-                  <div>
-                    <div className="text-xs text-white/65">{pt('home.court')}</div>
-                    <div className="text-[17px] font-extrabold text-white mt-0.5 leading-snug">
-                      {upcomingBooking.courtName}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.court')}</div>
+                      <div className="text-[16px] font-extrabold text-white mt-0.5 leading-snug">
+                        {nextActivity.booking.courtName}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.venue')}</div>
+                      <div className="text-[14px] font-bold text-white/95 mt-1 leading-snug flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--club-emphasis-dark)]" />
+                        <span className="truncate">{nextActivity.venueLabel}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.schedule')}</div>
+                      <div className="text-[14px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
+                        {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.pin')}</div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="font-mono font-extrabold text-base tabular-nums tracking-wider text-white">
+                          {showUpcomingPin ? (nextActivity.booking.accessPin || '4829#') : '••••'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowUpcomingPin((prev) => !prev)}
+                          className="min-h-[30px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
+                          aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
+                        >
+                          {showUpcomingPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          <span>{showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <div className="text-xs text-white/65">{pt('home.schedule')}</div>
-                    <div className="text-[15px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
-                      {formatDateTimeDdMmYyyy24h(upcomingBooking.startTime)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-white/65">{pt('home.pin')}</div>
-                    <div className="flex items-center gap-2.5 mt-0.5">
-                      <span className="font-mono font-extrabold text-lg tabular-nums tracking-wider text-white">
-                        {showUpcomingPin ? (upcomingBooking.accessPin || '4829#') : '••••'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowUpcomingPin((prev) => !prev)}
-                        className="min-h-[30px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
-                        aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
-                      >
-                        {showUpcomingPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        <span>{showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
 
-                <div className="pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-xs text-white/75 leading-relaxed">
-                    {pt('home.lightsNote')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDetailPin(false);
-                      setBookingDetail(upcomingBooking);
-                    }}
-                    className="min-h-[42px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer shrink-0 active:scale-[0.98]"
-                  >
-                    <span>{pt('home.viewBooking')}</span>
-                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                  </button>
-                </div>
-              </section>
+                  <div className="pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => navigateTab('my-bookings')}
+                      className="text-xs font-semibold text-white/85 hover:text-white underline-offset-4 hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
+                    >
+                      <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDetailPin(false);
+                        setBookingDetail(nextActivity.booking);
+                      }}
+                      className="min-h-[42px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer shrink-0 active:scale-[0.98]"
+                    >
+                      <span>{pt('home.viewBooking')}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 space-y-5 shadow-[0_10px_30px_rgba(11,26,45,0.14)]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                      <Users className="w-4 h-4 shrink-0" />
+                      <span>{pt('home.nextMatch')}</span>
+                    </div>
+                    <span className="text-[11px] font-bold text-white/85">
+                      {pt('home.nextMatchJoined')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.court')}</div>
+                      <div className="text-[16px] font-extrabold text-white mt-0.5 leading-snug">
+                        {nextActivity.match.courtName}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.venue')}</div>
+                      <div className="text-[14px] font-bold text-white/95 mt-1 leading-snug flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--club-emphasis-dark)]" />
+                        <span className="truncate">{nextActivity.venueLabel}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.schedule')}</div>
+                      <div className="text-[14px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
+                        {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => navigateTab('my-bookings')}
+                      className="text-xs font-semibold text-white/85 hover:text-white underline-offset-4 hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
+                    >
+                      <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTab('matches')}
+                      className="min-h-[42px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer shrink-0 active:scale-[0.98]"
+                    >
+                      <span>{pt('home.viewMatch')}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+                </section>
+              )
             ) : (
               <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
@@ -530,14 +688,23 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     {pt('home.noBookingDesc')}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigateTab('booking')}
-                  className="min-h-[44px] px-6 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer shrink-0"
-                >
-                  <Calendar className="w-4 h-4 shrink-0" />
-                  <span>{pt('home.bookCourt')}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('booking')}
+                    className="min-h-[44px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+                  >
+                    <Calendar className="w-4 h-4 shrink-0" />
+                    <span>{pt('home.bookCourt')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('matches')}
+                    className="min-h-[44px] px-4 rounded-full bg-white/12 hover:bg-white/20 text-white font-bold text-xs inline-flex items-center justify-center transition cursor-pointer"
+                  >
+                    <span>{pt('home.openMatches')}</span>
+                  </button>
+                </div>
               </section>
             )}
 
@@ -620,7 +787,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             </span>
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
-                            <span>{pt('home.levelMeta', { level: `${match.minLevel.toFixed(1)}–${match.maxLevel.toFixed(1)}` })}</span>
+                            <span>{pt('home.levelMeta', { level: `${formatLevel(match.minLevel)}–${formatLevel(match.maxLevel)}` })}</span>
                             <span aria-hidden="true">·</span>
                             <span className={`font-semibold ${emphasisTextClass}`}>
                               {pt(freeSpots === 1 ? 'home.spotsFree' : 'home.spotsFreePlural', { count: freeSpots })}
@@ -715,6 +882,206 @@ export const WhiteLabelPlayerView: React.FC = () => {
             <BookingFlow />
           </div>
         )}
+
+        {/* MIS RESERVAS */}
+        {activeTab === 'my-bookings' && (() => {
+          const displayedItems = myBookingsFilter === 'upcoming' ? upcomingItems : pastItems;
+          return (
+            <div className="space-y-5 animate-in fade-in duration-150">
+              <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div className="space-y-1">
+                  <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                    {pt('bookings.title')}
+                  </h1>
+                  <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                    {pt('bookings.subtitle')}
+                  </p>
+                </div>
+
+                <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full flex items-center gap-1 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setMyBookingsFilter('upcoming')}
+                    className={`min-h-[34px] px-3.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
+                      myBookingsFilter === 'upcoming'
+                        ? primaryBtnClass
+                        : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    {pt('bookings.upcomingTab')} ({upcomingItems.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMyBookingsFilter('past')}
+                    className={`min-h-[34px] px-3.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
+                      myBookingsFilter === 'past'
+                        ? primaryBtnClass
+                        : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    {pt('bookings.pastTab')} ({pastItems.length})
+                  </button>
+                </div>
+              </header>
+
+              {displayedItems.length === 0 ? (
+                <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-8 text-center space-y-3">
+                  <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${iconTintClass}`}>
+                    <CalendarCheck className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                      {myBookingsFilter === 'upcoming'
+                        ? pt('bookings.emptyUpcomingTitle')
+                        : pt('bookings.emptyPastTitle')}
+                    </h2>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
+                      {myBookingsFilter === 'upcoming'
+                        ? pt('bookings.emptyUpcomingDesc')
+                        : pt('bookings.emptyPastDesc')}
+                    </p>
+                  </div>
+                  {myBookingsFilter === 'upcoming' && (
+                    <div className="pt-1 flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigateTab('booking')}
+                        className={`min-h-[42px] px-5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 ${primaryBtnClass}`}
+                      >
+                        <Calendar className="w-4 h-4" />
+                        <span>{pt('home.bookCourt')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateTab('matches')}
+                        className="min-h-[42px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold cursor-pointer"
+                      >
+                        {pt('home.openMatches')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                  {displayedItems.map((item) => {
+                    if (item.kind === 'booking') {
+                      const b = item.booking;
+                      const statusLabel =
+                        b.status === 'canceled'
+                          ? pt('bookings.statusCanceled')
+                          : b.status === 'pending'
+                          ? pt('bookings.statusPending')
+                          : myBookingsFilter === 'past'
+                          ? pt('bookings.statusCompleted')
+                          : pt('bookings.statusConfirmed');
+                      const statusTone =
+                        b.status === 'canceled'
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : b.status === 'pending'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : emphasisTextClass;
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                              <span className="font-semibold text-[#64748B] dark:text-slate-400">
+                                {pt('bookings.typeBooking')}
+                              </span>
+                              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                              <span className={`font-bold ${statusTone}`}>{statusLabel}</span>
+                            </div>
+                            <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                              {b.courtName}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                <span>{item.venueLabel}</span>
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono">{formatDateTimeDdMmYyyy24h(b.startTime)}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                            <span className="font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
+                              {formatMoney(b.totalPrice || 28)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowDetailPin(false);
+                                setBookingDetail(b);
+                              }}
+                              className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                            >
+                              {pt('bookings.viewDetail')}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const m = item.match;
+                    const statusLabel =
+                      m.status === 'canceled'
+                        ? pt('bookings.statusCanceled')
+                        : myBookingsFilter === 'past'
+                        ? pt('bookings.statusCompleted')
+                        : pt('home.nextMatchJoined');
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                            <span className="font-semibold text-[#64748B] dark:text-slate-400">
+                              {pt('bookings.typeMatch')}
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                            <span className={`font-bold ${m.status === 'canceled' ? 'text-rose-600 dark:text-rose-400' : emphasisTextClass}`}>
+                              {statusLabel}
+                            </span>
+                          </div>
+                          <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                            {m.courtName}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 shrink-0" />
+                              <span>{item.venueLabel}</span>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono">{formatDateTimeDdMmYyyy24h(m.startTime)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{pt('bookings.playersCount', { count: m.players.length })}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                          <span className="font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
+                            {formatMoney(m.pricePerPlayer)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => navigateTab('matches')}
+                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                          >
+                            {pt('home.viewMatch')}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* PARTIDAS */}
         {activeTab === 'matches' && (
@@ -1030,7 +1397,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 <div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400">Nivel actual</div>
                   <div className={`text-2xl font-extrabold font-mono tabular-nums mt-0.5 ${emphasisTextClass}`}>
-                    {currentUser.playLevel.toFixed(2)}
+                    {formatLevel(currentUser.playLevel)}
                   </div>
                 </div>
                 <div className="text-right">
@@ -1163,7 +1530,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             {f.name}
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                            Nivel {f.level.toFixed(2)} · {f.position} · {f.matchesTogether} partidos juntos
+                            Nivel {formatLevel(f.level)} · {f.position} · {f.matchesTogether} partidos juntos
                           </div>
                         </div>
                       </div>
@@ -1293,6 +1660,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
               <div className="overflow-y-auto px-4 py-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
                 {[
+                  { id: 'my-bookings' as const, label: pt('nav.myBookings'), icon: CalendarCheck },
                   { id: 'shop' as const, label: pt('nav.shop'), icon: ShoppingBag },
                   { id: 'tournaments' as const, label: pt('nav.tournaments'), icon: Trophy },
                   { id: 'teams' as const, label: pt('nav.teams'), icon: Shield },
@@ -1399,7 +1767,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       <div className="text-xs text-[var(--club-emphasis-dark)] font-bold">
-                        {detailVenue?.name || currentTenant.name}
+                        {detailVenue?.shortName || detailVenue?.name || bookingDetail.venueName || currentTenant.name}
                       </div>
                       <div className="text-[15px] font-extrabold font-mono tabular-nums">
                         {formatDateTimeDdMmYyyy24h(bookingDetail.startTime)}
@@ -1614,7 +1982,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       className="w-full min-h-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
                     >
                       {[1.5, 2.0, 2.5, 3.0, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5].map((l) => (
-                        <option key={l} value={l.toFixed(2)}>{l.toFixed(2)}</option>
+                        <option key={l} value={l.toFixed(2)}>{formatLevel(l)}</option>
                       ))}
                     </select>
                   </label>

@@ -152,7 +152,7 @@ export const BookingFlow: React.FC = () => {
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#071220] text-slate-600 dark:text-slate-300 text-xs text-left flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
             <span>
-              <strong className="text-[#0B1A2D] dark:text-white">Integración automatizada:</strong> Los focos LED de la pista se encenderán automáticamente 5 minutos antes del inicio de la reserva mediante los relés IoT del club.
+              Las luces de la pista se encenderán automáticamente 5 minutos antes de tu hora.
             </span>
           </div>
 
@@ -186,7 +186,7 @@ export const BookingFlow: React.FC = () => {
               Reserva tu Pista en {currentTenant.shortName}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Confirmación inmediata, generación de PIN inteligente de entrada y pago flexible individual o dividido.
+              Confirmación inmediata, código PIN de acceso y pago flexible individual o dividido.
             </p>
           </div>
 
@@ -448,7 +448,7 @@ export const BookingFlow: React.FC = () => {
 
                 <div className="text-[11px] text-center text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
-                  <span>Confirmación inmediata con PIN inteligente.</span>
+                  <span>Confirmación inmediata con código PIN de acceso.</span>
                 </div>
               </div>
             </div>
