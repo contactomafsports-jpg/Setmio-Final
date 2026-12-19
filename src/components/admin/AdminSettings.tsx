@@ -5,6 +5,14 @@ import { formatEuro, formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/fo
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
+  ADMIN_CATALOG_LANGUAGES,
+  AdminLanguageCode,
+  adminT,
+  getClubActiveLanguages,
+  getClubDefaultLanguage,
+} from '../../lib/adminI18n';
+import { OfficialFlag } from '../common/OfficialFlag';
+import {
   Save,
   Sun,
   Moon,
@@ -21,6 +29,7 @@ import {
   Archive,
   RotateCcw,
   SlidersHorizontal,
+  Star,
 } from 'lucide-react';
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -140,12 +149,15 @@ export const AdminSettings: React.FC = () => {
     updateVenueSettingsOverride,
     resetVenueSettingsOverride,
     getEffectiveVenueSettings,
+    adminLanguage,
+    setAdminLanguage,
     t,
   } = useApp();
 
   const resolveSectionFromPath = ():
     | 'general'
     | 'venues'
+    | 'languages'
     | 'payments'
     | 'promos'
     | 'ai'
@@ -161,6 +173,7 @@ export const AdminSettings: React.FC = () => {
     ) {
       return 'notifications';
     }
+    if (pathname.includes('/idiomas') || pathname.includes('/languages')) return 'languages';
     if (pathname.includes('/sedes')) return 'venues';
     if (pathname === '/gestion/ajustes/ia' || pathname.endsWith('/ia')) return 'ai';
     if (
@@ -188,7 +201,7 @@ export const AdminSettings: React.FC = () => {
   };
 
   const [activeSection, setActiveSection] = useState<
-    'general' | 'venues' | 'payments' | 'promos' | 'ai' | 'shipping' | 'notifications'
+    'general' | 'venues' | 'languages' | 'payments' | 'promos' | 'ai' | 'shipping' | 'notifications'
   >(resolveSectionFromPath);
 
   // Sync URL subroutes
@@ -651,8 +664,12 @@ export const AdminSettings: React.FC = () => {
 
     setEditingGeneralSection(null);
     triggerDemoToast(
-      'Datos del club guardados',
-      `País (${resolvedCountry}), moneda (${resolvedCurrency}) e IVA (${resolvedVat} %) actualizados.`,
+      adminT(adminLanguage, 'settings.general.toastIdentityTitle'),
+      adminT(adminLanguage, 'settings.general.toastIdentityDesc', {
+        country: resolvedCountry,
+        currency: resolvedCurrency,
+        vat: resolvedVat,
+      }),
       'success'
     );
   };
@@ -662,10 +679,14 @@ export const AdminSettings: React.FC = () => {
     setTheme(appearanceDraft);
     setEditingGeneralSection(null);
     const chosenLabel =
-      APPEARANCE_OPTIONS.find((opt) => opt.id === appearanceDraft)?.label || appearanceDraft;
+      appearanceDraft === 'light'
+        ? adminT(adminLanguage, 'common.light')
+        : appearanceDraft === 'dark'
+          ? adminT(adminLanguage, 'common.dark')
+          : adminT(adminLanguage, 'common.system');
     triggerDemoToast(
-      'Apariencia actualizada',
-      `El panel ahora usa ${chosenLabel}.`,
+      adminT(adminLanguage, 'settings.general.toastAppearanceTitle'),
+      adminT(adminLanguage, 'settings.general.toastAppearanceDesc', { label: chosenLabel }),
       'success'
     );
   };
@@ -699,8 +720,11 @@ export const AdminSettings: React.FC = () => {
 
     setEditingGeneralSection(null);
     triggerDemoToast(
-      'Políticas de reserva guardadas',
-      `${nextAdvance} días de antelación y ${nextCancel} h de cancelación libre.`,
+      adminT(adminLanguage, 'settings.general.toastPoliciesTitle'),
+      adminT(adminLanguage, 'settings.general.toastPoliciesDesc', {
+        days: nextAdvance,
+        hours: nextCancel,
+      }),
       'success'
     );
   };
@@ -721,8 +745,8 @@ export const AdminSettings: React.FC = () => {
     });
     setEditingGeneralSection(null);
     triggerDemoToast(
-      'Horarios actualizados',
-      'La franja semanal de apertura se ha guardado correctamente.',
+      adminT(adminLanguage, 'settings.general.toastScheduleTitle'),
+      adminT(adminLanguage, 'settings.general.toastScheduleDesc'),
       'success'
     );
   };
@@ -971,14 +995,124 @@ export const AdminSettings: React.FC = () => {
     );
   };
 
+  const activeClubLanguages = getClubActiveLanguages(currentTenant);
+  const activeClubLangCodes = activeClubLanguages.map((l) => l.code);
+  const primaryClubLangCode = getClubDefaultLanguage(currentTenant);
+  const primaryClubLangItem =
+    ADMIN_CATALOG_LANGUAGES.find((l) => l.code === primaryClubLangCode) ||
+    ADMIN_CATALOG_LANGUAGES[0];
+
+  const handleToggleClubLanguage = (code: AdminLanguageCode) => {
+    const isEnabled = activeClubLangCodes.includes(code);
+    const item = ADMIN_CATALOG_LANGUAGES.find((l) => l.code === code);
+    const localizedName = item
+      ? adminT(adminLanguage, `settings.lang.name.${code}`, undefined, item.nativeName)
+      : code;
+
+    if (isEnabled) {
+      if (code === primaryClubLangCode) {
+        triggerDemoToast(
+          adminT(adminLanguage, 'settings.lang.primaryBadge'),
+          adminT(adminLanguage, 'settings.lang.primaryProtected'),
+          'info'
+        );
+        return;
+      }
+      const nextCodes = activeClubLangCodes.filter((c) => c !== code);
+      if (nextCodes.length === 0) return;
+
+      updateCurrentTenant({
+        supportedLanguages: nextCodes,
+        defaultLanguage: primaryClubLangCode,
+      });
+
+      if (adminLanguage === code) {
+        setAdminLanguage(primaryClubLangCode);
+        triggerDemoToast(
+          adminT(primaryClubLangCode, 'settings.lang.toastReverted'),
+          adminT(primaryClubLangCode, 'settings.lang.toastRevertedDesc', {
+            disabled: adminT(primaryClubLangCode, `settings.lang.name.${code}`, undefined, item?.nativeName || code),
+            primary: adminT(
+              primaryClubLangCode,
+              `settings.lang.name.${primaryClubLangCode}`,
+              undefined,
+              primaryClubLangItem.nativeName
+            ),
+          }),
+          'warning'
+        );
+      } else {
+        triggerDemoToast(
+          adminT(adminLanguage, 'settings.lang.toastDisabled'),
+          adminT(adminLanguage, 'settings.lang.toastDisabledDesc', { name: localizedName }),
+          'info'
+        );
+      }
+    } else {
+      const nextCodes = ADMIN_CATALOG_LANGUAGES.map((l) => l.code).filter(
+        (c) => activeClubLangCodes.includes(c) || c === code
+      );
+      updateCurrentTenant({
+        supportedLanguages: nextCodes,
+        defaultLanguage: primaryClubLangCode,
+      });
+      triggerDemoToast(
+        adminT(adminLanguage, 'settings.lang.toastEnabled'),
+        adminT(adminLanguage, 'settings.lang.toastEnabledDesc', { name: localizedName }),
+        'success'
+      );
+    }
+  };
+
+  const handleSetPrimaryClubLanguage = (code: AdminLanguageCode) => {
+    if (!activeClubLangCodes.includes(code)) return;
+    if (code === primaryClubLangCode) return;
+    const item = ADMIN_CATALOG_LANGUAGES.find((l) => l.code === code);
+    const localizedName = item
+      ? adminT(adminLanguage, `settings.lang.name.${code}`, undefined, item.nativeName)
+      : code;
+
+    updateCurrentTenant({
+      supportedLanguages: activeClubLangCodes,
+      defaultLanguage: code,
+    });
+    triggerDemoToast(
+      adminT(adminLanguage, 'settings.lang.toastPrimary'),
+      adminT(adminLanguage, 'settings.lang.toastPrimaryDesc', { name: localizedName }),
+      'success'
+    );
+  };
+
   const tabs: { id: typeof activeSection; label: string; subPath: string }[] = [
-    { id: 'general', label: 'General', subPath: '/gestion/ajustes' },
-    { id: 'venues', label: 'Sedes', subPath: '/gestion/ajustes/sedes' },
-    { id: 'payments', label: 'Pagos y Políticas', subPath: '/gestion/ajustes/pagos' },
-    { id: 'promos', label: 'Cupones y Bonos', subPath: '/gestion/ajustes/cupones' },
-    { id: 'ai', label: 'IA Multicanal', subPath: '/gestion/ajustes/ia' },
-    { id: 'shipping', label: 'Envíos', subPath: '/gestion/ajustes/envios' },
-    { id: 'notifications', label: 'Notificaciones', subPath: '/gestion/ajustes/notificaciones' },
+    { id: 'general', label: adminT(adminLanguage, 'settings.tab.general'), subPath: '/gestion/ajustes' },
+    { id: 'venues', label: adminT(adminLanguage, 'settings.tab.venues'), subPath: '/gestion/ajustes/sedes' },
+    { id: 'languages', label: adminT(adminLanguage, 'settings.tab.languages'), subPath: '/gestion/ajustes/idiomas' },
+    { id: 'payments', label: adminT(adminLanguage, 'settings.tab.payments'), subPath: '/gestion/ajustes/pagos' },
+    { id: 'promos', label: adminT(adminLanguage, 'settings.tab.promos'), subPath: '/gestion/ajustes/cupones' },
+    { id: 'ai', label: adminT(adminLanguage, 'settings.tab.ai'), subPath: '/gestion/ajustes/ia' },
+    { id: 'shipping', label: adminT(adminLanguage, 'settings.tab.shipping'), subPath: '/gestion/ajustes/envios' },
+    { id: 'notifications', label: adminT(adminLanguage, 'settings.tab.notifications'), subPath: '/gestion/ajustes/notificaciones' },
+  ];
+
+  const localizedAppearanceOptions = [
+    {
+      id: 'light' as const,
+      label: adminT(adminLanguage, 'common.light'),
+      desc: adminT(adminLanguage, 'settings.general.themeLightDesc'),
+      Icon: Sun,
+    },
+    {
+      id: 'dark' as const,
+      label: adminT(adminLanguage, 'common.dark'),
+      desc: adminT(adminLanguage, 'settings.general.themeDarkDesc'),
+      Icon: Moon,
+    },
+    {
+      id: 'system' as const,
+      label: adminT(adminLanguage, 'common.system'),
+      desc: adminT(adminLanguage, 'settings.general.themeSystemDesc'),
+      Icon: Laptop,
+    },
   ];
 
   return (
@@ -995,7 +1129,7 @@ export const AdminSettings: React.FC = () => {
         activeKey={activeSection}
         trackClassName="flex items-center gap-2"
       >
-        <div role="tablist" aria-label="Secciones de configuración" className="flex items-center gap-2 shrink-0 min-w-max">
+        <div role="tablist" aria-label={adminT(adminLanguage, 'settings.ariaLabel')} className="flex items-center gap-2 shrink-0 min-w-max">
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
             return (
@@ -1027,6 +1161,141 @@ export const AdminSettings: React.FC = () => {
       </AdminHorizontalScroll>
 
       {/* =====================================================================
+          PESTAÑA: IDIOMAS DEL CLUB
+          ===================================================================== */}
+      {activeSection === 'languages' && (
+        <div className="space-y-6 pb-8">
+          <section className="space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                {adminT(adminLanguage, 'settings.lang.title')}
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-2xl leading-relaxed">
+                {adminT(adminLanguage, 'settings.lang.subtitle')}
+              </p>
+              <p className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums pt-1">
+                {adminT(adminLanguage, 'settings.lang.summary', {
+                  active: activeClubLangCodes.length,
+                  total: ADMIN_CATALOG_LANGUAGES.length,
+                  primary: adminT(
+                    adminLanguage,
+                    `settings.lang.name.${primaryClubLangCode}`,
+                    undefined,
+                    primaryClubLangItem.nativeName
+                  ),
+                })}
+              </p>
+            </div>
+
+            <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] border-t border-b border-slate-200/80 dark:border-[#1A314D]">
+              {ADMIN_CATALOG_LANGUAGES.map((langItem) => {
+                const isEnabled = activeClubLangCodes.includes(langItem.code);
+                const isPrimary = primaryClubLangCode === langItem.code;
+                const localizedName = adminT(
+                  adminLanguage,
+                  `settings.lang.name.${langItem.code}`,
+                  undefined,
+                  langItem.nativeName
+                );
+
+                return (
+                  <div
+                    key={langItem.code}
+                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="pt-0.5 shrink-0">
+                        <OfficialFlag code={langItem.code} className="w-6 h-4" />
+                      </div>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                            {langItem.nativeName}
+                          </span>
+                          {localizedName !== langItem.nativeName && (
+                            <span className="text-xs text-[#64748B] dark:text-slate-400">
+                              ({localizedName})
+                            </span>
+                          )}
+                          <span className="font-mono text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">
+                            {langItem.code}
+                          </span>
+                          {isPrimary ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
+                              {adminT(adminLanguage, 'settings.lang.primaryBadge')}
+                            </span>
+                          ) : isEnabled ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
+                              {adminT(adminLanguage, 'settings.lang.activeBadge')}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-[#64748B] dark:bg-[#071220] dark:text-slate-400">
+                              {adminT(adminLanguage, 'settings.lang.inactiveBadge')}
+                            </span>
+                          )}
+                        </div>
+                        {!langItem.translated && (
+                          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                            {adminT(adminLanguage, 'settings.lang.pendingBadge')}
+                          </p>
+                        )}
+                        {isPrimary && (
+                          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                            {adminT(adminLanguage, 'settings.lang.primaryProtected')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 pl-9 sm:pl-0">
+                      {isEnabled && !isPrimary && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetPrimaryClubLanguage(langItem.code)}
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        >
+                          <Star className="w-3.5 h-3.5" />
+                          <span>{adminT(adminLanguage, 'settings.lang.setPrimary')}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isEnabled}
+                        aria-label={`${isEnabled ? adminT(adminLanguage, 'settings.lang.deactivate') : adminT(adminLanguage, 'settings.lang.activate')} ${langItem.nativeName}`}
+                        disabled={isPrimary}
+                        onClick={() => handleToggleClubLanguage(langItem.code)}
+                        className={`w-10 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
+                          isPrimary ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                        } ${
+                          isEnabled
+                            ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                            : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
+                        }`}
+                      >
+                        <span
+                          className={`block w-4.5 h-4.5 rounded-full transition-transform ${
+                            isEnabled
+                              ? 'translate-x-4 bg-[#B7F229]'
+                              : 'translate-x-0 bg-white dark:bg-[#64748B]'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
+              {adminT(adminLanguage, 'settings.lang.pendingNote')}
+            </p>
+          </section>
+        </div>
+      )}
+
+      {/* =====================================================================
           PESTAÑA 2: SEDES Y HERENCIA DE CONFIGURACIÓN
           ===================================================================== */}
       {activeSection === 'venues' && (
@@ -1035,10 +1304,10 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Sedes del club ({activeVenuesList.length})
+                  {adminT(adminLanguage, 'settings.venues.title', { count: activeVenuesList.length })}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                  Añade, edita, configura o archiva sedes. Por defecto cada sede hereda la configuración global del club.
+                  {adminT(adminLanguage, 'settings.venues.subtitle')}
                 </p>
               </div>
               <button
@@ -1047,7 +1316,7 @@ export const AdminSettings: React.FC = () => {
                 className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0 self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Añadir sede</span>
+                <span>{adminT(adminLanguage, 'settings.venues.add')}</span>
               </button>
             </div>
 
@@ -1069,7 +1338,7 @@ export const AdminSettings: React.FC = () => {
                         </span>
                         {v.isMain && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
-                            Principal
+                            {adminT(adminLanguage, 'common.primary')}
                           </span>
                         )}
                         <span
@@ -1079,15 +1348,20 @@ export const AdminSettings: React.FC = () => {
                               : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                           }`}
                         >
-                          {eff.isInherited ? 'Heredado del club' : 'Personalizado en esta sede'}
+                          {eff.isInherited
+                            ? adminT(adminLanguage, 'settings.venues.inherited')
+                            : adminT(adminLanguage, 'settings.venues.custom')}
                         </span>
                       </div>
                       <p className="text-xs text-[#64748B] dark:text-slate-400">
                         {v.city} · {v.address} ·{' '}
                         <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">
-                          {v.courtsCount} pistas
-                        </span>{' '}
-                        ({v.indoorCourts} indoor, {v.outdoorCourts} exterior)
+                          {adminT(adminLanguage, 'settings.venues.courtsDetail', {
+                            total: v.courtsCount,
+                            indoor: v.indoorCourts,
+                            outdoor: v.outdoorCourts,
+                          })}
+                        </span>
                       </p>
                     </div>
 
@@ -1098,7 +1372,7 @@ export const AdminSettings: React.FC = () => {
                         className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>Editar</span>
+                        <span>{adminT(adminLanguage, 'common.edit')}</span>
                       </button>
 
                       <button
@@ -1111,7 +1385,7 @@ export const AdminSettings: React.FC = () => {
                         }`}
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
-                        <span>Configurar</span>
+                        <span>{adminT(adminLanguage, 'common.configure')}</span>
                       </button>
 
                       {!v.isMain && (
@@ -1121,7 +1395,7 @@ export const AdminSettings: React.FC = () => {
                           className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Archive className="w-3.5 h-3.5" />
-                          <span>Archivar</span>
+                          <span>{adminT(adminLanguage, 'common.archive')}</span>
                         </button>
                       )}
                     </div>
@@ -1133,7 +1407,7 @@ export const AdminSettings: React.FC = () => {
             {archivedVenuesList.length > 0 && (
               <div className="pt-3 space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Sedes archivadas ({archivedVenuesList.length})
+                  {adminT(adminLanguage, 'settings.venues.archivedTitle', { count: archivedVenuesList.length })}
                 </h3>
                 <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
                   {archivedVenuesList.map((v) => (
@@ -1153,7 +1427,7 @@ export const AdminSettings: React.FC = () => {
                         className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Restaurar</span>
+                        <span>{adminT(adminLanguage, 'common.restore')}</span>
                       </button>
                     </div>
                   ))}
@@ -1170,13 +1444,13 @@ export const AdminSettings: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                      Herencia y ajustes de {configVenue.shortName || configVenue.name}
+                      {adminT(adminLanguage, 'settings.venues.inheritanceTitle', { name: configVenue.shortName || configVenue.name })}
                     </h3>
                   </div>
                   <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
                     {venueOverrideDraft.inheritClubSettings
-                      ? 'Esta sede hereda automáticamente antelación, cancelaciones, cobro y contacto del club.'
-                      : 'Modo personalizado activo: estos valores prevalecen sobre la configuración general del club.'}
+                      ? adminT(adminLanguage, 'settings.venues.inheritanceDescOn')
+                      : adminT(adminLanguage, 'settings.venues.inheritanceDescOff')}
                   </p>
                 </div>
 
@@ -1187,7 +1461,7 @@ export const AdminSettings: React.FC = () => {
                     className="min-h-[40px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Restablecer herencia del club</span>
+                    <span>{adminT(adminLanguage, 'settings.venues.resetInheritance')}</span>
                   </button>
                 )}
               </div>
@@ -1203,10 +1477,13 @@ export const AdminSettings: React.FC = () => {
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      Heredado del club
+                      {adminT(adminLanguage, 'settings.venues.inherited')}
                     </div>
                     <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
-                      Usa las reglas globales definidas en General y Pagos ({currentTenant.settings?.bookingAdvanceDays ?? 14} días antelación, {currentTenant.settings?.cancellationWindowHours ?? 12} h cancelación).
+                      {adminT(adminLanguage, 'settings.venues.inheritRuleDesc', {
+                        days: currentTenant.settings?.bookingAdvanceDays ?? 14,
+                        hours: currentTenant.settings?.cancellationWindowHours ?? 12,
+                      })}
                     </p>
                   </div>
                   <span
@@ -1229,10 +1506,10 @@ export const AdminSettings: React.FC = () => {
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      Personalizado en esta sede
+                      {adminT(adminLanguage, 'settings.venues.custom')}
                     </div>
                     <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
-                      Sobrescribe reglas de reserva, cobro y contacto solo para {configVenue.shortName}.
+                      {adminT(adminLanguage, 'settings.venues.customRuleDesc', { name: configVenue.shortName })}
                     </p>
                   </div>
                   <span
@@ -1366,7 +1643,7 @@ export const AdminSettings: React.FC = () => {
                       className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Save className="w-4 h-4" />
-                      <span>Guardar configuración de sede</span>
+                      <span>{adminT(adminLanguage, 'settings.venues.saveBtn')}</span>
                     </button>
                   </div>
                 </form>
@@ -1386,10 +1663,10 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Datos Generales del Club
+                  {adminT(adminLanguage, 'settings.general.identityTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Información principal, datos fiscales, divisa operativa e impuesto por defecto.
+                  {adminT(adminLanguage, 'settings.general.identityDesc')}
                 </p>
               </div>
               {editingGeneralSection !== 'identity' && (
@@ -1399,7 +1676,7 @@ export const AdminSettings: React.FC = () => {
                   className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Editar</span>
+                  <span>{adminT(adminLanguage, 'common.edit')}</span>
                 </button>
               )}
             </div>
@@ -1409,7 +1686,7 @@ export const AdminSettings: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                   <div>
                     <label htmlFor="club-name" className={LABEL_CLASS}>
-                      Nombre del Club
+                      {adminT(adminLanguage, 'settings.general.clubName')}
                     </label>
                     <input
                       id="club-name"
@@ -1425,7 +1702,7 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label htmlFor="club-country" className={LABEL_CLASS}>
-                      País del club
+                      {adminT(adminLanguage, 'settings.general.country')}
                     </label>
                     <select
                       id="club-country"
@@ -1452,8 +1729,8 @@ export const AdminSettings: React.FC = () => {
                       {['españa', 'spain', 'es'].includes(
                         (identityDraft.country || 'España').trim().toLowerCase()
                       )
-                        ? 'NIF / CIF'
-                        : 'ID fiscal / Tax ID'}
+                        ? adminT(adminLanguage, 'settings.general.nif')
+                        : adminT(adminLanguage, 'settings.general.taxId')}
                     </label>
                     <input
                       id="club-tax-id"
@@ -1469,7 +1746,7 @@ export const AdminSettings: React.FC = () => {
 
                   <div className="sm:col-span-2">
                     <label htmlFor="club-address" className={LABEL_CLASS}>
-                      Dirección Fiscal
+                      {adminT(adminLanguage, 'settings.general.address')}
                     </label>
                     <input
                       id="club-address"
@@ -1478,14 +1755,14 @@ export const AdminSettings: React.FC = () => {
                       onChange={(e) =>
                         setIdentityDraft((prev) => ({ ...prev, address: e.target.value }))
                       }
-                      placeholder="Calle, número, código postal y ciudad"
+                      placeholder={adminT(adminLanguage, 'settings.general.addressPlaceholder')}
                       className={INPUT_CLASS}
                     />
                   </div>
 
                   <div>
                     <label htmlFor="club-phone" className={LABEL_CLASS}>
-                      Teléfono de Contacto
+                      {adminT(adminLanguage, 'settings.general.phone')}
                     </label>
                     <input
                       id="club-phone"
@@ -1500,7 +1777,7 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label htmlFor="club-email" className={LABEL_CLASS}>
-                      Email de Recepción
+                      {adminT(adminLanguage, 'settings.general.email')}
                     </label>
                     <input
                       id="club-email"
@@ -1515,7 +1792,7 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label htmlFor="club-currency" className={LABEL_CLASS}>
-                      Moneda
+                      {adminT(adminLanguage, 'settings.general.currency')}
                     </label>
                     <select
                       id="club-currency"
@@ -1535,7 +1812,7 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label htmlFor="club-vat" className={LABEL_CLASS}>
-                      IVA por Defecto (%)
+                      {adminT(adminLanguage, 'settings.general.defaultVatForm')}
                     </label>
                     <select
                       id="club-vat"
@@ -1548,10 +1825,10 @@ export const AdminSettings: React.FC = () => {
                       }
                       className={`${INPUT_CLASS} tabular-nums`}
                     >
-                      <option value={21}>21 % · General</option>
-                      <option value={10}>10 % · Reducido</option>
-                      <option value={4}>4 % · Superreducido</option>
-                      <option value={0}>0 % · Exento</option>
+                      <option value={21}>{adminT(adminLanguage, 'settings.general.vat21')}</option>
+                      <option value={10}>{adminT(adminLanguage, 'settings.general.vat10')}</option>
+                      <option value={4}>{adminT(adminLanguage, 'settings.general.vat4')}</option>
+                      <option value={0}>{adminT(adminLanguage, 'settings.general.vat0')}</option>
                     </select>
                   </div>
                 </div>
@@ -1562,34 +1839,34 @@ export const AdminSettings: React.FC = () => {
                     onClick={cancelGeneralEdit}
                     className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
                   >
-                    Cancelar
+                    {adminT(adminLanguage, 'common.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Guardar</span>
+                    <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
                 </div>
               </form>
             ) : (
               <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
                 {[
-                  { label: 'Nombre del club', value: clubName },
-                  { label: 'País del club', value: country || 'España' },
+                  { label: adminT(adminLanguage, 'settings.general.clubName'), value: clubName },
+                  { label: adminT(adminLanguage, 'settings.general.country'), value: country || 'España' },
                   {
                     label: ['españa', 'spain', 'es'].includes((country || 'España').trim().toLowerCase())
-                      ? 'NIF / CIF'
-                      : 'ID fiscal / Tax ID',
+                      ? adminT(adminLanguage, 'settings.general.nif')
+                      : adminT(adminLanguage, 'settings.general.taxId'),
                     value: taxId || '—',
                     mono: true,
                   },
-                  { label: 'Dirección fiscal', value: address || 'Sin especificar' },
-                  { label: 'Teléfono de contacto', value: contactPhone || 'Sin especificar', tabular: true },
-                  { label: 'Email de recepción', value: contactEmail || 'Sin especificar' },
-                  { label: 'Moneda', value: CURRENCY_LABELS[currency] || currency },
-                  { label: 'IVA por defecto', value: VAT_LABELS[defaultVat] || `${defaultVat} %`, tabular: true },
+                  { label: adminT(adminLanguage, 'settings.general.address'), value: address || adminT(adminLanguage, 'common.unspecified') },
+                  { label: adminT(adminLanguage, 'settings.general.phone'), value: contactPhone || adminT(adminLanguage, 'common.unspecified'), tabular: true },
+                  { label: adminT(adminLanguage, 'settings.general.email'), value: contactEmail || adminT(adminLanguage, 'common.unspecified') },
+                  { label: adminT(adminLanguage, 'settings.general.currency'), value: CURRENCY_LABELS[currency] || currency },
+                  { label: adminT(adminLanguage, 'settings.general.defaultVat'), value: adminT(adminLanguage, `settings.general.vat${defaultVat}`, undefined, `${defaultVat} %`), tabular: true },
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -1614,10 +1891,10 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Apariencia del Panel
+                  {adminT(adminLanguage, 'settings.general.appearanceTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Elige el contraste preferido para el equipo de gestión y recepción.
+                  {adminT(adminLanguage, 'settings.general.appearanceDesc')}
                 </p>
               </div>
               {editingGeneralSection !== 'appearance' && (
@@ -1627,7 +1904,7 @@ export const AdminSettings: React.FC = () => {
                   className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Editar</span>
+                  <span>{adminT(adminLanguage, 'common.edit')}</span>
                 </button>
               )}
             </div>
@@ -1635,7 +1912,7 @@ export const AdminSettings: React.FC = () => {
             {editingGeneralSection === 'appearance' ? (
               <form onSubmit={handleSaveAppearanceSection} className="space-y-5">
                 <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-                  {APPEARANCE_OPTIONS.map(({ id, label, desc, Icon }) => {
+                  {localizedAppearanceOptions.map(({ id, label, desc, Icon }) => {
                     const selected = appearanceDraft === id;
                     return (
                       <button
@@ -1675,26 +1952,26 @@ export const AdminSettings: React.FC = () => {
                     onClick={cancelGeneralEdit}
                     className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
                   >
-                    Cancelar
+                    {adminT(adminLanguage, 'common.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Guardar</span>
+                    <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
                 </div>
               </form>
             ) : (
               (() => {
                 const activeOpt =
-                  APPEARANCE_OPTIONS.find((opt) => opt.id === theme) || APPEARANCE_OPTIONS[0];
+                  localizedAppearanceOptions.find((opt) => opt.id === theme) || localizedAppearanceOptions[0];
                 const ActiveIcon = activeOpt.Icon;
                 return (
                   <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
                     <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6">
-                      <dt className="text-slate-500 dark:text-slate-400">Tema activo</dt>
+                      <dt className="text-slate-500 dark:text-slate-400">{adminT(adminLanguage, 'settings.general.activeTheme')}</dt>
                       <dd className="font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-2">
                         <ActiveIcon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                         <span>
@@ -1713,10 +1990,10 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Políticas de Reserva y Turnos
+                  {adminT(adminLanguage, 'settings.general.policiesTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Reglas de antelación, cancelaciones gratuitas y duración permitida en pistas.
+                  {adminT(adminLanguage, 'settings.general.policiesDesc')}
                 </p>
               </div>
               {editingGeneralSection !== 'policies' && (
@@ -1726,7 +2003,7 @@ export const AdminSettings: React.FC = () => {
                   className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Editar</span>
+                  <span>{adminT(adminLanguage, 'common.edit')}</span>
                 </button>
               )}
             </div>
@@ -1805,17 +2082,17 @@ export const AdminSettings: React.FC = () => {
                         }`}
                       />
                     </button>
-                    <p className={SUBTEXT_CLASS}>Permite abonar la parte proporcional en partidas.</p>
+                    <p className={SUBTEXT_CLASS}>{adminT(adminLanguage, 'settings.general.splitPaymentSub')}</p>
                   </div>
                 </div>
 
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200/70 dark:border-[#1A314D]">
                   <div>
                     <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      Duración Permitida en Reservas
+                      {adminT(adminLanguage, 'settings.general.durations')}
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      El estándar oficial es 90 min. Puedes habilitar también 60 y 120 min.
+                      {adminT(adminLanguage, 'settings.general.durationsDesc')}
                     </p>
                   </div>
 
@@ -1834,7 +2111,7 @@ export const AdminSettings: React.FC = () => {
                           : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                       }`}
                     >
-                      Solo 90 min
+                      {adminT(adminLanguage, 'settings.general.duration90')}
                     </button>
                     <button
                       type="button"
@@ -1850,7 +2127,7 @@ export const AdminSettings: React.FC = () => {
                           : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                       }`}
                     >
-                      60, 90 y 120 min
+                      {adminT(adminLanguage, 'settings.general.durationAll')}
                     </button>
                   </div>
                 </div>
@@ -1861,14 +2138,14 @@ export const AdminSettings: React.FC = () => {
                     onClick={cancelGeneralEdit}
                     className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
                   >
-                    Cancelar
+                    {adminT(adminLanguage, 'common.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Guardar</span>
+                    <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
                 </div>
               </form>
@@ -1876,22 +2153,26 @@ export const AdminSettings: React.FC = () => {
               <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
                 {[
                   {
-                    label: 'Días de antelación',
-                    value: `${bookingAdvanceDays} días`,
+                    label: adminT(adminLanguage, 'settings.general.advanceDays'),
+                    value: adminT(adminLanguage, 'settings.general.daysSuffix', { n: bookingAdvanceDays }),
                     tabular: true,
                   },
                   {
-                    label: 'Cancelación libre',
-                    value: `${cancellationHours} h antes`,
+                    label: adminT(adminLanguage, 'settings.general.cancelHours'),
+                    value: adminT(adminLanguage, 'settings.general.hoursBefore', { n: cancellationHours }),
                     tabular: true,
                   },
                   {
-                    label: 'Pago dividido entre jugadores',
-                    value: splitPayment ? 'Activado (1/4 por plaza)' : 'Desactivado (titular)',
+                    label: adminT(adminLanguage, 'settings.general.splitPayment'),
+                    value: splitPayment
+                      ? adminT(adminLanguage, 'settings.general.splitPaymentOn')
+                      : adminT(adminLanguage, 'settings.general.splitPaymentOff'),
                   },
                   {
-                    label: 'Duración permitida en reservas',
-                    value: allowPlayerCustomDurations ? '60, 90 y 120 min' : 'Solo 90 min',
+                    label: adminT(adminLanguage, 'settings.general.durations'),
+                    value: allowPlayerCustomDurations
+                      ? adminT(adminLanguage, 'settings.general.durationAll')
+                      : adminT(adminLanguage, 'settings.general.duration90'),
                   },
                 ].map((row) => (
                   <div
@@ -1917,10 +2198,10 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Horarios de Apertura Semanal
+                  {adminT(adminLanguage, 'settings.general.scheduleTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Franja horaria general aplicada al cuadrante de pistas y reservas online.
+                  {adminT(adminLanguage, 'settings.general.scheduleDesc')}
                 </p>
               </div>
               {editingGeneralSection !== 'schedule' && (
@@ -1930,7 +2211,7 @@ export const AdminSettings: React.FC = () => {
                   className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Editar</span>
+                  <span>{adminT(adminLanguage, 'common.edit')}</span>
                 </button>
               )}
             </div>
@@ -2028,14 +2309,14 @@ export const AdminSettings: React.FC = () => {
                     onClick={cancelGeneralEdit}
                     className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
                   >
-                    Cancelar
+                    {adminT(adminLanguage, 'common.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Guardar</span>
+                    <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
                 </div>
               </form>
@@ -2046,7 +2327,9 @@ export const AdminSettings: React.FC = () => {
                     key={item.day}
                     className="py-3 flex items-center justify-between gap-4"
                   >
-                    <dt className="text-slate-500 dark:text-slate-400 font-medium">{item.day}</dt>
+                    <dt className="text-slate-500 dark:text-slate-400 font-medium">
+                      {adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}
+                    </dt>
                     <dd
                       className={`tabular-nums font-semibold ${
                         item.isOpen
@@ -2054,7 +2337,7 @@ export const AdminSettings: React.FC = () => {
                           : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
-                      {item.isOpen ? `${item.openTime} – ${item.closeTime}` : 'Cerrado'}
+                      {item.isOpen ? `${item.openTime} – ${item.closeTime}` : adminT(adminLanguage, 'settings.general.closed')}
                     </dd>
                   </div>
                 ))}
@@ -2067,10 +2350,10 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Bloqueos de Pistas
+                  {adminT(adminLanguage, 'settings.general.lockoutsTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Inhabilita pistas temporalmente por mantenimiento, torneos o eventos privados.
+                  {adminT(adminLanguage, 'settings.general.lockoutsDesc')}
                 </p>
               </div>
 
@@ -2080,13 +2363,13 @@ export const AdminSettings: React.FC = () => {
                 className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Programar bloqueo</span>
+                <span>{adminT(adminLanguage, 'settings.general.newLockout')}</span>
               </button>
             </div>
 
             {courtBlocks.length === 0 ? (
               <p className="text-xs text-slate-400 py-4">
-                No hay bloqueos programados. Todas las pistas operan en horario regular.
+                {adminT(adminLanguage, 'settings.general.noLockouts')}
               </p>
             ) : (
               <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
@@ -2117,7 +2400,7 @@ export const AdminSettings: React.FC = () => {
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Desbloquear</span>
+                      <span>{adminT(adminLanguage, 'settings.general.unlock')}</span>
                     </button>
                   </div>
                 ))}
@@ -2129,18 +2412,30 @@ export const AdminSettings: React.FC = () => {
           <section className="py-8 space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Pasarelas de Cobro Conectadas
+                {adminT(adminLanguage, 'settings.general.gatewaysTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Proveedores habilitados para reservas online y cobros móviles.
+                {adminT(adminLanguage, 'settings.general.gatewaysDesc')}
               </p>
             </div>
 
             <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
               {[
-                { name: 'Stripe Connect', detail: 'Visa, Mastercard y Apple Pay', state: 'Conectado' },
-                { name: 'Redsys TPV Virtual', detail: 'Pasarela bancaria española', state: 'Disponible' },
-                { name: 'Bizum Pay', detail: 'Cobro instantáneo por móvil', state: 'Habilitado' },
+                {
+                  name: 'Stripe Connect',
+                  detail: adminT(adminLanguage, 'settings.general.gwStripeDetail'),
+                  state: adminT(adminLanguage, 'settings.general.gwConnected'),
+                },
+                {
+                  name: 'Redsys TPV Virtual',
+                  detail: adminT(adminLanguage, 'settings.general.gwRedsysDetail'),
+                  state: adminT(adminLanguage, 'settings.general.gwAvailable'),
+                },
+                {
+                  name: 'Bizum Pay',
+                  detail: adminT(adminLanguage, 'settings.general.gwBizumDetail'),
+                  state: adminT(adminLanguage, 'settings.general.gwEnabled'),
+                },
               ].map((gw) => (
                 <div key={gw.name} className="py-3 flex items-center justify-between gap-4">
                   <div>
@@ -2463,7 +2758,7 @@ export const AdminSettings: React.FC = () => {
               className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
-              <span>Guardar Cambios</span>
+              <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
             </button>
           </div>
         </form>
@@ -2478,7 +2773,7 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Cupones de Descuento
+                  {adminT(adminLanguage, 'settings.promos.couponsTitle')}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
                   Códigos promocionales para reservas y tienda online.
@@ -2490,7 +2785,7 @@ export const AdminSettings: React.FC = () => {
                 className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Nuevo cupón</span>
+                <span>{adminT(adminLanguage, 'settings.promos.newCoupon')}</span>
               </button>
             </div>
 
@@ -2651,7 +2946,7 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Bonos de Clases
+                  {adminT(adminLanguage, 'settings.promos.vouchersTitle')}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
                   Paquetes prepagados de sesiones para alumnos de escuela.
@@ -2663,7 +2958,7 @@ export const AdminSettings: React.FC = () => {
                 className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Nuevo bono</span>
+                <span>{adminT(adminLanguage, 'settings.promos.newVoucher')}</span>
               </button>
             </div>
 
@@ -2965,7 +3260,7 @@ export const AdminSettings: React.FC = () => {
               className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
-              <span>Guardar Cambios</span>
+              <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
             </button>
           </div>
         </form>
@@ -3154,7 +3449,7 @@ export const AdminSettings: React.FC = () => {
               className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
-              <span>Guardar Cambios</span>
+              <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
             </button>
           </div>
         </form>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { adminT } from '../../lib/adminI18n';
 import {
   Bell,
   Smartphone,
@@ -30,7 +31,7 @@ interface NotificationTemplate {
 }
 
 export const AdminNotificationSettings: React.FC = () => {
-  const { currentTenant, triggerDemoToast } = useApp();
+  const { currentTenant, triggerDemoToast, adminLanguage } = useApp();
 
   // Canales Globales
   const [channelsConfig, setChannelsConfig] = useState({
@@ -161,8 +162,8 @@ export const AdminNotificationSettings: React.FC = () => {
   const handleSaveAll = (e: React.FormEvent) => {
     e.preventDefault();
     triggerDemoToast(
-      'Configuración de Avisos Guardada',
-      'Las plantillas, canales y automatizaciones de notificación del club están actualizadas y en producción.',
+      adminT(adminLanguage, 'settings.notif.toastSavedTitle'),
+      adminT(adminLanguage, 'settings.notif.toastSavedDesc'),
       'success'
     );
   };
@@ -172,7 +173,7 @@ export const AdminNotificationSettings: React.FC = () => {
     setTimeout(() => {
       setIsSendingTest(false);
       triggerDemoToast(
-        'Prueba Enviada',
+        adminT(adminLanguage, 'settings.notif.toastTestTitle'),
         `Plantilla "${activeTemplate.name}" simulada con éxito vía ${
           activeTemplate.channels.whatsapp
             ? 'WhatsApp'
@@ -192,13 +193,13 @@ export const AdminNotificationSettings: React.FC = () => {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
             <Bell className="w-3.5 h-3.5" />
-            <span>Módulo de Notificaciones</span>
+            <span>{adminT(adminLanguage, 'settings.notif.eyebrow')}</span>
           </div>
           <h2 className="text-lg font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
-            Canales Automáticos y Plantillas del Club
+            {adminT(adminLanguage, 'settings.notif.title')}
           </h2>
           <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-2xl leading-relaxed">
-            Configura las vías de envío (Push In-App, WhatsApp Business API y Email) y personaliza los avisos transaccionales para socios de {currentTenant.name}.
+            {adminT(adminLanguage, 'settings.notif.subtitle', { club: currentTenant.name })}
           </p>
         </div>
 
@@ -208,7 +209,7 @@ export const AdminNotificationSettings: React.FC = () => {
           className={`${ADMIN_BTN_PRIMARY} shrink-0 self-start sm:self-auto`}
         >
           <Save className="w-4 h-4" />
-          <span>Guardar Cambios</span>
+          <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
         </button>
       </div>
 
@@ -216,7 +217,7 @@ export const AdminNotificationSettings: React.FC = () => {
       <div className="py-7 space-y-4">
         <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
           <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-          <span>Canales de Envío Habilitados</span>
+          <span>{adminT(adminLanguage, 'settings.notif.channelsTitle')}</span>
         </h3>
 
         <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
@@ -234,7 +235,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                  Remitente: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{channelsConfig.push.senderName}</span>
+                  {adminT(adminLanguage, 'settings.notif.sender')}: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{channelsConfig.push.senderName}</span>
                   {' · '}
                   <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 shrink-0" /> {channelsConfig.push.status}
@@ -283,7 +284,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                  Línea WABA: <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">{channelsConfig.whatsapp.phoneNumber}</span>
+                  {adminT(adminLanguage, 'settings.notif.wabaLine')}: <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">{channelsConfig.whatsapp.phoneNumber}</span>
                   {' · '}
                   <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 shrink-0" /> {channelsConfig.whatsapp.status}
@@ -332,7 +333,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400 break-words">
-                  Remitente: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{channelsConfig.email.fromEmail}</span>
+                  {adminT(adminLanguage, 'settings.notif.sender')}: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{channelsConfig.email.fromEmail}</span>
                   {' · '}
                   <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 shrink-0" /> {channelsConfig.email.status}
@@ -375,7 +376,7 @@ export const AdminNotificationSettings: React.FC = () => {
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400 tabular-nums">
-              Eventos Automáticos ({templates.length})
+              {adminT(adminLanguage, 'settings.notif.eventsTitle', { count: templates.length })}
             </h3>
           </div>
 
@@ -404,7 +405,7 @@ export const AdminNotificationSettings: React.FC = () => {
                           : 'bg-[#F5F7F8] text-[#64748B] dark:bg-[#071220] dark:text-slate-400'
                       }`}
                     >
-                      {tpl.enabled ? 'Activa' : 'Inactiva'}
+                      {tpl.enabled ? adminT(adminLanguage, 'common.activeFem') : adminT(adminLanguage, 'common.inactiveFem')}
                     </span>
                   </div>
 
@@ -450,7 +451,7 @@ export const AdminNotificationSettings: React.FC = () => {
                 }
               />
               <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-300">
-                Plantilla Habilitada
+                {adminT(adminLanguage, 'settings.notif.templateEnabled')}
               </span>
             </label>
           </div>
@@ -458,7 +459,7 @@ export const AdminNotificationSettings: React.FC = () => {
           {/* Canales para esta plantilla */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300">
-              Canales activos para este evento:
+              {adminT(adminLanguage, 'settings.notif.activeChannels')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -505,7 +506,7 @@ export const AdminNotificationSettings: React.FC = () => {
           {/* Asunto */}
           <div className="space-y-1">
             <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300">
-              Asunto / Título de la Notificación:
+              {adminT(adminLanguage, 'settings.notif.subjectLabel')}
             </label>
             <input
               type="text"
@@ -521,9 +522,9 @@ export const AdminNotificationSettings: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300">
-                Variables dinámicas disponibles:
+                {adminT(adminLanguage, 'settings.notif.varsLabel')}
               </label>
-              <span className="text-[10px] text-[#64748B]">Haz clic para insertar en el mensaje</span>
+              <span className="text-[10px] text-[#64748B]">{adminT(adminLanguage, 'settings.notif.varsHint')}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[
@@ -552,7 +553,7 @@ export const AdminNotificationSettings: React.FC = () => {
           {/* Cuerpo del Mensaje */}
           <div className="space-y-1">
             <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300">
-              Cuerpo del Mensaje:
+              {adminT(adminLanguage, 'settings.notif.bodyLabel')}
             </label>
             <textarea
               rows={4}
@@ -568,11 +569,11 @@ export const AdminNotificationSettings: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-5 border-t border-slate-200/70 dark:border-[#1A314D]">
             <div className="w-full sm:w-auto flex-1">
               <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-slate-300 block">
-                Simular Envío de Prueba
+                {adminT(adminLanguage, 'settings.notif.testLabel')}
               </span>
               <input
                 type="text"
-                placeholder="Teléfono WhatsApp o Email de prueba..."
+                placeholder={adminT(adminLanguage, 'settings.notif.testPlaceholder')}
                 value={testRecipient}
                 onChange={(e) => setTestRecipient(e.target.value)}
                 className={`${ADMIN_INPUT_CLASS} mt-1 bg-white dark:bg-[#0E2239]`}
@@ -586,7 +587,7 @@ export const AdminNotificationSettings: React.FC = () => {
               className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] hover:opacity-90 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{isSendingTest ? 'Enviando...' : 'Lanzar Prueba'}</span>
+              <span>{isSendingTest ? adminT(adminLanguage, 'settings.notif.sending') : adminT(adminLanguage, 'settings.notif.sendTest')}</span>
             </button>
           </div>
         </div>

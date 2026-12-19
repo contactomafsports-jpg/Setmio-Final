@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AdminTab, ClubVenue, UserSession } from '../context/AppContext';
 import { Tenant } from '../types/database';
+import { adminT } from './adminI18n';
 
 export interface AdminNavItem {
   id: AdminTab;
@@ -95,7 +96,8 @@ export function getAdminNavConfig(
   currentTenant: Tenant,
   currentUser: UserSession,
   isMultiVenue?: boolean,
-  venues?: ClubVenue[]
+  venues?: ClubVenue[],
+  language?: string
 ): AdminNavConfig {
   const isClubStaff =
     currentUser.role === 'RECEPTION' ||
@@ -148,35 +150,35 @@ export function getAdminNavConfig(
     // Menú unificado único, adaptado, limpio y sin duplicaciones
     // -------------------------------------------------------------
     roleTitle = 'Setmio Pro';
-    roleSubtitle = 'Recepción · Mostrador';
+    roleSubtitle = adminT(language, 'role.reception.subtitle', undefined, 'Recepción · Mostrador');
 
     primaryItems = [
       {
         id: 'dashboard',
-        label: 'Inicio',
+        label: adminT(language, 'nav.dashboard.label'),
         icon: LayoutDashboard,
-        desc: 'Cuadro de mandos y resumen del club',
+        desc: adminT(language, 'nav.dashboard.desc'),
         isPrimary: true,
       },
       {
         id: 'agenda',
-        label: 'Reservas',
+        label: adminT(language, 'nav.agenda.label'),
         icon: Calendar,
-        desc: 'Reservas del día y turnos de juego',
+        desc: adminT(language, 'nav.agenda.desc'),
         isPrimary: true,
       },
       {
         id: 'matches',
-        label: 'Partidas',
+        label: adminT(language, 'nav.matches.label'),
         icon: Trophy,
-        desc: 'Partidos abiertos de jugadores y plazas libres',
+        desc: adminT(language, 'nav.matches.desc'),
         isPrimary: true,
       },
       {
         id: 'pos_cafe',
-        label: 'TPV / Caja',
+        label: adminT(language, 'nav.cafe_pos.label'),
         icon: CreditCard,
-        desc: 'Cobros de reservas, suplementos y cafetería',
+        desc: adminT(language, 'nav.cafe_pos.desc'),
         isPrimary: true,
       },
     ];
@@ -184,37 +186,37 @@ export function getAdminNavConfig(
     secondaryItems = [
       {
         id: 'courts_management',
-        label: 'Pistas y domótica',
+        label: adminT(language, 'page.courts.title'),
         icon: Layers,
-        desc: 'Estado de pistas y luces en tiempo real',
+        desc: adminT(language, 'nav.courts.desc'),
         isPrimary: false,
       },
       {
         id: 'customers',
-        label: 'Clientes y grupos',
+        label: adminT(language, 'nav.customers.label'),
         icon: Users,
-        desc: 'Búsqueda rápida de socios y cobros de monedero',
+        desc: adminT(language, 'nav.customers.desc'),
         isPrimary: false,
       },
       {
         id: 'tournaments',
-        label: 'Competiciones',
+        label: adminT(language, 'nav.tournaments.label'),
         icon: Trophy,
-        desc: 'Consulta de cuadros y estado de inscripciones',
+        desc: adminT(language, 'nav.tournaments.desc'),
         isPrimary: false,
       },
       {
         id: 'shop',
-        label: 'Tienda y pedidos',
+        label: adminT(language, 'nav.shop_orders.label'),
         icon: ShoppingBag,
-        desc: 'Venta de pelotas, grips y bebidas en recepción',
+        desc: adminT(language, 'nav.shop_orders.desc'),
         isPrimary: false,
       },
       {
         id: 'ai_agent',
-        label: 'Agente IA',
+        label: adminT(language, 'nav.ai_agent.label'),
         icon: Bot,
-        desc: 'Bandeja multicanal y atención asistida por IA',
+        desc: adminT(language, 'nav.ai_agent.desc'),
         isPrimary: false,
       },
     ];
@@ -544,35 +546,35 @@ export function getAdminNavConfig(
     // CLUB DE PÁDEL (ADMINISTRACIÓN GENERAL CON PISTAS E INSTALACIONES)
     // -------------------------------------------------------------
     roleTitle = 'Setmio Pro';
-    roleSubtitle = 'Admin Club (SaaS)';
+    roleSubtitle = adminT(language, 'role.club.title', undefined, 'Admin Club (SaaS)');
 
     primaryItems = [
       {
         id: 'dashboard',
-        label: 'Inicio',
+        label: adminT(language, 'nav.dashboard.label'),
         icon: LayoutDashboard,
-        desc: 'Cuadro de mandos y resumen del club',
+        desc: adminT(language, 'nav.dashboard.desc'),
         isPrimary: true,
       },
       {
         id: 'agenda',
-        label: 'Reservas',
+        label: adminT(language, 'nav.agenda.label'),
         icon: Calendar,
-        desc: 'Cuadrante diario de pistas, reservas y turnos',
+        desc: adminT(language, 'nav.agenda.desc'),
         isPrimary: true,
       },
       {
         id: 'matches',
-        label: 'Partidas',
+        label: adminT(language, 'nav.matches.label'),
         icon: Trophy,
-        desc: 'Partidos abiertos de jugadores y división de pagos',
+        desc: adminT(language, 'nav.matches.desc'),
         isPrimary: true,
       },
       {
         id: 'pos_cafe',
-        label: 'TPV / Caja',
+        label: adminT(language, 'nav.cafe_pos.label'),
         icon: CreditCard,
-        desc: 'Cobros en mostrador, cafetería y caja diaria',
+        desc: adminT(language, 'nav.cafe_pos.desc'),
         isPrimary: true,
       },
     ];
@@ -580,90 +582,92 @@ export function getAdminNavConfig(
     secondaryItems = [
       {
         id: 'courts_management',
-        label: 'Pistas y domótica',
+        label: adminT(language, 'page.courts.title'),
         icon: Layers,
-        desc: 'Pistas, domótica IoT y control de accesos',
+        desc: adminT(language, 'nav.courts.desc'),
         isPrimary: false,
       },
       {
         id: 'customers',
-        label: 'Clientes y grupos',
+        label: adminT(language, 'nav.customers.label'),
         icon: Users,
-        desc: 'Directorio de socios, cartera y niveles de juego',
+        desc: adminT(language, 'nav.customers.desc'),
         isPrimary: false,
       },
       {
         id: 'tournaments',
-        label: 'Competiciones',
+        label: adminT(language, 'nav.tournaments.label'),
         icon: Trophy,
-        desc: 'Torneos oficiales, cuadros y rankings',
+        desc: adminT(language, 'nav.tournaments.desc'),
         isPrimary: false,
       },
       {
         id: 'academy',
-        label: 'Escuela',
+        label: adminT(language, 'nav.school.label'),
         icon: GraduationCap,
-        desc: 'Grupos, alumnos y entrenadores de la escuela',
+        desc: adminT(language, 'nav.school.desc'),
         isPrimary: false,
       },
       {
         id: 'staff',
-        label: 'Personal',
+        label: adminT(language, 'nav.staff.label'),
         icon: UserCheck,
-        desc: 'Gestión de empleados, turnos laborales y registro de acciones',
+        desc: adminT(language, 'nav.staff.desc'),
         isPrimary: false,
       },
       {
         id: 'invoicing',
-        label: isSpainClub ? 'Facturación & AEAT' : 'Facturación',
+        label: isSpainClub
+          ? adminT(language, 'nav.invoices.labelSpain')
+          : adminT(language, 'nav.invoices.label'),
         icon: Receipt,
         desc: isSpainClub
-          ? 'Dashboard financiero, facturas y Veri*factu AEAT'
-          : 'Dashboard financiero y facturas',
+          ? adminT(language, 'nav.invoices.descSpain')
+          : adminT(language, 'nav.invoices.desc'),
         ...(isSpainClub ? { badge: 'Veri*factu' } : {}),
         isPrimary: false,
       },
       {
         id: 'shop',
-        label: 'Tienda y pedidos',
+        label: adminT(language, 'nav.shop_orders.label'),
         icon: ShoppingBag,
-        desc: 'Catálogo de palas, accesorios e inventario del club',
+        desc: adminT(language, 'nav.shop_orders.desc'),
         isPrimary: false,
       },
       {
         id: 'teams',
-        label: 'Equipos',
+        label: adminT(language, 'nav.teams.label'),
         icon: Users,
-        desc: 'Convocatorias de ligas federadas y capitanes',
+        desc: adminT(language, 'nav.teams.desc'),
         isPrimary: false,
       },
       {
         id: 'web_editor',
-        label: 'Web y dominio',
+        label: adminT(language, 'nav.web_editor.label'),
         icon: Globe,
-        desc: 'Web pública, diseño y dominio con SSL',
+        desc: adminT(language, 'nav.web_editor.desc'),
         isPrimary: false,
       },
       {
         id: 'subscription',
-        label: 'Suscripción',
+        label: adminT(language, 'nav.subscription.label'),
         icon: Briefcase,
-        desc: 'Plan Pro 360 activo de Setmio',
+        desc: adminT(language, 'nav.subscription.desc'),
         badge: 'Pro 360',
         isPrimary: false,
       },
       {
         id: 'ai_agent',
-        label: 'Agente IA',
+        label: adminT(language, 'nav.ai_agent.label'),
         icon: Bot,
-        desc: 'Atención multicanal con IA en WhatsApp, redes y web',
+        desc: adminT(language, 'nav.ai_agent.desc'),
         isPrimary: false,
       },
       {
         id: 'settings',
-        label: 'Configuración',
+        label: adminT(language, 'nav.settings.label'),
         icon: Settings,
-        desc: 'Datos generales, horarios, pagos y avisos',
+        desc: adminT(language, 'nav.settings.desc'),
         isPrimary: false,
       },
     ];

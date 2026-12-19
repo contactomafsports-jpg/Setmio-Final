@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
+import { adminT, translateAdminPageTitle } from '../../lib/adminI18n';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   AdminCollapsibleTitle,
@@ -58,6 +59,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     toggleClubOpenState,
     adminTab,
     setAdminTab,
+    adminLanguage,
   } = useApp();
 
   const [isVenueSelectorOpen, setIsVenueSelectorOpen] = useState(false);
@@ -70,7 +72,14 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const concreteVenues = accessibleVenues.filter((v) => v.id !== 'all');
   const activeVenuesCount = concreteVenues.length;
 
-  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, accessibleVenues);
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, accessibleVenues, adminLanguage);
+  const isClubAdmin = currentTenant?.type === 'PADEL_CLUB';
+  const displayTitle = isClubAdmin ? translateAdminPageTitle(adminLanguage, title) : title;
+  const displayCompactTitle = isClubAdmin
+    ? translateAdminPageTitle(adminLanguage, compactTitle || title)
+    : compactTitle || title;
+  const displayEyebrow =
+    eyebrow && isClubAdmin ? translateAdminPageTitle(adminLanguage, eyebrow) : eyebrow;
   const effectiveAllowAllVenues = allowAllVenues && !navConfig.isReception;
   const hasMultipleVenues =
     navConfig.isClub && isMultiVenue && concreteVenues.length > 1;
@@ -114,7 +123,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     setHeaderSync(
       {
         pageArchetypeOverride: variant === 'secondary' ? 'secundaria' : null,
-        stickyTitle: compactTitle || title,
+        stickyTitle: displayCompactTitle,
         isTitleCollapsed: computeIsHeaderTitleCollapsed(secondarySentinelRef.current),
         backAction: hasResolvedBack ? stableSecondaryBack : null,
         heroOverlayHeader: false,
@@ -127,8 +136,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   }, [
     isPrincipal,
     variant,
-    title,
-    compactTitle,
+    displayTitle,
+    displayCompactTitle,
     hasResolvedBack,
     rightDatumSig,
     setHeaderSync,
@@ -154,7 +163,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     secondarySentinelRef,
     !isPrincipal,
     handleSecondaryCollapse,
-    `${title}|${compactTitle || ''}|${variant || ''}`
+    `${displayTitle}|${displayCompactTitle}|${variant || ''}`
   );
 
   useEffect(() => {
@@ -197,7 +206,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const venueDropdownNode = isVenueSelectorOpen && hasMultipleVenues && (
     <div className="absolute top-full left-0 mt-1.5 w-72 sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
       <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] px-2.5 py-1">
-        {effectiveAllowAllVenues ? 'Sede operativa o consolidado' : 'Sede operativa'}
+        {effectiveAllowAllVenues ? adminT(adminLanguage, 'venue.selectorTitle') : adminT(adminLanguage, 'venue.operatingVenue')}
       </div>
 
       {effectiveAllowAllVenues && activeVenuesCount > 1 && (
@@ -216,7 +225,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                 effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#0B1A2D] dark:text-[#B7F229]'
               }`}
             />
-            <span>Todas las sedes ({activeVenuesCount})</span>
+            <span>{adminT(adminLanguage, 'venue.allVenues')} ({activeVenuesCount})</span>
           </span>
           {effectiveConsolidated && <Check className="w-4 h-4 shrink-0" />}
         </button>
@@ -259,7 +268,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             }}
             className="w-full px-2.5 py-2 rounded-2xl text-[11.5px] font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition text-left cursor-pointer"
           >
-            Gestionar sedes →
+            {adminT(adminLanguage, 'venue.manageVenues')}
           </button>
         </div>
       )}
@@ -274,7 +283,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             type="button"
             onClick={() => setIsVenueSelectorOpen((prev) => !prev)}
             className="min-h-[38px] px-3 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer select-none tabular-nums max-w-full"
-            title="Cambiar sede operativa"
+            title={adminT(adminLanguage, 'venue.changeVenue')}
             aria-expanded={isVenueSelectorOpen}
           >
             {effectiveConsolidated ? (
@@ -284,8 +293,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             )}
             <span className="truncate max-w-[165px] sm:max-w-[220px] whitespace-nowrap">
               {effectiveConsolidated
-                ? 'Todas las sedes'
-                : effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede'}
+                ? adminT(adminLanguage, 'venue.allVenues')
+                : effectiveVenueObj?.shortName || effectiveVenueObj?.name || adminT(adminLanguage, 'venue.venueWord')}
             </span>
             <ChevronDown
               className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
@@ -297,7 +306,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           <span className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
             <span className="truncate max-w-[160px] sm:max-w-[200px]">
-              {effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede'}
+              {effectiveVenueObj?.shortName || effectiveVenueObj?.name || adminT(adminLanguage, 'venue.venueWord')}
             </span>
           </span>
         )}
@@ -318,11 +327,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         }`}
         title="Conmutar estado de apertura de la sede"
       >
-        <span>{isClubOpen ? 'Abierto · 23:30' : 'Cerrado'}</span>
+        <span>{isClubOpen ? adminT(adminLanguage, 'venue.openUntil') : adminT(adminLanguage, 'venue.closed')}</span>
       </button>
     ) : (
       <span className="text-xs font-bold tabular-nums text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0">
-        {activeVenuesCount} sedes · {courts.length} pistas
+        {adminT(adminLanguage, 'venue.venuesCount', { count: activeVenuesCount })} · {adminT(adminLanguage, 'venue.courtsCount', { count: courts.length })}
       </span>
     )
   ) : null;
@@ -410,9 +419,9 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       {isPrincipal ? (
         <>
           <AdminCollapsibleTitle
-            title={title}
-            compactTitle={compactTitle || title}
-            eyebrow={eyebrow}
+            title={displayTitle}
+            compactTitle={displayCompactTitle}
+            eyebrow={displayEyebrow}
             badge={titleBadge}
             rightSlot={
               rightSlot ? (
@@ -446,14 +455,14 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             <div className={`flex ${compactHeaderGap ? 'items-center' : 'items-start'} gap-3 min-w-0 flex-1`}>
               {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
               <div className="min-w-0 flex-1 space-y-1.5">
-                {eyebrow && (
+                {displayEyebrow && (
                   <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
-                    {eyebrow}
+                    {displayEyebrow}
                   </span>
                 )}
                 <div ref={secondarySentinelRef} className="flex flex-wrap items-center gap-2.5 min-w-0">
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                    {title}
+                    {displayTitle}
                   </h1>
                   {titleBadge && <div className="shrink-0">{titleBadge}</div>}
                 </div>

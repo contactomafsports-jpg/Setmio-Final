@@ -32,6 +32,12 @@ import {
 import { cleanCourtDisplayName, cleanVenueShortName } from '../lib/bookingStatus';
 import { buildProductVenueStockMap, resolveTransactionChannel } from '../lib/demoMetrics';
 import {
+  AdminLanguageCode,
+  getClubActiveLanguages,
+  getClubDefaultLanguage,
+  normalizeAdminLanguage,
+} from '../lib/adminI18n';
+import {
   INITIAL_TENANT,
   ADDITIONAL_DEMO_TENANTS,
   INITIAL_PLANS,
@@ -930,6 +936,8 @@ interface AppContextType {
   language: SupportedLanguage;
   currentLanguage: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
+  adminLanguage: AdminLanguageCode;
+  setAdminLanguage: (lang: AdminLanguageCode) => void;
   t: (key: string, fallback?: string) => string;
   i18n: typeof i18n;
 
@@ -1509,7 +1517,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return 'es';
   });
 
-  const syncLangQueryParam = useCallback((lang: SupportedLanguage) => {
+  const [adminLanguage, setAdminLanguageState] = useState<AdminLanguageCode>(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const fromUrl = normalizeAdminLanguage(new URLSearchParams(window.location.search).get('lang'));
+        if (fromUrl) {
+          localStorage.setItem('setmio_lang', fromUrl);
+          return fromUrl;
+        }
+      }
+      const saved = normalizeAdminLanguage(localStorage.getItem('setmio_lang'));
+      if (saved) return saved;
+    } catch {
+      // Ignore
+    }
+    return 'es';
+  });
+
+  const syncLangQueryParam = useCallback((lang: string) => {
     if (typeof window === 'undefined') return;
     try {
       const url = new URL(window.location.href);
@@ -1525,6 +1550,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setLanguage = useCallback((lang: SupportedLanguage | string) => {
     const valid = normalizeSupportedLanguage(lang) || 'es';
     setLanguageState(valid);
+    const adminNorm = normalizeAdminLanguage(valid);
+    if (adminNorm) {
+      setAdminLanguageState(adminNorm);
+    }
     try {
       localStorage.setItem('setmio_lang', valid);
     } catch {
@@ -1535,6 +1564,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       i18n.changeLanguage(valid);
     }
   }, [syncLangQueryParam]);
+
+  const setAdminLanguage = useCallback((lang: AdminLanguageCode) => {
+    const norm = normalizeAdminLanguage(lang) || 'es';
+    setAdminLanguageState(norm);
+    if (norm === 'sv') {
+      // Keep base i18n/language on Spanish so untranslated admin screens never fall back to English
+      setLanguageState('es');
+      try {
+        localStorage.setItem('setmio_lang', 'sv');
+      } catch {
+        // Ignore
+      }
+      syncLangQueryParam('sv');
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = 'sv';
+        document.documentElement.dir = 'ltr';
+      }
+      if (i18n && typeof i18n.changeLanguage === 'function' && i18n.language !== 'es') {
+        i18n.changeLanguage('es');
+      }
+      return;
+    }
+    setLanguage(norm);
+  }, [setLanguage, syncLangQueryParam]);
 
   // Listen to URL ?lang= changes on popstate and preserve active non-default ?lang= across SPA navigation
   useEffect(() => {
@@ -1579,12 +1632,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [language]);
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    document.documentElement.lang = adminLanguage === 'sv' ? 'sv' : language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     if (i18n && typeof i18n.changeLanguage === 'function' && i18n.language !== language) {
       i18n.changeLanguage(language);
     }
-  }, [language]);
+  }, [language, adminLanguage]);
 
   const t = useCallback((key: string, fallback?: string): string => {
     // 1. Check canonical LOCALES dictionary for current language
@@ -1770,6 +1823,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const currentTenant = tenants.find((t) => t.id === currentTenantId) || tenants[0];
+
+  // Ensure club-admin active language is always enabled on the current club;
+  // automatically revert to the club's primary language if deactivated.
+  useEffect(() => {
+    if (isCorporateLanding || currentView !== 'admin' || currentTenant?.type !== 'PADEL_CLUB') {
+      return;
+    }
+    const activeCodes = getClubActiveLanguages(currentTenant).map((l) => l.code);
+    if (!activeCodes.includes(adminLanguage)) {
+      const nextPrimary = getClubDefaultLanguage(currentTenant);
+      setAdminLanguage(nextPrimary);
+    }
+  }, [
+    isCorporateLanding,
+    currentView,
+    currentTenant,
+    adminLanguage,
+    setAdminLanguage,
+  ]);
 
   // --- CONDICIONALIDAD DINÁMICA: SINGLE-SEDE VS MULTI-SEDE ---
   const [isMultiVenueOverride, setIsMultiVenueOverride] = useState<boolean | null>(() => {
@@ -2194,7 +2266,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (target) {
       setCurrentTenantId(target.id);
       if (!target.supportedLanguages.includes(language)) {
-        setLanguage(target.supportedLanguages[0] || 'es');
+        const nextLang = getClubDefaultLanguage(target);
+        setLanguage(nextLang === 'sv' ? 'es' : nextLang);
       }
     }
     setCurrentViewState('public');
@@ -2533,9 +2606,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentTenantId(tenantId);
     const target = tenants.find((t) => t.id === tenantId);
     if (target) {
-      // If user language is not supported by target tenant, fallback to first supported
+      // If user language is not supported by target tenant, fallback to default supported
       if (!target.supportedLanguages.includes(language)) {
-        setLanguage(target.supportedLanguages[0]);
+        const nextLang = getClubDefaultLanguage(target);
+        setLanguage(nextLang === 'sv' ? 'es' : nextLang);
       }
     }
     if (options?.silent || !isChanged) return;
@@ -5437,6 +5511,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         language,
         currentLanguage: language,
         setLanguage,
+        adminLanguage,
+        setAdminLanguage,
         t,
         i18n,
 

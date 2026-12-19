@@ -5,16 +5,20 @@ import {
   X,
   User,
   ChevronRight,
+  ChevronDown,
   Check,
   Sun,
   Moon,
+  Globe,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
+import { OfficialFlag } from '../common/OfficialFlag';
 import { getAdminNavConfig, AdminNavItem, canAccessAdminTab } from '../../lib/adminNavigation';
+import { adminT, getClubActiveLanguages } from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
@@ -44,7 +48,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     isMultiVenue,
     venues,
     triggerDemoToast,
-    t,
+    adminLanguage,
+    setAdminLanguage,
     isAdminPanelOpen,
     setIsAdminPanelOpen,
     adminTheme,
@@ -66,6 +71,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
 
   const { pageArchetype, heroOverlayHeader, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isProfileLangExpanded, setIsProfileLangExpanded] = useState(false);
   const skipMoreScrollRestoreRef = useRef(false);
 
   useEffect(() => {
@@ -90,7 +96,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     };
   }, [currentTenant.branding]);
 
-  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage);
+  const activeClubLanguages = getClubActiveLanguages(currentTenant);
+  const isClubAdmin = currentTenant?.type === 'PADEL_CLUB';
   const {
     roleTitle,
     roleSubtitle,
@@ -201,8 +209,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             type="button"
             onClick={toggleSidebarCollapsed}
             className="w-10 h-10 rounded-full text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
-            title={isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
-            aria-label={isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+            title={isSidebarCollapsed ? adminT(adminLanguage, 'nav.expandMenu') : adminT(adminLanguage, 'nav.collapseMenu')}
+            aria-label={isSidebarCollapsed ? adminT(adminLanguage, 'nav.expandMenu') : adminT(adminLanguage, 'nav.collapseMenu')}
             aria-expanded={!isSidebarCollapsed}
           >
             {isSidebarCollapsed ? (
@@ -222,7 +230,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             <div className={isSidebarCollapsed ? 'space-y-1.5' : 'space-y-1'}>
               {!isSidebarCollapsed && (
                 <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
-                  Operaciones
+                  {adminT(adminLanguage, 'nav.group.operations')}
                 </div>
               )}
               {allItems.map((tab) => {
@@ -278,7 +286,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               <div className={isSidebarCollapsed ? 'space-y-1.5' : 'space-y-1'}>
                 {!isSidebarCollapsed && (
                   <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
-                    Principales
+                    {adminT(adminLanguage, 'nav.group.primary')}
                   </div>
                 )}
                 {primaryItems.map((tab) => {
@@ -336,7 +344,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               >
                 {!isSidebarCollapsed && (
                   <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
-                    Módulos y gestión
+                    {adminT(adminLanguage, 'nav.group.modules')}
                   </div>
                 )}
                 {secondaryItems.map((tab) => {
@@ -419,8 +427,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            title={isSidebarCollapsed ? `Cuenta · ${currentUser.name}` : undefined}
-            aria-label={`Cuenta · ${currentUser.name}`}
+            title={isSidebarCollapsed ? `${adminT(adminLanguage, 'nav.account')} · ${currentUser.name}` : undefined}
+            aria-label={`${adminT(adminLanguage, 'nav.account')} · ${currentUser.name}`}
             className={`flex items-center text-left cursor-pointer group ${
               isSidebarCollapsed ? 'justify-center w-11 h-11 rounded-full hover:bg-white dark:hover:bg-[#0E2239] transition' : 'gap-2 min-w-0 flex-1'
             }`}
@@ -447,7 +455,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   {currentUser.name}
                 </div>
                 <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold truncate">
-                  {isReception ? `Recepción · ${currentTenant.shortName}` : roleSubtitle}
+                  {isReception ? `${adminT(adminLanguage, 'role.reception.title')} · ${currentTenant.shortName}` : roleSubtitle}
                 </div>
               </div>
             )}
@@ -458,8 +466,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               type="button"
               onClick={logoutOrExitDemo}
               className="w-10 h-10 flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-white dark:hover:bg-[#0E2239] rounded-full transition cursor-pointer shrink-0"
-              title={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
-              aria-label={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
+              title={adminT(adminLanguage, 'nav.logoutDemo')}
+              aria-label={adminT(adminLanguage, 'nav.logoutDemo')}
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -510,8 +518,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           }
           return true;
         }}
-        title="Más"
-        subtitle="Módulos y configuración"
+        title={adminT(adminLanguage, 'nav.more')}
+        subtitle={adminT(adminLanguage, 'nav.moreModulesTitle')}
       >
         <div className={ADMIN_DIVIDER_LIST_CLASS}>
           {moreListItems.map((tab) => {
@@ -573,12 +581,12 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             {adminTheme === 'dark' ? (
               <>
                 <Sun className="w-4 h-4 text-[#B7F229]" />
-                <span>Modo claro</span>
+                <span>{adminT(adminLanguage, 'nav.lightMode')}</span>
               </>
             ) : (
               <>
                 <Moon className="w-4 h-4 text-[#0B1A2D]" />
-                <span>Modo oscuro</span>
+                <span>{adminT(adminLanguage, 'nav.darkMode')}</span>
               </>
             )}
           </button>
@@ -591,7 +599,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <User className="w-4 h-4" />
-            <span>Mi cuenta</span>
+            <span>{adminT(adminLanguage, 'nav.myAccount')}</span>
           </button>
         </div>
       </AdminTaskSheet>
@@ -601,7 +609,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Cuenta"
+          aria-label={adminT(adminLanguage, 'nav.account')}
           className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#071220]/70 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={() => setIsProfileModalOpen(false)}
         >
@@ -628,7 +636,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-[15px] leading-snug truncate">{currentUser.name}</div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                    {isReception ? 'Recepción · Mostrador' : roleSubtitle} · {currentTenant.shortName}
+                    {isReception ? adminT(adminLanguage, 'role.reception.subtitle') : roleSubtitle} · {currentTenant.shortName}
                   </div>
                 </div>
               </div>
@@ -636,60 +644,117 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
                 className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
-                aria-label="Cerrar cuenta"
+                aria-label={adminT(adminLanguage, 'nav.closeAccountMenu')}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="overflow-y-auto px-4 sm:px-5 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
-              {/* Apariencia rápida */}
-              <div className="py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  {adminTheme === 'dark' ? (
-                    <Moon className="w-4 h-4 text-[#B7F229] shrink-0" />
-                  ) : (
-                    <Sun className="w-4 h-4 text-[#0B1A2D] shrink-0" />
-                  )}
-                  <span className="text-[13.5px] font-semibold">Apariencia</span>
+              {/* Apariencia e Idioma rápidos */}
+              <div className="py-3 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    {adminTheme === 'dark' ? (
+                      <Moon className="w-4 h-4 text-[#B7F229] shrink-0" />
+                    ) : (
+                      <Sun className="w-4 h-4 text-[#0B1A2D] shrink-0" />
+                    )}
+                    <span className="text-[13.5px] font-semibold">{adminT(adminLanguage, 'nav.appearance')}</span>
+                  </div>
+                  <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] w-36 shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 pointer-events-none ${
+                        adminTheme === 'dark'
+                          ? 'left-1 translate-x-full bg-[#132A45] border border-[#1A314D]'
+                          : 'left-1 translate-x-0 bg-white border border-[#E5E7EB] shadow-2xs'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setTheme('light')}
+                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
+                        adminTheme !== 'dark' ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 font-semibold'
+                      }`}
+                    >
+                      <Sun className="w-3.5 h-3.5" />
+                      <span>{adminT(adminLanguage, 'common.light')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTheme('dark')}
+                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
+                        adminTheme === 'dark' ? 'text-[#B7F229] font-bold' : 'text-[#64748B] font-semibold'
+                      }`}
+                    >
+                      <Moon className="w-3.5 h-3.5" />
+                      <span>{adminT(adminLanguage, 'common.dark')}</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] w-36 shrink-0">
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 pointer-events-none ${
-                      adminTheme === 'dark'
-                        ? 'left-1 translate-x-full bg-[#132A45] border border-[#1A314D]'
-                        : 'left-1 translate-x-0 bg-white border border-[#E5E7EB] shadow-2xs'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setTheme('light')}
-                    className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
-                      adminTheme !== 'dark' ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 font-semibold'
-                    }`}
-                  >
-                    <Sun className="w-3.5 h-3.5" />
-                    <span>Claro</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTheme('dark')}
-                    className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
-                      adminTheme === 'dark' ? 'text-[#B7F229] font-bold' : 'text-[#64748B] font-semibold'
-                    }`}
-                  >
-                    <Moon className="w-3.5 h-3.5" />
-                    <span>Oscuro</span>
-                  </button>
-                </div>
+
+                {isClubAdmin && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Globe className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                        <span className="text-[13.5px] font-semibold">
+                          {adminT(adminLanguage, 'nav.language')}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsProfileLangExpanded((prev) => !prev)}
+                        className="flex items-center gap-2 px-3 py-1.5 min-h-[36px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 cursor-pointer transition whitespace-nowrap"
+                      >
+                        <OfficialFlag code={adminLanguage} />
+                        <span>
+                          {activeClubLanguages.find((l) => l.code === adminLanguage)?.nativeName || 'Español'}
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
+                            isProfileLangExpanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {isProfileLangExpanded && (
+                      <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-1">
+                        {activeClubLanguages.map((l) => {
+                          const isSelected = adminLanguage === l.code;
+                          return (
+                            <button
+                              key={l.code}
+                              type="button"
+                              onClick={() => {
+                                setAdminLanguage(l.code);
+                                setIsProfileLangExpanded(false);
+                              }}
+                              className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 transition cursor-pointer border ${
+                                isSelected
+                                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] font-bold'
+                                  : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <OfficialFlag code={l.code} />
+                              <span>{l.nativeName}</span>
+                              {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Cambio de rol limitado estrictamente a esta demo */}
               {scopedRoleOptions.length > 1 && (
                 <div className="py-3 space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Roles de esta demo
+                    {adminT(adminLanguage, 'nav.demoRoles')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {scopedRoleOptions.map((option) => (
@@ -735,7 +800,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   >
                     <span className="flex items-center gap-3">
                       <Settings className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                      <span>Ajustes del Club</span>
+                      <span>{adminT(adminLanguage, 'nav.clubSettings')}</span>
                     </span>
                     <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
                   </button>
@@ -750,7 +815,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   className="w-full min-h-[46px] flex items-center gap-3 px-2 py-2 rounded-xl text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[13.5px] font-semibold transition text-left cursor-pointer"
                 >
                   <LogOut className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                  <span>Cerrar sesión</span>
+                  <span>{adminT(adminLanguage, 'nav.logout')}</span>
                 </button>
               </div>
             </div>

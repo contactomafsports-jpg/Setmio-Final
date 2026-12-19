@@ -2,7 +2,7 @@ import React from 'react';
 import { SupportedLanguage } from '../../lib/i18n';
 
 interface OfficialFlagProps {
-  code: SupportedLanguage;
+  code: SupportedLanguage | 'sv';
   className?: string;
   showCode?: boolean;
 }
@@ -120,6 +120,15 @@ export const OfficialFlag: React.FC<OfficialFlagProps> = ({
             <rect width="300" height="600" fill="#009246" />
             <rect x="300" width="300" height="600" fill="#ffffff" />
             <rect x="600" width="300" height="600" fill="#ce2b37" />
+          </svg>
+        );
+
+      case 'sv':
+        return (
+          <svg viewBox="0 0 16 10" className={`${className} rounded-sm shadow-xs border border-slate-300 dark:border-slate-700 inline-block shrink-0`} aria-label="Sveriges flagga">
+            <rect width="16" height="10" fill="#006aa7" />
+            <rect x="5" width="2" height="10" fill="#fecc00" />
+            <rect y="4" width="16" height="2" fill="#fecc00" />
           </svg>
         );
 

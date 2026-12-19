@@ -16,6 +16,7 @@ import { OfficialFlag } from './OfficialFlag';
 import { i18n } from '../../i18n';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
+import { adminT, getClubActiveLanguages, AdminLanguageCode } from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
 
 interface UserProfileDropdownProps {
@@ -41,6 +42,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     setClubTheme,
     language,
     setLanguage,
+    adminLanguage,
+    setAdminLanguage,
     setAdminTab,
     currentView,
     isWhiteLabelPlayerPreview,
@@ -88,11 +91,25 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
   const isInternalThemeVariant = variant === 'admin' || variant === 'coach';
   const isDark = isInternalThemeVariant ? adminTheme === 'dark' : theme === 'dark';
 
+  const isClubAdminVariant = variant === 'admin' && currentTenant?.type === 'PADEL_CLUB';
+  const activeMenuLang = isClubAdminVariant ? adminLanguage : language;
+  const availableLanguages = isClubAdminVariant
+    ? getClubActiveLanguages(currentTenant).map((l) => ({ code: l.code as SupportedLanguage | 'sv', name: l.nativeName }))
+    : SUPPORTED_LANGUAGES;
+  const selectMenuLanguage = (code: SupportedLanguage | 'sv') => {
+    if (isClubAdminVariant) {
+      setAdminLanguage(code as AdminLanguageCode);
+    } else {
+      handleLanguageChange(code as SupportedLanguage);
+    }
+  };
+
   const adminNavConfig = getAdminNavConfig(
     currentTenant,
     currentUser,
     isMultiVenue,
-    getAccessibleVenues()
+    getAccessibleVenues(),
+    isClubAdminVariant ? adminLanguage : undefined
   );
   const canOpenClubSettings =
     variant === 'admin' && canAccessAdminTab('settings', adminNavConfig);
@@ -247,7 +264,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 ) : (
                   <Sun className="w-3.5 h-3.5 text-[#0B1A2D] shrink-0" />
                 )}
-                <span>Apariencia</span>
+                <span>{isClubAdminVariant ? adminT(adminLanguage, 'nav.appearance') : 'Apariencia'}</span>
               </span>
 
               <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-0.5 rounded-full text-[11.5px] font-semibold border border-[#E5E7EB] dark:border-[#1A314D] w-32 shrink-0">
@@ -266,7 +283,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     !isDark ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <span>Claro</span>
+                  <span>{isClubAdminVariant ? adminT(adminLanguage, 'common.light') : 'Claro'}</span>
                 </button>
                 <button
                   type="button"
@@ -275,7 +292,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     isDark ? 'text-[#B7F229] font-bold' : 'text-slate-500 hover:text-[#0B1A2D]'
                   }`}
                 >
-                  <span>Oscuro</span>
+                  <span>{isClubAdminVariant ? adminT(adminLanguage, 'common.dark') : 'Oscuro'}</span>
                 </button>
               </div>
             </div>
@@ -284,29 +301,29 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
                   <Globe className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                  <span>Idioma</span>
+                  <span>{isClubAdminVariant ? adminT(adminLanguage, 'nav.language') : 'Idioma'}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsLanguageExpanded((prev) => !prev)}
                   className="flex items-center gap-1.5 px-2.5 py-1 min-h-[32px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40 cursor-pointer transition whitespace-nowrap"
                 >
-                  <OfficialFlag code={language} />
-                  <span className="uppercase">{language}</span>
+                  <OfficialFlag code={activeMenuLang} />
+                  <span className="uppercase">{activeMenuLang}</span>
                   <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${isLanguageExpanded ? 'rotate-180' : ''}`} />
                 </button>
               </div>
 
               {isLanguageExpanded && (
                 <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                  {SUPPORTED_LANGUAGES.map((l) => {
-                    const isSelected = language === l.code;
+                  {availableLanguages.map((l) => {
+                    const isSelected = activeMenuLang === l.code;
                     return (
                       <button
                         key={l.code}
                         type="button"
                         onClick={() => {
-                          handleLanguageChange(l.code);
+                          selectMenuLanguage(l.code);
                           setIsLanguageExpanded(false);
                         }}
                         className={`inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-full text-[11.5px] whitespace-nowrap shrink-0 transition cursor-pointer border ${
@@ -329,7 +346,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           {scopedRoleOptions.length > 1 && (
             <div className="py-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-1.5">
               <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Roles de esta demo
+                {isClubAdminVariant ? adminT(adminLanguage, 'nav.demoRoles') : 'Roles de esta demo'}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {scopedRoleOptions.map((option) => (
@@ -382,7 +399,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[13px] font-semibold transition text-left cursor-pointer"
               >
                 <Settings className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                <span>{t('club.menu.clubSettings', 'Ajustes del Club')}</span>
+                <span>{isClubAdminVariant ? adminT(adminLanguage, 'nav.clubSettings') : t('club.menu.clubSettings', 'Ajustes del Club')}</span>
               </button>
             )}
 
@@ -392,7 +409,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[13px] font-semibold transition text-left cursor-pointer"
             >
               <LogOut className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>{t('club.nav.logout', 'Cerrar Sesión')}</span>
+              <span>{isClubAdminVariant ? adminT(adminLanguage, 'nav.logout') : t('club.nav.logout', 'Cerrar Sesión')}</span>
             </button>
           </div>
         </div>
@@ -405,7 +422,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Cuenta"
+            aria-label={isClubAdminVariant ? adminT(adminLanguage, 'nav.account') : 'Cuenta'}
             className="sm:hidden fixed inset-0 z-[120] flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs animate-in fade-in duration-150"
             onClick={() => setIsOpen(false)}
           >
@@ -452,7 +469,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                   type="button"
                   onClick={() => setIsOpen(false)}
                   className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
-                  aria-label="Cerrar menú de cuenta"
+                  aria-label={isClubAdminVariant ? adminT(adminLanguage, 'nav.closeAccountMenu') : 'Cerrar menú de cuenta'}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -469,7 +486,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         <Sun className="w-4 h-4 text-[#0B1A2D] shrink-0" />
                       )}
                       <span className="text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-100">
-                        Apariencia
+                        {isClubAdminVariant ? adminT(adminLanguage, 'nav.appearance') : 'Apariencia'}
                       </span>
                     </div>
 
@@ -490,7 +507,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         }`}
                       >
                         <Sun className="w-3.5 h-3.5 shrink-0" />
-                        <span>Claro</span>
+                        <span>{isClubAdminVariant ? adminT(adminLanguage, 'common.light') : 'Claro'}</span>
                       </button>
                       <button
                         type="button"
@@ -500,7 +517,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         }`}
                       >
                         <Moon className="w-3.5 h-3.5 shrink-0" />
-                        <span>Oscuro</span>
+                        <span>{isClubAdminVariant ? adminT(adminLanguage, 'common.dark') : 'Oscuro'}</span>
                       </button>
                     </div>
                   </div>
@@ -510,7 +527,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Globe className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                         <span className="text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-100">
-                          Idioma
+                          {isClubAdminVariant ? adminT(adminLanguage, 'nav.language') : 'Idioma'}
                         </span>
                       </div>
                       <button
@@ -518,22 +535,22 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         onClick={() => setIsLanguageExpanded((prev) => !prev)}
                         className="flex items-center gap-2 px-3 py-1.5 min-h-[36px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 cursor-pointer transition whitespace-nowrap"
                       >
-                        <OfficialFlag code={language} />
-                        <span>{SUPPORTED_LANGUAGES.find((l) => l.code === language)?.name || 'Español'}</span>
+                        <OfficialFlag code={activeMenuLang} />
+                        <span>{availableLanguages.find((l) => l.code === activeMenuLang)?.name || 'Español'}</span>
                         <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isLanguageExpanded ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
 
                     {isLanguageExpanded && (
                       <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-1">
-                        {SUPPORTED_LANGUAGES.map((l) => {
-                          const isSelected = language === l.code;
+                        {availableLanguages.map((l) => {
+                          const isSelected = activeMenuLang === l.code;
                           return (
                             <button
                               key={l.code}
                               type="button"
                               onClick={() => {
-                                handleLanguageChange(l.code);
+                                selectMenuLanguage(l.code);
                                 setIsLanguageExpanded(false);
                               }}
                               className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 transition cursor-pointer border ${
@@ -557,7 +574,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 {scopedRoleOptions.length > 1 && (
                   <div className="py-3 space-y-2">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Roles de esta demo
+                      {isClubAdminVariant ? adminT(adminLanguage, 'nav.demoRoles') : 'Roles de esta demo'}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {scopedRoleOptions.map((option) => (
@@ -610,7 +627,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                       className="w-full min-h-[46px] flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[14px] font-semibold transition text-left cursor-pointer"
                     >
                       <Settings className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                      <span>{t('club.menu.clubSettings', 'Ajustes del Club')}</span>
+                      <span>{isClubAdminVariant ? adminT(adminLanguage, 'nav.clubSettings') : t('club.menu.clubSettings', 'Ajustes del Club')}</span>
                     </button>
                   )}
 
@@ -620,7 +637,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                     className="w-full min-h-[46px] flex items-center gap-3 px-2 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[14px] font-semibold transition text-left cursor-pointer"
                   >
                     <LogOut className="w-4 h-4 text-rose-500 shrink-0" />
-                    <span>{t('club.nav.logout', 'Cerrar Sesión')}</span>
+                    <span>{isClubAdminVariant ? adminT(adminLanguage, 'nav.logout') : t('club.nav.logout', 'Cerrar Sesión')}</span>
                   </button>
                 </div>
               </div>

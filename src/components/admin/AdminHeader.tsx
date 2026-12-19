@@ -11,9 +11,8 @@ import {
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { OfficialFlag } from '../common/OfficialFlag';
-import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
-import { i18n } from '../../i18n';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
+import { adminT, getClubActiveLanguages } from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { useAdminShell } from './AdminUI';
@@ -31,8 +30,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     currentTenant,
     currentUser,
     viewEntityWeb,
-    language,
-    setLanguage,
+    adminLanguage,
+    setAdminLanguage,
     isMultiVenue,
     venues,
     setAdminTab,
@@ -61,8 +60,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const isProAthleteAdmin =
     currentTenant.type === 'PRO_PLAYER' || currentUser.role === 'PROFESSIONAL_PLAYER';
 
-  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage);
   const { isReception } = navConfig;
+  const activeClubLanguages = getClubActiveLanguages(currentTenant);
 
   const scopedRoleOptions = getDemoRoleOptions({
     activeDemoAccount,
@@ -123,8 +123,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     ? 'bg-[#0B1A2D]/75 hover:bg-[#0B1A2D]/90 border border-white/25 text-white backdrop-blur-md shadow-sm'
                     : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]'
                 }`}
-                title="Volver"
-                aria-label="Volver"
+                title={adminT(adminLanguage, 'common.back')}
+                aria-label={adminT(adminLanguage, 'common.back')}
               >
                 <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
               </button>
@@ -148,8 +148,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 type="button"
                 onClick={() => onSelectTab?.('dashboard')}
                 className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
-                title="Ir al inicio"
-                aria-label="Ir al inicio"
+                title={adminT(adminLanguage, 'nav.goHome')}
+                aria-label={adminT(adminLanguage, 'nav.goHome')}
               >
                 <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
               </button>
@@ -159,7 +159,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 className="inline-flex items-center min-w-0 w-full animate-in fade-in duration-150 motion-reduce:animate-none"
               >
                 <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-                  {stickyTitle || 'Inicio'}
+                  {stickyTitle || adminT(adminLanguage, 'nav.dashboard.label')}
                 </span>
               </div>
             )}
@@ -205,26 +205,26 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             type="button"
             onClick={() => viewEntityWeb(currentTenant.slug)}
             className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
-            title="Ver web pública"
+            title={adminT(adminLanguage, 'nav.viewPublicWeb')}
           >
             <Globe className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-            <span className="truncate max-w-[120px]">Web pública</span>
+            <span className="truncate max-w-[120px]">{adminT(adminLanguage, 'nav.publicWeb')}</span>
             <ExternalLink className="w-3 h-3 text-[#64748B]" />
           </button>
         )}
 
-        {/* Selector de Idiomas (Desktop; también accesible desde Cuenta en móvil) */}
+        {/* Selector de Idiomas (Desktop; filtrado a idiomas activos del club) */}
         <div className="hidden md:block relative" ref={langRef}>
           <button
             type="button"
             onClick={() => setLangDropdownOpen(!langDropdownOpen)}
             className="min-h-[38px] px-2.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
-            title="Cambiar idioma"
-            aria-label="Seleccionar idioma"
+            title={adminT(adminLanguage, 'nav.changeLanguage')}
+            aria-label={adminT(adminLanguage, 'nav.selectLanguage')}
           >
-            <OfficialFlag code={language} />
+            <OfficialFlag code={adminLanguage} />
             <span className="uppercase text-[11px] font-bold tabular-nums">
-              {language.toUpperCase()}
+              {adminLanguage.toUpperCase()}
             </span>
             <ChevronDown className="w-3 h-3 text-[#64748B]" />
           </button>
@@ -232,28 +232,27 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           {langDropdownOpen && (
             <div className="absolute top-full right-0 mt-2 w-56 max-h-80 overflow-y-auto bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
               <div className="px-3 py-1.5 text-[10px] font-bold text-[#64748B] uppercase tracking-wider border-b border-[#E5E7EB] dark:border-[#1A314D]">
-                Idiomas
+                {adminT(adminLanguage, 'nav.languages')}
               </div>
-              {SUPPORTED_LANGUAGES.map((l) => (
+              {activeClubLanguages.map((l) => (
                 <button
                   key={l.code}
                   type="button"
                   onClick={() => {
-                    i18n.changeLanguage(l.code);
-                    setLanguage(l.code);
+                    setAdminLanguage(l.code);
                     setLangDropdownOpen(false);
                   }}
                   className={`w-full px-3 py-2 text-xs text-left flex items-center justify-between hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer ${
-                    language === l.code
+                    adminLanguage === l.code
                       ? 'text-[#0B1A2D] dark:text-[#B7F229] font-bold bg-[#B7F229]/20'
                       : 'text-[#0B1A2D] dark:text-slate-200 font-medium'
                   }`}
                 >
                   <span className="flex items-center gap-2">
                     <OfficialFlag code={l.code} />
-                    <span>{l.name}</span>
+                    <span>{l.nativeName}</span>
                   </span>
-                  {language === l.code && (
+                  {adminLanguage === l.code && (
                     <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   )}
                 </button>
@@ -270,8 +269,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           type="button"
           onClick={openAdminAiChat}
           className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer relative shrink-0 text-[#8B5CF6] hover:bg-[#8B5CF6]/10 active:scale-95"
-          title="Agente IA"
-          aria-label="Abrir agente IA"
+          title={adminT(adminLanguage, 'nav.ai_agent.label')}
+          aria-label={adminT(adminLanguage, 'nav.openAiAgent')}
         >
           <Sparkles className="w-[18px] h-[18px]" />
         </button>

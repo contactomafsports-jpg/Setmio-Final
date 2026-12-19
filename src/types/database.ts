@@ -109,7 +109,8 @@ export interface Tenant {
   status: 'active' | 'suspended' | 'trial';
   isDemo: boolean;
   demo_locked?: boolean; // Section 10: locked demo tenant properties
-  supportedLanguages: SupportedLanguage[];
+  supportedLanguages: (SupportedLanguage | 'sv')[];
+  defaultLanguage?: SupportedLanguage | 'sv';
   country: string;
   city: string;
   region: string;
