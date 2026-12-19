@@ -2,8 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
-import { getTodayIso } from '../../lib/format';
-import { computeTodayBookingMetrics } from '../../lib/demoMetrics';
+import { formatEuro, getTodayIso } from '../../lib/format';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
+import {
+  computeLiveCourtOccupancy,
+  computeTodayBookingMetrics,
+} from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_CHIP_ACTIVE,
@@ -44,9 +48,11 @@ export function AdminAIAgent() {
     currentUser,
     venues,
     selectedVenueId,
+    selectedVenue,
     isConsolidatedView,
     courts,
     bookings,
+    openMatches,
     academyGroups,
     tournaments,
     products,
@@ -154,7 +160,20 @@ export function AdminAIAgent() {
     [currentDataset.conversaciones, clubId]
   );
 
-  const venueScopedConversations = allClubConversations;
+  const scopedVenueKey = isConsolidatedView ? 'all' : selectedVenueId || 'all';
+  const activeVenueLabel = isConsolidatedView
+    ? 'Todas las sedes'
+    : cleanVenueShortName(selectedVenue?.shortName || selectedVenue?.name, selectedVenueId);
+
+  const venueScopedConversations = useMemo(
+    () =>
+      scopedVenueKey === 'all'
+        ? allClubConversations
+        : allClubConversations.filter(
+            (c) => !c.sede_id || c.sede_id === scopedVenueKey
+          ),
+    [allClubConversations, scopedVenueKey]
+  );
 
   const waitingForHumanCount = useMemo(
     () =>
@@ -163,28 +182,83 @@ export function AdminAIAgent() {
     [venueScopedConversations]
   );
 
-  const scopedVenueKey = isConsolidatedView ? 'all' : selectedVenueId || 'all';
   const clubCourts = useMemo(
     () =>
       courts.filter((c) => {
-        if (c.tenantId && c.tenantId !== clubId) return false;
-        if (scopedVenueKey !== 'all' && c.venueId && c.venueId !== scopedVenueKey) return false;
+        if (scopedVenueKey !== 'all' && (c.venueId || 'venue-san-mateo') !== scopedVenueKey) {
+          return false;
+        }
         return true;
       }),
-    [courts, clubId, scopedVenueKey]
+    [courts, scopedVenueKey]
   );
 
-  const todayIso = useMemo(() => getTodayIso(), []);
+  const todayIso = getTodayIso();
   const liveContext = useMemo(() => {
-    const todayMetrics = computeTodayBookingMetrics(bookings, courts, scopedVenueKey, todayIso);
+    const now = new Date();
+    const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const occupancy = computeLiveCourtOccupancy(
+      courts,
+      bookings,
+      scopedVenueKey,
+      now,
+      openMatches
+    );
+    const todayMetrics = computeTodayBookingMetrics(
+      bookings,
+      courts,
+      scopedVenueKey,
+      todayIso
+    );
+    const openMatchesCount = openMatches.filter((m) => {
+      if (m.status === 'canceled' || m.status === 'full' || m.players.length >= 4) {
+        return false;
+      }
+      const mDate = m.startTime.includes('T')
+        ? m.startTime.split('T')[0]
+        : m.startTime.slice(0, 10);
+      if (mDate < todayIso) return false;
+      if (mDate === todayIso && m.startTime.includes('T')) {
+        const mHm = m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '23:59';
+        if (mHm < nowHm) return false;
+      }
+      if (scopedVenueKey !== 'all') {
+        const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
+        const vId = m.venueId || court?.venueId || 'venue-san-mateo';
+        if (vId !== scopedVenueKey) return false;
+      }
+      return true;
+    }).length;
+    const matchesVenue = (vId?: string) =>
+      scopedVenueKey === 'all' || !vId || vId === scopedVenueKey;
+
     return {
-      courtsCount: clubCourts.length,
+      venueLabel: activeVenueLabel,
+      occupancyPercent: occupancy.occupancyPercent,
+      occupiedCourtsCount: occupancy.occupiedCourts,
+      courtsCount: occupancy.totalCourts,
       todayBookingsCount: todayMetrics.bookingsCount,
-      academyGroupsCount: academyGroups.length,
-      tournamentsCount: tournaments.length,
-      productsCount: products.length,
+      todayBookingsAmount: todayMetrics.totalTodayAmount,
+      paidFullCount: todayMetrics.paidFullCount,
+      paidTodaySum: todayMetrics.paidTodaySum,
+      pendingTodayCount: todayMetrics.pendingTodayCount,
+      pendingTodaySum: todayMetrics.pendingTodaySum,
+      openMatchesCount,
+      academyGroupsCount: academyGroups.filter((g) => matchesVenue(g.venueId)).length,
+      tournamentsCount: tournaments.filter((t) => matchesVenue(t.venueId)).length,
+      productsCount: products.filter((p) => matchesVenue(p.venueId)).length,
     };
-  }, [clubCourts.length, bookings, courts, scopedVenueKey, todayIso, academyGroups.length, tournaments.length, products.length]);
+  }, [
+    activeVenueLabel,
+    courts,
+    bookings,
+    openMatches,
+    scopedVenueKey,
+    todayIso,
+    academyGroups,
+    tournaments,
+    products,
+  ]);
 
   const pendingReviewCount = useMemo(
     () =>
@@ -404,20 +478,26 @@ export function AdminAIAgent() {
     const d = new Date();
     const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     const firstCourt = clubCourts[0];
-    const courtLabel = firstCourt?.name || 'Pista 1 Indoor';
-    const rateLabel = firstCourt ? `${firstCourt.hourlyRate} €` : '28 €';
+    const courtLabel = firstCourt?.name || 'Pista disponible';
+    const rateLabel = firstCourt ? formatEuro(firstCourt.hourlyRate) : '';
     const qLower = payload.consulta.toLowerCase();
 
-    let aiReply = `Tenemos ${liveContext.courtsCount} pistas operativas en ${currentTenant.shortName}. ${courtLabel} está disponible hoy a las 20:00 (${rateLabel}). ¿Confirmamos la reserva?`;
+    let aiReply = firstCourt
+      ? `Tenemos ${liveContext.courtsCount} pistas operativas en ${activeVenueLabel}. ${courtLabel} está disponible hoy (${rateLabel}). ¿Confirmamos la reserva?`
+      : `Tenemos ${liveContext.courtsCount} pistas operativas en ${activeVenueLabel}. ¿Qué horario te viene bien?`;
     if (qLower.includes('escuela') || qLower.includes('clase')) {
-      const grp = academyGroups[0];
+      const grp = academyGroups.find(
+        (g) => scopedVenueKey === 'all' || !g.venueId || g.venueId === scopedVenueKey
+      );
       aiReply = grp
-        ? `Actualmente tenemos ${liveContext.academyGroupsCount} grupos activos, incluido "${grp.name}" (${grp.schedule}). Podemos bloquearte una prueba hoy a las 18:30.`
-        : `Tenemos ${liveContext.academyGroupsCount} grupos de escuela activos. ¿Quieres reservar una clase de nivelación?`;
+        ? `Actualmente tenemos ${liveContext.academyGroupsCount} grupos activos, incluido "${grp.name}" (${grp.schedule}). Podemos bloquearte una prueba.`
+        : `Tenemos ${liveContext.academyGroupsCount} grupos de escuela activos en ${activeVenueLabel}. ¿Quieres reservar una clase de nivelación?`;
     } else if (qLower.includes('tienda') || qLower.includes('pala')) {
-      const prod = products[0];
+      const prod = products.find(
+        (p) => scopedVenueKey === 'all' || !p.venueId || p.venueId === scopedVenueKey
+      );
       aiReply = prod
-        ? `En nuestra tienda contamos con ${liveContext.productsCount} artículos, entre ellos ${prod.name} (${prod.price} €). Podemos dejártela preparada para recogida en recepción.`
+        ? `En nuestra tienda contamos con ${liveContext.productsCount} artículos, entre ellos ${prod.name} (${formatEuro(prod.price)}). Podemos dejártela preparada para recogida en recepción.`
         : `Disponemos de ${liveContext.productsCount} productos en tienda del club con recogida inmediata.`;
     }
 
@@ -478,13 +558,13 @@ export function AdminAIAgent() {
           club_id: clubId,
           tipo: 'crear_reserva',
           titulo: `Pre-reserva · ${courtLabel}`,
-          resumen: `Bloquear ${courtLabel} hoy a las 20:00 (90 min · ${rateLabel}) para ${newConv.cliente?.nombre}.`,
+          resumen: `Bloquear ${courtLabel} hoy a las 20:00 (90 min${rateLabel ? ` · ${rateLabel}` : ''}) para ${newConv.cliente?.nombre}.`,
           courtId: firstCourt?.id,
           courtName: courtLabel,
           fecha: todayIso,
           horaInicio: '20:00',
           duracionMin: 90,
-          importe: firstCourt?.hourlyRate || 28,
+          importe: firstCourt?.hourlyRate,
           status: 'pendiente',
         },
         ...ds.acciones_pendientes,

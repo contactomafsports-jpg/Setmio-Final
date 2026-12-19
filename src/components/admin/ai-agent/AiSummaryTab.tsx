@@ -16,12 +16,22 @@ import {
   AiPeriodFilter,
 } from '../../../types/aiAgent';
 import { AI_CHANNEL_ORDER } from '../../../services/aiChannelsConnector';
+import { formatEuro } from '../../../lib/format';
 import { AdminKPICard } from '../AdminUI';
 import { CHANNEL_META } from './ChannelBadge';
 
 export interface AiLiveClubContext {
+  venueLabel: string;
+  occupancyPercent: number;
+  occupiedCourtsCount: number;
   courtsCount: number;
   todayBookingsCount: number;
+  todayBookingsAmount: number;
+  paidFullCount: number;
+  paidTodaySum: number;
+  pendingTodayCount: number;
+  pendingTodaySum: number;
+  openMatchesCount: number;
   academyGroupsCount: number;
   tournamentsCount: number;
   productsCount: number;
@@ -232,51 +242,94 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         />
       </div>
 
-      {/* Lectura de datos reales del club desde la web de gestión */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+      {/* Lectura de datos reales del club sin contenedor envolvente (filas con líneas divisorias) */}
+      <section className="space-y-2.5 pt-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
               Datos del club conectados al agente
             </h2>
-            <p className="text-xs text-[#64748B] dark:text-slate-400">
-              El agente consulta en directo la disponibilidad y catálogo de tu gestión web antes de proponer acciones.
+            <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+              Sincronizados en vivo con Inicio para la sede seleccionada.
             </p>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300">
-            Lectura en vivo
+          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-300 shrink-0">
+            Hoy · {liveContext.venueLabel}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 tabular-nums text-xs">
+        <dl className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D] tabular-nums">
           {[
-            { label: 'Pistas operativas', value: liveContext.courtsCount },
-            { label: 'Reservas hoy', value: liveContext.todayBookingsCount },
-            { label: 'Grupos escuela', value: liveContext.academyGroupsCount },
-            { label: 'Torneos', value: liveContext.tournamentsCount },
-            { label: 'Productos tienda', value: liveContext.productsCount },
-          ].map((item, idx) => (
+            {
+              label: 'Ocupación actual',
+              detail: `${liveContext.occupiedCourtsCount}/${liveContext.courtsCount} pistas en curso ahora`,
+              value: `${liveContext.occupancyPercent}%`,
+            },
+            {
+              label: 'Pistas operativas',
+              detail: 'Disponibles en la sede activa',
+              value: String(liveContext.courtsCount),
+            },
+            {
+              label: 'Reservas hoy',
+              detail: `Cobrado ${formatEuro(liveContext.paidTodaySum)} · ${liveContext.paidFullCount} ${
+                liveContext.paidFullCount === 1 ? 'pagada' : 'pagadas'
+              } de ${liveContext.todayBookingsCount}`,
+              value: formatEuro(liveContext.todayBookingsAmount),
+            },
+            {
+              label: 'Pendiente de cobro hoy',
+              detail:
+                liveContext.pendingTodaySum > 0
+                  ? `${liveContext.pendingTodayCount} por liquidar hoy`
+                  : 'Al día hoy',
+              value: formatEuro(liveContext.pendingTodaySum),
+            },
+            {
+              label: 'Partidas con plazas libres',
+              detail: 'Próximas partidas abiertas incompletas',
+              value: String(liveContext.openMatchesCount),
+            },
+            {
+              label: 'Grupos de escuela',
+              detail: 'Clases y grupos activos',
+              value: String(liveContext.academyGroupsCount),
+            },
+            {
+              label: 'Torneos',
+              detail: 'Competiciones en gestión',
+              value: String(liveContext.tournamentsCount),
+            },
+            {
+              label: 'Productos en tienda',
+              detail: 'Catálogo visible para la sede',
+              value: String(liveContext.productsCount),
+            },
+          ].map((row) => (
             <div
-              key={item.label}
-              className={`px-3.5 py-2.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] ${
-                idx === 0 ? 'col-span-2 sm:col-span-1' : 'col-span-1'
-              }`}
+              key={row.label}
+              className="py-3 flex items-center justify-between gap-4"
             >
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 truncate">
-                {item.label}
+              <div className="min-w-0">
+                <dt className="text-[13px] sm:text-sm font-semibold text-[#0B1A2D] dark:text-white leading-snug">
+                  {row.label}
+                </dt>
+                <p className="text-[11.5px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-snug">
+                  {row.detail}
+                </p>
               </div>
-              <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white mt-0.5">
-                {item.value}
-              </div>
+              <dd className="text-[15px] sm:text-base font-extrabold text-[#0B1A2D] dark:text-white shrink-0 whitespace-nowrap text-right">
+                {row.value}
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
-      {/* Distribución por canal (una fila por canal con barra de proporción; pulsar filtra todo) */}
+      {/* Distribución por canal (una fila por canal con icono completo y sin truncado en móvil) */}
       <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
-          <div>
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
               Conversaciones por canal
             </h2>
@@ -284,7 +337,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
               Pulsa cualquier canal para filtrar las cifras y abrir sus conversaciones.
             </p>
           </div>
-          <span className="text-[11px] font-semibold text-slate-400">
+          <span className="text-[11px] font-semibold text-slate-400 shrink-0">
             Multicanal
           </span>
         </div>
@@ -304,47 +357,84 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             return (
               <div
                 key={canal}
-                className={`px-5 py-3.5 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors ${
+                className={`px-4 sm:px-5 py-3.5 transition-colors ${
                   isSelected
                     ? 'bg-slate-50 dark:bg-white/[0.05]'
                     : 'hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectChannel(isSelected ? 'all' : canal)}
-                  className="flex-1 flex items-center gap-3 text-left cursor-pointer min-w-0"
-                >
-                  <Icon className={`w-4 h-4 shrink-0 ${meta.iconColor}`} />
-                  <div className="w-44 sm:w-52 shrink-0 min-w-0">
-                    <span className="text-sm font-semibold text-[#0B1A2D] dark:text-white truncate block">
-                      {meta.label}
-                    </span>
-                  </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectChannel(isSelected ? 'all' : canal)}
+                    className="w-full sm:flex-1 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-left cursor-pointer min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0 sm:w-52 sm:shrink-0">
+                        <span className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
+                          <Icon className={`w-[18px] h-[18px] shrink-0 ${meta.iconColor}`} />
+                        </span>
+                        <span className="text-sm font-semibold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                          {meta.label}
+                        </span>
+                      </div>
 
-                  {/* Barra de proporción */}
-                  <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-[#071220] overflow-hidden min-w-[60px]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${meta.barColor}`}
-                      style={{ width: `${count === 0 ? 0 : Math.max(6, widthPct)}%` }}
-                    />
-                  </div>
+                      {/* Contador visible arriba a la derecha en móvil */}
+                      <div className="sm:hidden text-right tabular-nums shrink-0 whitespace-nowrap">
+                        <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                          {count}
+                        </span>
+                        <span className="text-xs text-slate-400 ml-1">({sharePct}%)</span>
+                      </div>
+                    </div>
 
-                  <div className="w-20 text-right tabular-nums shrink-0">
-                    <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      {count}
-                    </span>
-                    <span className="text-xs text-slate-400 ml-1">({sharePct}%)</span>
-                  </div>
-                </button>
+                    {/* Barra de proporción */}
+                    <div className="flex items-center gap-3 sm:flex-1 w-full min-w-0">
+                      <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-[#071220] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${meta.barColor}`}
+                          style={{ width: `${count === 0 ? 0 : Math.max(6, widthPct)}%` }}
+                        />
+                      </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenChannelInInbox(canal)}
-                  className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:underline self-end sm:self-auto shrink-0 cursor-pointer"
-                >
-                  ver bandeja
-                </button>
+                      {/* Contador alineado en desktop */}
+                      <div className="hidden sm:block w-20 text-right tabular-nums shrink-0 whitespace-nowrap">
+                        <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                          {count}
+                        </span>
+                        <span className="text-xs text-slate-400 ml-1">({sharePct}%)</span>
+                      </div>
+
+                      {/* Acción compacta en móvil */}
+                      <span
+                        role="link"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenChannelInInbox(canal);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onOpenChannelInInbox(canal);
+                          }
+                        }}
+                        className="sm:hidden text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:underline shrink-0 whitespace-nowrap"
+                      >
+                        ver bandeja
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenChannelInInbox(canal)}
+                    className="hidden sm:inline-block text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:underline shrink-0 whitespace-nowrap cursor-pointer"
+                  >
+                    ver bandeja
+                  </button>
+                </div>
               </div>
             );
           })}

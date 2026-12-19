@@ -63,8 +63,8 @@ export const ChannelBadge: React.FC<{
   const Icon = meta.icon;
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] dark:text-slate-300 min-w-0">
-      <Icon className={`w-3.5 h-3.5 shrink-0 ${meta.iconColor}`} />
-      <span className="truncate">{compact ? meta.shortLabel : meta.label}</span>
+      <Icon className={`w-4 h-4 shrink-0 ${meta.iconColor}`} />
+      <span className="leading-snug break-words">{compact ? meta.shortLabel : meta.label}</span>
     </span>
   );
 };

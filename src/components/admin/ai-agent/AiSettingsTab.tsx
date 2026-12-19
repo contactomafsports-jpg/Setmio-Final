@@ -338,29 +338,31 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             return (
               <div
                 key={ch.id}
-                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${meta.iconColor}`} />
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
+                    <Icon className={`w-[18px] h-[18px] shrink-0 ${meta.iconColor}`} />
+                  </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                         {ch.nombre}
                       </span>
-                      <span className={`text-[11px] font-semibold ${statusColor}`}>
+                      <span className={`text-[11px] font-semibold shrink-0 whitespace-nowrap ${statusColor}`}>
                         · {statusLabel}
                       </span>
                     </div>
                     {ch.cuenta_etiqueta && (
-                      <span className="text-[11px] text-slate-400 block truncate">
+                      <span className="text-[11px] text-slate-400 block leading-snug break-words mt-0.5">
                         {ch.cuenta_etiqueta}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pl-12 sm:pl-0 shrink-0">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
                     <span>{ch.activo ? 'Activo' : 'En pausa'}</span>
                     <button
                       type="button"
@@ -368,7 +370,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       aria-checked={ch.activo}
                       disabled={!canManageSettings}
                       onClick={() => onToggleChannelActive(ch.canal)}
-                      className={`w-9 h-5 rounded-full transition-colors p-0.5 cursor-pointer disabled:opacity-50 ${
+                      className={`w-9 h-5 rounded-full transition-colors p-0.5 cursor-pointer disabled:opacity-50 shrink-0 ${
                         ch.activo
                           ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
                           : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
@@ -389,7 +391,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                         setupGuideChannel === ch.canal ? null : ch.canal
                       )
                     }
-                    className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
+                    className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Conectar
                   </button>
