@@ -188,8 +188,18 @@ export function CorporateLayout({
     return () => window.removeEventListener('popstate', handleRouteChange);
   }, []);
 
+  const [cookieBannerOpen, setCookieBannerOpen] = useState(false);
+
   const shouldMinimize = minimizedFooter ?? isAuthRoute;
   const isHomeRoute = !isAuthRoute && publicPage === 'home';
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const isDemoRoute =
+    !isAuthRoute &&
+    (publicPage === 'demo' ||
+      cleanPath === '/demo' ||
+      cleanPath.startsWith('/demo/') ||
+      cleanPath.startsWith('/demos'));
+  const hideDockForDemoCookies = isDemoRoute && cookieBannerOpen;
 
   return (
     <PublicLanguageProvider>
@@ -198,9 +208,17 @@ export function CorporateLayout({
           <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
         )}
         <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
-        {!isAuthRoute && <CookieBanner />}
-        <CorporateFooter minimized={shouldMinimize} />
-        {!isAuthRoute && <MobileCorporateDock pathname={pathname} />}
+        {!isAuthRoute && (
+          <CookieBanner compactDemoBar={isDemoRoute} onOpenChange={setCookieBannerOpen} />
+        )}
+        <div className={hideDockForDemoCookies ? 'pb-24 sm:pb-0' : undefined}>
+          <CorporateFooter minimized={shouldMinimize} />
+        </div>
+        {!isAuthRoute && (
+          <div className={hideDockForDemoCookies ? 'hidden sm:block lg:hidden' : 'lg:hidden'}>
+            <MobileCorporateDock pathname={pathname} />
+          </div>
+        )}
       </div>
     </PublicLanguageProvider>
   );
