@@ -1,16 +1,15 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Booking, CustomerItem, Invoice, POSTransactionItem } from '../../types/database';
-import { formatDateEsShort, formatEuro, formatNumberEs, getTodayIso } from '../../lib/format';
+import { getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName, localizeVenueName, resolvePaymentStatus } from '../../lib/bookingStatus';
 import {
   computeCustomerLedgerStats,
-  formatHandLabelByGender,
-  getMemberRoleLabel,
   inferSpanishGenderByName,
   parseLocalIsoMs,
   SharedCustomerMovementRow,
 } from '../../lib/demoMetrics';
+import { adminT, formatAdminCurrency, formatAdminNumber, formatAdminDate, formatAdminDateShort } from '../../lib/adminI18n';
 import { extractTimeHmSafe, getInitials, resolvePlayerAvatarUrl } from './modalShared';
 import {
   ArrowUpRight,
@@ -91,13 +90,13 @@ let pendingMemberProfileRestore: {
 
 const PRESET_TAGS = ['VIP', 'Frecuente', 'Torneos', 'Escuela'];
 
-const PAYMENT_METHOD_LABELS: Record<Invoice['paymentMethod'], string> = {
-  online: 'Pago online',
-  pos_terminal: 'TPV mostrador',
-  cash: 'Efectivo en club',
-  wallet: 'Monedero club',
-  bank_transfer: 'Transferencia bancaria',
-  sepa: 'Domiciliación SEPA',
+const PAYMENT_METHOD_KEYS: Record<Invoice['paymentMethod'], string> = {
+  online: 'grp.pay.online',
+  pos_terminal: 'grp.pay.pos',
+  cash: 'grp.pay.cash',
+  wallet: 'grp.pay.wallet',
+  bank_transfer: 'grp.pay.transfer',
+  sepa: 'grp.pay.sepa',
 };
 
 const CARD_ROW_INTERACTIVE_CLASS =
@@ -133,6 +132,28 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     topUpCustomerWallet,
     adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const fmtCurrency = (val: number) =>
+    formatAdminCurrency(adminLanguage, val, currentTenant.currency || 'EUR');
+  const fmtLevel = (val: number | string) =>
+    formatAdminNumber(adminLanguage, Number(val) || 0, 2);
+  const fmtShortDate = (iso: string) =>
+    formatAdminDateShort(adminLanguage, iso);
+  const roleLabel = (name: string) =>
+    tt(inferSpanishGenderByName(name) === 'f' ? 'cust.memberF' : 'cust.memberM');
+  const handLabel = (hand: string | undefined, name: string) => {
+    const isF = inferSpanishGenderByName(name) === 'f';
+    if ((hand || '').toLowerCase().includes('zurd') || (hand || '').toLowerCase().includes('left')) {
+      return tt(isF ? 'cust.handLeftF' : 'cust.handLeftM');
+    }
+    return tt(isF ? 'cust.handRightF' : 'cust.handRightM');
+  };
+  const posLabel = (pos?: string) => {
+    if (pos === 'Drive') return tt('cust.posDrive');
+    if (pos === 'Ambas') return tt('cust.posBoth');
+    return tt('cust.posReves');
+  };
 
   // Resolver registro actualizado del cliente
   const liveMember: CustomerItem = useMemo(() => {
@@ -217,8 +238,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       setAvatarImgError(false);
       updateCustomer(liveMember.id, { avatarUrl: result });
       triggerDemoToast(
-        'Foto actualizada',
-        `Se ha actualizado la foto de ${liveMember.name}.`,
+        tt('mp.toast.photo'),
+        tt('mp.toast.photoDesc', { name: liveMember.name }),
         'success'
       );
     };
@@ -348,23 +369,23 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         kind: 'recibo',
         id: `rec-${b.id}`,
         number: `REC-${b.id.slice(-5).toUpperCase()}`,
-        title: `Recibo · Reserva ${cleanCourtDisplayName(b.courtName, adminLanguage)}`,
-        subtitle: `${currentTenant.name} · Comprobante de cliente`,
+        title: tt('mp.doc.receiptBooking', { court: cleanCourtDisplayName(b.courtName, adminLanguage) }),
+        subtitle: tt('mp.doc.receiptSub', { club: currentTenant.name }),
         issueDate: mov.dateLabel,
-        statusLabel: isCanceled ? 'Cancelada' : isPaid ? 'Cobrado' : 'Pendiente de cobro',
+        statusLabel: isCanceled ? tt('mp.status.canceled') : isPaid ? tt('mp.doc.paid') : tt('mp.doc.pending'),
         statusTone: isCanceled ? 'neutral' : isPaid ? 'paid' : 'pending',
         venueName: resolveVenueLabel(b.venueId, b.venueShortName, b.venueName, b.courtId) || currentTenant.name,
         paymentMethodLabel: isCanceled
-          ? 'Reserva anulada'
+          ? tt('mp.doc.voided')
           : isPaid
-          ? 'Pago confirmado en club'
-          : 'Pendiente de cobro',
+          ? tt('mp.doc.confirmed')
+          : tt('mp.doc.pending'),
         recipient: {
-          label: 'Cliente / Socio',
+          label: tt('mp.doc.recipientLabel'),
           name: liveMember.name,
           taxId:
             liveMember.isMember && liveMember.memberNum
-              ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+              ? `${roleLabel(liveMember.name)} #${liveMember.memberNum}`
               : undefined,
           email: liveMember.email,
           phone: liveMember.phone,
@@ -372,8 +393,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         items: [
           {
             id: b.id,
-            description: `Reserva ${cleanCourtDisplayName(b.courtName, adminLanguage)} (${extractTimeHmSafe(b.startTime)})`,
-            subtitle: participant ? 'Cuota jugador' : 'Reserva completa',
+            description: `${cleanCourtDisplayName(b.courtName, adminLanguage)} (${extractTimeHmSafe(b.startTime)})`,
+            subtitle: participant ? tt('mp.doc.playerShare') : tt('mp.doc.fullBooking'),
             quantity: 1,
             unitPrice: amount,
             taxPercent: 21,
@@ -381,7 +402,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           },
         ],
         subtotal: Number((amount / 1.21).toFixed(2)),
-        taxLabel: 'IVA incluido (21%)',
+        taxLabel: tt('mp.doc.vatInc21'),
         taxAmount: Number((amount - amount / 1.21).toFixed(2)),
         total: amount,
         shareRecipientHint: liveMember.email || liveMember.name,
@@ -395,7 +416,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         kind: mov.kind === 'topup' ? 'recibo' : 'ticket',
         id: `tx-doc-${tx.id}`,
         number: mov.kind === 'topup' ? `REC-${tx.id}` : tx.id,
-        title: mov.kind === 'topup' ? `Recibo de recarga · ${tx.concept}` : `Ticket TPV · ${tx.concept}`,
+        title:
+          mov.kind === 'topup'
+            ? tt('mp.doc.topupTitle', { concept: tx.concept })
+            : tt('mp.doc.posTitle', { concept: tx.concept }),
         subtitle: `${currentTenant.name}${tx.venueName ? ` · ${localizeVenueName(tx.venueName, adminLanguage)}` : ''}`,
         issueDate: `${mov.dateLabel} · ${tx.time}`,
         statusLabel: mov.statusLabel,
@@ -403,10 +427,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         venueName: tx.venueName || currentTenant.name,
         paymentMethodLabel: tx.paymentMethod,
         recipient: {
-          label: 'Cliente / Socio',
+          label: tt('mp.doc.recipientLabel'),
           name: liveMember.name,
           taxId: liveMember.isMember
-            ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+            ? `${roleLabel(liveMember.name)} #${liveMember.memberNum}`
             : undefined,
           email: liveMember.email,
           phone: liveMember.phone,
@@ -444,24 +468,24 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         id: inv.id,
         number: inv.number,
         title: inv.concept,
-        subtitle: `${currentTenant.name} · ${inv.venueName || 'Club'}`,
-        issueDate: formatDateEsShort(inv.issueDate),
+        subtitle: `${currentTenant.name} · ${inv.venueName ? localizeVenueName(inv.venueName, adminLanguage) : 'Club'}`,
+        issueDate: fmtShortDate(inv.issueDate),
         statusLabel:
           inv.status === 'rectified'
-            ? 'Rectificativa (Abono)'
+            ? tt('mp.doc.rectified')
             : inv.status === 'pending'
-            ? 'Pendiente de cobro'
-            : 'Pagada',
+            ? tt('mp.doc.pending')
+            : tt('mp.status.paid'),
         statusTone: inv.status === 'pending' ? 'pending' : inv.status === 'rectified' ? 'neutral' : 'paid',
         venueName: inv.venueName || currentTenant.name,
-        paymentMethodLabel: PAYMENT_METHOD_LABELS[inv.paymentMethod],
+        paymentMethodLabel: tt(PAYMENT_METHOD_KEYS[inv.paymentMethod]),
         recipient: {
-          label: 'Cliente / Socio',
+          label: tt('mp.doc.recipientLabel'),
           name: inv.customerName,
           taxId:
             inv.customerNif ||
             (liveMember.isMember
-              ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
+              ? `${roleLabel(liveMember.name)} #${liveMember.memberNum}`
               : undefined),
           address: inv.customerAddress,
           email: inv.customerEmail || liveMember.email,
@@ -476,7 +500,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           total: item.total,
         })),
         subtotal: inv.subtotal,
-        taxLabel: 'IVA incluido',
+        taxLabel: tt('mp.doc.vatInc'),
         taxAmount: inv.taxAmount,
         total: inv.total,
         notes: inv.notes,
@@ -496,18 +520,18 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       kind: 'movimientos',
       id: `mov-${liveMember.id}`,
       number: `EXT-${liveMember.memberNum && liveMember.isMember ? liveMember.memberNum : liveMember.id.slice(-4).toUpperCase()}`,
-      title: `Extracto de movimientos · ${liveMember.name}`,
-      subtitle: `${currentTenant.name} · Cuenta cliente y monedero`,
-      issueDate: formatDateEsShort(todayIso),
-      statusLabel: liveMember.status || 'Activo',
+      title: tt('mp.doc.statementTitle', { name: liveMember.name }),
+      subtitle: tt('mp.doc.statementSub', { club: currentTenant.name }),
+      issueDate: fmtShortDate(todayIso),
+      statusLabel: liveMember.status || tt('mp.enabled'),
       statusTone: 'paid',
       recipient: {
-        label: 'Cliente / Socio',
+        label: tt('mp.doc.recipientLabel'),
         name: liveMember.name,
         taxId:
           liveMember.isMember && liveMember.memberNum
-            ? `${getMemberRoleLabel(liveMember.name)} #${liveMember.memberNum}`
-            : 'Cliente registrado',
+            ? `${roleLabel(liveMember.name)} #${liveMember.memberNum}`
+            : tt('mp.doc.registeredClient'),
         email: liveMember.email,
         phone: liveMember.phone,
       },
@@ -536,10 +560,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           : [
               {
                 id: 'saldo-actual',
-                description: 'Saldo disponible en monedero del club',
-                date: 'Hoy',
+                description: tt('mp.doc.walletAvail'),
+                date: tt('mp.today'),
                 total: liveMember.balance,
-                badge: 'Disponible',
+                badge: tt('mp.doc.available'),
                 statusTone: 'paid',
               },
             ],
@@ -568,8 +592,12 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       selectedVenueId !== 'all' ? selectedVenueId : liveMember.venueId
     );
     triggerDemoToast(
-      'Saldo actualizado',
-      `Recarga de ${formatEuro(amount)} aplicada a ${liveMember.name}. Nuevo saldo: ${formatEuro(nextBalance)}.`,
+      tt('mp.toast.wallet'),
+      tt('mp.toast.walletDesc', {
+        amount: fmtCurrency(amount),
+        name: liveMember.name,
+        next: fmtCurrency(nextBalance),
+      }),
       'success'
     );
   };
@@ -579,7 +607,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       internalNotes: notesDraft.trim(),
       tags: tagsDraft,
     });
-    triggerDemoToast('Notas guardadas', `Notas y etiquetas actualizadas para ${liveMember.name}.`, 'success');
+    triggerDemoToast(tt('mp.toast.notes'), tt('mp.toast.notesDesc', { name: liveMember.name }), 'success');
   };
 
   const handleToggleTag = (tag: string) => {
@@ -629,7 +657,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       rgpdWhatsappConsent: formData.rgpdWhatsappConsent,
     });
     setIsEditDatosOpen(false);
-    triggerDemoToast('Ficha guardada', `Los datos de ${cleanedName} se han actualizado.`, 'success');
+    triggerDemoToast(tt('mp.toast.saved'), tt('mp.toast.savedDesc', { name: cleanedName }), 'success');
   };
 
   const handleUpdatePaymentPermission = (
@@ -637,18 +665,18 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   ) => {
     setPaymentPermission(next);
     updateCustomer(liveMember.id, { paymentMethodPermission: next });
-    triggerDemoToast('Regla de cobro actualizada', 'Preferencia de método de pago guardada.', 'success');
+    triggerDemoToast(tt('mp.toast.payRule'), tt('mp.toast.payRuleDesc'), 'success');
   };
 
   const memberVenueLabel = resolveVenueLabel(liveMember.venueId);
 
   const memberTypeLabel = liveMember.isMember
-    ? `${isFemaleMember ? 'Socia' : 'Socio'} ${liveMember.memberNum}`
-    : 'Cliente';
+    ? `${roleLabel(liveMember.name)} ${liveMember.memberNum}`
+    : tt('cust.client');
 
   const levelBadgeNode = (
     <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
-      Nivel {formatNumberEs(liveMember.level, 2)}
+      {tt('cust.level', { level: fmtLevel(liveMember.level) })}
     </span>
   );
 
@@ -660,7 +688,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         accept="image/*"
         onChange={handlePhotoFileChange}
         className="hidden"
-        aria-label="Seleccionar nueva foto de cliente"
+        aria-label={tt('mp.photoInputAria')}
       />
 
       <AdminProfileDetailHeader
@@ -671,7 +699,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           resolvedAvatarUrl && !avatarImgError ? () => setIsPhotoViewerOpen(true) : undefined
         }
         onAvatarError={() => setAvatarImgError(true)}
-        avatarAriaLabel={`Ver foto de ${liveMember.name} a tamaño completo`}
+        avatarAriaLabel={tt('mp.photoViewAria', { name: liveMember.name })}
         onBack={() => {
           pendingMemberProfileRestore = null;
           onBack();
@@ -684,7 +712,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             {levelBadgeNode}
             <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
             <span>
-              {liveMember.position || 'Revés'} · {formatHandLabelByGender(liveMember.hand, liveMember.name)}
+              {posLabel(liveMember.position)} · {handLabel(liveMember.hand, liveMember.name)}
             </span>
           </>
         }
@@ -698,21 +726,21 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         actions={[
           {
             id: 'new-booking',
-            label: 'Nueva reserva',
+            label: tt('mp.act.newBooking'),
             icon: Plus,
             variant: 'primary',
             onClick: handleCreateBookingForMember,
           },
           {
             id: 'call',
-            label: 'Llamar',
+            label: tt('mp.act.call'),
             icon: Phone,
             variant: 'secondary',
             href: `tel:${cleanPhoneHref}`,
           },
           {
             id: 'whatsapp',
-            label: 'WhatsApp',
+            label: tt('mp.act.whatsapp'),
             icon: MessageCircle,
             variant: 'secondary',
             href: whatsappUrl,
@@ -723,19 +751,19 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         menuItems={[
           {
             id: 'edit-data',
-            label: 'Editar datos',
+            label: tt('mp.menu.edit'),
             icon: Edit3,
             onClick: handleOpenEditDatos,
           },
           {
             id: 'change-photo',
-            label: 'Cambiar foto',
+            label: tt('mp.menu.photo'),
             icon: Camera,
             onClick: () => photoInputRef.current?.click(),
           },
           {
             id: 'view-statement',
-            label: 'Ver extracto',
+            label: tt('mp.menu.statement'),
             icon: FileText,
             onClick: handleOpenExtracto,
           },
@@ -748,34 +776,34 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         items={[
           {
             id: 'bookings-month',
-            label: 'Reservas mes',
+            label: tt('mp.kpi.bookingsMonth'),
             value: bookingsThisMonth,
             tone: 'neutral',
           },
           {
             id: 'total-spent',
-            label: 'Gasto total',
-            value: formatEuro(totalSpent),
+            label: tt('mp.kpi.totalSpent'),
+            value: fmtCurrency(totalSpent),
             tone: 'neutral',
           },
           {
             id: 'last-visit',
-            label: 'Última visita',
+            label: tt('mp.kpi.lastVisit'),
             value: lastVisitLabel,
             tone: 'neutral',
           },
           {
             id: 'wallet-balance',
-            label: 'Saldo',
-            value: formatEuro(liveMember.balance),
+            label: tt('mp.kpi.balance'),
+            value: fmtCurrency(liveMember.balance),
             tone: liveMember.balance > 0 ? 'delta' : 'neutral',
-            hint: liveMember.balance > 0 ? 'Monedero' : undefined,
+            hint: liveMember.balance > 0 ? tt('mp.kpi.wallet') : undefined,
           },
         ]}
       />
 
       {/* Pestañas píldora estilo global desplazables */}
-      <nav aria-label="Secciones de la ficha de cliente">
+      <nav aria-label={tt('mp.navAria')}>
         <AdminHorizontalScroll
           fadeSurface="page"
           bleedOnMobile
@@ -784,10 +812,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         >
           {(
             [
-              { id: 'actividad', label: 'Actividad' },
-              { id: 'pagos', label: 'Pagos' },
-              { id: 'notas', label: 'Notas' },
-              { id: 'datos', label: 'Datos' },
+              { id: 'actividad', label: tt('mp.tab.activity') },
+              { id: 'pagos', label: tt('mp.tab.payments') },
+              { id: 'notas', label: tt('mp.tab.notes') },
+              { id: 'datos', label: tt('mp.tab.data') },
             ] as { id: ProfileTab; label: string }[]
           ).map((tab) => {
             const isActive = activeTab === tab.id;
@@ -818,14 +846,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Reservas ({playerBookings.length})
+                  {tt('mp.bookingsTitle', { count: playerBookings.length })}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setAdminTab('agenda')}
                   className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                 >
-                  Ver cuadrante
+                  {tt('mp.viewSchedule')}
                 </button>
               </div>
 
@@ -833,10 +861,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center shadow-2xs space-y-2.5">
                   <Calendar className="w-6 h-6 text-[#64748B] dark:text-slate-400 mx-auto" />
                   <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Sin reservas registradas
+                    {tt('mp.noBookings')}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    {liveMember.name} todavía no tiene reservas asociadas en el club.
+                    {tt('mp.noBookingsDesc', { name: liveMember.name })}
                   </p>
                   <button
                     type="button"
@@ -844,7 +872,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Crear primera reserva</span>
+                    <span>{tt('mp.createFirstBooking')}</span>
                   </button>
                 </div>
               ) : (
@@ -880,14 +908,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     const showOrganizerPending =
                       isCreator && !isCanceled && bookingPaySummary.pendingAmount > 0 && totalSharesCount > 1;
                     const statusLabel = isCanceled
-                      ? 'Cancelada'
+                      ? tt('mp.status.canceled')
                       : isPaid
                       ? isFutureBooking
-                        ? 'Próxima · Pagada'
-                        : 'Pagada'
+                        ? tt('mp.status.nextPaid')
+                        : tt('mp.status.paid')
                       : isFutureBooking
-                      ? 'Programada · Pend.'
-                      : 'Pendiente';
+                      ? tt('mp.status.scheduledPend')
+                      : tt('mp.status.pending');
                     const statusChipClass = isCanceled
                       ? STATUS_CHIP_NEUTRAL
                       : isPaid
@@ -911,12 +939,16 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                               {cleanCourtDisplayName(b.courtName, adminLanguage)}
                             </div>
                             <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
-                              {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}–{endHm}
+                              {dateIso === todayIso ? tt('mp.today') : fmtShortDate(dateIso)} · {startHm}–{endHm}
                               {venueLabel ? ` · ${venueLabel}` : ''}
                             </div>
                             {showOrganizerPending && (
                               <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 tabular-nums">
-                                Reserva organizada · {formatEuro(bookingPaySummary.pendingAmount)} pend. ({paidSharesCount}/{totalSharesCount})
+                                {tt('mp.organizedPending', {
+                                  amount: fmtCurrency(bookingPaySummary.pendingAmount),
+                                  paid: paidSharesCount,
+                                  total: totalSharesCount,
+                                })}
                               </div>
                             )}
                           </div>
@@ -925,7 +957,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                         <div className="flex items-center gap-2 shrink-0">
                           <div className="text-right space-y-1">
                             <div className="tabular-nums font-extrabold text-[14px] text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                              {formatEuro(amount)}
+                              {fmtCurrency(amount)}
                             </div>
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${statusChipClass}`}
@@ -946,14 +978,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Partidas abiertas ({playerMatches.length})
+                  {tt('mp.matchesTitle', { count: playerMatches.length })}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setAdminTab('matches')}
                   className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                 >
-                  Ir a Partidas
+                  {tt('mp.goToMatches')}
                 </button>
               </div>
 
@@ -961,10 +993,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center shadow-2xs space-y-1.5">
                   <Trophy className="w-6 h-6 text-[#8B5CF6] mx-auto" />
                   <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Sin partidas abiertas activas
+                    {tt('mp.noMatches')}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    Este jugador no figura inscrito en partidas abiertas actualmente.
+                    {tt('mp.noMatchesDesc')}
                   </p>
                 </div>
               ) : (
@@ -979,15 +1011,15 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                       m.courtId
                     );
                     const matchTitle = `${
-                      m.mode === 'competitive' ? 'Partida competitiva' : 'Partida amistosa'
+                      m.mode === 'competitive' ? tt('mp.matchCompetitive') : tt('mp.matchFriendly')
                     } · ${cleanCourtDisplayName(m.courtName, adminLanguage)}`;
                     const isFull = m.players.length >= 4;
                     const matchStatusLabel =
                       m.status === 'canceled'
-                        ? 'Cancelada'
+                        ? tt('mp.status.canceled')
                         : isFull
-                        ? 'Completa'
-                        : 'Abierta';
+                        ? tt('mp.matchFull')
+                        : tt('mp.matchOpen');
                     const matchChipClass =
                       m.status === 'canceled'
                         ? STATUS_CHIP_NEUTRAL
@@ -1012,8 +1044,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                               {matchTitle}
                             </div>
                             <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
-                              {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}
-                              {venueLabel ? ` · ${venueLabel}` : ''} · Nivel {formatNumberEs(m.minLevel, 2)}–{formatNumberEs(m.maxLevel, 2)}
+                              {dateIso === todayIso ? tt('mp.today') : fmtShortDate(dateIso)} · {startHm}
+                              {venueLabel ? ` · ${venueLabel}` : ''} · {tt('cust.levelRange', { min: fmtLevel(m.minLevel), max: fmtLevel(m.maxLevel) })}
                             </div>
                           </div>
                         </div>
@@ -1021,7 +1053,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                         <div className="flex items-center gap-2 shrink-0">
                           <div className="text-right space-y-1">
                             <div className="tabular-nums font-extrabold text-[13.5px] text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                              {m.players.length}/4 plazas
+                              {tt('mp.matchSpots', { count: m.players.length })}
                             </div>
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${matchChipClass}`}
@@ -1047,10 +1079,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="space-y-3 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="space-y-0.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Recarga rápida de monedero
+                  {tt('mp.topupTitle')}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
-                  Añade saldo directo al monedero del cliente mostrado en la cabecera.
+                  {tt('mp.topupDesc')}
                 </p>
               </div>
 
@@ -1062,7 +1094,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     onClick={() => setPendingTopUpAmount(amt)}
                     className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95 shadow-2xs"
                   >
-                    +{amt} €
+                    +{fmtCurrency(amt)}
                   </button>
                 ))}
               </div>
@@ -1073,17 +1105,17 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               <div className="flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Método de pago autorizado
+                  {tt('mp.payRuleTitle')}
                 </h2>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {(
                   [
-                    { id: 'default', label: 'Por defecto club' },
-                    { id: 'all', label: 'Todos los métodos' },
-                    { id: 'online_only', label: 'Solo pago online' },
-                    { id: 'counter_allowed', label: 'Permite mostrador' },
+                    { id: 'default', label: tt('mp.payRule.default') },
+                    { id: 'all', label: tt('mp.payRule.all') },
+                    { id: 'online_only', label: tt('mp.payRule.online_only') },
+                    { id: 'counter_allowed', label: tt('mp.payRule.counter_allowed') },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -1106,7 +1138,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Movimientos ({customerMovements.length})
+                  {tt('mp.movementsTitle', { count: customerMovements.length })}
                 </h2>
 
                 <button
@@ -1115,7 +1147,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90"
                 >
                   <FileText className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
-                  <span>Ver extracto</span>
+                  <span>{tt('mp.menu.statement')}</span>
                 </button>
               </div>
 
@@ -1123,10 +1155,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center shadow-2xs space-y-1.5">
                   <Receipt className="w-6 h-6 text-[#64748B] dark:text-slate-400 mx-auto" />
                   <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Sin movimientos registrados
+                    {tt('mp.noMovements')}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    Todavía no existen cobros, facturas ni recargas para {liveMember.name}.
+                    {tt('mp.noMovementsDesc', { name: liveMember.name })}
                   </p>
                 </div>
               ) : (
@@ -1135,10 +1167,10 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     const isClickable = mov.kind === 'booking' || mov.kind === 'invoice' || Boolean(mov.posTx);
                     const formattedSignedAmount =
                       mov.status === 'canceled'
-                        ? formatEuro(0)
+                        ? fmtCurrency(0)
                         : mov.signedDirection === 'credit'
-                        ? `+${formatEuro(mov.amountAbs)}`
-                        : `−${formatEuro(mov.amountAbs)}`;
+                        ? `+${fmtCurrency(mov.amountAbs)}`
+                        : `−${fmtCurrency(mov.amountAbs)}`;
 
                     const chipClass =
                       mov.status === 'paid' || mov.status === 'topup'
@@ -1176,18 +1208,25 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                               <span>{mov.concept}</span>
                               {mov.isFuture && mov.status !== 'canceled' && (
                                 <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-[#64748B] dark:text-slate-300 text-[10px] font-bold uppercase tracking-wider">
-                                  Próxima
+                                  {tt('mp.nextBadge')}
                                 </span>
                               )}
                             </div>
                             <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
                               {mov.dateLabel} · {mov.paymentMethodLabel}
                             </div>
-                            {mov.organizerPendingAmount !== undefined && (
-                              <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 tabular-nums">
-                                Reserva organizada · {formatEuro(mov.organizerPendingAmount)} pend. ({mov.organizerPaidSharesLabel})
-                              </div>
-                            )}
+                            {mov.organizerPendingAmount !== undefined && (() => {
+                              const m = String(mov.organizerPaidSharesLabel || '').match(/(\d+)\s*\/\s*(\d+)/);
+                              return (
+                                <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 tabular-nums">
+                                  {tt('mp.organizedPending', {
+                                    amount: fmtCurrency(mov.organizerPendingAmount),
+                                    paid: m ? m[1] : '0',
+                                    total: m ? m[2] : '4',
+                                  })}
+                                </div>
+                              );
+                            })()}
                           </div>
                         </div>
 
@@ -1242,7 +1281,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               <div className="flex items-center gap-2">
                 <Tag className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Etiquetas del jugador
+                  {tt('mp.tagsTitle')}
                 </h2>
               </div>
 
@@ -1272,14 +1311,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   type="text"
                   value={customTagInput}
                   onChange={(e) => setCustomTagInput(e.target.value)}
-                  placeholder="Añadir etiqueta personalizada..."
+                  placeholder={tt('mp.tagPh')}
                   className="flex-1 min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
                 <button
                   type="submit"
                   className="min-h-[44px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
                 >
-                  Añadir
+                  {tt('mp.tagAdd')}
                 </button>
               </form>
             </section>
@@ -1290,14 +1329,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 htmlFor="member-internal-notes"
                 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block"
               >
-                Notas internas del club
+                {tt('mp.notesTitle')}
               </label>
               <textarea
                 id="member-internal-notes"
                 rows={5}
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
-                placeholder="Preferencias de horario, pista habitual, incidencias o comentarios de recepción..."
+                placeholder={tt('mp.notesPh')}
                 className="w-full p-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] leading-relaxed"
               />
               <button
@@ -1306,7 +1345,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Guardar notas</span>
+                <span>{tt('mp.saveNotes')}</span>
               </button>
             </section>
           </div>
@@ -1317,7 +1356,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-3 px-0.5">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Ficha informativa
+                {tt('mp.infoTitle')}
               </h2>
               <button
                 type="button"
@@ -1325,7 +1364,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90 active:scale-[0.98] shadow-2xs"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Editar datos</span>
+                <span>{tt('mp.menu.edit')}</span>
               </button>
             </div>
 
@@ -1333,52 +1372,52 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden">
               <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Datos personales y de club
+                  {tt('mp.personalSection')}
                 </h3>
               </div>
               <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Nombre completo</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.fullName')}</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right break-words">
                     {liveMember.name}
                   </dd>
                 </div>
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Teléfono</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.phone')}</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right tabular-nums">
                     {liveMember.phone || '—'}
                   </dd>
                 </div>
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Email</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.email')}</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right break-all">
                     {liveMember.email || '—'}
                   </dd>
                 </div>
                 {realVenues.length > 1 && (
                   <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                    <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Sede habitual</dt>
+                    <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.form.venue')}</dt>
                     <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
-                      {memberVenueLabel || 'Sin asignar'}
+                      {memberVenueLabel || tt('mp.unassigned')}
                     </dd>
                   </div>
                 )}
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Tipo de cliente</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.userType')}</dt>
                   <dd className="text-right">
                     <span
                       className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
                         liveMember.isMember ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
                       }`}
                     >
-                      {liveMember.isMember ? (isFemaleMember ? 'Socia del club' : 'Socio del club') : 'No socio'}
+                      {liveMember.isMember ? tt(isFemaleMember ? 'cust.memberClubF' : 'cust.memberClubM') : tt('cust.nonMember')}
                     </span>
                   </dd>
                 </div>
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Nº de socio</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.memberNum')}</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right tabular-nums">
-                    {liveMember.isMember ? liveMember.memberNum || '—' : 'No socio'}
+                    {liveMember.isMember ? liveMember.memberNum || '—' : tt('cust.nonMember')}
                   </dd>
                 </div>
               </dl>
@@ -1388,28 +1427,28 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden">
               <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Perfil deportivo
+                  {tt('mp.sportSection')}
                 </h3>
               </div>
               <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Nivel oficial</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.form.levelLabel')}</dt>
                   <dd className="text-right">
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-extrabold tabular-nums">
-                      {formatNumberEs(liveMember.level, 2)}
+                      {fmtLevel(liveMember.level)}
                     </span>
                   </dd>
                 </div>
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Posición en pista</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.position')}</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
-                    {liveMember.position || 'Revés'}
+                    {posLabel(liveMember.position || 'Revés')}
                   </dd>
                 </div>
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Mano hábil</dt>
+                  <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{tt('cust.edit.hand')}</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
-                    {formatHandLabelByGender(liveMember.hand, liveMember.name)}
+                    {handLabel(liveMember.hand, liveMember.name)}
                   </dd>
                 </div>
               </dl>
@@ -1420,14 +1459,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
                 <Shield className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Consentimientos RGPD
+                  {tt('mp.rgpdSection')}
                 </h3>
               </div>
               <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
                   <dt className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200">
                     <Mail className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                    <span>Comunicaciones y convocatorias por email</span>
+                    <span>{tt('mp.rgpdEmail')}</span>
                   </dt>
                   <dd className="shrink-0">
                     <span
@@ -1435,14 +1474,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                         liveMember.rgpdEmailConsent ?? true ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
                       }`}
                     >
-                      {liveMember.rgpdEmailConsent ?? true ? 'Activado' : 'Desactivado'}
+                      {liveMember.rgpdEmailConsent ?? true ? tt('mp.enabled') : tt('mp.disabled')}
                     </span>
                   </dd>
                 </div>
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
                   <dt className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200">
                     <MessageCircle className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                    <span>Avisos de reservas y partidas por WhatsApp</span>
+                    <span>{tt('mp.rgpdWa')}</span>
                   </dt>
                   <dd className="shrink-0">
                     <span
@@ -1450,7 +1489,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                         liveMember.rgpdWhatsappConsent ?? true ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
                       }`}
                     >
-                      {liveMember.rgpdWhatsappConsent ?? true ? 'Activado' : 'Desactivado'}
+                      {liveMember.rgpdWhatsappConsent ?? true ? tt('mp.enabled') : tt('mp.disabled')}
                     </span>
                   </dd>
                 </div>
@@ -1464,20 +1503,20 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       <AdminFormSheet
         isOpen={isEditDatosOpen}
         onClose={handleCancelEditDatos}
-        eyebrow={liveMember.isMember ? `${getMemberRoleLabel(liveMember.name)} ${liveMember.memberNum}` : 'Cliente'}
-        title="Editar datos"
+        eyebrow={liveMember.isMember ? `${roleLabel(liveMember.name)} ${liveMember.memberNum}` : tt('cust.client')}
+        title={tt('mp.menu.edit')}
         formId="member-edit-datos-form"
-        cancelLabel="Cancelar"
-        submitLabel="Guardar"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('mp.edit.save')}
         summaryLeft={formData.name || liveMember.name}
-        summaryRight={`Nivel ${formatNumberEs(formData.level, 2)}`}
+        summaryRight={tt('cust.level', { level: fmtLevel(formData.level) })}
       >
         <form id="member-edit-datos-form" onSubmit={handleSaveDatos} className="space-y-5">
           <section className={ADMIN_FORM_SECTION_CLASS}>
-            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos personales y de club</h2>
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{tt('mp.personalSection')}</h2>
 
             <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>Nombre completo *</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.fullName')} *</label>
               <input
                 type="text"
                 required
@@ -1489,7 +1528,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Teléfono *</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.phone')} *</label>
                 <input
                   type="tel"
                   required
@@ -1500,7 +1539,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               </div>
 
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Email *</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.email')} *</label>
                 <input
                   type="email"
                   required
@@ -1513,7 +1552,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             {realVenues.length > 1 && (
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Sede habitual</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.form.venue')}</label>
                 <select
                   value={formData.venueId}
                   onChange={(e) => setFormData({ ...formData, venueId: e.target.value })}
@@ -1521,7 +1560,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 >
                   {realVenues.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {cleanVenueShortName(v.shortName || v.name, v.id)}
+                      {localizeVenueName(cleanVenueShortName(v.shortName || v.name, v.id), adminLanguage)}
                     </option>
                   ))}
                 </select>
@@ -1530,7 +1569,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Tipo de cliente</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.userType')}</label>
                 <select
                   value={formData.isMember ? 'member' : 'non_member'}
                   onChange={(e) =>
@@ -1538,17 +1577,17 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   }
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="member">Socio</option>
-                  <option value="non_member">No socio</option>
+                  <option value="member">{tt(inferSpanishGenderByName(formData.name) === 'f' ? 'cust.memberF' : 'cust.memberM')}</option>
+                  <option value="non_member">{tt('cust.nonMember')}</option>
                 </select>
               </div>
 
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Nº de socio</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.memberNum')}</label>
                 <input
                   type="text"
                   disabled={!formData.isMember}
-                  value={formData.isMember ? formData.memberNum : 'No socio'}
+                  value={formData.isMember ? formData.memberNum : tt('cust.nonMember')}
                   onChange={(e) => setFormData({ ...formData, memberNum: e.target.value })}
                   className={`${ADMIN_INPUT_CLASS} disabled:opacity-50 tabular-nums`}
                 />
@@ -1557,38 +1596,38 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           </section>
 
           <section className={ADMIN_FORM_SECTION_CLASS}>
-            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Perfil deportivo</h2>
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{tt('mp.sportSection')}</h2>
 
             <AdminPlayerLevelSelector
               id="member-profile-edit-level"
-              label="Nivel oficial (1,00 - 7,00)"
+              label={tt('cust.form.levelLabel')}
               value={formData.level}
               onChange={(next) => setFormData({ ...formData, level: next })}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Posición en pista</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.position')}</label>
                 <select
                   value={formData.position}
                   onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Drive">Drive</option>
-                  <option value="Revés">Revés</option>
-                  <option value="Ambas">Ambas</option>
+                  <option value="Drive">{tt('cust.posDrive')}</option>
+                  <option value="Revés">{tt('cust.posReves')}</option>
+                  <option value="Ambas">{tt('cust.posBoth')}</option>
                 </select>
               </div>
 
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Mano hábil</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('cust.edit.hand')}</label>
                 <select
                   value={formData.hand}
                   onChange={(e) => setFormData({ ...formData, hand: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Diestro">{inferSpanishGenderByName(formData.name) === 'f' ? 'Diestra' : 'Diestro'}</option>
-                  <option value="Zurdo">{inferSpanishGenderByName(formData.name) === 'f' ? 'Zurda' : 'Zurdo'}</option>
+                  <option value="Diestro">{handLabel('Diestro', formData.name)}</option>
+                  <option value="Zurdo">{handLabel('Zurdo', formData.name)}</option>
                 </select>
               </div>
             </div>
@@ -1600,7 +1639,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <label className="flex items-center justify-between gap-3 py-1.5 cursor-pointer">
               <span className="flex items-center gap-2 text-sm text-[#0B1A2D] dark:text-slate-200">
                 <Mail className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                <span>Acepta comunicaciones y convocatorias por email</span>
+                <span>{tt('mp.rgpdEmailCheck')}</span>
               </span>
               <AdminCheckbox
                 checked={formData.rgpdEmailConsent}
@@ -1614,7 +1653,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <label className="flex items-center justify-between gap-3 py-1.5 cursor-pointer">
               <span className="flex items-center gap-2 text-sm text-[#0B1A2D] dark:text-slate-200">
                 <MessageCircle className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                <span>Acepta avisos de reservas y partidas por WhatsApp</span>
+                <span>{tt('mp.rgpdWaCheck')}</span>
               </span>
               <AdminCheckbox
                 checked={formData.rgpdWhatsappConsent}
@@ -1639,14 +1678,14 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           className="fixed inset-0 z-[120] bg-[#0B1A2D]/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-8 animate-in fade-in duration-150 motion-reduce:animate-none"
           role="dialog"
           aria-modal="true"
-          aria-label={`Foto de ${liveMember.name}`}
+          aria-label={tt('mp.photoDialogAria', { name: liveMember.name })}
           onClick={() => setIsPhotoViewerOpen(false)}
         >
           <button
             type="button"
             onClick={() => setIsPhotoViewerOpen(false)}
             className="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition cursor-pointer"
-            aria-label="Cerrar visor de foto"
+            aria-label={tt('mp.photoCloseAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -1664,7 +1703,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <div className="text-center">
               <p className="text-base font-extrabold text-white">{liveMember.name}</p>
               <p className="text-xs font-semibold text-white/70 tabular-nums mt-0.5">
-                {liveMember.isMember ? `${isFemaleMember ? 'Socia' : 'Socio'} ${liveMember.memberNum}` : 'Cliente'} · Nivel {formatNumberEs(liveMember.level, 2)}
+                {liveMember.isMember ? `${roleLabel(liveMember.name)} ${liveMember.memberNum}` : tt('cust.client')} · {tt('cust.level', { level: fmtLevel(liveMember.level) })}
               </p>
             </div>
           </div>
@@ -1673,13 +1712,22 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
       <AdminConfirmModal
         isOpen={pendingTopUpAmount !== null}
-        title="Confirmar recarga de monedero"
+        title={tt('mp.topupConfirmTitle')}
         description={
           pendingTopUpAmount !== null
-            ? `Se añadirán +${formatEuro(pendingTopUpAmount)} al saldo de ${liveMember.name} (nuevo saldo: ${formatEuro(liveMember.balance + pendingTopUpAmount)}) y quedará registrado en Pagos y TPV.`
+            ? tt('mp.topupConfirmDesc', {
+                amount: fmtCurrency(pendingTopUpAmount),
+                name: liveMember.name,
+                next: fmtCurrency(liveMember.balance + pendingTopUpAmount),
+              })
             : ''
         }
-        confirmLabel={pendingTopUpAmount !== null ? `Recargar +${pendingTopUpAmount} €` : 'Confirmar'}
+        cancelLabel={tt('common.cancel')}
+        confirmLabel={
+          pendingTopUpAmount !== null
+            ? tt('mp.topupConfirmBtn', { amount: fmtCurrency(pendingTopUpAmount) })
+            : tt('ai.chat.confirm')
+        }
         onClose={() => setPendingTopUpAmount(null)}
         onConfirm={() => {
           if (pendingTopUpAmount !== null) {

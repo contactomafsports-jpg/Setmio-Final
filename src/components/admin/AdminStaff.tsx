@@ -45,9 +45,9 @@ import {
   AdminTaskSheet,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
+import { getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
-import { getRoleLabelEs } from '../../lib/adminNavigation';
+import { adminT, formatAdminCurrency, formatAdminDate, getAdminLocaleTag } from '../../lib/adminI18n';
 import { getInitials } from './modalShared';
 
 export interface StaffMember {
@@ -378,6 +378,38 @@ export const AdminStaff: React.FC<{
     adminLanguage,
   } = useApp();
 
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const getRoleLabel = (role?: string | null) => {
+    const map: Record<string, string> = {
+      ADMIN: tt('staff.role.ADMIN'),
+      HEAD_COACH: tt('staff.role.HEAD_COACH'),
+      COACH: tt('staff.role.COACH'),
+      ACADEMY_MANAGER: tt('staff.role.ACADEMY_MANAGER'),
+      RECEPTION: tt('staff.role.RECEPTION'),
+      STORE_MANAGER: tt('staff.role.STORE_MANAGER'),
+      STAFF: tt('staff.role.STAFF'),
+      OWNER: tt('staff.role.ADMIN'),
+      TENANT_OWNER: tt('staff.role.ADMIN'),
+      TENANT_ADMIN: tt('staff.role.ADMIN'),
+      SUPERADMIN: tt('staff.role.ADMIN'),
+    };
+    return (role && map[role]) || tt('staff.role.STAFF');
+  };
+  const getStaffStatusLabel = (status: StaffMember['status']) =>
+    status === 'active'
+      ? tt('staff.status.active')
+      : status === 'break'
+        ? tt('staff.status.break')
+        : status === 'vacation'
+          ? tt('staff.status.vacation')
+          : tt('staff.status.off');
+  const getShiftStatusLabel = (status: StaffShift['status']) =>
+    status === 'active'
+      ? tt('staff.shiftStatus.active')
+      : status === 'completed'
+        ? tt('staff.shiftStatus.completed')
+        : tt('staff.shiftStatus.scheduled');
+
   const [activeTab, setActiveTab] = useState<'directorio' | 'turnos' | 'asignaciones' | 'auditoria'>('directorio');
   const [staffList, setStaffList] = useState<StaffMember[]>(readStoredStaffList);
   const [shifts, setShifts] = useState<StaffShift[]>(INITIAL_SHIFTS);
@@ -495,7 +527,7 @@ export const AdminStaff: React.FC<{
     }
     const actorStaff = staffList.find((st) => st.name.toLowerCase() === (log.actor || '').toLowerCase());
     if (actorStaff) {
-      if (actorStaff.venueId === 'all' || actorStaff.venueIds?.includes('all')) return 'Todas las sedes';
+      if (actorStaff.venueId === 'all' || actorStaff.venueIds?.includes('all')) return tt('staff.allVenues');
       const mv = realVenues.find((v) => v.id === actorStaff.venueId);
       if (mv) return cleanVenueShortName(mv.shortName || mv.name, mv.id);
     }
@@ -712,8 +744,8 @@ export const AdminStaff: React.FC<{
     const staff = staffList.find((s) => s.id === shiftStaffId);
     if (!staff) {
       triggerDemoToast(
-        'Selecciona un empleado',
-        'Elige un empleado asignado a la sede seleccionada para guardar el turno.',
+        tt('staff.toast.selectEmpTitle'),
+        tt('staff.toast.selectEmpDesc'),
         'info'
       );
       return;
@@ -749,8 +781,8 @@ export const AdminStaff: React.FC<{
       });
 
       triggerDemoToast(
-        'Turno Actualizado',
-        `Cambios guardados para el turno de ${staff.name} (${shiftStartTime} - ${shiftEndTime}).`,
+        tt('staff.toast.shiftUpdatedTitle'),
+        tt('staff.toast.shiftUpdatedDesc', { name: staff.name, start: shiftStartTime, end: shiftEndTime }),
         'success'
       );
     } else {
@@ -778,8 +810,8 @@ export const AdminStaff: React.FC<{
       });
 
       triggerDemoToast(
-        'Turno Configurado',
-        `Turno asignado a ${staff.name} para el ${shiftDate} (${shiftStartTime} - ${shiftEndTime}).`,
+        tt('staff.toast.shiftCreatedTitle'),
+        tt('staff.toast.shiftCreatedDesc', { name: staff.name, date: formatAdminDate(adminLanguage, shiftDate), start: shiftStartTime, end: shiftEndTime }),
         'success'
       );
     }
@@ -800,8 +832,8 @@ export const AdminStaff: React.FC<{
     });
 
     triggerDemoToast(
-      'Turno Eliminado',
-      `Se ha eliminado el turno de ${shiftToDelete.staffName} del ${shiftToDelete.date}.`,
+      tt('staff.toast.shiftDeletedTitle'),
+      tt('staff.toast.shiftDeletedDesc', { name: shiftToDelete.staffName, date: formatAdminDate(adminLanguage, shiftToDelete.date) }),
       'info'
     );
     setShiftToDelete(null);
@@ -811,20 +843,13 @@ export const AdminStaff: React.FC<{
     setStaffList((prev) =>
       prev.map((s) => (s.id === staff.id ? { ...s, status: nextStatus } : s))
     );
-    const statusLabel =
-      nextStatus === 'active'
-        ? 'En Turno'
-        : nextStatus === 'break'
-          ? 'Descanso'
-          : nextStatus === 'vacation'
-            ? 'Vacaciones'
-            : 'Fuera';
+    const statusLabel = getStaffStatusLabel(nextStatus);
     addAuditLog({
       action: 'Cambio de Estado de Personal',
       target: staff.name,
       details: `Estado actualizado a "${statusLabel}".`,
     });
-    triggerDemoToast('Estado Actualizado', `${staff.name} ahora figura como "${statusLabel}".`, 'success');
+    triggerDemoToast(tt('staff.toast.statusTitle'), tt('staff.toast.statusDesc', { name: staff.name, status: statusLabel }), 'success');
   };
 
   const handleOpenAssignModal = (staff: StaffMember) => {
@@ -849,8 +874,8 @@ export const AdminStaff: React.FC<{
     });
 
     triggerDemoToast(
-      'Grupos Asignados',
-      `Se han actualizado los grupos y clases asignados a ${selectedStaffForAssignment.name}.`,
+      tt('staff.toast.assignedTitle'),
+      tt('staff.toast.assignedDesc', { name: selectedStaffForAssignment.name }),
       'success'
     );
 
@@ -898,9 +923,13 @@ export const AdminStaff: React.FC<{
       details: `Sedes actualizadas a: ${resolvedVenueName}.`,
     });
 
+    const localizedVenuesSummary = isAllSelected
+      ? tt('staff.allVenuesCount', { count: realVenues.length })
+      : targetVenues.map((v) => localizeVenueName(v.shortName || v.name, adminLanguage)).join(' · ');
+
     triggerDemoToast(
-      'Sedes actualizadas',
-      `${editingVenuesStaff.name} ahora está asociado a ${resolvedVenueName}.`,
+      tt('staff.toast.venuesTitle'),
+      tt('staff.toast.venuesDesc', { name: editingVenuesStaff.name, venues: localizedVenuesSummary }),
       'success'
     );
 
@@ -914,7 +943,7 @@ export const AdminStaff: React.FC<{
     setStaffList((prev) =>
       prev.map((s) => (s.id === staffId ? { ...s, ...updates } : s))
     );
-    const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const nowTime = new Date().toLocaleTimeString(getAdminLocaleTag(adminLanguage), { hour: '2-digit', minute: '2-digit' });
     if (updates.role) {
       setRoleAccessHistory((prev) => [
         {
@@ -922,8 +951,8 @@ export const AdminStaff: React.FC<{
           staffId,
           timestamp: `Hoy · ${nowTime}`,
           action: 'Cambio de rol de sistema',
-          details: `Rol actualizado a ${getRoleLabelEs(updates.role)} con permisos predeterminados.`,
-          actor: currentUser?.name || 'Administrador Club',
+          details: `Rol actualizado a ${getRoleLabel(updates.role)} con permisos predeterminados.`,
+          actor: currentUser?.name || tt('staff.role.ADMIN'),
         },
         ...prev,
       ]);
@@ -937,7 +966,7 @@ export const AdminStaff: React.FC<{
           details: updates.showOnPublicWeb
             ? 'Activada publicación en el directorio del club.'
             : 'Retirado temporalmente del directorio público.',
-          actor: currentUser?.name || 'Administrador Club',
+          actor: currentUser?.name || tt('staff.role.ADMIN'),
         },
         ...prev,
       ]);
@@ -949,8 +978,8 @@ export const AdminStaff: React.FC<{
     const next = current.includes(permId)
       ? current.filter((p) => p !== permId)
       : [...current, permId];
-    const label = STAFF_MODULE_PERMISSIONS.find((m) => m.id === permId)?.label || permId;
-    const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const label = tt(`staff.perm.${permId}`);
+    const nowTime = new Date().toLocaleTimeString(getAdminLocaleTag(adminLanguage), { hour: '2-digit', minute: '2-digit' });
     handleUpdateStaffRoleAndPermissions(staff.id, { permissions: next });
     setRoleAccessHistory((prev) => [
       {
@@ -959,7 +988,7 @@ export const AdminStaff: React.FC<{
         timestamp: `Hoy · ${nowTime}`,
         action: next.includes(permId) ? 'Acceso concedido' : 'Acceso revocado',
         details: `${next.includes(permId) ? 'Habilitado' : 'Deshabilitado'} módulo "${label}".`,
-        actor: currentUser?.name || 'Administrador Club',
+        actor: currentUser?.name || tt('staff.role.ADMIN'),
       },
       ...prev,
     ]);
@@ -995,25 +1024,25 @@ export const AdminStaff: React.FC<{
       details: `Sincronizados ${publicTeam.length} perfiles de equipo/profesores en la web pública.`,
     });
     triggerDemoToast(
-      'Web actualizada',
-      `${publicTeam.length} miembros del equipo sincronizados con la web pública del club.`,
+      tt('staff.toast.webTitle'),
+      tt('staff.toast.webDesc', { count: publicTeam.length }),
       'success'
     );
   };
 
   const contractLabels: Record<StaffMember['contractType'], string> = {
-    indefinido: 'Indefinido',
-    temporal: 'Temporal',
-    autonomo: 'Autónomo',
-    parcial: 'Tiempo Parcial',
+    indefinido: tt('staff.contract.indefinido'),
+    temporal: tt('staff.contract.temporal'),
+    autonomo: tt('staff.contract.autonomo'),
+    parcial: tt('staff.contract.parcial'),
   };
 
   const shiftTypeLabels: Record<StaffShift['shiftType'], string> = {
-    recepcion: 'Recepción & Caja',
-    clases_pista: 'Clases en Pista',
-    coordinacion: 'Coordinación',
-    mantenimiento: 'Mantenimiento',
-    cierre: 'Cierre & Domótica',
+    recepcion: tt('staff.shiftType.recepcion'),
+    clases_pista: tt('staff.shiftType.clases_pista'),
+    coordinacion: tt('staff.shiftType.coordinacion'),
+    mantenimiento: tt('staff.shiftType.mantenimiento'),
+    cierre: tt('staff.shiftType.cierre'),
   };
 
   return (
@@ -1042,13 +1071,7 @@ export const AdminStaff: React.FC<{
                     : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
               }`}
             >
-              {selectedStaffDetail.status === 'active'
-                ? 'En Turno'
-                : selectedStaffDetail.status === 'break'
-                  ? 'Descanso'
-                  : selectedStaffDetail.status === 'vacation'
-                    ? 'Vacaciones'
-                    : 'Fuera'}
+              {getStaffStatusLabel(selectedStaffDetail.status)}
             </span>
           );
 
@@ -1089,7 +1112,7 @@ export const AdminStaff: React.FC<{
                 actions={[
                   {
                     id: 'new-shift',
-                    label: 'Nuevo turno',
+                    label: tt('staff.newShiftLower'),
                     icon: Plus,
                     variant: 'primary',
                     onClick: () => handleOpenCreateShiftModal(selectedStaffDetail.id),
@@ -1098,7 +1121,7 @@ export const AdminStaff: React.FC<{
                     ? [
                         {
                           id: 'assign-groups',
-                          label: 'Asignar grupos',
+                          label: tt('staff.det.assignGroups'),
                           icon: GraduationCap,
                           variant: 'secondary' as const,
                           onClick: () => handleOpenAssignModal(selectedStaffDetail),
@@ -1109,7 +1132,7 @@ export const AdminStaff: React.FC<{
                 menuItems={[
                   {
                     id: 'sync-web',
-                    label: 'Actualizar web',
+                    label: tt('staff.syncWeb'),
                     icon: RefreshCw,
                     onClick: handleSyncStaffToPublicWeb,
                   },
@@ -1117,7 +1140,7 @@ export const AdminStaff: React.FC<{
                     ? [
                         {
                           id: 'edit-venues',
-                          label: 'Editar sedes',
+                          label: tt('staff.det.editVenues'),
                           icon: Building2,
                           onClick: () => handleOpenEditStaffVenues(selectedStaffDetail),
                         },
@@ -1125,29 +1148,29 @@ export const AdminStaff: React.FC<{
                     : []),
                   {
                     id: 'call-staff',
-                    label: 'Llamar',
+                    label: tt('staff.det.call'),
                     icon: Phone,
                     href: `tel:${cleanStaffPhoneHref}`,
                   },
                   {
                     id: 'status-active',
-                    label: 'En Turno',
+                    label: tt('staff.status.active'),
                     icon: UserCheck,
                     active: selectedStaffDetail.status === 'active',
                     dividerBefore: true,
-                    sectionTitle: 'Estado operativo',
+                    sectionTitle: tt('staff.status.section'),
                     onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'active'),
                   },
                   {
                     id: 'status-break',
-                    label: 'Descanso',
+                    label: tt('staff.status.break'),
                     icon: Clock,
                     active: selectedStaffDetail.status === 'break',
                     onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'break'),
                   },
                   {
                     id: 'status-off',
-                    label: 'Fuera',
+                    label: tt('staff.status.off'),
                     icon: Shield,
                     active: selectedStaffDetail.status === 'off',
                     onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'off'),
@@ -1160,12 +1183,12 @@ export const AdminStaff: React.FC<{
                 {/* Información profesional y contacto */}
                 <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Información Profesional y Contacto
+                    {tt('staff.det.infoTitle')}
                   </h2>
                   <div className="divide-y divide-slate-100 dark:divide-[#1A314D] text-xs sm:text-sm">
                     <div className="py-3 flex items-center justify-between gap-3">
                       <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2 shrink-0">
-                        <Mail className="w-3.5 h-3.5" /> Email
+                        <Mail className="w-3.5 h-3.5" /> {tt('staff.det.email')}
                       </span>
                       <span className="font-medium text-[#0B1A2D] dark:text-slate-200 truncate">
                         {selectedStaffDetail.email}
@@ -1173,23 +1196,23 @@ export const AdminStaff: React.FC<{
                     </div>
                     <div className="py-3 flex items-center justify-between gap-3">
                       <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2 shrink-0">
-                        <Phone className="w-3.5 h-3.5" /> Teléfono
+                        <Phone className="w-3.5 h-3.5" /> {tt('staff.det.phone')}
                       </span>
                       <span className="tabular-nums font-medium text-[#0B1A2D] dark:text-slate-200">
                         {selectedStaffDetail.phone}
                       </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-3">
-                      <span className="text-slate-500 dark:text-slate-400 shrink-0">Contrato</span>
+                      <span className="text-slate-500 dark:text-slate-400 shrink-0">{tt('staff.det.contract')}</span>
                       <span className="font-bold text-[#0B1A2D] dark:text-white">
                         {contractLabels[selectedStaffDetail.contractType]}
                       </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-3">
-                      <span className="text-slate-500 dark:text-slate-400 shrink-0">Jornada & Tarifa</span>
+                      <span className="text-slate-500 dark:text-slate-400 shrink-0">{tt('staff.det.scheduleRate')}</span>
                       <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {selectedStaffDetail.weeklyHours}h/sem
-                        {selectedStaffDetail.hourlyRate !== undefined && ` · ${formatEuro(selectedStaffDetail.hourlyRate)}/h`}
+                        {tt('staff.det.hoursWeek', { hours: selectedStaffDetail.weeklyHours })}
+                        {selectedStaffDetail.hourlyRate !== undefined && ` · ${formatAdminCurrency(adminLanguage, selectedStaffDetail.hourlyRate)}/h`}
                       </span>
                     </div>
                   </div>
@@ -1200,20 +1223,20 @@ export const AdminStaff: React.FC<{
                   <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
                     <div className="flex items-center justify-between gap-3">
                       <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                        Grupos de Escuela ({detailGroups.length})
+                        {tt('staff.det.schoolGroups', { count: detailGroups.length })}
                       </h2>
                       <button
                         type="button"
                         onClick={() => handleOpenAssignModal(selectedStaffDetail)}
                         className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                       >
-                        Editar asignaciones
+                        {tt('staff.det.editAssignments')}
                       </button>
                     </div>
 
                     {detailGroups.length === 0 ? (
                       <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
-                        Sin grupos de academia asignados actualmente.
+                        {tt('staff.det.noGroups')}
                       </div>
                     ) : (
                       <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
@@ -1222,11 +1245,11 @@ export const AdminStaff: React.FC<{
                             <div className="min-w-0">
                               <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{g.name}</div>
                               <div className="text-xs text-slate-500 dark:text-slate-400">
-                                {g.schedule || 'Horario oficial'} · {g.currentStudents}/{g.maxStudents} alumnos
+                                {g.schedule || tt('staff.det.officialSchedule')} · {tt('staff.det.studentsCount', { current: g.currentStudents, max: g.maxStudents })}
                               </div>
                             </div>
                             <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                              {g.monthlyFee} €/mes
+                              {tt('staff.det.perMonth', { amount: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0) })}
                             </span>
                           </div>
                         ))}
@@ -1242,17 +1265,17 @@ export const AdminStaff: React.FC<{
                   <div>
                     <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                       <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>Rol, permisos y visibilidad en la web</span>
+                      <span>{tt('staff.det.rolesTitle')}</span>
                     </h2>
                     <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                      Controla el acceso a módulos de gestión y publica el perfil en la web marca blanca del club.
+                      {tt('staff.det.rolesDesc')}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                       <Globe className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>Visible en web</span>
+                      <span>{tt('staff.det.visibleWeb')}</span>
                       <AdminCheckbox
                         checked={selectedStaffDetail.showOnPublicWeb !== false}
                         onChange={(e) =>
@@ -1269,7 +1292,7 @@ export const AdminStaff: React.FC<{
                       className="min-h-[36px] px-3.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Actualizar web</span>
+                      <span>{tt('staff.syncWeb')}</span>
                     </button>
                   </div>
                 </div>
@@ -1277,7 +1300,7 @@ export const AdminStaff: React.FC<{
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <label className="block text-[11px] font-semibold text-[#64748B] dark:text-slate-400 mb-1">
-                      Rol del sistema
+                      {tt('staff.det.systemRole')}
                     </label>
                     <select
                       value={selectedStaffDetail.role as string}
@@ -1290,24 +1313,24 @@ export const AdminStaff: React.FC<{
                         addAuditLog({
                           action: 'Cambio de Rol',
                           target: selectedStaffDetail.name,
-                          details: `Rol actualizado a ${getRoleLabelEs(nextRole)}.`,
+                          details: `Rol actualizado a ${getRoleLabel(nextRole)}.`,
                         });
                       }}
                       className="w-full min-h-[42px] px-3 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
                     >
-                      <option value="ADMIN">Administrador Club</option>
-                      <option value="HEAD_COACH">Director Deportivo</option>
-                      <option value="COACH">Profesor / Monitor</option>
-                      <option value="ACADEMY_MANAGER">Coordinador Escuela</option>
-                      <option value="RECEPTION">Recepción & TPV</option>
-                      <option value="STORE_MANAGER">Responsable Tienda</option>
-                      <option value="STAFF">Personal General</option>
+                      <option value="ADMIN">{tt('staff.role.ADMIN')}</option>
+                      <option value="HEAD_COACH">{tt('staff.role.HEAD_COACH')}</option>
+                      <option value="COACH">{tt('staff.role.COACH')}</option>
+                      <option value="ACADEMY_MANAGER">{tt('staff.role.ACADEMY_MANAGER')}</option>
+                      <option value="RECEPTION">{tt('staff.role.RECEPTION')}</option>
+                      <option value="STORE_MANAGER">{tt('staff.role.STORE_MANAGER')}</option>
+                      <option value="STAFF">{tt('staff.role.STAFF')}</option>
                     </select>
                   </div>
 
                   <div className="sm:col-span-2">
                     <span className="block text-[11px] font-semibold text-[#64748B] dark:text-slate-400 mb-1.5">
-                      Permisos activos por área
+                      {tt('staff.det.areaPerms')}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {STAFF_MODULE_PERMISSIONS.map((mod) => {
@@ -1326,7 +1349,7 @@ export const AdminStaff: React.FC<{
                                 : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}
                           >
-                            {mod.label}
+                            {tt(`staff.perm.${mod.id}`)}
                           </button>
                         );
                       })}
@@ -1365,10 +1388,10 @@ export const AdminStaff: React.FC<{
                   ...matchingAuditEvents,
                   {
                     id: `base-${selectedStaffDetail.id}`,
-                    timestamp: 'Alta inicial',
-                    action: `Rol ${selectedStaffDetail.roleTitle}`,
-                    details: `Acceso configurado en ${selectedStaffDetail.venueName}.`,
-                    actor: 'Sistema Setmio',
+                    timestamp: tt('staff.det.historyInitial'),
+                    action: tt('staff.det.historyRole', { role: selectedStaffDetail.roleTitle }),
+                    details: tt('staff.det.historyAccess', { venue: localizeVenueName(selectedStaffDetail.venueName, adminLanguage) }),
+                    actor: 'Setmio',
                   },
                 ];
 
@@ -1377,10 +1400,10 @@ export const AdminStaff: React.FC<{
                     <div className="flex items-center justify-between gap-3">
                       <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                         <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                        <span>Historial de roles y accesos ({combinedHistory.length})</span>
+                        <span>{tt('staff.det.historyTitle', { count: combinedHistory.length })}</span>
                       </h2>
                       <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                        Trazabilidad de permisos
+                        {tt('staff.det.historySub')}
                       </span>
                     </div>
 
@@ -1393,7 +1416,7 @@ export const AdminStaff: React.FC<{
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-slate-400 sm:text-right shrink-0 tabular-nums">
                             <div className="font-semibold text-[#0B1A2D] dark:text-slate-200">{item.timestamp}</div>
-                            <div>Por {item.actor}</div>
+                            <div>{tt('staff.det.byActor', { actor: item.actor })}</div>
                           </div>
                         </div>
                       ))}
@@ -1406,7 +1429,7 @@ export const AdminStaff: React.FC<{
               <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xs mb-8">
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Turnos Programados ({detailShifts.length})
+                    {tt('staff.det.shiftsTitle', { count: detailShifts.length })}
                   </h2>
                   <button
                     type="button"
@@ -1414,13 +1437,13 @@ export const AdminStaff: React.FC<{
                     className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Añadir turno</span>
+                    <span>{tt('staff.det.addShift')}</span>
                   </button>
                 </div>
 
                 {detailShifts.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400 dark:text-slate-500">
-                    Este miembro no tiene turnos programados todavía.
+                    {tt('staff.det.noShifts')}
                   </div>
                 ) : (
                   <>
@@ -1431,7 +1454,7 @@ export const AdminStaff: React.FC<{
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-white">
-                                {formatDateDdMmYyyy(shift.date)} · <span className="text-[#0B1A2D] dark:text-[#B7F229]">{shift.startTime} - {shift.endTime}</span>
+                                {formatAdminDate(adminLanguage, shift.date)} · <span className="text-[#0B1A2D] dark:text-[#B7F229]">{shift.startTime} - {shift.endTime}</span>
                               </div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words">
                                 {localizeVenueName(shift.venueName, adminLanguage)}
@@ -1446,7 +1469,7 @@ export const AdminStaff: React.FC<{
                                   : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                               }`}
                             >
-                              {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                              {getShiftStatusLabel(shift.status)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-1">
@@ -1458,8 +1481,8 @@ export const AdminStaff: React.FC<{
                                 type="button"
                                 onClick={() => handleOpenEditShiftModal(shift)}
                                 className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                                title="Editar turno"
-                                aria-label="Editar turno"
+                                title={tt('staff.shifts.editAria')}
+                                aria-label={tt('staff.shifts.editAria')}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -1467,8 +1490,8 @@ export const AdminStaff: React.FC<{
                                 type="button"
                                 onClick={() => setShiftToDelete(shift)}
                                 className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                                title="Eliminar turno"
-                                aria-label="Eliminar turno"
+                                title={tt('staff.shifts.deleteAria')}
+                                aria-label={tt('staff.shifts.deleteAria')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1483,19 +1506,19 @@ export const AdminStaff: React.FC<{
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            <th className="py-3.5 px-4">Fecha</th>
-                            <th className="py-3.5 px-4">Horario</th>
-                            <th className="py-3.5 px-4">Sede</th>
-                            <th className="py-3.5 px-4">Función</th>
-                            <th className="py-3.5 px-4">Estado</th>
-                            <th className="py-3.5 px-4 text-right">Acciones</th>
+                            <th className="py-3.5 px-4">{tt('staff.shifts.colDate')}</th>
+                            <th className="py-3.5 px-4">{tt('staff.shifts.colTime')}</th>
+                            <th className="py-3.5 px-4">{tt('staff.shifts.colVenueShort')}</th>
+                            <th className="py-3.5 px-4">{tt('staff.shifts.colRoleShort')}</th>
+                            <th className="py-3.5 px-4">{tt('staff.shifts.colStatus')}</th>
+                            <th className="py-3.5 px-4 text-right">{tt('staff.shifts.colActions')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
                           {detailShifts.map((shift) => (
                             <tr key={shift.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition">
                               <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                {formatDateDdMmYyyy(shift.date)}
+                                {formatAdminDate(adminLanguage, shift.date)}
                               </td>
                               <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                                 {shift.startTime} - {shift.endTime}
@@ -1518,7 +1541,7 @@ export const AdminStaff: React.FC<{
                                       : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                   }`}
                                 >
-                                  {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                                  {getShiftStatusLabel(shift.status)}
                                 </span>
                               </td>
                               <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1527,8 +1550,8 @@ export const AdminStaff: React.FC<{
                                     type="button"
                                     onClick={() => handleOpenEditShiftModal(shift)}
                                     className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                                    title="Editar turno"
-                                    aria-label="Editar turno"
+                                    title={tt('staff.shifts.editAria')}
+                                    aria-label={tt('staff.shifts.editAria')}
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
                                   </button>
@@ -1536,8 +1559,8 @@ export const AdminStaff: React.FC<{
                                     type="button"
                                     onClick={() => setShiftToDelete(shift)}
                                     className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                                    title="Eliminar turno"
-                                    aria-label="Eliminar turno"
+                                    title={tt('staff.shifts.deleteAria')}
+                                    aria-label={tt('staff.shifts.deleteAria')}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1556,35 +1579,35 @@ export const AdminStaff: React.FC<{
         })()
       ) : isStaffFiltersOpen ? (
         <AdminFilterFormPage
-          eyebrow="Personal"
+          eyebrow={tt('staff.title')}
           onBack={closeStaffFiltersPage}
           onApply={applyStaffFilters}
           onClear={clearDraftStaffFilters}
         >
           <AdminFilterOptionGrid
-            label="Rol"
+            label={tt('staff.filter.role')}
             value={draftRoleFilter}
             onChange={setDraftRoleFilter}
             columnsClass="grid-cols-1 sm:grid-cols-2"
             options={[
-              { value: 'all', label: 'Todos los roles' },
-              { value: 'HEAD_COACH', label: 'Director Deportivo' },
-              { value: 'COACH', label: 'Profesor / Monitor' },
-              { value: 'RECEPTION', label: 'Recepción y Caja' },
-              { value: 'STORE_MANAGER', label: 'Gestión de Tienda' },
+              { value: 'all', label: tt('staff.role.all') },
+              { value: 'HEAD_COACH', label: tt('staff.role.HEAD_COACH') },
+              { value: 'COACH', label: tt('staff.role.COACH') },
+              { value: 'RECEPTION', label: tt('staff.role.RECEPTION_FILTER') },
+              { value: 'STORE_MANAGER', label: tt('staff.role.STORE_FILTER') },
             ]}
           />
 
           <AdminFilterOptionGrid
-            label="Estado"
+            label={tt('staff.filter.status')}
             value={draftStatusFilter}
             onChange={(val) => setDraftStatusFilter(val as 'all' | StaffMember['status'])}
             options={[
-              { value: 'all', label: 'Todos' },
-              { value: 'active', label: 'En Turno' },
-              { value: 'break', label: 'Descanso' },
-              { value: 'vacation', label: 'Vacaciones' },
-              { value: 'off', label: 'Fuera' },
+              { value: 'all', label: tt('staff.filter.all') },
+              { value: 'active', label: tt('staff.status.active') },
+              { value: 'break', label: tt('staff.status.break') },
+              { value: 'vacation', label: tt('staff.status.vacation') },
+              { value: 'off', label: tt('staff.status.off') },
             ]}
           />
         </AdminFilterFormPage>
@@ -1594,7 +1617,7 @@ export const AdminStaff: React.FC<{
               1. CABECERA LIMPIA CON BOTÓN DESPLEGABLE "+" Y SELECTOR DE SEDE UNIFICADO
               ====================================================================== */}
           <AdminSectionHeader
-            title="Personal"
+            title={tt('staff.title')}
             allowAllVenues={true}
             rightSlot={
               <div className="flex items-center gap-2 shrink-0">
@@ -1604,7 +1627,7 @@ export const AdminStaff: React.FC<{
                   className="min-h-[44px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Actualizar web</span>
+                  <span>{tt('staff.syncWeb')}</span>
                 </button>
 
                 <div className="relative shrink-0" ref={actionMenuRef}>
@@ -1612,8 +1635,8 @@ export const AdminStaff: React.FC<{
                     type="button"
                     onClick={() => setIsActionMenuOpen((prev) => !prev)}
                     className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                    title="Añadir Personal o Nuevo Turno"
-                    aria-label="Añadir Personal o Nuevo Turno"
+                    title={tt('staff.menuAria')}
+                    aria-label={tt('staff.menuAria')}
                   >
                     <Plus className="w-[22px] h-[22px] stroke-[2.5] shrink-0" />
                   </button>
@@ -1629,7 +1652,7 @@ export const AdminStaff: React.FC<{
                         }}
                         className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                       >
-                        <span>Añadir Personal</span>
+                        <span>{tt('staff.addStaff')}</span>
                       </button>
                       <button
                         type="button"
@@ -1639,7 +1662,7 @@ export const AdminStaff: React.FC<{
                         }}
                         className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                       >
-                        <span>Nuevo Turno</span>
+                        <span>{tt('staff.newShift')}</span>
                       </button>
                     </div>
                   )}
@@ -1655,31 +1678,31 @@ export const AdminStaff: React.FC<{
             items={[
               {
                 id: 'staff-total',
-                label: 'Plantilla',
+                label: tt('staff.kpi.team'),
                 value: venueScopedStaff.length,
-                hint: formatQuantity(activeStaffCount, 'activo hoy', 'activos hoy'),
+                hint: tt(activeStaffCount === 1 ? 'staff.kpi.activeOne' : 'staff.kpi.activeMany', { count: activeStaffCount }),
                 icon: Users,
               },
               {
                 id: 'staff-coaches',
-                label: 'Profesores',
+                label: tt('staff.kpi.coaches'),
                 value: coachesCount,
-                hint: 'Docencia y competición',
+                hint: tt('staff.kpi.coachesHint'),
                 icon: GraduationCap,
               },
               {
                 id: 'staff-shifts',
-                label: 'Turnos hoy',
+                label: tt('staff.kpi.shiftsToday'),
                 value: todayShiftsCount,
-                hint: 'Cuadrante activo',
+                hint: tt('staff.kpi.shiftsHint'),
                 icon: Clock,
                 accent: true,
               },
               {
                 id: 'staff-audit',
-                label: 'Auditoría',
+                label: tt('staff.kpi.audit'),
                 value: totalAuditActionsCount,
-                hint: 'Trazabilidad activa',
+                hint: tt('staff.kpi.auditHint'),
                 icon: Shield,
               },
             ]}
@@ -1704,7 +1727,7 @@ export const AdminStaff: React.FC<{
               }`}
             >
               <Users className="w-3.5 h-3.5 shrink-0" />
-              <span>Equipo ({filteredStaff.length})</span>
+              <span>{tt('staff.tab.directory', { count: filteredStaff.length })}</span>
             </button>
 
             <button
@@ -1717,7 +1740,7 @@ export const AdminStaff: React.FC<{
               }`}
             >
               <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>Turnos</span>
+              <span>{tt('staff.tab.shifts')}</span>
             </button>
 
             <button
@@ -1730,7 +1753,7 @@ export const AdminStaff: React.FC<{
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-              <span>Asignaciones</span>
+              <span>{tt('staff.tab.assignments')}</span>
             </button>
 
             <button
@@ -1743,7 +1766,7 @@ export const AdminStaff: React.FC<{
               }`}
             >
               <Shield className="w-3.5 h-3.5 shrink-0" />
-              <span>Auditoría</span>
+              <span>{tt('staff.tab.audit')}</span>
             </button>
           </AdminHorizontalScroll>
 
@@ -1756,7 +1779,7 @@ export const AdminStaff: React.FC<{
           <AdminSearchFilterRow
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
-            placeholder="Buscar por nombre, cargo o email"
+            placeholder={tt('staff.searchPh')}
             onOpenFilters={openStaffFiltersPage}
             activeFiltersCount={activeStaffFiltersCount}
           />
@@ -1765,7 +1788,7 @@ export const AdminStaff: React.FC<{
           {filteredStaff.length === 0 ? (
             <div className="p-10 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-3 mb-8">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                No se encontraron miembros del equipo con los filtros actuales.
+                {tt('staff.emptyDirectory')}
               </p>
               {(searchQuery || activeStaffFiltersCount > 0) && (
                 <button
@@ -1777,7 +1800,7 @@ export const AdminStaff: React.FC<{
                   }}
                   className={`${ADMIN_BTN_SECONDARY} mx-auto`}
                 >
-                  Limpiar filtros
+                  {tt('staff.clearFilters')}
                 </button>
               )}
             </div>
@@ -1819,7 +1842,7 @@ export const AdminStaff: React.FC<{
                             <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
                             <span className="truncate">
                               {staff.venueId === 'all' || staff.venueIds?.includes('all')
-                                ? 'Todas las sedes'
+                                ? tt('staff.allVenues')
                                 : (staff.venueIds && staff.venueIds.length > 1
                                     ? staff.venueIds.map((id) => cleanVenueShortName(undefined, id)).join(' · ')
                                     : cleanVenueShortName(staff.venueName, staff.venueId))}
@@ -1840,13 +1863,7 @@ export const AdminStaff: React.FC<{
                           : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                       }`}
                     >
-                      {staff.status === 'active'
-                        ? 'En Turno'
-                        : staff.status === 'break'
-                          ? 'Descanso'
-                          : staff.status === 'vacation'
-                            ? 'Vacaciones'
-                            : 'Fuera'}
+                      {getStaffStatusLabel(staff.status)}
                     </span>
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors" />
                   </div>
@@ -1867,18 +1884,18 @@ export const AdminStaff: React.FC<{
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
-                Cuadrante de Turnos Laborales
+                {tt('staff.shifts.title')}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-xs text-slate-500 font-medium">Empleado:</label>
+              <label className="text-xs text-slate-500 font-medium">{tt('staff.shifts.employeeLabel')}</label>
               <select
                 value={selectedCoachForCalendar}
                 onChange={(e) => setSelectedCoachForCalendar(e.target.value)}
                 className="min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
               >
-                <option value="all">Todo el Personal</option>
+                <option value="all">{tt('staff.shifts.allStaff')}</option>
                 {venueScopedStaff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.roleTitle})
@@ -1892,7 +1909,7 @@ export const AdminStaff: React.FC<{
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
-                <span>Planificar Turno</span>
+                <span>{tt('staff.shifts.planShift')}</span>
               </button>
             </div>
           </div>
@@ -1902,7 +1919,7 @@ export const AdminStaff: React.FC<{
             <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
               {filteredShifts.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-xs">
-                  No hay turnos programados para los filtros seleccionados.
+                  {tt('staff.shifts.empty')}
                 </div>
               ) : (
                 filteredShifts.map((shift) => (
@@ -1931,13 +1948,13 @@ export const AdminStaff: React.FC<{
                             : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                         }`}
                       >
-                        {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                        {getShiftStatusLabel(shift.status)}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
                       <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {formatDateDdMmYyyy(shift.date)} · {shift.startTime} - {shift.endTime}
+                        {formatAdminDate(adminLanguage, shift.date)} · {shift.startTime} - {shift.endTime}
                       </div>
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
                         {shiftTypeLabels[shift.shiftType]}
@@ -1957,14 +1974,14 @@ export const AdminStaff: React.FC<{
                         className="min-h-[36px] px-3 rounded-full inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-bold cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>Editar</span>
+                        <span>{tt('staff.shifts.edit')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setShiftToDelete(shift)}
                         className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                        title="Eliminar turno"
-                        aria-label="Eliminar turno"
+                        title={tt('staff.shifts.deleteAria')}
+                        aria-label={tt('staff.shifts.deleteAria')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1978,21 +1995,21 @@ export const AdminStaff: React.FC<{
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <th className="py-3.5 px-4">Empleado / Cargo</th>
-                    <th className="py-3.5 px-4">Fecha</th>
-                    <th className="py-3.5 px-4">Horario</th>
-                    <th className="py-3.5 px-4">Sede / Ubicación</th>
-                    <th className="py-3.5 px-4">Función / Puesto</th>
-                    <th className="py-3.5 px-4">Estado</th>
-                    <th className="py-3.5 px-4">Observaciones</th>
-                    <th className="py-3.5 px-4 text-right">Acciones</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colEmployee')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colDate')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colTime')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colVenue')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colRole')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colStatus')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.shifts.colNotes')}</th>
+                    <th className="py-3.5 px-4 text-right">{tt('staff.shifts.colActions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
                   {filteredShifts.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-8 text-center text-slate-400 text-xs">
-                        No hay turnos programados para los filtros seleccionados.
+                        {tt('staff.shifts.empty')}
                       </td>
                     </tr>
                   ) : (
@@ -2006,7 +2023,7 @@ export const AdminStaff: React.FC<{
                           <div className="text-[10px] text-slate-400 font-normal">{shift.roleTitle}</div>
                         </td>
                         <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {formatDateDdMmYyyy(shift.date)}
+                          {formatAdminDate(adminLanguage, shift.date)}
                         </td>
                         <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           {shift.startTime} - {shift.endTime}
@@ -2032,7 +2049,7 @@ export const AdminStaff: React.FC<{
                                 : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                             }`}
                           >
-                            {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                            {getShiftStatusLabel(shift.status)}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px] max-w-[260px] break-words leading-relaxed">
@@ -2044,8 +2061,8 @@ export const AdminStaff: React.FC<{
                               type="button"
                               onClick={() => handleOpenEditShiftModal(shift)}
                               className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                              title="Editar turno"
-                              aria-label="Editar turno"
+                              title={tt('staff.shifts.editAria')}
+                              aria-label={tt('staff.shifts.editAria')}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -2053,8 +2070,8 @@ export const AdminStaff: React.FC<{
                               type="button"
                               onClick={() => setShiftToDelete(shift)}
                               className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                              title="Eliminar turno"
-                              aria-label="Eliminar turno"
+                              title={tt('staff.shifts.deleteAria')}
+                              aria-label={tt('staff.shifts.deleteAria')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -2083,7 +2100,7 @@ export const AdminStaff: React.FC<{
                 type="text"
                 value={auditSearchQuery}
                 onChange={(e) => setAuditSearchQuery(e.target.value)}
-                placeholder="Buscar por usuario, acción o detalle"
+                placeholder={tt('staff.audit.searchPh')}
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {auditSearchQuery && (
@@ -2103,12 +2120,12 @@ export const AdminStaff: React.FC<{
                 onChange={(e) => setAuditActionFilter(e.target.value)}
                 className="min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               >
-                <option value="all">Todas las Acciones</option>
-                <option value="Tarifas">Tarifas y Precios</option>
-                <option value="Reserva">Reservas y Cancelaciones</option>
-                <option value="Iluminación">Domótica & Luces</option>
-                <option value="Empleado">Altas de Empleados</option>
-                <option value="Turno">Turnos Laborales</option>
+                <option value="all">{tt('staff.audit.allActions')}</option>
+                <option value="Tarifas">{tt('staff.audit.actRates')}</option>
+                <option value="Reserva">{tt('staff.audit.actBooking')}</option>
+                <option value="Iluminación">{tt('staff.audit.actLighting')}</option>
+                <option value="Empleado">{tt('staff.audit.actStaff')}</option>
+                <option value="Turno">{tt('staff.audit.actShift')}</option>
               </select>
 
               <button
@@ -2119,12 +2136,12 @@ export const AdminStaff: React.FC<{
                     target: 'Consola de Administración',
                     details: 'Auditoría del sistema validada satisfactoriamente por el administrador.',
                   });
-                  triggerDemoToast('Entrada de Auditoría Registrada', 'Nueva traza de auditoría generada.', 'info');
+                  triggerDemoToast(tt('staff.toast.auditTestTitle'), tt('staff.toast.auditTestDesc'), 'info');
                 }}
                 className="min-h-[44px] px-4 py-2 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
               >
                 <Shield className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Traza Test</span>
+                <span>{tt('staff.audit.testTrace')}</span>
               </button>
             </div>
           </div>
@@ -2134,7 +2151,7 @@ export const AdminStaff: React.FC<{
             <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
               {filteredAuditLogs.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-xs">
-                  No hay registros de auditoría que coincidan con los filtros aplicados.
+                  {tt('staff.audit.empty')}
                 </div>
               ) : (
                 filteredAuditLogs.map((log) => {
@@ -2158,7 +2175,7 @@ export const AdminStaff: React.FC<{
                           </span>
                         )}
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold shrink-0">
-                          {getRoleLabelEs(log.role)}
+                          {getRoleLabel(log.role)}
                         </span>
                       </div>
                     </div>
@@ -2179,19 +2196,19 @@ export const AdminStaff: React.FC<{
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <th className="py-3.5 px-4">Fecha / Hora</th>
-                    <th className="py-3.5 px-4">Responsable (Actor)</th>
-                    <th className="py-3.5 px-4">Rol en el Sistema</th>
-                    <th className="py-3.5 px-4">Acción Realizada</th>
-                    <th className="py-3.5 px-4">Elemento Afectado</th>
-                    <th className="py-3.5 px-4">Detalles</th>
+                    <th className="py-3.5 px-4">{tt('staff.audit.colDateTime')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.audit.colActor')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.audit.colSystemRole')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.audit.colAction')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.audit.colTarget')}</th>
+                    <th className="py-3.5 px-4">{tt('staff.audit.colDetails')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D] font-medium">
                   {filteredAuditLogs.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                        No hay registros de auditoría que coincidan con los filtros aplicados.
+                        {tt('staff.audit.empty')}
                       </td>
                     </tr>
                   ) : (
@@ -2210,7 +2227,7 @@ export const AdminStaff: React.FC<{
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold">
-                            {getRoleLabelEs(log.role)}
+                            {getRoleLabel(log.role)}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
@@ -2249,10 +2266,10 @@ export const AdminStaff: React.FC<{
           <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
             <div>
               <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                Distribución de Alumnos y Cursos de Escuela
+                {tt('staff.assign.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Asigna cursos a cada monitor y visualiza el calendario de pistas reservadas para docencia.
+                {tt('staff.assign.desc')}
               </p>
             </div>
             <button
@@ -2260,7 +2277,7 @@ export const AdminStaff: React.FC<{
               onClick={() => setAdminTab('academy')}
               className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap shadow-2xs"
             >
-              Ir a Escuela
+              {tt('staff.assign.goSchool')}
             </button>
           </div>
 
@@ -2303,17 +2320,17 @@ export const AdminStaff: React.FC<{
                         onClick={() => handleOpenAssignModal(coach)}
                         className="min-h-[40px] px-3.5 py-2 rounded-full bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        Gestionar Asignaciones
+                        {tt('staff.assign.manage')}
                       </button>
                     </div>
 
                     <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                       <span className="text-[11px] font-semibold text-slate-400 block">
-                        Cursos Impartidos ({assigned.length})
+                        {tt('staff.assign.coursesTitle', { count: assigned.length })}
                       </span>
 
                       {assigned.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic">No tiene grupos asignados.</p>
+                        <p className="text-xs text-slate-400 italic">{tt('staff.assign.noGroups')}</p>
                       ) : (
                         <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
                           {assigned.map((g) => (
@@ -2324,11 +2341,11 @@ export const AdminStaff: React.FC<{
                               <div className="min-w-0">
                                 <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{g.name}</div>
                                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  {g.schedule || 'Martes y Jueves'} · Máx {g.maxStudents} alumnos
+                                  {g.schedule || tt('staff.assign.defaultDays')} · {tt('staff.det.maxStudents', { max: g.maxStudents })}
                                 </div>
                               </div>
                               <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                                {g.monthlyFee} €/mes
+                                {tt('staff.det.perMonth', { amount: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0) })}
                               </span>
                             </div>
                           ))}
@@ -2353,7 +2370,7 @@ export const AdminStaff: React.FC<{
           setIsShiftModalOpen(false);
           setEditingShiftId(null);
         }}
-        title={editingShiftId ? 'Editar turno laboral' : 'Planificar turno laboral'}
+        title={editingShiftId ? tt('staff.shiftModal.editTitle') : tt('staff.shiftModal.createTitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -2365,14 +2382,14 @@ export const AdminStaff: React.FC<{
               }}
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="staff-shift-form"
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
             >
-              {editingShiftId ? 'Actualizar Turno' : 'Guardar Turno'}
+              {editingShiftId ? tt('staff.shiftModal.updateBtn') : tt('staff.shiftModal.saveBtn')}
             </button>
           </div>
         }
@@ -2380,7 +2397,7 @@ export const AdminStaff: React.FC<{
         <form id="staff-shift-form" onSubmit={handleSaveShift} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Empleado / Profesor Asignado
+              {tt('staff.shiftModal.empField')}
             </label>
             <select
               required
@@ -2388,7 +2405,7 @@ export const AdminStaff: React.FC<{
               onChange={(e) => setShiftStaffId(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              <option value="">Selecciona empleado / profesor</option>
+              <option value="">{tt('staff.shiftModal.empPlaceholder')}</option>
               {shiftModalStaffOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} — {s.roleTitle}
@@ -2400,7 +2417,7 @@ export const AdminStaff: React.FC<{
           {isMultiVenue && (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Sede del Turno
+                {tt('staff.shiftModal.venueField')}
               </label>
               <select
                 value={shiftVenueId}
@@ -2425,7 +2442,7 @@ export const AdminStaff: React.FC<{
 
           <div className="space-y-3">
             <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>Fecha</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('staff.shiftModal.dateField')}</label>
               <input
                 type="date"
                 required
@@ -2436,7 +2453,7 @@ export const AdminStaff: React.FC<{
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Inicio</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('staff.shiftModal.startField')}</label>
                 <input
                   type="time"
                   required
@@ -2446,7 +2463,7 @@ export const AdminStaff: React.FC<{
                 />
               </div>
               <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>Fin</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('staff.shiftModal.endField')}</label>
                 <input
                   type="time"
                   required
@@ -2460,26 +2477,21 @@ export const AdminStaff: React.FC<{
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Función / Puesto Asignado
+              {tt('staff.shiftModal.roleField')}
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'clases_pista', label: 'Clases en Pista' },
-                { id: 'recepcion', label: 'Recepción & TPV' },
-                { id: 'coordinacion', label: 'Coordinación' },
-                { id: 'cierre', label: 'Cierre & Domótica' },
-              ].map((f) => (
+              {(['clases_pista', 'recepcion', 'coordinacion', 'cierre'] as const).map((fid) => (
                 <button
-                  key={f.id}
+                  key={fid}
                   type="button"
-                  onClick={() => setShiftType(f.id as any)}
+                  onClick={() => setShiftType(fid)}
                   className={`min-h-[44px] p-2.5 rounded-[15px] text-[13px] font-bold transition border text-left cursor-pointer ${
-                    shiftType === f.id
+                    shiftType === fid
                       ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
                   }`}
                 >
-                  {f.label}
+                  {shiftTypeLabels[fid]}
                 </button>
               ))}
             </div>
@@ -2488,27 +2500,27 @@ export const AdminStaff: React.FC<{
           {editingShiftId && (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Estado del Turno
+                {tt('staff.shiftModal.statusField')}
               </label>
               <select
                 value={shiftStatus}
                 onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="scheduled">Programado</option>
-                <option value="active">En Curso</option>
-                <option value="completed">Completado</option>
+                <option value="scheduled">{tt('staff.shiftStatus.scheduled')}</option>
+                <option value="active">{tt('staff.shiftStatus.active')}</option>
+                <option value="completed">{tt('staff.shiftStatus.completed')}</option>
               </select>
             </div>
           )}
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Notas / Instrucciones del Turno
+              {tt('staff.shiftModal.notesField')}
             </label>
             <input
               type="text"
-              placeholder="Ej. Revisar luces pista 4 y arqueo de caja..."
+              placeholder={tt('staff.shiftModal.notesPh')}
               value={shiftNotes}
               onChange={(e) => setShiftNotes(e.target.value)}
               className={ADMIN_INPUT_CLASS}
@@ -2524,13 +2536,19 @@ export const AdminStaff: React.FC<{
         isOpen={Boolean(shiftToDelete)}
         onClose={() => setShiftToDelete(null)}
         onConfirm={handleConfirmDeleteShift}
-        title="Eliminar turno"
+        title={tt('staff.shiftDel.title')}
         description={
           shiftToDelete
-            ? `¿Confirmas que deseas eliminar el turno de ${shiftToDelete.staffName} para el ${formatDateDdMmYyyy(shiftToDelete.date)} (${shiftToDelete.startTime} - ${shiftToDelete.endTime})?`
+            ? tt('staff.shiftDel.desc', {
+                name: shiftToDelete.staffName,
+                date: formatAdminDate(adminLanguage, shiftToDelete.date),
+                start: shiftToDelete.startTime,
+                end: shiftToDelete.endTime,
+              })
             : ''
         }
-        confirmLabel="Eliminar Turno"
+        confirmLabel={tt('staff.shiftDel.confirm')}
+        cancelLabel={tt('common.cancel')}
         tone="danger"
       />
 
@@ -2540,8 +2558,8 @@ export const AdminStaff: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(selectedStaffForAssignment)}
         onClose={() => setSelectedStaffForAssignment(null)}
-        title={selectedStaffForAssignment ? `Asignar cursos a ${selectedStaffForAssignment.name}` : 'Asignar cursos'}
-        subtitle="Selecciona los grupos de escuela vinculados a su perfil docente"
+        title={selectedStaffForAssignment ? tt('staff.assignModal.title', { name: selectedStaffForAssignment.name }) : tt('staff.assignModal.defaultTitle')}
+        subtitle={tt('staff.assignModal.subtitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -2550,14 +2568,14 @@ export const AdminStaff: React.FC<{
               onClick={() => setSelectedStaffForAssignment(null)}
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="button"
               onClick={handleSaveAssignments}
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
             >
-              Guardar Asignaciones
+              {tt('staff.assignModal.save')}
             </button>
           </div>
         }
@@ -2591,12 +2609,15 @@ export const AdminStaff: React.FC<{
                   <div>
                     <div className="font-bold">{g.name}</div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-normal">
-                      {g.schedule || 'Horario oficial'} · Cuota: {g.monthlyFee}€/mes
+                      {tt('staff.assignModal.feeLine', {
+                        schedule: g.schedule || tt('staff.det.officialSchedule'),
+                        fee: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0),
+                      })}
                     </div>
                   </div>
                 </div>
                 <span className="text-[10px] tabular-nums font-bold text-[#64748B] dark:text-slate-400">
-                  {g.currentStudents}/{g.maxStudents} alumnos
+                  {tt('staff.det.studentsCount', { current: g.currentStudents, max: g.maxStudents })}
                 </span>
               </label>
             );
@@ -2610,7 +2631,7 @@ export const AdminStaff: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(editingVenuesStaff)}
         onClose={() => setEditingVenuesStaff(null)}
-        title={editingVenuesStaff ? `Sedes de ${editingVenuesStaff.name}` : 'Sedes asignadas'}
+        title={editingVenuesStaff ? tt('staff.venuesModal.title', { name: editingVenuesStaff.name }) : tt('staff.venuesModal.defaultTitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -2619,14 +2640,14 @@ export const AdminStaff: React.FC<{
               onClick={() => setEditingVenuesStaff(null)}
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs sm:text-sm"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="button"
               onClick={handleSaveStaffVenues}
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
             >
-              Guardar sedes
+              {tt('staff.venuesModal.save')}
             </button>
           </div>
         }
@@ -2644,7 +2665,7 @@ export const AdminStaff: React.FC<{
               }}
               size="sm"
             />
-            <span>Todas las sedes ({realVenues.length})</span>
+            <span>{tt('staff.allVenuesCount', { count: realVenues.length })}</span>
           </label>
 
           <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
@@ -2717,7 +2738,10 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
     isMultiVenue,
     addAuditLog,
     triggerDemoToast,
+    adminLanguage,
   } = useApp();
+
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
@@ -2730,7 +2754,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
   const [newStaffEmail, setNewStaffEmail] = useState('');
   const [newStaffPhone, setNewStaffPhone] = useState('+34 600 00 00 00');
   const [newStaffRole, setNewStaffRole] = useState<UserRole>('COACH');
-  const [newStaffRoleTitle, setNewStaffRoleTitle] = useState('Profesor de Pádel');
+  const [newStaffRoleTitle, setNewStaffRoleTitle] = useState(() => tt('staff.new.defaultTitleCoach'));
   const [newStaffVenueIds, setNewStaffVenueIds] = useState<string[]>([effectiveVenueId]);
   const [newStaffHourlyRate, setNewStaffHourlyRate] = useState('30');
   const [newStaffContract, setNewStaffContract] = useState<'indefinido' | 'temporal' | 'autonomo' | 'parcial'>('indefinido');
@@ -2747,7 +2771,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
       setNewStaffEmail('');
       setNewStaffPhone('+34 600 00 00 00');
       setNewStaffRole('COACH');
-      setNewStaffRoleTitle('Profesor de Pádel');
+      setNewStaffRoleTitle(tt('staff.new.defaultTitleCoach'));
       setNewStaffVenueIds([effectiveVenueId]);
       setNewStaffHourlyRate('30');
       setNewStaffContract('indefinido');
@@ -2756,7 +2780,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
       setNewStaffShowOnWeb(true);
       setFormErrors({});
     }
-  }, [isOpen, effectiveVenueId]);
+  }, [isOpen, effectiveVenueId, adminLanguage]);
 
   const cleanedVenueIds = newStaffVenueIds.includes('all')
     ? ['all']
@@ -2768,17 +2792,17 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
     ? realVenues
     : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
   const resolvedVenueSummary = isAllSelected
-    ? `Todas las sedes (${realVenues.length})`
+    ? tt('staff.allVenuesCount', { count: realVenues.length })
     : targetVenues.map((v) => cleanVenueShortName(v.shortName || v.name, v.id)).join(' · ');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const errors: Record<string, string> = {};
     if (newStaffName.trim().length < 2) {
-      errors.name = 'Introduce el nombre completo del empleado.';
+      errors.name = tt('staff.new.errName');
     }
     if (!newStaffEmail.trim().includes('@')) {
-      errors.email = 'Introduce un email corporativo válido.';
+      errors.email = tt('staff.new.errEmail');
     }
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
@@ -2796,7 +2820,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
       email: newStaffEmail.trim(),
       phone: newStaffPhone.trim() || '+34 600 000 000',
       role: newStaffRole,
-      roleTitle: newStaffRoleTitle.trim() || 'Personal Club',
+      roleTitle: newStaffRoleTitle.trim() || tt('staff.new.defaultTitleStaff'),
       venueId: isAllSelected ? 'all' : primaryVenue?.id || effectiveVenueId,
       venueIds: isAllSelected ? ['all'] : cleanedVenueIds,
       venueName: resolvedVenueName || currentTenant.name,
@@ -2826,8 +2850,8 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
     });
 
     triggerDemoToast(
-      'Empleado registrado',
-      `${newMember.name} ha sido dado de alta como ${newMember.roleTitle}.`,
+      tt('staff.toast.createdTitle'),
+      tt('staff.toast.createdDesc', { name: newMember.name, role: newMember.roleTitle }),
       'success'
     );
 
@@ -2838,12 +2862,12 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
     <AdminFormSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Nuevo empleado"
-      eyebrow="Personal"
+      title={tt('staff.new.title')}
+      eyebrow={tt('staff.title')}
       formId="new-staff-sheet-form"
-      summaryLeft={`${newStaffName.trim() || 'Nuevo empleado'} · ${newStaffRoleTitle}${resolvedVenueSummary ? ` · ${resolvedVenueSummary}` : ''}`}
-      summaryRight={`${newStaffWeeklyHours} h/sem`}
-      submitLabel="Confirmar empleado"
+      summaryLeft={`${newStaffName.trim() || tt('staff.new.title')} · ${newStaffRoleTitle}${resolvedVenueSummary ? ` · ${resolvedVenueSummary}` : ''}`}
+      summaryRight={tt('staff.new.hoursUnit', { hours: newStaffWeeklyHours })}
+      submitLabel={tt('staff.new.submit')}
     >
       <form
         id="new-staff-sheet-form"
@@ -2853,16 +2877,16 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
       >
         {/* 1. Datos personales */}
         <section className={ADMIN_FORM_SECTION_CLASS}>
-          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos personales</h3>
+          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{tt('staff.new.personalSection')}</h3>
           <div>
             <label htmlFor="ns-name" className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre completo <span className="text-rose-600">*</span>
+              {tt('staff.new.fullName')} <span className="text-rose-600">*</span>
             </label>
             <input
               id="ns-name"
               type="text"
               required
-              placeholder="Ej. Rodrigo Álvarez"
+              placeholder={tt('staff.new.namePh')}
               value={newStaffName}
               onChange={(e) => {
                 setNewStaffName(e.target.value);
@@ -2880,7 +2904,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="ns-email" className={ADMIN_FORM_LABEL_CLASS}>
-                Email corporativo <span className="text-rose-600">*</span>
+                {tt('staff.new.corpEmail')} <span className="text-rose-600">*</span>
               </label>
               <input
                 id="ns-email"
@@ -2902,7 +2926,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
             </div>
             <div>
               <label htmlFor="ns-phone" className={ADMIN_FORM_LABEL_CLASS}>
-                Teléfono móvil
+                {tt('staff.new.phone')}
               </label>
               <input
                 id="ns-phone"
@@ -2917,11 +2941,11 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
 
         {/* 2. Rol y Sedes */}
         <section className={ADMIN_FORM_SECTION_CLASS}>
-          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Rol, sedes y permisos</h3>
+          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{tt('staff.new.roleSection')}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="ns-role" className={ADMIN_FORM_LABEL_CLASS}>
-                Rol / Departamento
+                {tt('staff.new.roleDept')}
               </label>
               <select
                 id="ns-role"
@@ -2930,24 +2954,24 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                   const r = e.target.value as UserRole;
                   setNewStaffRole(r);
                   setNewStaffPermissions(getDefaultPermissionsForRole(r as string));
-                  if (r === 'COACH') setNewStaffRoleTitle('Profesor de Pádel');
-                  else if (r === 'RECEPTION') setNewStaffRoleTitle('Recepción y Atención');
-                  else if (r === 'STORE_MANAGER') setNewStaffRoleTitle('Responsable de Tienda');
-                  else if (r === 'ACADEMY_MANAGER') setNewStaffRoleTitle('Coordinador Escuela');
-                  else setNewStaffRoleTitle('Personal del Club');
+                  if (r === 'COACH') setNewStaffRoleTitle(tt('staff.new.defaultTitleCoach'));
+                  else if (r === 'RECEPTION') setNewStaffRoleTitle(tt('staff.new.defaultTitleReception'));
+                  else if (r === 'STORE_MANAGER') setNewStaffRoleTitle(tt('staff.new.defaultTitleStore'));
+                  else if (r === 'ACADEMY_MANAGER') setNewStaffRoleTitle(tt('staff.new.defaultTitleAcademy'));
+                  else setNewStaffRoleTitle(tt('staff.new.defaultTitleStaff'));
                 }}
                 className={`${ADMIN_INPUT_CLASS} font-semibold`}
               >
-                <option value="COACH">Profesor / Monitor</option>
-                <option value="RECEPTION">Recepción y Caja</option>
-                <option value="STORE_MANAGER">Responsable de Tienda</option>
-                <option value="ACADEMY_MANAGER">Coordinador Escuela</option>
-                <option value="STAFF">Personal General</option>
+                <option value="COACH">{tt('staff.role.COACH')}</option>
+                <option value="RECEPTION">{tt('staff.role.RECEPTION_FILTER')}</option>
+                <option value="STORE_MANAGER">{tt('staff.role.STORE_FILTER')}</option>
+                <option value="ACADEMY_MANAGER">{tt('staff.role.ACADEMY_MANAGER')}</option>
+                <option value="STAFF">{tt('staff.role.STAFF')}</option>
               </select>
             </div>
             <div>
               <label htmlFor="ns-role-title" className={ADMIN_FORM_LABEL_CLASS}>
-                Cargo visible
+                {tt('staff.new.visibleTitle')}
               </label>
               <input
                 id="ns-role-title"
@@ -2963,7 +2987,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
           {isMultiVenueActive && (
             <div className="space-y-2 pt-1">
               <span className={ADMIN_FORM_LABEL_CLASS}>
-                Sedes asignadas (1, varias o todas)
+                {tt('staff.new.venuesField')}
               </span>
               <div className="space-y-2 rounded-[16px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] p-3">
                 <label className="flex items-center gap-2.5 text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
@@ -2978,7 +3002,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                     }}
                     size="sm"
                   />
-                  <span>Todas las sedes ({realVenues.length})</span>
+                  <span>{tt('staff.allVenuesCount', { count: realVenues.length })}</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                   {realVenues.map((v) => {
@@ -3013,7 +3037,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
           <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                Permisos de acceso en gestión
+                {tt('staff.new.permsLabel')}
               </span>
               <label className="inline-flex items-center gap-2 text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer">
                 <AdminCheckbox
@@ -3021,7 +3045,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                   onChange={(e) => setNewStaffShowOnWeb(e.target.checked)}
                   size="sm"
                 />
-                <span>Visible en web pública</span>
+                <span>{tt('staff.det.visiblePublicWeb')}</span>
               </label>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -3042,7 +3066,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                         : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
-                    {mod.label}
+                    {tt(`staff.perm.${mod.id}`)}
                   </button>
                 );
               })}
@@ -3052,11 +3076,11 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
 
         {/* 3. Condiciones */}
         <section className={ADMIN_FORM_SECTION_CLASS}>
-          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Condiciones laborales</h3>
+          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{tt('staff.new.condSection')}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label htmlFor="ns-rate" className={ADMIN_FORM_LABEL_CLASS}>
-                Tarifa hora (€)
+                {tt('staff.new.hourlyRate')}
               </label>
               <input
                 id="ns-rate"
@@ -3069,7 +3093,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
             </div>
             <div>
               <label htmlFor="ns-contract" className={ADMIN_FORM_LABEL_CLASS}>
-                Contrato
+                {tt('staff.new.contract')}
               </label>
               <select
                 id="ns-contract"
@@ -3077,15 +3101,15 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 onChange={(e) => setNewStaffContract(e.target.value as StaffMember['contractType'])}
                 className={`${ADMIN_INPUT_CLASS} font-semibold`}
               >
-                <option value="indefinido">Indefinido</option>
-                <option value="temporal">Temporal</option>
-                <option value="autonomo">Autónomo</option>
-                <option value="parcial">Tiempo parcial</option>
+                <option value="indefinido">{tt('staff.contract.indefinido')}</option>
+                <option value="temporal">{tt('staff.contract.temporal')}</option>
+                <option value="autonomo">{tt('staff.contract.autonomo')}</option>
+                <option value="parcial">{tt('staff.contract.parcial')}</option>
               </select>
             </div>
             <div>
               <label htmlFor="ns-hours" className={ADMIN_FORM_LABEL_CLASS}>
-                Horas / semana
+                {tt('staff.new.weeklyHours')}
               </label>
               <input
                 id="ns-hours"

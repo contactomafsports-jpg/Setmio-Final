@@ -41,19 +41,31 @@ import {
 import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
 import { VerifactuQrCode } from './VerifactuQrCode';
 import {
-  formatEuro,
-  formatDateDdMmYyyy,
-  formatDateTimeDdMmYyyy24h,
-  formatQuantity,
   getRelativeIsoDate,
   getTodayIso,
 } from '../../lib/format';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminNumber,
+  formatAdminTime,
+} from '../../lib/adminI18n';
 import {
   buildVerifactuHash,
   buildVerifactuQrUrl,
   VERIFACTU_DEFAULT_COMPANY_NIF,
   VERIFACTU_EMITTER_NIF,
 } from '../../lib/verifactu';
+
+const DEFAULT_INVOICE_CONCEPTS = new Set([
+  'Alquiler de Pista Pádel',
+  'Alugueiro de Pista Pádel',
+  'Padel Court Rental',
+  'Noleggio Campo Padel',
+  'Aluguer de Campo Padel',
+  'Padelbanehyra',
+]);
 
 export const AdminInvoices: React.FC = () => {
   const {
@@ -70,7 +82,21 @@ export const AdminInvoices: React.FC = () => {
     getAccessibleVenues,
     isMultiVenue,
     triggerDemoToast,
+    adminLanguage,
   } = useApp();
+
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const currency = currentTenant?.currency || 'EUR';
+  const fmtMoney = (amount: number) => formatAdminCurrency(adminLanguage, amount, currency);
+  const fmtDate = (iso: string) => formatAdminDate(adminLanguage, iso);
+  const fmtDateTime = (iso: string) => {
+    const d = fmtDate(iso);
+    const t = formatAdminTime(adminLanguage, iso);
+    return t ? `${d} ${t}` : d;
+  };
+  const fmtQty = (count: number, oneKey: string, manyKey: string) =>
+    tt(count === 1 ? oneKey : manyKey, { count: formatAdminNumber(adminLanguage, count) });
 
   const realVenues = useMemo(() => getAccessibleVenues().filter((v) => v.id !== 'all'), [getAccessibleVenues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
@@ -113,7 +139,7 @@ export const AdminInvoices: React.FC = () => {
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerNif, setNewCustomerNif] = useState('');
   const [newCustomerEmail, setNewCustomerEmail] = useState('');
-  const [newConcept, setNewConcept] = useState('Alquiler de Pista Pádel');
+  const [newConcept, setNewConcept] = useState(() => adminT(adminLanguage, 'inv.form.defaultConcept'));
   const [newCategory, setNewCategory] = useState<Invoice['category']>('courts');
   const [newAmount, setNewAmount] = useState<number>(28.0);
   const [newPaymentMethod, setNewPaymentMethod] = useState<Invoice['paymentMethod']>('online');
@@ -140,6 +166,12 @@ export const AdminInvoices: React.FC = () => {
       setNewVenueId((prev) => (prev && prev !== 'all' ? prev : realVenues[0].id));
     }
   }, [isAllVenues, selectedVenueId, realVenues]);
+
+  React.useEffect(() => {
+    setNewConcept((prev) =>
+      DEFAULT_INVOICE_CONCEPTS.has(prev) ? adminT(adminLanguage, 'inv.form.defaultConcept') : prev
+    );
+  }, [adminLanguage]);
 
   const todayIso = getTodayIso();
   const sevenDaysAgoIso = getRelativeIsoDate(-7);
@@ -332,7 +364,7 @@ export const AdminInvoices: React.FC = () => {
   const handleRectifySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedInvoice) return;
-    createRectificativeInvoice(selectedInvoice.id, rectifyReason || 'Anulación por rectificación contable');
+    createRectificativeInvoice(selectedInvoice.id, rectifyReason || tt('inv.rectify.defaultReason'));
     setShowRectifyModal(null);
     setSelectedInvoice(null);
     setRectifyReason('');
@@ -347,23 +379,23 @@ export const AdminInvoices: React.FC = () => {
     if (!selectedInvoice) return null;
     const methodLabel =
       selectedInvoice.paymentMethod === 'online'
-        ? 'Online (Stripe)'
+        ? tt('inv.filter.chOnline')
         : selectedInvoice.paymentMethod === 'pos_terminal'
-        ? 'TPV Datáfono'
+        ? tt('inv.filter.chPos')
         : selectedInvoice.paymentMethod === 'cash'
-        ? 'Efectivo'
+        ? tt('inv.filter.chCash')
         : selectedInvoice.paymentMethod === 'wallet'
-        ? 'Monedero socio'
-        : 'Transferencia / SEPA';
+        ? tt('inv.channels.wallet')
+        : tt('inv.filter.chTransfer');
 
     const statusLabel =
       viewerKind === 'recibo'
-        ? 'Recibo emitido'
+        ? tt('inv.status.receiptIssued')
         : selectedInvoice.status === 'paid'
-        ? 'Cobrada'
+        ? tt('inv.status.paid')
         : selectedInvoice.status === 'pending'
-        ? 'Pendiente de cobro'
-        : 'Rectificativa';
+        ? tt('inv.status.pendingCollection')
+        : tt('inv.status.rectified');
 
     const statusTone: AdminDocumentPayload['statusTone'] =
       selectedInvoice.status === 'paid'
@@ -376,28 +408,31 @@ export const AdminInvoices: React.FC = () => {
       kind: viewerKind as AdminDocumentKind,
       id: selectedInvoice.id,
       number: viewerKind === 'recibo' ? `REC-${selectedInvoice.number}` : selectedInvoice.number,
-      title: viewerKind === 'recibo' ? `Recibo de pago · ${selectedInvoice.concept}` : selectedInvoice.concept,
+      title:
+        viewerKind === 'recibo'
+          ? tt('inv.doc.receiptTitle', { concept: selectedInvoice.concept })
+          : selectedInvoice.concept,
       subtitle: `${currentTenant.name} · ${
-        selectedInvoice.type === 'rectificative' ? 'Documento rectificativo' : 'Facturación oficial'
+        selectedInvoice.type === 'rectificative' ? tt('inv.doc.rectifSub') : tt('inv.doc.officialSub')
       }`,
-      issueDate: formatDateDdMmYyyy(selectedInvoice.issueDate),
+      issueDate: fmtDate(selectedInvoice.issueDate),
       statusLabel,
       statusTone,
       paymentMethodLabel: methodLabel,
       issuer: {
-        label: 'Emisor',
+        label: tt('inv.doc.issuer'),
         name: currentTenant.name,
-        taxId: `${isSpainClub ? 'CIF' : 'ID fiscal'}: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
+        taxId: `${isSpainClub ? 'CIF' : tt('inv.doc.taxIdLabel')}: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
         address: currentTenant.address,
         email: currentTenant.contactEmail,
       },
       recipient: {
-        label: 'Cliente / Receptor',
+        label: tt('inv.doc.recipient'),
         name: selectedInvoice.customerName,
         taxId: selectedInvoice.customerNif
-          ? `${isSpainClub ? 'NIF/CIF' : 'ID fiscal'}: ${selectedInvoice.customerNif}`
+          ? `${isSpainClub ? 'NIF/CIF' : tt('inv.doc.taxIdLabel')}: ${selectedInvoice.customerNif}`
           : undefined,
-        address: selectedInvoice.customerAddress || 'Cliente registrado en club',
+        address: selectedInvoice.customerAddress || tt('inv.doc.registeredClient'),
         email: selectedInvoice.customerEmail,
       },
       items: selectedInvoice.items.map((item) => ({
@@ -409,7 +444,7 @@ export const AdminInvoices: React.FC = () => {
         total: item.total,
       })),
       subtotal: selectedInvoice.subtotal,
-      taxLabel: 'Cuota IVA',
+      taxLabel: tt('inv.doc.taxLabel'),
       taxAmount: selectedInvoice.taxAmount,
       total: selectedInvoice.total,
       notes:
@@ -435,6 +470,7 @@ export const AdminInvoices: React.FC = () => {
     currentTenant.address,
     currentTenant.contactEmail,
     isSpainClub,
+    adminLanguage,
   ]);
 
   const handleConfirmFiscalSync = () => {
@@ -456,7 +492,7 @@ export const AdminInvoices: React.FC = () => {
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
       <AdminSectionHeader
-        title="Facturación"
+        title={tt('inv.title')}
         allowAllVenues={true}
         rightSlot={
           <button
@@ -466,8 +502,8 @@ export const AdminInvoices: React.FC = () => {
               setShowNewInvoiceModal(true);
             }}
             className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-            title="Emitir factura"
-            aria-label="Emitir factura"
+            title={tt('inv.emitBtn')}
+            aria-label={tt('inv.emitBtn')}
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
@@ -481,12 +517,12 @@ export const AdminInvoices: React.FC = () => {
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 flex-1">
               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] inline-flex items-center gap-1.5 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
-                <span>Veri*factu · AEAT</span>
+                <span>{tt('inv.vf.badge')}</span>
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
                 {pendingVerifactuCount > 0
-                  ? `${pendingVerifactuCount} ${pendingVerifactuCount === 1 ? 'registro pendiente' : 'registros pendientes'} de envío`
-                  : 'Todos los registros verificados con huella SHA-256'}
+                  ? fmtQty(pendingVerifactuCount, 'inv.vf.pendingOne', 'inv.vf.pendingMany')
+                  : tt('inv.vf.allSynced')}
               </span>
             </div>
 
@@ -495,15 +531,15 @@ export const AdminInvoices: React.FC = () => {
                 type="button"
                 onClick={() => setSyncConfirmTarget('all')}
                 className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
-                title="Sincronizar facturas pendientes con la Agencia Tributaria"
+                title={tt('inv.vf.syncTitle')}
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />
-                <span>Sincronizar ({pendingVerifactuCount})</span>
+                <span>{tt('inv.vf.syncBtn', { count: pendingVerifactuCount })}</span>
               </button>
             ) : (
               <div className="px-3.5 py-1.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/45 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>AEAT al día</span>
+                <span>{tt('inv.vf.upToDate')}</span>
               </div>
             )}
           </div>
@@ -516,43 +552,50 @@ export const AdminInvoices: React.FC = () => {
       <AdminKPIStrip
         items={[
           {
-            label: 'Total facturado',
-            value: formatEuro(totalInvoiced),
-            hint: `${formatQuantity(venueScopedInvoices.length, 'registro', 'registros')} · Bruto ${formatEuro(totalGrossIssued)}`,
+            label: tt('inv.kpi.total'),
+            value: fmtMoney(totalInvoiced),
+            hint: `${fmtQty(venueScopedInvoices.length, 'inv.kpi.regOne', 'inv.kpi.regMany')} · ${tt('inv.kpi.gross', { amount: fmtMoney(totalGrossIssued) })}`,
             icon: Receipt,
           },
           {
-            label: 'Cobrado',
-            value: formatEuro(totalPaid),
-            hint: `${paidInvoices.length} de ${paidInvoices.length + pendingInvoices.length} emitidas (${Math.round((totalPaid / (totalGrossIssued || 1)) * 100)}%)`,
+            label: tt('inv.kpi.paid'),
+            value: fmtMoney(totalPaid),
+            hint: tt('inv.kpi.paidHint', {
+              paid: paidInvoices.length,
+              total: paidInvoices.length + pendingInvoices.length,
+              pct: Math.round((totalPaid / (totalGrossIssued || 1)) * 100),
+            }),
             icon: CheckCircle2,
             accent: true,
           },
           {
-            label: 'Pendiente',
-            value: formatEuro(totalPending),
+            label: tt('inv.kpi.pending'),
+            value: fmtMoney(totalPending),
             hint:
               channelBreakdown.pendingTransferCount > 0
-                ? `${pendingInvoices.length} · Transferencia (${formatEuro(channelBreakdown.pendingTransfer)})`
+                ? tt('inv.kpi.pendingTransfer', {
+                    count: pendingInvoices.length,
+                    amount: fmtMoney(channelBreakdown.pendingTransfer),
+                  })
                 : totalPending > 0
-                ? `${pendingInvoices.length} por liquidar`
-                : 'Sin pendientes',
+                ? tt('inv.kpi.pendingLeft', { count: pendingInvoices.length })
+                : tt('inv.kpi.noPending'),
             icon: Clock,
           },
           isSpainClub
             ? {
-                label: 'Veri*factu AEAT',
+                label: tt('inv.kpi.vfLabel'),
                 value: `${syncedVerifactuCount} / ${verifactuEligibleCount}`,
                 hint:
                   rectifiedInvoices.length > 0
-                    ? `Rectif. ${formatEuro(totalRectified)}`
-                    : 'Huella SHA-256',
+                    ? tt('inv.kpi.rectifShort', { amount: fmtMoney(totalRectified) })
+                    : tt('inv.kpi.shaHint'),
                 icon: ShieldCheck,
               }
             : {
-                label: 'Rectificativas',
-                value: formatEuro(totalRectified),
-                hint: formatQuantity(rectifiedInvoices.length, 'abono', 'abonos'),
+                label: tt('inv.kpi.rectified'),
+                value: fmtMoney(totalRectified),
+                hint: fmtQty(rectifiedInvoices.length, 'inv.kpi.creditOne', 'inv.kpi.creditMany'),
                 icon: RotateCcw,
               },
         ]}
@@ -566,13 +609,13 @@ export const AdminInvoices: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
-              Desglose por Canal de Cobro
+              {tt('inv.channels.title')}
             </h2>
           </div>
 
           {isSpainClub && (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">Auto-envío Veri*factu:</span>{' '}
+              <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">{tt('inv.channels.autoLabel')}</span>{' '}
               <button
                 type="button"
                 onClick={() => setAutoSyncEnabled(!autoSyncEnabled)}
@@ -582,7 +625,7 @@ export const AdminInvoices: React.FC = () => {
                     : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#071220] dark:text-slate-400 dark:border-[#1A314D]'
                 }`}
               >
-                {autoSyncEnabled ? 'Auto-envío activo' : 'Por lotes'}
+                {autoSyncEnabled ? tt('inv.channels.autoOn') : tt('inv.channels.autoOff')}
               </button>
             </div>
           )}
@@ -594,14 +637,14 @@ export const AdminInvoices: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="truncate">Online (Stripe)</span>
+                <span className="truncate">{tt('inv.channels.online')}</span>
               </span>
               <span className="tabular-nums font-bold text-slate-500 dark:text-slate-400 shrink-0">
                 {channelBreakdown.onlinePercent}%
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {formatEuro(channelBreakdown.online)}
+              {fmtMoney(channelBreakdown.online)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -616,14 +659,14 @@ export const AdminInvoices: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
                 <CreditCard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="truncate">TPV / Datáfono</span>
+                <span className="truncate">{tt('inv.channels.pos')}</span>
               </span>
               <span className="tabular-nums font-bold text-slate-500 dark:text-slate-400 shrink-0">
                 {channelBreakdown.posPercent}%
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {formatEuro(channelBreakdown.pos)}
+              {fmtMoney(channelBreakdown.pos)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -638,14 +681,14 @@ export const AdminInvoices: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
                 <Coins className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="truncate">Efectivo / Caja</span>
+                <span className="truncate">{tt('inv.channels.cash')}</span>
               </span>
               <span className="tabular-nums font-bold text-slate-500 dark:text-slate-400 shrink-0">
                 {channelBreakdown.cashPercent}%
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {formatEuro(channelBreakdown.cash)}
+              {fmtMoney(channelBreakdown.cash)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -660,14 +703,14 @@ export const AdminInvoices: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
                 <Wallet className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="truncate">Monedero socio</span>
+                <span className="truncate">{tt('inv.channels.wallet')}</span>
               </span>
               <span className="tabular-nums font-bold text-slate-500 dark:text-slate-400 shrink-0">
                 {channelBreakdown.walletPercent}%
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {formatEuro(channelBreakdown.walletAndOther)}
+              {fmtMoney(channelBreakdown.walletAndOther)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -683,15 +726,15 @@ export const AdminInvoices: React.FC = () => {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
               <Landmark className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-              <span className="font-semibold">Transferencia pendiente:</span>{' '}
+              <span className="font-semibold">{tt('inv.channels.pendingTransfer')}</span>{' '}
               <strong className="tabular-nums text-[#0B1A2D] dark:text-white">
-                {formatEuro(channelBreakdown.pendingTransfer)}
+                {fmtMoney(channelBreakdown.pendingTransfer)}
               </strong>
               {channelBreakdown.pendingOther > 0 && (
                 <>
                   {' '}
                   <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                    (+ {formatEuro(channelBreakdown.pendingOther)} otros)
+                    {tt('inv.channels.otherPending', { amount: fmtMoney(channelBreakdown.pendingOther) })}
                   </span>
                 </>
               )}
@@ -699,17 +742,17 @@ export const AdminInvoices: React.FC = () => {
 
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
               <RotateCcw className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-              <span className="font-semibold">Rectificativa:</span>{' '}
+              <span className="font-semibold">{tt('inv.channels.rectificative')}</span>{' '}
               <strong className={`tabular-nums ${totalRectified < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'}`}>
-                {formatEuro(totalRectified)}
+                {fmtMoney(totalRectified)}
               </strong>
             </span>
           </div>
 
           <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums font-medium">
-            {formatEuro(totalPaid)} cobrado + {formatEuro(totalPending)} pendiente{' '}
-            {totalRectified < 0 ? `− ${formatEuro(Math.abs(totalRectified))}` : `+ ${formatEuro(totalRectified)}`} rectif. ={' '}
-            <strong className="text-[#0B1A2D] dark:text-white">{formatEuro(totalInvoiced)}</strong>
+            {tt('inv.channels.summaryPaid', { amount: fmtMoney(totalPaid) })} + {tt('inv.channels.summaryPending', { amount: fmtMoney(totalPending) })}{' '}
+            {totalRectified < 0 ? `− ${fmtMoney(Math.abs(totalRectified))}` : `+ ${fmtMoney(totalRectified)}`} {tt('inv.channels.summaryRectif')} ={' '}
+            <strong className="text-[#0B1A2D] dark:text-white">{fmtMoney(totalInvoiced)}</strong>
           </div>
         </div>
       </div>
@@ -725,7 +768,7 @@ export const AdminInvoices: React.FC = () => {
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
-                placeholder={isSpainClub ? 'Buscar por número, cliente o NIF' : 'Buscar por número, cliente o ID fiscal'}
+                placeholder={isSpainClub ? tt('inv.search.spain') : tt('inv.search.intl')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
@@ -735,7 +778,7 @@ export const AdminInvoices: React.FC = () => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="w-8 h-8 rounded-full flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-                  aria-label="Limpiar búsqueda"
+                  aria-label={tt('inv.search.clear')}
                 >
                   ✕
                 </button>
@@ -746,41 +789,41 @@ export const AdminInvoices: React.FC = () => {
               <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value as typeof dateFilter)}
-                aria-label="Filtrar por fecha"
+                aria-label={tt('inv.filter.dateAria')}
                 className="w-full sm:w-auto min-h-[44px] text-xs bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] px-3 py-2 font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
               >
-                <option value="all">Fecha: Todas</option>
-                <option value="today">Hoy</option>
-                <option value="7d">Últimos 7 días</option>
-                <option value="30d">Últimos 30 días</option>
-                <option value="month">Este mes</option>
+                <option value="all">{tt('inv.filter.dateAll')}</option>
+                <option value="today">{tt('inv.filter.today')}</option>
+                <option value="7d">{tt('inv.filter.d7')}</option>
+                <option value="30d">{tt('inv.filter.d30')}</option>
+                <option value="month">{tt('inv.filter.month')}</option>
               </select>
 
               <select
                 value={channelFilter}
                 onChange={(e) => setChannelFilter(e.target.value)}
-                aria-label="Filtrar por canal de cobro"
+                aria-label={tt('inv.filter.channelAria')}
                 className="w-full sm:w-auto min-h-[44px] text-xs bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] px-3 py-2 font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
               >
-                <option value="all">Canal: Todos</option>
-                <option value="online">Online (Stripe)</option>
-                <option value="pos_terminal">TPV Datáfono</option>
-                <option value="cash">Efectivo</option>
-                <option value="wallet">Monedero</option>
-                <option value="bank_transfer">Transferencia</option>
+                <option value="all">{tt('inv.filter.channelAll')}</option>
+                <option value="online">{tt('inv.filter.chOnline')}</option>
+                <option value="pos_terminal">{tt('inv.filter.chPos')}</option>
+                <option value="cash">{tt('inv.filter.chCash')}</option>
+                <option value="wallet">{tt('inv.filter.chWallet')}</option>
+                <option value="bank_transfer">{tt('inv.filter.chTransfer')}</option>
               </select>
 
               {isSpainClub && (
                 <select
                   value={verifactuFilter}
                   onChange={(e) => setVerifactuFilter(e.target.value)}
-                  aria-label="Filtrar por estado Veri*factu"
+                  aria-label={tt('inv.filter.vfAria')}
                   className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[44px] text-xs bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] px-3 py-2 font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
                 >
-                  <option value="all">Veri*factu: Todos</option>
-                  <option value="synced">Sincronizado AEAT</option>
-                  <option value="pending">Pendiente envío</option>
-                  <option value="opt_out">Sin Veri*factu</option>
+                  <option value="all">{tt('inv.filter.vfAll')}</option>
+                  <option value="synced">{tt('inv.filter.vfSynced')}</option>
+                  <option value="pending">{tt('inv.filter.vfPending')}</option>
+                  <option value="opt_out">{tt('inv.filter.vfOptOut')}</option>
                 </select>
               )}
             </div>
@@ -794,10 +837,10 @@ export const AdminInvoices: React.FC = () => {
             trackClassName="flex items-center gap-2"
           >
             {[
-              { id: 'all', label: 'Todas', count: venueScopedInvoices.length },
-              { id: 'paid', label: 'Cobradas', count: venueScopedInvoices.filter((i) => i.status === 'paid').length },
-              { id: 'pending', label: 'Pendientes', count: venueScopedInvoices.filter((i) => i.status === 'pending').length },
-              { id: 'rectified', label: 'Rectificativas', count: venueScopedInvoices.filter((i) => i.status === 'rectified').length },
+              { id: 'all', label: tt('inv.tab.all'), count: venueScopedInvoices.length },
+              { id: 'paid', label: tt('inv.tab.paid'), count: venueScopedInvoices.filter((i) => i.status === 'paid').length },
+              { id: 'pending', label: tt('inv.tab.pending'), count: venueScopedInvoices.filter((i) => i.status === 'pending').length },
+              { id: 'rectified', label: tt('inv.tab.rectified'), count: venueScopedInvoices.filter((i) => i.status === 'rectified').length },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -823,7 +866,7 @@ export const AdminInvoices: React.FC = () => {
         <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
           {filteredInvoices.length === 0 ? (
             <div className="py-10 px-4 text-center text-slate-400 text-xs">
-              No se han encontrado facturas que coincidan con los filtros aplicados.
+              {tt('inv.empty')}
             </div>
           ) : (
             filteredInvoices.map((inv) => {
@@ -833,14 +876,14 @@ export const AdminInvoices: React.FC = () => {
               const isSynced = inv.verifactu_status === 'synced';
               const channelLabel =
                 inv.paymentMethod === 'online'
-                  ? 'Online'
+                  ? tt('inv.chShort.online')
                   : inv.paymentMethod === 'pos_terminal'
-                  ? 'TPV'
+                  ? tt('inv.chShort.pos')
                   : inv.paymentMethod === 'cash'
-                  ? 'Efectivo'
+                  ? tt('inv.chShort.cash')
                   : inv.paymentMethod === 'wallet'
-                  ? 'Monedero'
-                  : 'Transferencia';
+                  ? tt('inv.chShort.wallet')
+                  : tt('inv.chShort.transfer');
 
               return (
                 <div key={inv.id} className="p-4 space-y-3 text-xs">
@@ -852,7 +895,7 @@ export const AdminInvoices: React.FC = () => {
                           <span>{inv.number}</span>
                         </span>
                         <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                          {formatDateDdMmYyyy(inv.issueDate)}
+                          {fmtDate(inv.issueDate)}
                         </span>
                         {isMultiVenueActive && isAllVenues && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
@@ -866,7 +909,7 @@ export const AdminInvoices: React.FC = () => {
                       </div>
                       {inv.customerNif && (
                         <div className="text-[11px] text-slate-400 tabular-nums">
-                          {isSpainClub ? 'NIF' : 'ID'}: {inv.customerNif}
+                          {isSpainClub ? tt('inv.tax.nif') : tt('inv.tax.id')}: {inv.customerNif}
                         </div>
                       )}
                     </div>
@@ -877,25 +920,25 @@ export const AdminInvoices: React.FC = () => {
                           inv.total < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'
                         }`}
                       >
-                        {formatEuro(inv.total)}
+                        {fmtMoney(inv.total)}
                       </div>
                       <div>
                         {isPaid && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50">
                             <Check className="w-2.5 h-2.5" />
-                            <span>Cobrada</span>
+                            <span>{tt('inv.status.paid')}</span>
                           </span>
                         )}
                         {isPending && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30">
                             <Clock className="w-2.5 h-2.5 text-[#8B5CF6]" />
-                            <span>Pendiente</span>
+                            <span>{tt('inv.status.pending')}</span>
                           </span>
                         )}
                         {isRectified && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-[#071220] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
                             <RotateCcw className="w-2.5 h-2.5" />
-                            <span>Rectificativa</span>
+                            <span>{tt('inv.status.rectified')}</span>
                           </span>
                         )}
                       </div>
@@ -916,11 +959,11 @@ export const AdminInvoices: React.FC = () => {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                         >
                           <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
-                          <span>Veri*factu OK</span>
+                          <span>{tt('inv.vf.ok')}</span>
                         </button>
                       ) : inv.verifactu_status === 'opt_out' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]">
-                          <span>Sin Veri*factu</span>
+                          <span>{tt('inv.vf.none')}</span>
                         </span>
                       ) : (
                         <button
@@ -929,7 +972,7 @@ export const AdminInvoices: React.FC = () => {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                         >
                           <Clock className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
-                          <span>Enviar Veri*factu</span>
+                          <span>{tt('inv.vf.send')}</span>
                         </button>
                       )
                     ) : (
@@ -943,7 +986,7 @@ export const AdminInvoices: React.FC = () => {
                         className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Ver factura</span>
+                        <span>{tt('inv.actions.viewInvoice')}</span>
                       </button>
 
                       {isPaid && (
@@ -953,7 +996,7 @@ export const AdminInvoices: React.FC = () => {
                           className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                          <span>Recibo</span>
+                          <span>{tt('inv.actions.receipt')}</span>
                         </button>
                       )}
 
@@ -963,7 +1006,7 @@ export const AdminInvoices: React.FC = () => {
                           onClick={() => markInvoicePaid(inv.id)}
                           className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] cursor-pointer"
                         >
-                          Cobrar
+                          {tt('inv.actions.collect')}
                         </button>
                       )}
                     </div>
@@ -979,18 +1022,18 @@ export const AdminInvoices: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Nº Factura</th>
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Fecha</th>
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{isSpainClub ? 'Cliente / NIF' : 'Cliente / ID fiscal'}</th>
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Concepto</th>
-                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Canal</th>
-                <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">Importe</th>
-                <th className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">Estado</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.number')}</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.date')}</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{isSpainClub ? tt('inv.tbl.clientSpain') : tt('inv.tbl.clientIntl')}</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.concept')}</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">{tt('inv.tbl.channel')}</th>
+                <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">{tt('inv.tbl.amount')}</th>
+                <th className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">{tt('inv.tbl.status')}</th>
                 {isSpainClub && (
                   <th className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">Veri*factu</th>
                 )}
                 <th className="py-3 px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-slate-50 dark:bg-[#071220] border-l border-slate-200/80 dark:border-[#1A314D]">
-                  Acciones
+                  {tt('inv.tbl.actions')}
                 </th>
               </tr>
             </thead>
@@ -998,7 +1041,7 @@ export const AdminInvoices: React.FC = () => {
               {filteredInvoices.length === 0 ? (
                 <tr>
                   <td colSpan={isSpainClub ? 9 : 8} className="py-10 text-center text-slate-400 text-xs">
-                    No se han encontrado facturas que coincidan con los filtros aplicados.
+                    {tt('inv.empty')}
                   </td>
                 </tr>
               ) : (
@@ -1023,7 +1066,7 @@ export const AdminInvoices: React.FC = () => {
 
                       {/* Fecha */}
                       <td className="py-3 px-2.5 sm:px-3 tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                        {formatDateDdMmYyyy(inv.issueDate)}
+                        {fmtDate(inv.issueDate)}
                       </td>
 
                       {/* Cliente */}
@@ -1036,7 +1079,7 @@ export const AdminInvoices: React.FC = () => {
                         </div>
                         {inv.customerNif && (
                           <div className="text-[10px] text-slate-400 tabular-nums">
-                            {isSpainClub ? 'NIF' : 'ID'}: {inv.customerNif}
+                            {isSpainClub ? tt('inv.tax.nif') : tt('inv.tax.id')}: {inv.customerNif}
                           </div>
                         )}
                       </td>
@@ -1049,16 +1092,16 @@ export const AdminInvoices: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
                             {inv.category === 'courts'
-                              ? 'Pistas'
+                              ? tt('inv.cat.courts')
                               : inv.category === 'academy'
-                              ? 'Escuela'
+                              ? tt('inv.cat.academy')
                               : inv.category === 'tournaments'
-                              ? 'Torneo'
+                              ? tt('inv.cat.tournaments')
                               : inv.category === 'shop'
-                              ? 'Tienda'
+                              ? tt('inv.cat.shop')
                               : inv.category === 'pos'
-                              ? 'Cafetería'
-                              : 'General'}
+                              ? tt('inv.cat.pos')
+                              : tt('inv.cat.general')}
                           </span>
                           {isMultiVenueActive && isAllVenues && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
@@ -1074,27 +1117,27 @@ export const AdminInvoices: React.FC = () => {
                         {inv.paymentMethod === 'online' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <Globe className="w-3.5 h-3.5 text-slate-400" />
-                            <span>Online</span>
+                            <span>{tt('inv.chShort.online')}</span>
                           </span>
                         ) : inv.paymentMethod === 'pos_terminal' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                            <span>TPV</span>
+                            <span>{tt('inv.chShort.pos')}</span>
                           </span>
                         ) : inv.paymentMethod === 'cash' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <Coins className="w-3.5 h-3.5 text-slate-400" />
-                            <span>Efectivo</span>
+                            <span>{tt('inv.chShort.cash')}</span>
                           </span>
                         ) : inv.paymentMethod === 'wallet' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <Wallet className="w-3.5 h-3.5 text-slate-400" />
-                            <span>Monedero</span>
+                            <span>{tt('inv.chShort.wallet')}</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <Landmark className="w-3.5 h-3.5 text-slate-400" />
-                            <span>Transferencia</span>
+                            <span>{tt('inv.chShort.transfer')}</span>
                           </span>
                         )}
                       </td>
@@ -1102,7 +1145,7 @@ export const AdminInvoices: React.FC = () => {
                       {/* Importe Total */}
                       <td className="py-3 px-2.5 sm:px-3 text-right tabular-nums font-bold whitespace-nowrap">
                         <span className={inv.total < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'}>
-                          {formatEuro(inv.total)}
+                          {fmtMoney(inv.total)}
                         </span>
                       </td>
 
@@ -1111,19 +1154,19 @@ export const AdminInvoices: React.FC = () => {
                         {isPaid && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50">
                             <Check className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                            <span>Cobrada</span>
+                            <span>{tt('inv.status.paid')}</span>
                           </span>
                         )}
                         {isPending && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30">
                             <Clock className="w-3 h-3 text-[#8B5CF6]" />
-                            <span>Pendiente</span>
+                            <span>{tt('inv.status.pending')}</span>
                           </span>
                         )}
                         {isRectified && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-[#071220] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
                             <RotateCcw className="w-3 h-3" />
-                            <span>Rectificativa</span>
+                            <span>{tt('inv.status.rectified')}</span>
                           </span>
                         )}
                       </td>
@@ -1136,24 +1179,24 @@ export const AdminInvoices: React.FC = () => {
                               type="button"
                               onClick={() => setShowVerifactuModal(inv)}
                               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200/70 dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
-                              title="Ver detalles de verificación tributaria Veri*factu"
+                              title={tt('inv.vf.detailTitle')}
                             >
                               <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
-                              <span>Sincronizada</span>
+                              <span>{tt('inv.vf.synced')}</span>
                             </button>
                           ) : inv.verifactu_status === 'opt_out' ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]">
-                              <span>No registrada</span>
+                              <span>{tt('inv.vf.notReg')}</span>
                             </span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => setSyncConfirmTarget(inv)}
                               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200/70 dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
-                              title="Sincronizar ahora con la AEAT"
+                              title={tt('inv.vf.syncNowTitle')}
                             >
                               <Clock className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
-                              <span>Pendiente</span>
+                              <span>{tt('inv.status.pending')}</span>
                             </button>
                           )}
                         </td>
@@ -1166,8 +1209,8 @@ export const AdminInvoices: React.FC = () => {
                             type="button"
                             onClick={() => openInvoiceViewer(inv, 'factura')}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Abrir en visor de factura"
-                            aria-label="Abrir en visor de factura"
+                            title={tt('inv.actions.openViewer')}
+                            aria-label={tt('inv.actions.openViewer')}
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -1177,8 +1220,8 @@ export const AdminInvoices: React.FC = () => {
                               type="button"
                               onClick={() => openInvoiceViewer(inv, 'recibo')}
                               className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                              title="Ver recibo de cobro"
-                              aria-label="Ver recibo de cobro"
+                              title={tt('inv.actions.viewReceiptTitle')}
+                              aria-label={tt('inv.actions.viewReceiptTitle')}
                             >
                               <FileText className="w-3.5 h-3.5" />
                             </button>
@@ -1188,8 +1231,8 @@ export const AdminInvoices: React.FC = () => {
                             type="button"
                             onClick={() => openInvoiceViewer(inv, 'factura')}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Descargar desde visor"
-                            aria-label="Descargar desde visor"
+                            title={tt('inv.actions.downloadViewer')}
+                            aria-label={tt('inv.actions.downloadViewer')}
                           >
                             <Download className="w-3.5 h-3.5" />
                           </button>
@@ -1198,8 +1241,8 @@ export const AdminInvoices: React.FC = () => {
                             type="button"
                             onClick={() => openInvoiceViewer(inv, 'factura')}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Compartir desde visor"
-                            aria-label="Compartir desde visor"
+                            title={tt('inv.actions.shareViewer')}
+                            aria-label={tt('inv.actions.shareViewer')}
                           >
                             <Send className="w-3.5 h-3.5" />
                           </button>
@@ -1209,9 +1252,9 @@ export const AdminInvoices: React.FC = () => {
                               type="button"
                               onClick={() => markInvoicePaid(inv.id)}
                               className="ml-1 min-h-[34px] px-3 py-1 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-[10px] transition cursor-pointer"
-                              title="Marcar como pagada"
+                              title={tt('inv.actions.markPaidTitle')}
                             >
-                              Cobrar
+                              {tt('inv.actions.collect')}
                             </button>
                           )}
 
@@ -1223,8 +1266,8 @@ export const AdminInvoices: React.FC = () => {
                                 setShowRectifyModal(inv);
                               }}
                               className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                              title="Emitir Factura Rectificativa (Abono)"
-                              aria-label="Emitir Factura Rectificativa"
+                              title={tt('inv.actions.rectifyTitle')}
+                              aria-label={tt('inv.actions.rectifyAria')}
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                             </button>
@@ -1265,7 +1308,7 @@ export const AdminInvoices: React.FC = () => {
               className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FileText className="w-4 h-4" />
-              <span>{viewerKind === 'factura' ? 'Ver recibo' : 'Ver factura'}</span>
+              <span>{viewerKind === 'factura' ? tt('inv.actions.viewReceipt') : tt('inv.actions.viewInvoice')}</span>
             </button>
           ) : undefined
         }
@@ -1277,8 +1320,8 @@ export const AdminInvoices: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(isSpainClub && showVerifactuModal)}
         onClose={() => setShowVerifactuModal(null)}
-        title="Verificación QR · Veri*factu"
-        subtitle={showVerifactuModal ? `Factura ${showVerifactuModal.number} · Homologación RD 1007/2023` : undefined}
+        title={tt('inv.qr.title')}
+        subtitle={showVerifactuModal ? tt('inv.qr.subtitle', { number: showVerifactuModal.number }) : undefined}
         maxWidthClass="sm:max-w-md"
         zIndexClass="z-[135]"
         shouldRestoreScrollOnClose={() => !selectedInvoice}
@@ -1288,7 +1331,7 @@ export const AdminInvoices: React.FC = () => {
             onClick={() => setShowVerifactuModal(null)}
             className="w-full min-h-[46px] py-2.5 px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
           >
-            Entendido
+            {tt('inv.qr.understood')}
           </button>
         }
       >
@@ -1312,32 +1355,32 @@ export const AdminInvoices: React.FC = () => {
                     QR Veri*factu · AEAT
                   </div>
                   <div className="text-[10px] text-[#64748B] font-medium tabular-nums">
-                    {emitterNif} · {showVerifactuModal.number} · {formatEuro(showVerifactuModal.total)}
+                    {emitterNif} · {showVerifactuModal.number} · {fmtMoney(showVerifactuModal.total)}
                   </div>
                 </div>
               </div>
 
               <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] text-left text-xs font-mono space-y-1.5 border border-[#E5E7EB] dark:border-[#1A314D]">
-                <div className="text-[10px] text-[#64748B] uppercase font-bold">Huella Hash SHA-256 (Encadenamiento):</div>
+                <div className="text-[10px] text-[#64748B] uppercase font-bold">{tt('inv.qr.hashLabel')}</div>
                 <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] break-all">
                   {modalHash}
                 </div>
-                <div className="text-[10px] text-[#64748B] uppercase font-bold pt-1">Contenido QR Tributario:</div>
+                <div className="text-[10px] text-[#64748B] uppercase font-bold pt-1">{tt('inv.qr.contentLabel')}</div>
                 <div className="text-[10px] text-[#0B1A2D] dark:text-slate-200 break-all">
                   {modalQrData}
                 </div>
                 <div className="text-[10px] text-[#64748B] pt-1 font-sans tabular-nums">
-                  Sincronizado:{' '}
+                  {tt('inv.qr.syncedAt')}{' '}
                   <strong>
                     {showVerifactuModal.verifactu_synced_at
-                      ? formatDateTimeDdMmYyyy24h(showVerifactuModal.verifactu_synced_at)
-                      : 'Reciente'}
+                      ? fmtDateTime(showVerifactuModal.verifactu_synced_at)
+                      : tt('inv.qr.recent')}
                   </strong>
                 </div>
               </div>
 
               <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
-                Cualquier cliente o inspector puede escanear este código QR con la cámara de su móvil para comprobar en la sede electrónica de la Agencia Tributaria que la factura fue emitida y remitida sin alteraciones.
+                {tt('inv.qr.help')}
               </p>
             </div>
           );
@@ -1350,8 +1393,15 @@ export const AdminInvoices: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(showRectifyModal)}
         onClose={() => setShowRectifyModal(null)}
-        title="Emitir factura rectificativa"
-        subtitle={showRectifyModal ? `Factura ${showRectifyModal.number} · ${formatEuro(showRectifyModal.total)}` : undefined}
+        title={tt('inv.rectify.title')}
+        subtitle={
+          showRectifyModal
+            ? tt('inv.rectify.subtitle', {
+                number: showRectifyModal.number,
+                amount: fmtMoney(showRectifyModal.total),
+              })
+            : undefined
+        }
         maxWidthClass="sm:max-w-lg"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -1360,14 +1410,14 @@ export const AdminInvoices: React.FC = () => {
               onClick={() => setShowRectifyModal(null)}
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="rectify-invoice-form"
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-2xs transition cursor-pointer"
             >
-              Emitir Factura Rectificativa
+              {tt('inv.rectify.submit')}
             </button>
           </div>
         }
@@ -1375,21 +1425,24 @@ export const AdminInvoices: React.FC = () => {
         {showRectifyModal && (
           <div className="space-y-4">
             <div className="p-3.5 rounded-[16px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-300 leading-relaxed">
-              Estás a punto de emitir una factura de abono rectificativa para anular o corregir la factura{' '}
-              <strong>{showRectifyModal.number}</strong> (Importe: {formatEuro(showRectifyModal.total)}). Se emitirá una nueva serie con signo negativo{isSpainClub ? ' y reporte Veri*factu' : ''}.
+              {tt('inv.rectify.warning', {
+                number: showRectifyModal.number,
+                amount: fmtMoney(showRectifyModal.total),
+              })}
+              {isSpainClub ? tt('inv.rectify.warningVf') : ''}.
             </div>
 
             <form id="rectify-invoice-form" onSubmit={handleRectifySubmit} className="space-y-4">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Motivo de la Rectificación (Exigido por normativa)
+                  {tt('inv.rectify.reasonLabel')}
                 </label>
                 <textarea
                   required
                   rows={3}
                   value={rectifyReason}
                   onChange={(e) => setRectifyReason(e.target.value)}
-                  placeholder="Ej: Anulación de reserva por inclemencias meteorológicas / Error en tarifa aplicada"
+                  placeholder={tt('inv.rectify.reasonPlaceholder')}
                   className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
                 />
               </div>
@@ -1407,39 +1460,39 @@ export const AdminInvoices: React.FC = () => {
           setShowNewInvoiceModal(false);
           setNewRegisterVerifactu(false);
         }}
-        title="Emitir factura"
-        eyebrow="Facturación"
+        title={tt('inv.emitBtn')}
+        eyebrow={tt('inv.form.eyebrow')}
         formId="new-invoice-form"
-        summaryLeft={newConcept.trim() || 'Factura manual'}
-        summaryRight={formatEuro(Number(newAmount) || 0)}
-        submitLabel="Emitir factura"
+        summaryLeft={newConcept.trim() || tt('inv.form.manualSummary')}
+        summaryRight={fmtMoney(Number(newAmount) || 0)}
+        submitLabel={tt('inv.emitBtn')}
         maxWidthClass="sm:max-w-xl"
       >
         <form id="new-invoice-form" onSubmit={handleCreateInvoiceSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nombre o Razón Social Cliente *
+                {tt('inv.form.nameLabel')}
               </label>
               <input
                 type="text"
                 required
                 value={newCustomerName}
                 onChange={(e) => setNewCustomerName(e.target.value)}
-                placeholder="Ej. Carlos Méndez"
+                placeholder={tt('inv.form.namePlaceholder')}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {isSpainClub ? 'NIF / CIF Receptor' : 'ID Fiscal Receptor'}
+                {isSpainClub ? tt('inv.form.nifSpain') : tt('inv.form.nifIntl')}
               </label>
               <input
                 type="text"
                 value={newCustomerNif}
                 onChange={(e) => setNewCustomerNif(e.target.value)}
-                placeholder="Ej. 32849102L"
+                placeholder={tt('inv.form.nifPlaceholder')}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
             </div>
@@ -1448,33 +1501,33 @@ export const AdminInvoices: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Concepto Principal *
+                {tt('inv.form.conceptLabel')}
               </label>
               <input
                 type="text"
                 required
                 value={newConcept}
                 onChange={(e) => setNewConcept(e.target.value)}
-                placeholder="Ej. Alquiler Pista 1 Panorámica"
+                placeholder={tt('inv.form.conceptPlaceholder')}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Categoría
+                {tt('inv.form.categoryLabel')}
               </label>
               <select
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as Invoice['category'])}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="courts">Alquiler de Pistas</option>
-                <option value="academy">Escuela & Clases</option>
-                <option value="tournaments">Competición / Torneo</option>
-                <option value="shop">Tienda Deportiva</option>
-                <option value="pos">Cafetería & Bar</option>
-                <option value="membership">Cuota de Socio</option>
+                <option value="courts">{tt('inv.form.catCourts')}</option>
+                <option value="academy">{tt('inv.form.catAcademy')}</option>
+                <option value="tournaments">{tt('inv.form.catTournaments')}</option>
+                <option value="shop">{tt('inv.form.catShop')}</option>
+                <option value="pos">{tt('inv.form.catPos')}</option>
+                <option value="membership">{tt('inv.form.catMembership')}</option>
               </select>
             </div>
           </div>
@@ -1482,7 +1535,7 @@ export const AdminInvoices: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Importe Total (€ con IVA) *
+                {tt('inv.form.amountLabel')}
               </label>
               <input
                 type="number"
@@ -1497,32 +1550,32 @@ export const AdminInvoices: React.FC = () => {
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Canal de Cobro
+                {tt('inv.form.channelLabel')}
               </label>
               <select
                 value={newPaymentMethod}
                 onChange={(e) => setNewPaymentMethod(e.target.value as Invoice['paymentMethod'])}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="online">Online (Pasarela Stripe)</option>
-                <option value="pos_terminal">TPV Datáfono</option>
-                <option value="cash">Efectivo Mostrador</option>
-                <option value="wallet">Saldo Monedero</option>
-                <option value="bank_transfer">Transferencia Bancaria</option>
+                <option value="online">{tt('inv.form.chOnline')}</option>
+                <option value="pos_terminal">{tt('inv.form.chPos')}</option>
+                <option value="cash">{tt('inv.form.chCash')}</option>
+                <option value="wallet">{tt('inv.form.chWallet')}</option>
+                <option value="bank_transfer">{tt('inv.form.chTransfer')}</option>
               </select>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Estado
+                {tt('inv.form.statusLabel')}
               </label>
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value as Invoice['status'])}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="paid">Cobrada / Pagada</option>
-                <option value="pending">Pendiente de Cobro</option>
+                <option value="paid">{tt('inv.form.stPaid')}</option>
+                <option value="pending">{tt('inv.form.stPending')}</option>
               </select>
             </div>
           </div>
@@ -1530,7 +1583,7 @@ export const AdminInvoices: React.FC = () => {
           {isMultiVenueActive && realVenues.length > 0 && (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Sede de emisión
+                {tt('inv.form.venueLabel')}
               </label>
               <select
                 value={newVenueId}
@@ -1557,10 +1610,10 @@ export const AdminInvoices: React.FC = () => {
                 />
                 <div className="min-w-0 space-y-0.5">
                   <span className="block text-xs font-bold text-[#0B1A2D] dark:text-white">
-                    Registrar en Veri*factu (AEAT)
+                    {tt('inv.form.vfLabel')}
                   </span>
                   <span className={`${ADMIN_FORM_HELPER_CLASS} block`}>
-                    Opcional. Desmarcado por defecto: puedes emitir la factura sin enviarla a Veri*factu.
+                    {tt('inv.form.vfHelp')}
                   </span>
                 </div>
               </label>
@@ -1569,7 +1622,7 @@ export const AdminInvoices: React.FC = () => {
                 <div className="p-3.5 rounded-[16px] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/18 border border-[#8B5CF6]/35 text-xs text-[#0B1A2D] dark:text-slate-100 flex items-start gap-2.5 leading-relaxed">
                   <AlertTriangle className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5" />
                   <span>
-                    La factura quedará bloqueada al registrarse en Veri*factu y no podrá editarse ni eliminarse. Cualquier corrección posterior deberá realizarse mediante factura rectificativa.
+                    {tt('inv.form.vfLockWarn')}
                   </span>
                 </div>
               )}
@@ -1585,16 +1638,19 @@ export const AdminInvoices: React.FC = () => {
         isOpen={Boolean(isSpainClub && syncConfirmTarget)}
         onClose={() => setSyncConfirmTarget(null)}
         onConfirm={handleConfirmFiscalSync}
-        title="Confirmación de sincronización fiscal"
-        description="Estás a punto de enviar los registros de facturación a la Agencia Tributaria (AEAT) mediante huella SHA-256. Esta acción es irreversible una vez procesada."
-        confirmLabel="Confirmar y Enviar a AEAT"
+        title={tt('inv.syncConfirm.title')}
+        description={tt('inv.syncConfirm.desc')}
+        confirmLabel={tt('inv.syncConfirm.cta')}
         tone="primary"
         detailContent={
           syncConfirmTarget ? (
             <div className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
               {syncConfirmTarget === 'all'
-                ? `Alcance: Lote de ${pendingVerifactuCount} ${pendingVerifactuCount === 1 ? 'factura pendiente' : 'facturas pendientes'}`
-                : `Factura seleccionada: ${syncConfirmTarget.number} · ${formatEuro(syncConfirmTarget.total)}`}
+                ? fmtQty(pendingVerifactuCount, 'inv.syncConfirm.scopeAllOne', 'inv.syncConfirm.scopeAllMany')
+                : tt('inv.syncConfirm.scopeOne', {
+                    number: syncConfirmTarget.number,
+                    amount: fmtMoney(syncConfirmTarget.total),
+                  })}
             </div>
           ) : undefined
         }

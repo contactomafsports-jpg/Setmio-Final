@@ -16,6 +16,8 @@ import {
   AiKnowledgeCategory,
   AiRevisionItem,
 } from '../../../types/aiAgent';
+import { useApp } from '../../../context/AppContext';
+import { adminT } from '../../../lib/adminI18n';
 import { ChannelBadge } from './ChannelBadge';
 
 interface AiQualityTabProps {
@@ -36,6 +38,8 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
   registroActividad,
   onCorrectResponse,
 }) => {
+  const { adminLanguage } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [categoria, setCategoria] = useState<AiKnowledgeCategory>('faq');
   const [titulo, setTitulo] = useState('');
@@ -66,15 +70,15 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
             <AlertTriangle className="w-4 h-4 text-[#8B5CF6]" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                Para revisar ({pendingItems.length})
+                {tt('ai.qual.title', { count: pendingItems.length })}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Respuestas dudosas o mal valoradas. Al corregirlas se añaden directamente al conocimiento del club.
+                {tt('ai.qual.desc')}
               </p>
             </div>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            Revisión
+            {tt('ai.qual.badge')}
           </span>
         </div>
 
@@ -90,7 +94,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                     <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                       {item.cliente_nombre}
                     </span>
-                    <ChannelBadge canal={item.canal} compact />
+                    <ChannelBadge canal={item.canal} compact lang={adminLanguage} />
                     <span className="text-[11px] text-slate-400">{item.hora}</span>
                   </div>
 
@@ -108,7 +112,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                           : 'text-[#8B5CF6]'
                       }`}
                     >
-                      {isFixed ? 'Corregida y guardada' : 'Pendiente de revisión'}
+                      {isFixed ? tt('ai.qual.fixed') : tt('ai.qual.pending')}
                     </span>
                   </div>
                 </div>
@@ -116,7 +120,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D]">
                     <span className="text-[11px] font-bold text-slate-400 block mb-1">
-                      Pregunta del cliente
+                      {tt('ai.qual.clientQ')}
                     </span>
                     <p className="text-[#0B1A2D] dark:text-slate-100">
                       {item.pregunta_cliente}
@@ -124,7 +128,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                   </div>
                   <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D]">
                     <span className="text-[11px] font-bold text-slate-400 block mb-1">
-                      Respuesta dada por la IA
+                      {tt('ai.qual.aiA')}
                     </span>
                     <p className="text-slate-600 dark:text-slate-300">
                       {item.respuesta_ia}
@@ -137,7 +141,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] block">
-                        Respuesta oficial guardada en conocimiento:
+                        {tt('ai.qual.officialSaved')}
                       </span>
                       <span className="text-[#0B1A2D] dark:text-slate-200">
                         {item.correccion_aplicada}
@@ -154,7 +158,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                       onClick={() => startCorrection(item)}
                       className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
                     >
-                      Corregir respuesta
+                      {tt('ai.qual.correctBtn')}
                     </button>
                   </div>
                 )}
@@ -172,17 +176,17 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                         }
                         className="min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
                       >
-                        <option value="faq">Preguntas frecuentes del club</option>
-                        <option value="tarifas">Tarifas</option>
-                        <option value="horarios">Horarios</option>
-                        <option value="normas">Normas</option>
-                        <option value="ubicacion">Ubicación</option>
+                        <option value="faq">{tt('ai.set.cat.faq')}</option>
+                        <option value="tarifas">{tt('ai.set.cat.tarifas')}</option>
+                        <option value="horarios">{tt('ai.set.cat.horarios')}</option>
+                        <option value="normas">{tt('ai.set.cat.normas')}</option>
+                        <option value="ubicacion">{tt('ai.set.cat.ubicacion')}</option>
                       </select>
                       <input
                         type="text"
                         value={titulo}
                         onChange={(e) => setTitulo(e.target.value)}
-                        placeholder="Título en base de conocimiento"
+                        placeholder={tt('ai.qual.titlePh')}
                         className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white"
                       />
                     </div>
@@ -190,7 +194,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                       rows={2}
                       value={contenido}
                       onChange={(e) => setContenido(e.target.value)}
-                      placeholder="Escribe la respuesta correcta que usará el agente a partir de ahora..."
+                      placeholder={tt('ai.qual.contentPh')}
                       className="w-full px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white resize-none"
                     />
                     <div className="flex items-center justify-end gap-2">
@@ -199,13 +203,13 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                         onClick={() => setEditingId(null)}
                         className="min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
                       >
-                        Cancelar
+                        {tt('common.cancel')}
                       </button>
                       <button
                         type="submit"
                         className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] text-white text-xs font-bold cursor-pointer"
                       >
-                        Guardar en conocimiento
+                        {tt('ai.set.kbSave')}
                       </button>
                     </div>
                   </form>
@@ -222,10 +226,10 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
           <History className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-              Registro de actividad
+              {tt('ai.qual.logTitle')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Auditoría de quién ha cambiado los ajustes o el conocimiento del agente y cuándo.
+              {tt('ai.qual.logDesc')}
             </p>
           </div>
         </div>
@@ -277,6 +281,8 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
   onAnonymizeConversation,
   onDeleteConversation,
 }) => {
+  const { adminLanguage } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
   const [noticeEnabled, setNoticeEnabled] = useState(
     ajustes.mostrar_aviso_privacidad
   );
@@ -297,11 +303,11 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-              Datos mínimos necesarios
+              {tt('ai.priv.minTitle')}
             </h3>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            El agente almacena exclusivamente el identificador externo del canal, nombre o teléfono si es necesario para la reserva, y el historial del chat aislado por <code className="font-mono">club_id</code>.
+            {tt('ai.priv.minDesc')}
           </p>
         </div>
 
@@ -309,11 +315,11 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-              Control de acceso por rol
+              {tt('ai.priv.rbacTitle')}
             </h3>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Solo ven las conversaciones los roles con permiso en el club (Propietario, Administrador y Recepción autorizada). Solo Propietario/Administrador pueden anonimizar o borrar historiales.
+            {tt('ai.priv.rbacDesc')}
           </p>
         </div>
       </div>
@@ -323,10 +329,10 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-              Aviso de privacidad en el primer mensaje
+              {tt('ai.priv.noticeTitle')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Informa al usuario al iniciar cualquier conversación multicanal.
+              {tt('ai.priv.noticeDesc')}
             </p>
           </div>
 
@@ -365,7 +371,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
               onClick={() => onUpdatePrivacyNotice(noticeEnabled, noticeText.trim())}
               className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold transition cursor-pointer"
             >
-              Guardar aviso de privacidad
+              {tt('ai.priv.saveNotice')}
             </button>
           </div>
         )}
@@ -376,20 +382,20 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-              Gestión de datos de conversaciones
+              {tt('ai.priv.manageTitle')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Anonimiza los datos personales manteniendo estadísticas o borra por completo una conversación.
+              {tt('ai.priv.manageDesc')}
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            RGPD
+            {tt('ai.priv.badge')}
           </span>
         </div>
 
         {!canViewConversations ? (
           <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-            Tu rol actual no tiene permisos para listar conversaciones de clientes.
+            {tt('ai.priv.noPerm')}
           </div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-white/5">
@@ -402,10 +408,10 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                       {conv.anonimizada
-                        ? 'Usuario anonimizado'
+                        ? tt('ai.anonUser')
                         : conv.cliente?.nombre || conv.id_externo}
                     </span>
-                    <ChannelBadge canal={conv.canal} compact />
+                    <ChannelBadge canal={conv.canal} compact lang={adminLanguage} />
                     <span className="text-[11px] text-slate-400">
                       · {conv.ultima_actividad_label}
                     </span>
@@ -424,7 +430,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] disabled:opacity-40 inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <UserX className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>{conv.anonimizada ? 'Anonimizada' : 'Anonimizar'}</span>
+                      <span>{conv.anonimizada ? tt('ai.priv.anonymized') : tt('ai.priv.anonymize')}</span>
                     </button>
 
                     <button
@@ -433,7 +439,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Borrar</span>
+                      <span>{tt('ai.priv.delete')}</span>
                     </button>
                   </div>
                 )}

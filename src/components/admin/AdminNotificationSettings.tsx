@@ -168,19 +168,26 @@ export const AdminNotificationSettings: React.FC = () => {
     );
   };
 
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const tplNum = (id: string) => id.replace('tpl-', '');
+
   const handleSendTest = () => {
     setIsSendingTest(true);
     setTimeout(() => {
       setIsSendingTest(false);
+      const tplName = tt(`notif.tpl.${tplNum(activeTemplate.id)}.name`);
       triggerDemoToast(
         adminT(adminLanguage, 'settings.notif.toastTestTitle'),
-        `Plantilla "${activeTemplate.name}" simulada con éxito vía ${
-          activeTemplate.channels.whatsapp
+        tt('notif.testToastDesc', {
+          name: tplName,
+          channel: activeTemplate.channels.whatsapp
             ? 'WhatsApp'
             : activeTemplate.channels.push
             ? 'Push'
-            : 'Email'
-        } a ${testRecipient || 'administración'}.`,
+            : 'Email',
+          recipient: testRecipient || tt('notif.adminFallback'),
+        }),
         'success'
       );
     }, 600);
@@ -238,7 +245,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   {adminT(adminLanguage, 'settings.notif.sender')}: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{channelsConfig.push.senderName}</span>
                   {' · '}
                   <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 shrink-0" /> {channelsConfig.push.status}
+                    <CheckCircle2 className="w-3 h-3 shrink-0" /> {tt('notif.ch.pushStatus')}
                   </span>
                 </p>
               </div>
@@ -247,7 +254,7 @@ export const AdminNotificationSettings: React.FC = () => {
               type="button"
               role="switch"
               aria-checked={channelsConfig.push.enabled}
-              aria-label="Activar Push In-App"
+              aria-label={tt('notif.ch.pushAria')}
               onClick={() =>
                 setChannelsConfig({
                   ...channelsConfig,
@@ -287,7 +294,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   {adminT(adminLanguage, 'settings.notif.wabaLine')}: <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">{channelsConfig.whatsapp.phoneNumber}</span>
                   {' · '}
                   <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 shrink-0" /> {channelsConfig.whatsapp.status}
+                    <CheckCircle2 className="w-3 h-3 shrink-0" /> {tt('notif.ch.waStatus')}
                   </span>
                 </p>
               </div>
@@ -296,7 +303,7 @@ export const AdminNotificationSettings: React.FC = () => {
               type="button"
               role="switch"
               aria-checked={channelsConfig.whatsapp.enabled}
-              aria-label="Activar WhatsApp Business"
+              aria-label={tt('notif.ch.waAria')}
               onClick={() =>
                 setChannelsConfig({
                   ...channelsConfig,
@@ -327,16 +334,16 @@ export const AdminNotificationSettings: React.FC = () => {
               </div>
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <h4 className="font-bold text-xs text-[#0B1A2D] dark:text-white">Email Transaccional</h4>
+                  <h4 className="font-bold text-xs text-[#0B1A2D] dark:text-white">{tt('notif.ch.emailTitle')}</h4>
                   <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                    {'·'} {channelsConfig.email.provider}
+                    {'·'} {tt('notif.ch.emailProvider')}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400 break-words">
                   {adminT(adminLanguage, 'settings.notif.sender')}: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{channelsConfig.email.fromEmail}</span>
                   {' · '}
                   <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 shrink-0" /> {channelsConfig.email.status}
+                    <CheckCircle2 className="w-3 h-3 shrink-0" /> {tt('notif.ch.emailStatus')}
                   </span>
                 </p>
               </div>
@@ -345,7 +352,7 @@ export const AdminNotificationSettings: React.FC = () => {
               type="button"
               role="switch"
               aria-checked={channelsConfig.email.enabled}
-              aria-label="Activar Email Transaccional"
+              aria-label={tt('notif.ch.emailAria')}
               onClick={() =>
                 setChannelsConfig({
                   ...channelsConfig,
@@ -396,7 +403,7 @@ export const AdminNotificationSettings: React.FC = () => {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-extrabold text-xs text-[#0B1A2D] dark:text-white truncate">
-                      {tpl.name}
+                      {tt(`notif.tpl.${tplNum(tpl.id)}.name`)}
                     </span>
                     <span
                       className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 ${
@@ -410,12 +417,12 @@ export const AdminNotificationSettings: React.FC = () => {
                   </div>
 
                   <p className="text-[11px] text-[#64748B] dark:text-slate-400 line-clamp-1">
-                    {tpl.description}
+                    {tt(`notif.tpl.${tplNum(tpl.id)}.desc`)}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5 text-[10px]">
                     <span className="text-[#64748B] dark:text-slate-400 flex items-center gap-1 tabular-nums">
-                      <Clock className="w-3 h-3 shrink-0" /> {tpl.timing}
+                      <Clock className="w-3 h-3 shrink-0" /> {tt(`notif.tpl.${tplNum(tpl.id)}.timing`)}
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">{' '}·{' '}</span>
                     <div className="flex items-center gap-1.5 font-bold">
@@ -435,10 +442,10 @@ export const AdminNotificationSettings: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/70 dark:border-[#1A314D]">
             <div>
               <h3 className="font-extrabold text-base text-[#0B1A2D] dark:text-white">
-                {activeTemplate.name}
+                {tt(`notif.tpl.${tplNum(activeTemplate.id)}.name`)}
               </h3>
               <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                {activeTemplate.description}
+                {tt(`notif.tpl.${tplNum(activeTemplate.id)}.desc`)}
               </p>
             </div>
 

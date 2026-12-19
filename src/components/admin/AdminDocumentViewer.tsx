@@ -22,9 +22,8 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { adminT } from '../../lib/adminI18n';
+import { adminT, formatAdminCurrency, formatAdminNumber } from '../../lib/adminI18n';
 import { localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
-import { formatEuro } from '../../lib/format';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 
 export type AdminDocumentKind = 'factura' | 'recibo' | 'ticket' | 'acta' | 'movimientos';
@@ -121,14 +120,6 @@ interface AdminDocumentViewerProps {
   extraFooterSlot?: React.ReactNode;
 }
 
-const KIND_LABELS: Record<AdminDocumentKind, string> = {
-  factura: 'Factura',
-  recibo: 'Recibo de cobro',
-  ticket: 'Ticket',
-  acta: 'Acta oficial',
-  movimientos: 'Movimientos cliente',
-};
-
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -137,8 +128,14 @@ function escapeHtml(raw: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function buildPrintableHtml(doc: AdminDocumentPayload): string {
-  const kindTitle = KIND_LABELS[doc.kind];
+function buildPrintableHtml(
+  doc: AdminDocumentPayload,
+  lang: string,
+  currency: string,
+  tt: (key: string, params?: Record<string, string | number>) => string
+): string {
+  const kindTitle = tt(`doc.kind.${doc.kind}`);
+  const fmtMoney = (n: number) => formatAdminCurrency(lang, n, currency);
   const rowsHtml = (doc.items || [])
     .map(
       (item) => `
@@ -149,9 +146,9 @@ function buildPrintableHtml(doc: AdminDocumentPayload): string {
         </td>
         <td style="padding:10px 8px;border-bottom:1px solid #E5E7EB;text-align:center;">${item.quantity ?? '—'}</td>
         <td style="padding:10px 8px;border-bottom:1px solid #E5E7EB;text-align:right;">${
-          typeof item.unitPrice === 'number' ? formatEuro(item.unitPrice) : item.date ? escapeHtml(item.date) : '—'
+          typeof item.unitPrice === 'number' ? fmtMoney(item.unitPrice) : item.date ? escapeHtml(item.date) : '—'
         }</td>
-        <td style="padding:10px 8px;border-bottom:1px solid #E5E7EB;text-align:right;font-weight:700;">${formatEuro(item.total)}</td>
+        <td style="padding:10px 8px;border-bottom:1px solid #E5E7EB;text-align:right;font-weight:700;">${fmtMoney(item.total)}</td>
       </tr>`
     )
     .join('');
@@ -161,23 +158,23 @@ function buildPrintableHtml(doc: AdminDocumentPayload): string {
       <div style="margin-top:16px;padding:14px;border:1px solid #E5E7EB;border-radius:12px;background:#F5F7F8;">
         <div style="font-weight:700;margin-bottom:8px;">${escapeHtml(doc.acta.tournamentTitle)} · ${escapeHtml(doc.acta.round)} (${escapeHtml(doc.acta.category)})</div>
         <div style="font-size:13px;margin-bottom:6px;">
-          <strong>Pareja A:</strong> ${escapeHtml(doc.acta.team1)} ${doc.acta.winner === 1 ? ' (Ganadores)' : ''}<br/>
-          <strong>Pareja B:</strong> ${escapeHtml(doc.acta.team2)} ${doc.acta.winner === 2 ? ' (Ganadores)' : ''}
+          <strong>${escapeHtml(tt('doc.pairA'))}:</strong> ${escapeHtml(doc.acta.team1)} ${doc.acta.winner === 1 ? escapeHtml(tt('doc.printWinners')) : ''}<br/>
+          <strong>${escapeHtml(tt('doc.pairB'))}:</strong> ${escapeHtml(doc.acta.team2)} ${doc.acta.winner === 2 ? escapeHtml(tt('doc.printWinners')) : ''}
         </div>
         <div style="font-size:13px;">
-          <strong>Resultado:</strong>
+          <strong>${escapeHtml(tt('doc.printResult'))}</strong>
           Set 1 (${doc.acta.set1Team1 ?? '-'}-${doc.acta.set1Team2 ?? '-'}) ·
           Set 2 (${doc.acta.set2Team1 ?? '-'}-${doc.acta.set2Team2 ?? '-'})
           ${doc.acta.set3Team1 || doc.acta.set3Team2 ? ` · Set 3 (${doc.acta.set3Team1 ?? '-'}-${doc.acta.set3Team2 ?? '-'})` : ''}
         </div>
         <div style="font-size:12px;color:#64748B;margin-top:8px;">
-          Pista: ${escapeHtml(doc.acta.courtName)} · Horario: ${escapeHtml(doc.acta.scheduledTime)} · Árbitro: ${escapeHtml(doc.acta.referee || 'Juez Árbitro Club')}
+          ${escapeHtml(tt('doc.printCourt'))} ${escapeHtml(localizeCourtName(doc.acta.courtName, lang))} · ${escapeHtml(tt('doc.printSchedule'))} ${escapeHtml(doc.acta.scheduledTime)} · ${escapeHtml(tt('doc.printReferee'))} ${escapeHtml(doc.acta.referee || tt('doc.printRefereeDefault'))}
         </div>
       </div>`
     : '';
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${escapeHtml(lang || 'es')}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(kindTitle)} ${escapeHtml(doc.number)}</title>
@@ -216,10 +213,10 @@ function buildPrintableHtml(doc: AdminDocumentPayload): string {
         ? `<table style="width:100%;border-collapse:collapse;margin-top:18px;font-size:12px;">
             <thead>
               <tr style="background:#F5F7F8;color:#64748B;text-transform:uppercase;font-size:11px;">
-                <th style="padding:8px;text-align:left;">Concepto</th>
-                <th style="padding:8px;text-align:center;">Cant.</th>
-                <th style="padding:8px;text-align:right;">Detalle</th>
-                <th style="padding:8px;text-align:right;">Importe</th>
+                <th style="padding:8px;text-align:left;">${escapeHtml(tt('doc.concept'))}</th>
+                <th style="padding:8px;text-align:center;">${escapeHtml(tt('doc.qty'))}</th>
+                <th style="padding:8px;text-align:right;">${escapeHtml(tt('doc.detail'))}</th>
+                <th style="padding:8px;text-align:right;">${escapeHtml(tt('doc.amount'))}</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -229,9 +226,9 @@ function buildPrintableHtml(doc: AdminDocumentPayload): string {
     ${
       typeof doc.total === 'number'
         ? `<div style="margin-top:18px;padding:14px;background:#F5F7F8;border-radius:12px;text-align:right;font-size:13px;">
-            ${typeof doc.subtotal === 'number' ? `<div>Base: <strong>${formatEuro(doc.subtotal)}</strong></div>` : ''}
-            ${typeof doc.taxAmount === 'number' ? `<div>${escapeHtml(doc.taxLabel || 'IVA')}: <strong>${formatEuro(doc.taxAmount)}</strong></div>` : ''}
-            <div style="font-size:18px;font-weight:800;margin-top:4px;">Total: ${formatEuro(doc.total)}</div>
+            ${typeof doc.subtotal === 'number' ? `<div>${escapeHtml(tt('doc.subtotal'))} <strong>${fmtMoney(doc.subtotal)}</strong></div>` : ''}
+            ${typeof doc.taxAmount === 'number' ? `<div>${escapeHtml(doc.taxLabel || tt('doc.tax'))}: <strong>${fmtMoney(doc.taxAmount)}</strong></div>` : ''}
+            <div style="font-size:18px;font-weight:800;margin-top:4px;">${escapeHtml(tt('doc.total'))} ${fmtMoney(doc.total)}</div>
           </div>`
         : ''
     }
@@ -250,6 +247,10 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
   extraFooterSlot,
 }) => {
   const { currentTenant, triggerDemoToast, adminLanguage } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const currency = currentTenant.currency || 'EUR';
+  const fmtMoney = (n: number) => formatAdminCurrency(adminLanguage, n, currency);
   const [sharePanelOpen, setSharePanelOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<{
     type: 'download' | 'share';
@@ -285,11 +286,12 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
 
   if (!isOpen || !documentData) return null;
 
+  const kindLabel = tt(`doc.kind.${documentData.kind}`);
   const resolvedIssuerTaxId = currentTenant.taxId || VERIFACTU_EMITTER_NIF;
   const issuer: AdminDocParty = documentData.issuer || {
-    label: 'Emisor',
+    label: tt('doc.issuer'),
     name: currentTenant.name,
-    taxId: resolvedIssuerTaxId ? `CIF: ${resolvedIssuerTaxId}` : undefined,
+    taxId: resolvedIssuerTaxId ? `${tt('doc.taxIdPrefix')}: ${resolvedIssuerTaxId}` : undefined,
     address: currentTenant.address,
     email: currentTenant.contactEmail,
   };
@@ -307,7 +309,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
     const safeNumber = documentData.number.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase();
     const filename = `${documentData.kind}-${safeNumber}.html`;
     try {
-      const html = buildPrintableHtml({ ...documentData, issuer });
+      const html = buildPrintableHtml({ ...documentData, issuer }, adminLanguage, currency, tt);
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -321,19 +323,23 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
       // Fallback gracefully inside sandboxed contexts
     }
 
-    const detailMsg = `${KIND_LABELS[documentData.kind]} ${documentData.number} guardado (${filename}).`;
+    const detailMsg = tt('doc.downloadDetail', {
+      kind: kindLabel,
+      number: documentData.number,
+      filename,
+    });
     setSharePanelOpen(false);
     setConfirmation({
       type: 'download',
-      title: 'Descarga confirmada',
+      title: tt('doc.downloadConfirmed'),
       detail: detailMsg,
     });
-    triggerDemoToast('Documento descargado', detailMsg, 'success');
+    triggerDemoToast(tt('doc.toastDownloadedTitle'), detailMsg, 'success');
   };
 
   const handleShareChannel = async (channel: 'whatsapp' | 'email' | 'copy') => {
-    const shareText = `${KIND_LABELS[documentData.kind]} ${documentData.number} · ${documentData.title}${
-      typeof documentData.total === 'number' ? ` · Total ${formatEuro(documentData.total)}` : ''
+    const shareText = `${kindLabel} ${documentData.number} · ${documentData.title}${
+      typeof documentData.total === 'number' ? ` · ${tt('doc.total')} ${fmtMoney(documentData.total)}` : ''
     } · ${currentTenant.name}`;
 
     if (channel === 'copy' && typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -348,22 +354,22 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
       documentData.shareRecipientHint ||
       documentData.recipient?.email ||
       documentData.recipient?.name ||
-      'destinatario';
+      tt('doc.shareRecipientFallback');
 
     const detailMsg =
       channel === 'whatsapp'
-        ? `Enviado por WhatsApp a ${recipientLabel} (${documentData.number}).`
+        ? tt('doc.shareWhatsappDetail', { recipient: recipientLabel, number: documentData.number })
         : channel === 'email'
-        ? `Enviado por correo a ${recipientLabel} (${documentData.number}).`
-        : `Resumen y referencia de ${documentData.number} copiados al portapapeles.`;
+        ? tt('doc.shareEmailDetail', { recipient: recipientLabel, number: documentData.number })
+        : tt('doc.shareCopyDetail', { number: documentData.number });
 
     setSharePanelOpen(false);
     setConfirmation({
       type: 'share',
-      title: 'Envío confirmado',
+      title: tt('doc.shareConfirmed'),
       detail: detailMsg,
     });
-    triggerDemoToast('Documento compartido', detailMsg, 'success');
+    triggerDemoToast(tt('doc.toastSharedTitle'), detailMsg, 'success');
   };
 
   const KindIcon =
@@ -380,7 +386,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`${KIND_LABELS[documentData.kind]} ${documentData.number}`}
+      aria-label={`${kindLabel} ${documentData.number}`}
       className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-[#071220]/75 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
@@ -400,7 +406,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] uppercase tracking-wider">
-                  {KIND_LABELS[documentData.kind]}
+                  {kindLabel}
                 </span>
                 <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-slate-400 truncate">
                   {documentData.number}
@@ -420,7 +426,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
               type="button"
               onClick={onClose}
               className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
-              aria-label="Cerrar visor"
+              aria-label={tt('doc.closeAria')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -444,7 +450,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 type="button"
                 onClick={() => setConfirmation(null)}
                 className="w-7 h-7 rounded-full flex items-center justify-center text-[#0B1A2D] dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
-                aria-label="Ocultar confirmación"
+                aria-label={tt('doc.hideConfirmAria')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -457,11 +463,11 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-[#0B1A2D] dark:text-white">
-                    Confirmar envío de {KIND_LABELS[documentData.kind].toLowerCase()}
+                    {tt('doc.sharePanelTitle', { kind: kindLabel.toLowerCase() })}
                   </div>
                   <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                    Elige el canal para compartir {documentData.number}
-                    {documentData.shareRecipientHint ? ` con ${documentData.shareRecipientHint}` : ''}.
+                    {tt('doc.sharePanelDesc', { number: documentData.number })}
+                    {documentData.shareRecipientHint ? tt('doc.sharePanelWith', { recipient: documentData.shareRecipientHint }) : ''}.
                   </div>
                 </div>
                 <button
@@ -469,7 +475,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   onClick={() => setSharePanelOpen(false)}
                   className="text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
                 >
-                  Cancelar
+                  {tt('common.cancel')}
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -479,7 +485,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
-                  <span>Enviar WhatsApp</span>
+                  <span>{tt('doc.sendWhatsapp')}</span>
                 </button>
                 <button
                   type="button"
@@ -487,7 +493,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] hover:opacity-90 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Enviar Email</span>
+                  <span>{tt('doc.sendEmail')}</span>
                 </button>
                 <button
                   type="button"
@@ -495,7 +501,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                 >
                   <Copy className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Copiar resumen</span>
+                  <span>{tt('doc.copySummary')}</span>
                 </button>
               </div>
             </div>
@@ -566,21 +572,21 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
             {documentData.kind === 'movimientos' && documentData.walletSummary && (
               <div className="grid grid-cols-3 gap-2.5 text-xs">
                 <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">Saldo actual</span>
+                  <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">{tt('doc.balance')}</span>
                   <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                    {formatEuro(documentData.walletSummary.balance)}
+                    {fmtMoney(documentData.walletSummary.balance)}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">Cobrado</span>
+                  <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">{tt('doc.collected')}</span>
                   <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                    {formatEuro(documentData.walletSummary.paidTotal)}
+                    {fmtMoney(documentData.walletSummary.paidTotal)}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">Pendiente</span>
+                  <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">{tt('doc.pending')}</span>
                   <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-slate-200">
-                    {formatEuro(documentData.walletSummary.pendingTotal)}
+                    {fmtMoney(documentData.walletSummary.pendingTotal)}
                   </span>
                 </div>
               </div>
@@ -598,7 +604,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">Pareja A</span>
+                      <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">{tt('doc.pairA')}</span>
                       {documentData.acta.seed1 && (
                         <span className="text-[10px] font-bold tabular-nums text-[#64748B] dark:text-[#B7F229]">
                           {documentData.acta.seed1}
@@ -609,7 +615,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     {documentData.acta.winner === 1 && (
                       <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                         <Trophy className="w-3.5 h-3.5" />
-                        <span>Pareja ganadora</span>
+                        <span>{tt('doc.winners')}</span>
                       </div>
                     )}
                   </div>
@@ -622,7 +628,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">Pareja B</span>
+                      <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">{tt('doc.pairB')}</span>
                       {documentData.acta.seed2 && (
                         <span className="text-[10px] font-bold tabular-nums text-[#64748B] dark:text-[#B7F229]">
                           {documentData.acta.seed2}
@@ -633,7 +639,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     {documentData.acta.winner === 2 && (
                       <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                         <Trophy className="w-3.5 h-3.5" />
-                        <span>Pareja ganadora</span>
+                        <span>{tt('doc.winners')}</span>
                       </div>
                     )}
                   </div>
@@ -642,10 +648,10 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 {/* Marcador por sets */}
                 <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-2">
-                    Marcador oficial por sets
+                    {tt('doc.scoreTitle')}
                   </div>
                   <div className="grid grid-cols-4 gap-2 text-center items-center">
-                    <div className="text-left font-bold text-[11px] text-[#64748B] dark:text-slate-400">Pareja</div>
+                    <div className="text-left font-bold text-[11px] text-[#64748B] dark:text-slate-400">{tt('doc.pairCol')}</div>
                     <div className="font-bold text-[11px] text-[#64748B] dark:text-slate-400">Set 1</div>
                     <div className="font-bold text-[11px] text-[#64748B] dark:text-slate-400">Set 2</div>
                     <div className="font-bold text-[11px] text-[#64748B] dark:text-slate-400">Set 3</div>
@@ -672,21 +678,21 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Horario</span>
+                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">{tt('doc.schedule')}</span>
                     <span className="font-bold tabular-nums inline-flex items-center gap-1 mt-0.5">
                       <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.scheduledTime}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Juez Árbitro</span>
+                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">{tt('doc.referee')}</span>
                     <span className="font-bold inline-flex items-center gap-1 mt-0.5">
                       <Shield className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.referee || 'R. Méndez (N2)'}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Pelota Oficial</span>
+                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">{tt('doc.officialBall')}</span>
                     <span className="font-bold inline-flex items-center gap-1 mt-0.5">
                       <Award className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.officialBall || 'Bullpadel Next Pro'}
@@ -700,7 +706,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
             {documentData.items && documentData.items.length > 0 && (
               <div className="space-y-2.5">
                 <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                  {documentData.kind === 'movimientos' ? 'Detalle de movimientos' : 'Líneas y conceptos'}
+                  {documentData.kind === 'movimientos' ? tt('doc.movementsDetail') : tt('doc.itemsDetail')}
                 </div>
 
                 {/* Móvil: Tarjetas */}
@@ -713,14 +719,14 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{item.description}</div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                          {item.date || item.subtitle || (item.quantity ? `${item.quantity} ud.` : 'Concepto')}
-                          {typeof item.unitPrice === 'number' ? ` · ${formatEuro(item.unitPrice)}` : ''}
-                          {typeof item.taxPercent === 'number' ? ` · IVA ${item.taxPercent}%` : ''}
+                          {item.date || item.subtitle || (item.quantity ? tt('doc.unitShort', { qty: formatAdminNumber(adminLanguage, item.quantity) }) : tt('doc.concept'))}
+                          {typeof item.unitPrice === 'number' ? ` · ${fmtMoney(item.unitPrice)}` : ''}
+                          {typeof item.taxPercent === 'number' ? ` · ${tt('doc.tax')} ${item.taxPercent}%` : ''}
                         </div>
                       </div>
                       <div className="text-right shrink-0 space-y-0.5">
                         <div className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                          {formatEuro(item.total)}
+                          {fmtMoney(item.total)}
                         </div>
                         {item.badge && (
                           <span
@@ -745,20 +751,20 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   <table className="w-full text-left border-collapse">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                       <tr>
-                        <th className="py-2.5 px-3">Concepto</th>
+                        <th className="py-2.5 px-3">{tt('doc.concept')}</th>
                         {documentData.kind === 'movimientos' ? (
                           <>
-                            <th className="py-2.5 px-3">Fecha</th>
-                            <th className="py-2.5 px-3 text-center">Estado</th>
+                            <th className="py-2.5 px-3">{tt('doc.date')}</th>
+                            <th className="py-2.5 px-3 text-center">{tt('doc.status')}</th>
                           </>
                         ) : (
                           <>
-                            <th className="py-2.5 px-2 text-center">Cant.</th>
-                            <th className="py-2.5 px-3 text-right">Precio Ud.</th>
-                            <th className="py-2.5 px-2 text-center">IVA</th>
+                            <th className="py-2.5 px-2 text-center">{tt('doc.qty')}</th>
+                            <th className="py-2.5 px-3 text-right">{tt('doc.unitPrice')}</th>
+                            <th className="py-2.5 px-2 text-center">{tt('doc.tax')}</th>
                           </>
                         )}
-                        <th className="py-2.5 px-3 text-right">Importe</th>
+                        <th className="py-2.5 px-3 text-right">{tt('doc.amount')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
@@ -783,7 +789,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                                       : 'bg-[#E5E7EB]/80 dark:bg-[#64748B]/20 text-[#0B1A2D] dark:text-slate-200 border border-[#64748B]/25'
                                   }`}
                                 >
-                                  {item.badge || 'Registrado'}
+                                  {item.badge || tt('doc.registered')}
                                 </span>
                               </td>
                             </>
@@ -793,7 +799,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                                 {item.quantity ?? 1}
                               </td>
                               <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B] dark:text-slate-400">
-                                {typeof item.unitPrice === 'number' ? formatEuro(item.unitPrice) : formatEuro(item.total)}
+                                {typeof item.unitPrice === 'number' ? fmtMoney(item.unitPrice) : fmtMoney(item.total)}
                               </td>
                               <td className="py-2.5 px-2 text-center tabular-nums text-[#64748B] dark:text-slate-400">
                                 {typeof item.taxPercent === 'number' ? `${item.taxPercent}%` : '—'}
@@ -801,7 +807,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                             </>
                           )}
                           <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                            {formatEuro(item.total)}
+                            {fmtMoney(item.total)}
                           </td>
                         </tr>
                       ))}
@@ -817,14 +823,14 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 <div className="space-y-1">
                   {documentData.paymentMethodLabel && (
                     <div className="text-[#64748B] dark:text-slate-300">
-                      Método de pago:{' '}
+                      {tt('doc.paymentMethod')}{' '}
                       <strong className="text-[#0B1A2D] dark:text-white uppercase">
                         {documentData.paymentMethodLabel}
                       </strong>
                     </div>
                   )}
                   <div className="text-[#64748B] dark:text-slate-300">
-                    Fecha:{' '}
+                    {tt('doc.dateLabel')}{' '}
                     <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{documentData.issueDate}</strong>
                   </div>
                   {documentData.referenceCode && (
@@ -838,17 +844,17 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 <div className="text-right space-y-1 tabular-nums">
                   {typeof documentData.subtotal === 'number' && (
                     <div className="text-[#64748B] dark:text-slate-400">
-                      Base Imponible: <strong className="text-[#0B1A2D] dark:text-slate-200">{formatEuro(documentData.subtotal)}</strong>
+                      {tt('doc.subtotal')} <strong className="text-[#0B1A2D] dark:text-slate-200">{fmtMoney(documentData.subtotal)}</strong>
                     </div>
                   )}
                   {typeof documentData.taxAmount === 'number' && (
                     <div className="text-[#64748B] dark:text-slate-400">
-                      {documentData.taxLabel || 'Cuota IVA'}:{' '}
-                      <strong className="text-[#0B1A2D] dark:text-slate-200">{formatEuro(documentData.taxAmount)}</strong>
+                      {documentData.taxLabel || tt('doc.taxDefault')}:{' '}
+                      <strong className="text-[#0B1A2D] dark:text-slate-200">{fmtMoney(documentData.taxAmount)}</strong>
                     </div>
                   )}
                   <div className="text-lg font-extrabold text-[#0B1A2D] dark:text-white border-t border-[#E5E7EB] dark:border-[#1A314D] pt-1">
-                    Total: {formatEuro(documentData.total)}
+                    {tt('doc.total')} {fmtMoney(documentData.total)}
                   </div>
                 </div>
               </div>
@@ -862,13 +868,13 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   <div className="min-w-0">
                     <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                       {documentData.verifactu.synced
-                        ? 'Factura Homologada Veri*factu (AEAT)'
-                        : 'Pendiente de transmisión Veri*factu'}
+                        ? tt('doc.vfSynced')
+                        : tt('doc.vfPending')}
                     </div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-300 font-mono truncate max-w-xs sm:max-w-sm">
                       {documentData.verifactu.hash
-                        ? `Huella: ${documentData.verifactu.hash}`
-                        : 'Registro contable inalterable Ley 11/2021'}
+                        ? tt('doc.vfHash', { hash: documentData.verifactu.hash })
+                        : tt('doc.vfDefaultNote')}
                     </div>
                   </div>
                 </div>
@@ -880,7 +886,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#B7F229]/40 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                   >
                     <QrCode className="w-3.5 h-3.5" />
-                    <span>Ver QR Tributario</span>
+                    <span>{tt('doc.vfViewQr')}</span>
                   </button>
                 )}
 
@@ -890,7 +896,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     onClick={onSyncVerifactu}
                     className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
                   >
-                    Sincronizar AEAT
+                    {tt('doc.vfSync')}
                   </button>
                 )}
               </div>
@@ -900,11 +906,11 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
             <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px] text-[#64748B] dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Visor documental · {currentTenant.name}</span>
+                <span>{tt('doc.footerBrand', { club: currentTenant.name })}</span>
               </span>
               <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                 <Check className="w-3.5 h-3.5" />
-                <span>Copia verificada</span>
+                <span>{tt('doc.verifiedCopy')}</span>
               </span>
             </div>
           </div>
@@ -920,7 +926,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Descargar</span>
+                <span>{tt('doc.download')}</span>
               </button>
 
               <button
@@ -933,7 +939,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 }`}
               >
                 <Share2 className="w-4 h-4" />
-                <span>Compartir</span>
+                <span>{tt('doc.share')}</span>
               </button>
 
               {extraFooterSlot}
@@ -944,7 +950,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
               onClick={onClose}
               className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer ml-auto"
             >
-              Cerrar
+              {tt('doc.close')}
             </button>
           </div>
         </div>

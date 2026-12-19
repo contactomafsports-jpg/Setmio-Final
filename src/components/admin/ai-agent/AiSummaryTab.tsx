@@ -16,9 +16,10 @@ import {
   AiPeriodFilter,
 } from '../../../types/aiAgent';
 import { AI_CHANNEL_ORDER } from '../../../services/aiChannelsConnector';
-import { formatEuro } from '../../../lib/format';
+import { useApp } from '../../../context/AppContext';
+import { adminT, formatAdminCurrency, formatAdminNumber } from '../../../lib/adminI18n';
 import { AdminKPICard } from '../AdminUI';
-import { CHANNEL_META } from './ChannelBadge';
+import { CHANNEL_META, getChannelLabel } from './ChannelBadge';
 
 export interface AiLiveClubContext {
   venueLabel: string;
@@ -66,6 +67,9 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
   onOpenWaitingInbox,
   onOpenChannelInInbox,
 }) => {
+  const { adminLanguage, currentTenant } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const fmtCurrency = (val: number) => formatAdminCurrency(adminLanguage, val, currentTenant?.currency || 'EUR');
   const periodConversations = React.useMemo(
     () => conversaciones.filter((c) => matchesPeriod(c, period)),
     [conversaciones, period]
@@ -94,7 +98,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
     : 0;
   const rated = scopedConversations.filter((c) => typeof c.valoracion === 'number');
   const avgRating = rated.length
-    ? (rated.reduce((acc, c) => acc + (c.valoracion || 0), 0) / rated.length).toFixed(1).replace('.', ',')
+    ? formatAdminNumber(adminLanguage, rated.reduce((acc, c) => acc + (c.valoracion || 0), 0) / rated.length, 1)
     : '—';
 
   const channelCounts = React.useMemo(() => {
@@ -114,9 +118,9 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
   const maxChannelCount = Math.max(1, ...Object.values(channelCounts));
 
   const periodOptions: Array<{ id: AiPeriodFilter; label: string }> = [
-    { id: 'today', label: 'Hoy' },
-    { id: '7d', label: '7 días' },
-    { id: '30d', label: '30 días' },
+    { id: 'today', label: tt('ai.sum.periodToday') },
+    { id: '7d', label: tt('ai.sum.period7d') },
+    { id: '30d', label: tt('ai.sum.period30d') },
   ];
 
   return (
@@ -131,11 +135,11 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             <div className="min-w-0">
               <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 {waitingCount === 1
-                  ? '1 conversación esperando a una persona'
-                  : `${waitingCount} conversaciones esperando a una persona`}
+                  ? tt('ai.sum.waitingOne')
+                  : tt('ai.sum.waitingMany', { count: waitingCount })}
               </p>
               <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                El agente pausó sus respuestas automáticas para que el equipo del club intervenga.
+                {tt('ai.sum.waitingDesc')}
               </p>
             </div>
           </div>
@@ -145,7 +149,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             onClick={onOpenWaitingInbox}
             className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 self-start sm:self-auto"
           >
-            <span>Atender ahora</span>
+            <span>{tt('ai.sum.attendNow')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -179,7 +183,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             onClick={() => onSelectChannel('all')}
             className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
           >
-            <span>Filtro canal: {CHANNEL_META[selectedChannel].shortLabel}</span>
+            <span>{tt('ai.sum.channelFilter', { channel: getChannelLabel(selectedChannel, adminLanguage, true) })}</span>
             <X className="w-3.5 h-3.5 text-slate-400" />
           </button>
         )}
@@ -190,29 +194,29 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         <AdminKPICard
           size="standard"
           icon={MessageSquare}
-          label="Conversaciones"
+          label={tt('ai.sum.kpi.convs')}
           value={totalCount}
-          hint="Actividad multicanal"
+          hint={tt('ai.sum.kpi.convsHint')}
         />
 
         <AdminKPICard
           size="standard"
           icon={Bot}
-          label="Resueltas IA"
+          label={tt('ai.sum.kpi.resolvedAi')}
           value={resolvedByAiCount}
           hint={
             totalCount > 0
-              ? `${Math.round((resolvedByAiCount / totalCount) * 100)}% del total`
-              : 'Sin actividad'
+              ? tt('ai.sum.kpi.pctTotal', { pct: Math.round((resolvedByAiCount / totalCount) * 100) })
+              : tt('ai.sum.kpi.noActivity')
           }
         />
 
         <AdminKPICard
           size="standard"
           icon={UserCheck}
-          label="A persona"
+          label={tt('ai.sum.kpi.escalated')}
           value={escalatedCount}
-          hint={escalatedCount > 0 ? 'Requiere atención' : 'Todo atendido'}
+          hint={escalatedCount > 0 ? tt('ai.sum.kpi.needsAttn') : tt('ai.sum.kpi.allHandled')}
         />
 
         <AdminKPICard
@@ -220,25 +224,25 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           icon={CalendarCheck}
           accent
           accentColor="violet"
-          label="Reservas IA"
+          label={tt('ai.sum.kpi.bookingsAi')}
           value={bookingsCount}
-          hint="Confirmadas por chat"
+          hint={tt('ai.sum.kpi.bookingsAiHint')}
         />
 
         <AdminKPICard
           size="standard"
           icon={Clock}
-          label="Resp. media"
+          label={tt('ai.sum.kpi.avgResp')}
           value={totalCount > 0 ? `${avgResponseSec} s` : '—'}
-          hint="Primera respuesta"
+          hint={tt('ai.sum.kpi.avgRespHint')}
         />
 
         <AdminKPICard
           size="standard"
           icon={Star}
-          label="Valoración"
+          label={tt('ai.sum.kpi.rating')}
           value={avgRating === '—' ? '—' : `${avgRating} / 5`}
-          hint={`${rated.length} valoraciones`}
+          hint={tt('ai.sum.kpi.ratingsHint', { count: rated.length })}
         />
       </div>
 
@@ -247,62 +251,65 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-              Datos del club conectados al agente
+              {tt('ai.sum.liveTitle')}
             </h2>
             <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-              Sincronizados en vivo con Inicio para la sede seleccionada.
+              {tt('ai.sum.liveDesc')}
             </p>
           </div>
           <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-300 shrink-0 whitespace-nowrap">
-            Hoy {'·'} {liveContext.venueLabel}
+            {tt('ai.today')} {'·'} {liveContext.venueLabel}
           </span>
         </div>
 
         <dl className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] border-y border-[#E5E7EB] dark:border-[#1A314D] tabular-nums">
           {[
             {
-              label: 'Ocupación actual',
-              detail: `${liveContext.occupiedCourtsCount}/${liveContext.courtsCount} pistas en curso ahora`,
+              label: tt('ai.sum.liveOcc'),
+              detail: tt('ai.sum.liveOccDetail', { used: liveContext.occupiedCourtsCount, total: liveContext.courtsCount }),
               value: `${liveContext.occupancyPercent}%`,
             },
             {
-              label: 'Pistas operativas',
-              detail: 'Disponibles en la sede activa',
+              label: tt('ai.sum.liveCourts'),
+              detail: tt('ai.sum.liveCourtsDetail'),
               value: String(liveContext.courtsCount),
             },
             {
-              label: 'Reservas hoy',
-              detail: `Cobrado ${formatEuro(liveContext.paidTodaySum)} · ${liveContext.paidFullCount} ${
-                liveContext.paidFullCount === 1 ? 'pagada' : 'pagadas'
-              } de ${liveContext.todayBookingsCount}`,
-              value: formatEuro(liveContext.todayBookingsAmount),
+              label: tt('ai.sum.liveBookings'),
+              detail: tt('ai.sum.liveBookingsDetail', {
+                paid: fmtCurrency(liveContext.paidTodaySum),
+                count: liveContext.paidFullCount,
+                paidWord: liveContext.paidFullCount === 1 ? tt('ai.sum.paidOne') : tt('ai.sum.paidMany'),
+                total: liveContext.todayBookingsCount,
+              }),
+              value: fmtCurrency(liveContext.todayBookingsAmount),
             },
             {
-              label: 'Pendiente de cobro hoy',
+              label: tt('ai.sum.livePending'),
               detail:
                 liveContext.pendingTodaySum > 0
-                  ? `${liveContext.pendingTodayCount} por liquidar hoy`
-                  : 'Al día hoy',
-              value: formatEuro(liveContext.pendingTodaySum),
+                  ? tt('ai.sum.livePendingSome', { count: liveContext.pendingTodayCount })
+                  : tt('ai.sum.livePendingZero'),
+              value: fmtCurrency(liveContext.pendingTodaySum),
             },
             {
-              label: 'Partidas con plazas libres',
-              detail: 'Próximas partidas abiertas incompletas',
+              label: tt('ai.sum.liveMatches'),
+              detail: tt('ai.sum.liveMatchesDetail'),
               value: String(liveContext.openMatchesCount),
             },
             {
-              label: 'Grupos de escuela',
-              detail: 'Clases y grupos activos',
+              label: tt('ai.sum.liveSchool'),
+              detail: tt('ai.sum.liveSchoolDetail'),
               value: String(liveContext.academyGroupsCount),
             },
             {
-              label: 'Torneos',
-              detail: 'Competiciones en gestión',
+              label: tt('ai.sum.liveTournaments'),
+              detail: tt('ai.sum.liveTournamentsDetail'),
               value: String(liveContext.tournamentsCount),
             },
             {
-              label: 'Productos en tienda',
-              detail: 'Catálogo visible para la sede',
+              label: tt('ai.sum.liveProducts'),
+              detail: tt('ai.sum.liveProductsDetail'),
               value: String(liveContext.productsCount),
             },
           ].map((row) => (
@@ -331,14 +338,14 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         <div className="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-              Conversaciones por canal
+              {tt('ai.sum.byChannelTitle')}
             </h2>
             <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-              Pulsa cualquier canal para filtrar las cifras y abrir sus conversaciones.
+              {tt('ai.sum.byChannelDesc')}
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            Multicanal
+            {tt('ai.sum.multichannel')}
           </span>
         </div>
 
@@ -375,7 +382,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
                           <Icon className={`w-[18px] h-[18px] shrink-0 ${meta.iconColor}`} />
                         </span>
                         <span className="text-sm font-semibold text-[#0B1A2D] dark:text-white leading-snug break-words">
-                          {meta.label}
+                          {getChannelLabel(canal, adminLanguage)}
                         </span>
                       </div>
 
@@ -422,7 +429,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
                         }}
                         className="sm:hidden text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:underline shrink-0 whitespace-nowrap"
                       >
-                        ver bandeja
+                        {tt('ai.sum.openInbox')}
                       </span>
                     </div>
                   </button>
@@ -432,7 +439,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
                     onClick={() => onOpenChannelInInbox(canal)}
                     className="hidden sm:inline-block text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:underline shrink-0 whitespace-nowrap cursor-pointer"
                   >
-                    ver bandeja
+                    {tt('ai.sum.openInbox')}
                   </button>
                 </div>
               </div>

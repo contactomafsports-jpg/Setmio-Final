@@ -6,6 +6,15 @@ import { BOOKING_MODALS_I18N } from './adminI18nBookingModals';
 import { MATCHES_I18N } from './adminI18nMatches';
 import { TOURNAMENTS_I18N } from './adminI18nTournaments';
 import { SCHOOL_I18N } from './adminI18nSchool';
+import { FINANCE_I18N } from './adminI18nFinance';
+import { SETTINGS_I18N } from './adminI18nSettings';
+import { COURTS_I18N } from './adminI18nCourts';
+import { AI_I18N } from './adminI18nAi';
+import { CUSTOMERS_I18N } from './adminI18nCustomers';
+import { STAFF_I18N } from './adminI18nStaff';
+import { TEAMS_I18N } from './adminI18nTeams';
+import { POS_I18N } from './adminI18nPos';
+import { SHOP_I18N } from './adminI18nShop';
 
 export type AdminLanguageCode = 'es' | 'gl' | 'en' | 'it' | 'pt' | 'sv';
 
@@ -326,6 +335,11 @@ const ES_DICT: Record<string, string> = {
   'settings.general.phone': 'Teléfono de contacto',
   'settings.general.email': 'Email de recepción',
   'settings.general.currency': 'Moneda',
+  'settings.currency.EUR': 'EUR (€) — Euro',
+  'settings.currency.USD': 'USD ($) — Dólar estadounidense',
+  'settings.currency.GBP': 'GBP (£) — Libra esterlina',
+  'settings.currency.MXN': 'MXN ($) — Peso mexicano',
+  'settings.currency.ARS': 'ARS ($) — Peso argentino',
   'settings.general.defaultVat': 'IVA por defecto',
   'settings.general.defaultVatForm': 'IVA por Defecto (%)',
   'settings.general.vat21': '{rate} · General',
@@ -688,6 +702,11 @@ const GL_DICT: Record<string, string> = {
   'settings.general.phone': 'Teléfono de contacto',
   'settings.general.email': 'Correo de recepción',
   'settings.general.currency': 'Moeda',
+  'settings.currency.EUR': 'EUR (€) — Euro',
+  'settings.currency.USD': 'USD ($) — Dólar estadounidense',
+  'settings.currency.GBP': 'GBP (£) — Libra esterlina',
+  'settings.currency.MXN': 'MXN ($) — Peso mexicano',
+  'settings.currency.ARS': 'ARS ($) — Peso arxentino',
   'settings.general.defaultVat': 'IVE por defecto',
   'settings.general.defaultVatForm': 'IVE por Defecto (%)',
   'settings.general.vat21': '{rate} · Xeral',
@@ -1050,6 +1069,11 @@ const EN_DICT: Record<string, string> = {
   'settings.general.phone': 'Contact phone',
   'settings.general.email': 'Reception email',
   'settings.general.currency': 'Currency',
+  'settings.currency.EUR': 'EUR (€) — Euro',
+  'settings.currency.USD': 'USD ($) — US dollar',
+  'settings.currency.GBP': 'GBP (£) — British pound',
+  'settings.currency.MXN': 'MXN ($) — Mexican peso',
+  'settings.currency.ARS': 'ARS ($) — Argentine peso',
   'settings.general.defaultVat': 'Default VAT',
   'settings.general.defaultVatForm': 'Default VAT (%)',
   'settings.general.vat21': '{rate} · Standard',
@@ -1412,6 +1436,11 @@ const IT_DICT: Record<string, string> = {
   'settings.general.phone': 'Telefono di contatto',
   'settings.general.email': 'Email reception',
   'settings.general.currency': 'Valuta',
+  'settings.currency.EUR': 'EUR (€) — Euro',
+  'settings.currency.USD': 'USD ($) — Dollaro statunitense',
+  'settings.currency.GBP': 'GBP (£) — Sterlina britannica',
+  'settings.currency.MXN': 'MXN ($) — Peso messicano',
+  'settings.currency.ARS': 'ARS ($) — Peso argentino',
   'settings.general.defaultVat': 'IVA predefinita',
   'settings.general.defaultVatForm': 'IVA predefinita (%)',
   'settings.general.vat21': '{rate} · Ordinaria',
@@ -1774,6 +1803,11 @@ const PT_DICT: Record<string, string> = {
   'settings.general.phone': 'Telefone de contacto',
   'settings.general.email': 'Email da receção',
   'settings.general.currency': 'Moeda',
+  'settings.currency.EUR': 'EUR (€) — Euro',
+  'settings.currency.USD': 'USD ($) — Dólar norte-americano',
+  'settings.currency.GBP': 'GBP (£) — Libra esterlina',
+  'settings.currency.MXN': 'MXN ($) — Peso mexicano',
+  'settings.currency.ARS': 'ARS ($) — Peso argentino',
   'settings.general.defaultVat': 'IVA predefinido',
   'settings.general.defaultVatForm': 'IVA predefinido (%)',
   'settings.general.vat21': '{rate} · Geral',
@@ -2136,6 +2170,11 @@ const SV_DICT: Record<string, string> = {
   'settings.general.phone': 'Kontakttelefon',
   'settings.general.email': 'Receptionens e-post',
   'settings.general.currency': 'Valuta',
+  'settings.currency.EUR': 'EUR (€) — Euro',
+  'settings.currency.USD': 'USD ($) — Amerikansk dollar',
+  'settings.currency.GBP': 'GBP (£) — Brittiskt pund',
+  'settings.currency.MXN': 'MXN ($) — Mexikansk peso',
+  'settings.currency.ARS': 'ARS ($) — Argentinsk peso',
   'settings.general.defaultVat': 'Standardmoms',
   'settings.general.defaultVatForm': 'Standardmoms (%)',
   'settings.general.vat21': '{rate} · Normal',
@@ -2283,12 +2322,12 @@ const SV_DICT: Record<string, string> = {
 };
 
 const DICTS: Record<AdminLanguageCode, Record<string, string>> = {
-  es: { ...ES_DICT, ...SHELL_I18N.es, ...DASHBOARD_I18N.es, ...BOOKINGS_I18N.es, ...BOOKING_MODALS_I18N.es, ...MATCHES_I18N.es, ...TOURNAMENTS_I18N.es, ...SCHOOL_I18N.es },
-  gl: { ...GL_DICT, ...SHELL_I18N.gl, ...DASHBOARD_I18N.gl, ...BOOKINGS_I18N.gl, ...BOOKING_MODALS_I18N.gl, ...MATCHES_I18N.gl, ...TOURNAMENTS_I18N.gl, ...SCHOOL_I18N.gl },
-  en: { ...EN_DICT, ...SHELL_I18N.en, ...DASHBOARD_I18N.en, ...BOOKINGS_I18N.en, ...BOOKING_MODALS_I18N.en, ...MATCHES_I18N.en, ...TOURNAMENTS_I18N.en, ...SCHOOL_I18N.en },
-  it: { ...IT_DICT, ...SHELL_I18N.it, ...DASHBOARD_I18N.it, ...BOOKINGS_I18N.it, ...BOOKING_MODALS_I18N.it, ...MATCHES_I18N.it, ...TOURNAMENTS_I18N.it, ...SCHOOL_I18N.it },
-  pt: { ...PT_DICT, ...SHELL_I18N.pt, ...DASHBOARD_I18N.pt, ...BOOKINGS_I18N.pt, ...BOOKING_MODALS_I18N.pt, ...MATCHES_I18N.pt, ...TOURNAMENTS_I18N.pt, ...SCHOOL_I18N.pt },
-  sv: { ...SV_DICT, ...SHELL_I18N.sv, ...DASHBOARD_I18N.sv, ...BOOKINGS_I18N.sv, ...BOOKING_MODALS_I18N.sv, ...MATCHES_I18N.sv, ...TOURNAMENTS_I18N.sv, ...SCHOOL_I18N.sv },
+  es: { ...ES_DICT, ...SHELL_I18N.es, ...DASHBOARD_I18N.es, ...BOOKINGS_I18N.es, ...BOOKING_MODALS_I18N.es, ...MATCHES_I18N.es, ...TOURNAMENTS_I18N.es, ...SCHOOL_I18N.es, ...FINANCE_I18N.es, ...SETTINGS_I18N.es, ...COURTS_I18N.es, ...AI_I18N.es, ...CUSTOMERS_I18N.es, ...STAFF_I18N.es, ...TEAMS_I18N.es, ...POS_I18N.es, ...SHOP_I18N.es },
+  gl: { ...GL_DICT, ...SHELL_I18N.gl, ...DASHBOARD_I18N.gl, ...BOOKINGS_I18N.gl, ...BOOKING_MODALS_I18N.gl, ...MATCHES_I18N.gl, ...TOURNAMENTS_I18N.gl, ...SCHOOL_I18N.gl, ...FINANCE_I18N.gl, ...SETTINGS_I18N.gl, ...COURTS_I18N.gl, ...AI_I18N.gl, ...CUSTOMERS_I18N.gl, ...STAFF_I18N.gl, ...TEAMS_I18N.gl, ...POS_I18N.gl, ...SHOP_I18N.gl },
+  en: { ...EN_DICT, ...SHELL_I18N.en, ...DASHBOARD_I18N.en, ...BOOKINGS_I18N.en, ...BOOKING_MODALS_I18N.en, ...MATCHES_I18N.en, ...TOURNAMENTS_I18N.en, ...SCHOOL_I18N.en, ...FINANCE_I18N.en, ...SETTINGS_I18N.en, ...COURTS_I18N.en, ...AI_I18N.en, ...CUSTOMERS_I18N.en, ...STAFF_I18N.en, ...TEAMS_I18N.en, ...POS_I18N.en, ...SHOP_I18N.en },
+  it: { ...IT_DICT, ...SHELL_I18N.it, ...DASHBOARD_I18N.it, ...BOOKINGS_I18N.it, ...BOOKING_MODALS_I18N.it, ...MATCHES_I18N.it, ...TOURNAMENTS_I18N.it, ...SCHOOL_I18N.it, ...FINANCE_I18N.it, ...SETTINGS_I18N.it, ...COURTS_I18N.it, ...AI_I18N.it, ...CUSTOMERS_I18N.it, ...STAFF_I18N.it, ...TEAMS_I18N.it, ...POS_I18N.it, ...SHOP_I18N.it },
+  pt: { ...PT_DICT, ...SHELL_I18N.pt, ...DASHBOARD_I18N.pt, ...BOOKINGS_I18N.pt, ...BOOKING_MODALS_I18N.pt, ...MATCHES_I18N.pt, ...TOURNAMENTS_I18N.pt, ...SCHOOL_I18N.pt, ...FINANCE_I18N.pt, ...SETTINGS_I18N.pt, ...COURTS_I18N.pt, ...AI_I18N.pt, ...CUSTOMERS_I18N.pt, ...STAFF_I18N.pt, ...TEAMS_I18N.pt, ...POS_I18N.pt, ...SHOP_I18N.pt },
+  sv: { ...SV_DICT, ...SHELL_I18N.sv, ...DASHBOARD_I18N.sv, ...BOOKINGS_I18N.sv, ...BOOKING_MODALS_I18N.sv, ...MATCHES_I18N.sv, ...TOURNAMENTS_I18N.sv, ...SCHOOL_I18N.sv, ...FINANCE_I18N.sv, ...SETTINGS_I18N.sv, ...COURTS_I18N.sv, ...AI_I18N.sv, ...CUSTOMERS_I18N.sv, ...STAFF_I18N.sv, ...TEAMS_I18N.sv, ...POS_I18N.sv, ...SHOP_I18N.sv },
 };
 
 export function adminT(

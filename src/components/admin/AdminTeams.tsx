@@ -27,7 +27,8 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
-import { formatLevelEs, getRelativeIsoDate } from '../../lib/format';
+import { getRelativeIsoDate } from '../../lib/format';
+import { adminT, formatAdminLevel } from '../../lib/adminI18n';
 import { isFemalePlayerName } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { getInitials } from './modalShared';
@@ -910,6 +911,8 @@ export const AdminTeams: React.FC = () => {
     consumeScrollSnapshot,
     adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
@@ -1197,8 +1200,8 @@ export const AdminTeams: React.FC = () => {
     setTeams((prev) => [created, ...prev]);
     setIsNewTeamModalOpen(false);
     triggerDemoToast(
-      'Equipo Creado',
-      `"${created.name}" registrado con éxito.`,
+      tt('teams.toast.teamCreatedTitle'),
+      tt('teams.toast.teamCreatedDesc', { name: created.name }),
       'success'
     );
   };
@@ -1212,11 +1215,11 @@ export const AdminTeams: React.FC = () => {
     const safeUrl = sanitizeExternalUrl(extCompForm.url);
 
     if (!cleanName) {
-      setExtCompError('Introduce el nombre de la competición.');
+      setExtCompError(tt('teams.cp.errName'));
       return;
     }
     if (!safeUrl) {
-      setExtCompError('Introduce un enlace válido que empiece por https:// o http://.');
+      setExtCompError(tt('teams.cp.errUrl'));
       return;
     }
 
@@ -1238,8 +1241,8 @@ export const AdminTeams: React.FC = () => {
     setExtCompError(null);
     setIsAddExtCompModalOpen(false);
     triggerDemoToast(
-      'Competición añadida',
-      `"${cleanName}" se ha guardado como competición externa.`,
+      tt('teams.toast.extCompTitle'),
+      tt('teams.toast.extCompDesc', { name: cleanName }),
       'success'
     );
   };
@@ -1269,8 +1272,12 @@ export const AdminTeams: React.FC = () => {
     setTeams(updated);
     setIsNewTrainingModalOpen(false);
     triggerDemoToast(
-      'Sesión de Entrenamiento Programada',
-      `Sesión para ${newTrainingForm.day} a las ${newTrainingForm.time} (${newTrainingForm.positionMode === 'fixed' ? 'Posiciones Fijas' : 'Posiciones Recomendadas'}).`,
+      tt('teams.toast.trCreatedTitle'),
+      tt('teams.toast.trCreatedDesc', {
+        day: tt(`teams.day.${newTrainingForm.day}`),
+        time: newTrainingForm.time,
+        mode: newTrainingForm.positionMode === 'fixed' ? tt('teams.tr.fixed') : tt('teams.tr.recommended'),
+      }),
       'success'
     );
   };
@@ -1322,8 +1329,11 @@ export const AdminTeams: React.FC = () => {
     const isFemaleCaptain = isFemalePlayerName(player.name) || selectedTeam.gender === 'femenino';
     setTeams(updatedTeams);
     triggerDemoToast(
-      isFemaleCaptain ? 'Capitana actualizada' : 'Capitán actualizado',
-      `${player.name} ha sido ${isFemaleCaptain ? 'designada capitana oficial' : 'designado capitán oficial'} de "${selectedTeam.name}".`,
+      isFemaleCaptain ? tt('teams.toast.capUpdatedF') : tt('teams.toast.capUpdatedM'),
+      tt(isFemaleCaptain ? 'teams.toast.capUpdatedDescF' : 'teams.toast.capUpdatedDescM', {
+        name: player.name,
+        team: selectedTeam.name,
+      }),
       'success'
     );
   };
@@ -1377,8 +1387,10 @@ export const AdminTeams: React.FC = () => {
       isCaptain: false,
     });
     triggerDemoToast(
-      selectedTeam.gender === 'femenino' ? 'Jugadora fichada' : 'Jugador fichado',
-      `${newP.name} ha sido ${selectedTeam.gender === 'femenino' ? 'añadida' : 'añadido'} a la plantilla oficial.`,
+      selectedTeam.gender === 'femenino' ? tt('teams.toast.plAddedF') : tt('teams.toast.plAddedM'),
+      tt(selectedTeam.gender === 'femenino' ? 'teams.toast.plAddedDescF' : 'teams.toast.plAddedDescM', {
+        name: newP.name,
+      }),
       'success'
     );
   };
@@ -1415,7 +1427,11 @@ export const AdminTeams: React.FC = () => {
 
     setTeams(updatedTeams);
     setIsNewCalloutModalOpen(false);
-    triggerDemoToast('Convocatoria Abierta', `Se ha generado la convocatoria para el encuentro vs ${created.rivalTeam}.`, 'success');
+    triggerDemoToast(
+      tt('teams.toast.calloutCreatedTitle'),
+      tt('teams.toast.calloutCreatedDesc', { rival: created.rivalTeam }),
+      'success'
+    );
   };
 
   // Generate WhatsApp text for callout
@@ -1427,27 +1443,27 @@ export const AdminTeams: React.FC = () => {
       team.gender === 'femenino' ||
       (team.players.length > 0 && team.players.every((p) => isFemalePlayerName(p.name)));
 
-    return `🎾 *CONVOCATORIA OFICIAL — ${team.name.toUpperCase()}*
-🏆 *Competición:* ${call.competition}
-⚔️ *Rival:* ${call.rivalTeam} (${call.rivalClub})
-📅 *Fecha:* ${call.date}
-⏰ *Hora Citación:* ${call.time}
-📍 *Lugar:* ${call.address}
-🗺️ *Ruta Google Maps:* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(call.address)}
+    return `🎾 *${tt('teams.wa.msgHeader', { team: team.name.toUpperCase() })}*
+🏆 *${tt('teams.wa.msgComp')}* ${call.competition}
+⚔️ *${tt('teams.wa.msgRival')}* ${call.rivalTeam} (${call.rivalClub})
+📅 *${tt('teams.wa.msgDate')}* ${call.date}
+⏰ *${tt('teams.wa.msgTime')}* ${call.time}
+📍 *${tt('teams.wa.msgPlace')}* ${call.address}
+🗺️ *${tt('teams.wa.msgRoute')}* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(call.address)}
 
-👑 *${isFemaleTeam ? 'Capitana' : 'Capitán'}:* ${team.captainName}
-📋 *${isFemalePlayerName(team.coachName) ? 'Entrenadora' : 'Entrenador'}:* ${team.coachName}
+👑 *${isFemaleTeam ? tt('teams.card.captainF') : tt('teams.card.captainM')}:* ${team.captainName}
+📋 *${isFemalePlayerName(team.coachName) ? tt('teams.card.coachF') : tt('teams.card.coachM')}:* ${team.coachName}
 
-✅ *${isFemaleTeam ? 'JUGADORAS CONFIRMADAS' : 'JUGADORES CONFIRMADOS'} (${confirmed.length}):*
+✅ *${isFemaleTeam ? tt('teams.wa.msgConfF') : tt('teams.wa.msgConfM')} (${confirmed.length}):*
 ${confirmed.map((p, i) => `${i + 1}. ${p.playerName}`).join('\n')}
 
-⏳ *PENDIENTES DE CONFIRMAR (${doubts.length}):*
+⏳ *${tt('teams.wa.msgPend')} (${doubts.length}):*
 ${doubts.map((p) => `• ${p.playerName}`).join('\n')}
 
-❌ *BAJAS NOTIFICADAS (${declined.length}):*
+❌ *${tt('teams.wa.msgDecl')} (${declined.length}):*
 ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
-⚠️ *Por favor, confirmad asistencia antes del jueves a las 20:00h en la app del club.*`;
+⚠️ *${tt('teams.wa.msgFooter')}*`;
   };
 
   // Filtered Teams (venue-scoped with Todas support)
@@ -1507,14 +1523,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
     );
     const captainRoleLabel =
       isFemalePlayerName(selectedTeam.captainName) || selectedTeam.gender === 'femenino'
-        ? 'Capitana'
-        : 'Capitán';
+        ? tt('teams.card.captainF')
+        : tt('teams.card.captainM');
     const hasLiveMatch = Boolean(selectedTeam.matches?.some((m) => m.status === 'live'));
     const teamStatusLabel = hasLiveMatch
-      ? 'En juego'
+      ? tt('teams.status.live')
       : upcomingCallout || (selectedTeam.matches?.length ?? 0) > 0
-        ? 'En competición'
-        : 'Activo';
+        ? tt('teams.status.comp')
+        : tt('teams.status.active');
     const teamStatusBadgeClass = hasLiveMatch
       ? 'bg-[#8B5CF6] text-white border border-white/15'
       : 'bg-[#B7F229] text-[#0B1A2D] border border-[#0B1A2D]/10';
@@ -1536,10 +1552,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </span>
           }
           categoryBadge={
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] capitalize shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs">
               <Shield className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                {selectedTeam.gender} · {selectedTeam.ageGroup}
+                {tt(`teams.gender.${selectedTeam.gender}`)} · {tt(`teams.age.${selectedTeam.ageGroup}`)}
               </span>
             </span>
           }
@@ -1556,20 +1572,20 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 {captainRoleLabel}: {selectedTeam.captainName}
               </span>
               <span aria-hidden="true">·</span>
-              <span>Entr.: {selectedTeam.coachName}</span>
+              <span>{tt('teams.card.coachShort')} {selectedTeam.coachName}</span>
             </>
           }
           actions={[
             {
               id: 'team-callout',
-              label: 'Convocar',
+              label: tt('teams.act.callout'),
               icon: Navigation,
               variant: 'primary',
               onClick: () => setIsNewCalloutModalOpen(true),
             },
             {
               id: 'team-add-player',
-              label: selectedTeam.gender === 'femenino' ? 'Añadir jugadora' : 'Añadir jugador',
+              label: selectedTeam.gender === 'femenino' ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM'),
               icon: Plus,
               variant: 'secondary',
               onClick: () => setIsAddPlayerModalOpen(true),
@@ -1578,7 +1594,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           menuItems={[
             {
               id: 'team-new-training',
-              label: 'Programar entreno',
+              label: tt('teams.menu.newTraining'),
               icon: Dumbbell,
               onClick: () => setIsNewTrainingModalOpen(true),
             },
@@ -1586,7 +1602,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               ? [
                   {
                     id: 'team-share-callout',
-                    label: 'Compartir convocatoria',
+                    label: tt('teams.menu.shareCallout'),
                     icon: Share2,
                     onClick: () => {
                       setWhatsAppCallout(upcomingCallout);
@@ -1597,14 +1613,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               : []),
             {
               id: 'team-standings',
-              label: 'Ver clasificación',
+              label: tt('teams.menu.standings'),
               icon: Trophy,
               dividerBefore: true,
               onClick: () => setActiveTeamTab('standings'),
             },
             {
               id: 'team-coaching',
-              label: 'Cuerpo técnico',
+              label: tt('teams.menu.coaching'),
               icon: Award,
               onClick: () => setActiveTeamTab('coaching'),
             },
@@ -1617,17 +1633,17 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           items={[
             {
               id: 'team-kpi-roster',
-              label: 'Plantilla',
+              label: tt('teams.dkpi.roster'),
               value: totalPlayers,
-              hint: totalPlayers === 1 ? 'ficha activa' : 'fichas activas',
+              hint: totalPlayers === 1 ? tt('teams.dkpi.activeOne') : tt('teams.dkpi.activeMany'),
               icon: Users,
               onClick: () => setActiveTeamTab('players'),
             },
             {
               id: 'team-kpi-position',
-              label: 'Puesto Liga',
+              label: tt('teams.dkpi.position'),
               value: `#${currentPos}`,
-              hint: `${currentPoints} pts clasif.`,
+              hint: tt('teams.dkpi.ptsHint', { pts: currentPoints }),
               icon: Trophy,
               accent: true,
               accentColor: 'lime',
@@ -1635,17 +1651,17 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             },
             {
               id: 'team-kpi-callouts',
-              label: 'Convocados',
+              label: tt('teams.dkpi.called'),
               value: upcomingCalloutCount,
-              hint: 'próx. partido',
+              hint: tt('teams.dkpi.nextMatch'),
               icon: Navigation,
               onClick: () => setActiveTeamTab('callouts'),
             },
             {
               id: 'team-kpi-trainings',
-              label: 'Entrenos',
+              label: tt('teams.dkpi.trainings'),
               value: selectedTeam.trainings.length,
-              hint: 'turnos/sem.',
+              hint: tt('teams.dkpi.perWeek'),
               icon: Dumbbell,
               accent: true,
               accentColor: 'violet',
@@ -1662,17 +1678,17 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           trackClassName="flex items-center gap-2"
         >
           {[
-            { id: 'players', label: `Plantilla (${totalPlayers})`, icon: Users },
-            { id: 'standings', label: 'Clasificación', icon: Trophy },
+            { id: 'players', label: tt('teams.tab.players', { count: totalPlayers }), icon: Users },
+            { id: 'standings', label: tt('teams.tab.standings'), icon: Trophy },
             {
               id: 'competitions',
-              label: `Competiciones (${(selectedTeam.competitions ?? []).length})`,
+              label: tt('teams.tab.competitions', { count: (selectedTeam.competitions ?? []).length }),
               icon: Flag,
             },
-            { id: 'matches', label: 'Partidos', icon: Calendar },
-            { id: 'callouts', label: `Convocatorias (${selectedTeam.callouts.length})`, icon: Navigation },
-            { id: 'trainings', label: `Entrenamientos (${selectedTeam.trainings.length})`, icon: Dumbbell },
-            { id: 'coaching', label: 'Cuerpo Técnico', icon: Award },
+            { id: 'matches', label: tt('teams.tab.matches'), icon: Calendar },
+            { id: 'callouts', label: tt('teams.tab.callouts', { count: selectedTeam.callouts.length }), icon: Navigation },
+            { id: 'trainings', label: tt('teams.tab.trainings', { count: selectedTeam.trainings.length }), icon: Dumbbell },
+            { id: 'coaching', label: tt('teams.tab.coaching'), icon: Award },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTeamTab === tab.id;
@@ -1720,12 +1736,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <Users className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>{isFemaleTeam ? 'Jugadoras inscritas' : 'Jugadores inscritos'}</span>
+                  <span>{isFemaleTeam ? tt('teams.pl.titleF') : tt('teams.pl.titleM')}</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isFemaleTeam
-                    ? 'Haz clic en cualquier jugadora para abrir su perfil o asignarla como capitana.'
-                    : 'Haz clic en cualquier jugador para abrir su perfil o asignarlo como capitán.'}
+                  {isFemaleTeam ? tt('teams.pl.descF') : tt('teams.pl.descM')}
                 </p>
               </div>
 
@@ -1735,7 +1749,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>{isFemaleTeam ? 'Añadir jugadora' : 'Añadir jugador'}</span>
+                <span>{isFemaleTeam ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM')}</span>
               </button>
             </div>
 
@@ -1743,7 +1757,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <div className={`${ADMIN_CARD_CLASS} p-3.5 flex items-center justify-between gap-3`}>
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    {isCaptainFemale ? 'Capitana' : 'Capitán'}
+                    {isCaptainFemale ? tt('teams.card.captainF') : tt('teams.card.captainM')}
                   </span>
                   <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate block">
                     {selectedTeam.captainName}
@@ -1756,14 +1770,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
                   }`}
                 >
-                  {captainIsPlayer ? 'Juega en el equipo' : 'No juega en el equipo'}
+                  {captainIsPlayer ? tt('teams.pl.playsYes') : tt('teams.pl.playsNo')}
                 </span>
               </div>
 
               <div className={`${ADMIN_CARD_CLASS} p-3.5 flex items-center justify-between gap-3`}>
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    {isCoachFemale ? 'Entrenadora' : 'Entrenador'}
+                    {isCoachFemale ? tt('teams.card.coachF') : tt('teams.card.coachM')}
                   </span>
                   <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate block">
                     {selectedTeam.coachName}
@@ -1776,7 +1790,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
                   }`}
                 >
-                  {coachIsPlayer ? 'Juega en el equipo' : 'No juega en el equipo'}
+                  {coachIsPlayer ? tt('teams.pl.playsYes') : tt('teams.pl.playsNo')}
                 </span>
               </div>
             </div>
@@ -1816,32 +1830,32 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               {isCap && (
                                 <span
                                   className="p-0.5 rounded-full bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]"
-                                  title={isFemaleTeam ? 'Capitana oficial' : 'Capitán oficial'}
+                                  title={isFemaleTeam ? tt('teams.pl.capOfficialF') : tt('teams.pl.capOfficialM')}
                                 >
                                   <Crown className="w-3.5 h-3.5" />
                                 </span>
                               )}
                             </div>
                             <div className="text-[11px] tabular-nums text-slate-400">
-                              Licencia: {p.federationLicense || 'FGP-Oficial'}
+                              {tt('teams.pl.license', { lic: p.federationLicense || 'FGP-Oficial' })}
                             </div>
                           </div>
                         </div>
 
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229] border border-slate-200/70 dark:border-[#1A314D] text-[10px] font-bold tabular-nums">
-                          Nivel {formatLevelEs(p.level)}
+                          {tt('teams.pl.level', { level: formatAdminLevel(adminLanguage, p.level) })}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-[#1A314D]">
                         <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
-                          <span className="text-[10px] text-slate-400 block font-bold">Lado de Pista</span>
-                          <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{p.position}</span>
+                          <span className="text-[10px] text-slate-400 block font-bold">{tt('teams.pl.side')}</span>
+                          <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{tt(`teams.pos.${p.position}`)}</span>
                         </div>
                         <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
-                          <span className="text-[10px] text-slate-400 block font-bold">Teléfono</span>
+                          <span className="text-[10px] text-slate-400 block font-bold">{tt('teams.pl.phone')}</span>
                           <span className="font-bold text-[#0B1A2D] dark:text-slate-200 truncate block tabular-nums">
-                            {p.phone || 'Sin registrar'}
+                            {p.phone || tt('teams.pl.noPhone')}
                           </span>
                         </div>
                       </div>
@@ -1854,7 +1868,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         className="flex-1 min-h-[40px] py-2 px-3 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
-                        <span>Ver Perfil</span>
+                        <span>{tt('teams.pl.viewProfile')}</span>
                       </button>
 
                       {!isCap && (
@@ -1862,10 +1876,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           type="button"
                           onClick={() => handleSetCaptain(p)}
                           className="min-h-[40px] py-2 px-3.5 rounded-full border border-[#0B1A2D]/25 dark:border-[#1A314D] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1"
-                          title={isFemaleTeam ? 'Nombrar como capitana del equipo' : 'Nombrar como capitán del equipo'}
+                          title={isFemaleTeam ? tt('teams.pl.makeCapTitleF') : tt('teams.pl.makeCapTitleM')}
                         >
                           <Crown className="w-3.5 h-3.5 shrink-0" />
-                          <span>{isFemaleTeam ? 'Capitana' : 'Capitán'}</span>
+                          <span>{isFemaleTeam ? tt('teams.card.captainF') : tt('teams.card.captainM')}</span>
                         </button>
                       )}
                     </div>
@@ -1886,15 +1900,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <Trophy className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Clasificación Oficial — {selectedTeam.category}</span>
+                  <span>{tt('teams.st.title', { cat: selectedTeam.category })}</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Puntos, sets disputados y balance de partidos en la Federación Gallega de Pádel.
+                  {tt('teams.st.desc')}
                 </p>
               </div>
 
               <span className="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs border border-slate-200 dark:border-[#1A314D] self-start sm:self-auto">
-                Fase Regular · 1ª Vuelta
+                {tt('teams.st.phase')}
               </span>
             </div>
 
@@ -1903,15 +1917,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <tr>
-                      <th className="py-3 px-4 text-center w-12">Pos</th>
-                      <th className="py-3 px-4">Equipo</th>
-                      <th className="py-3 px-3 text-center">PJ</th>
-                      <th className="py-3 px-3 text-center">PG</th>
-                      <th className="py-3 px-3 text-center">PP</th>
-                      <th className="py-3 px-3 text-center">Sets +</th>
-                      <th className="py-3 px-3 text-center">Sets -</th>
-                      <th className="py-3 px-3 text-center">Dif Sets</th>
-                      <th className="py-3 px-4 text-right">Puntos</th>
+                      <th className="py-3 px-4 text-center w-12">{tt('teams.st.colPos')}</th>
+                      <th className="py-3 px-4">{tt('teams.st.colTeam')}</th>
+                      <th className="py-3 px-3 text-center">{tt('teams.st.colPlayed')}</th>
+                      <th className="py-3 px-3 text-center">{tt('teams.st.colWon')}</th>
+                      <th className="py-3 px-3 text-center">{tt('teams.st.colLost')}</th>
+                      <th className="py-3 px-3 text-center">{tt('teams.st.colSetsW')}</th>
+                      <th className="py-3 px-3 text-center">{tt('teams.st.colSetsL')}</th>
+                      <th className="py-3 px-3 text-center">{tt('teams.st.colSetsDiff')}</th>
+                      <th className="py-3 px-4 text-right">{tt('teams.st.colPoints')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
@@ -1944,7 +1958,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             </span>
                             {row.isOurClub && (
                               <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] text-[9px] font-extrabold uppercase">
-                                Nuestro Club
+                                {tt('teams.st.ourClub')}
                               </span>
                             )}
                           </div>
@@ -1969,7 +1983,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <span className="text-sm font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                            {row.points} pts
+                            {tt('teams.st.pts', { pts: row.points })}
                           </span>
                         </td>
                       </tr>
@@ -1996,10 +2010,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div>
                   <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Calendar className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Calendario de partidos y resultados</span>
+                    <span>{tt('teams.mt.title')}</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Enfrentamientos, pistas asignadas, parejas y jugadores del equipo.
+                    {tt('teams.mt.desc')}
                   </p>
                 </div>
 
@@ -2009,7 +2023,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Programar partido</span>
+                  <span>{tt('teams.mt.scheduleBtn')}</span>
                 </button>
               </div>
 
@@ -2018,10 +2032,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <div className="p-10 text-center space-y-2">
                     <Calendar className="w-9 h-9 mx-auto text-slate-300 dark:text-slate-600" />
                     <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      No hay partidos registrados
+                      {tt('teams.mt.emptyTitle')}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Programa un encuentro para verlo en el calendario del equipo.
+                      {tt('teams.mt.emptyDesc')}
                     </p>
                   </div>
                 ) : (
@@ -2073,7 +2087,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                       : 'text-slate-500 dark:text-slate-400'
                                   }
                                 >
-                                  {match.isHome ? 'Local' : 'Visitante'}
+                                  {match.isHome ? tt('teams.mt.home') : tt('teams.mt.away')}
                                 </span>
                               </div>
 
@@ -2085,15 +2099,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <div className="shrink-0 text-right">
                               {isPlayed ? (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-extrabold text-xs tabular-nums whitespace-nowrap">
-                                  {computeMatchAggregateResult(match) || 'Finalizado'}
+                                  {computeMatchAggregateResult(match) || tt('teams.mt.finished')}
                                 </span>
                               ) : isLive ? (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#8B5CF6] text-white font-bold text-xs whitespace-nowrap">
-                                  En juego
+                                  {tt('teams.mt.live')}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs whitespace-nowrap">
-                                  Programado
+                                  {tt('teams.mt.scheduled')}
                                 </span>
                               )}
                             </div>
@@ -2103,7 +2117,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <div className="flex items-start gap-1.5 min-w-0">
                               <MapPin className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0 mt-0.5" />
                               <span className="leading-snug">
-                                {match.location} · {match.court}
+                                {localizeVenueName(match.location, adminLanguage)} · {localizeCourtName(match.court, adminLanguage)}
                               </span>
                             </div>
 
@@ -2115,7 +2129,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                 className="inline-flex items-center gap-1 text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline shrink-0"
                               >
                                 <Navigation className="w-3 h-3" />
-                                <span>Cómo llegar</span>
+                                <span>{tt('teams.mt.directions')}</span>
                               </a>
                             )}
                           </div>
@@ -2123,7 +2137,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           {hasPairs ? (
                             <div className="pt-2 space-y-2 border-t border-slate-100/80 dark:border-[#1A314D]/70">
                               <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                                Parejas y resultados
+                                {tt('teams.mt.pairsTitle')}
                               </div>
                               <div className="divide-y divide-slate-100/70 dark:divide-[#1A314D]/60">
                                 {match.pairs!.map((p) => {
@@ -2192,16 +2206,22 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                 </div>
                                 <span className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
                                   {matchingCallout
-                                    ? `${formatCountLabel(
-                                        fallbackPlayers.length,
-                                        isFemaleTeam ? 'confirmada' : 'confirmado',
-                                        isFemaleTeam ? 'confirmadas' : 'confirmados'
-                                      )} en convocatoria`
-                                    : `${formatCountLabel(
-                                        fallbackPlayers.length,
-                                        isFemaleTeam ? 'jugadora' : 'jugador',
-                                        isFemaleTeam ? 'jugadoras' : 'jugadores'
-                                      )} en plantilla`}
+                                    ? tt('teams.mt.confirmedInCallout', {
+                                        count: tt(
+                                          fallbackPlayers.length === 1
+                                            ? isFemaleTeam ? 'teams.mt.confOneF' : 'teams.mt.confOneM'
+                                            : isFemaleTeam ? 'teams.mt.confManyF' : 'teams.mt.confManyM',
+                                          { count: fallbackPlayers.length }
+                                        ),
+                                      })
+                                    : tt('teams.mt.playersInRoster', {
+                                        count: tt(
+                                          fallbackPlayers.length === 1
+                                            ? isFemaleTeam ? 'teams.mt.plOneF' : 'teams.mt.plOneM'
+                                            : isFemaleTeam ? 'teams.mt.plManyF' : 'teams.mt.plManyM',
+                                          { count: fallbackPlayers.length }
+                                        ),
+                                      })}
                                 </span>
                               </div>
                             </div>
@@ -2247,7 +2267,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     className="inline-flex items-center gap-1.5 min-h-[40px] pr-3 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 transition cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4 shrink-0" />
-                    <span>Volver a convocatorias</span>
+                    <span>{tt('teams.co.back')}</span>
                   </button>
 
                   <button
@@ -2259,7 +2279,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Compartir</span>
+                    <span>{tt('teams.co.share')}</span>
                   </button>
                 </div>
 
@@ -2267,7 +2287,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <div className="p-4 sm:p-5 space-y-2.5 border-b border-slate-100 dark:border-[#1A314D]">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {selectedCallout.status === 'finished' ? 'Finalizada' : 'Próxima'}
+                        {selectedCallout.status === 'finished' ? tt('teams.co.finished') : tt('teams.co.upcoming')}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
@@ -2297,47 +2317,47 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline shrink-0"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Abrir en Maps</span>
+                        <span>{tt('teams.co.openMaps')}</span>
                       </a>
                     </div>
                   </div>
 
                   <div className="px-4 py-3 sm:px-5 border-b border-slate-100 dark:border-[#1A314D] flex flex-col gap-1.5">
                     <div className="text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                      {formatCountLabel(
-                        counts.total,
-                        isFemaleTeam ? 'convocada' : 'convocado',
-                        isFemaleTeam ? 'convocadas' : 'convocados'
+                      {tt(
+                        counts.total === 1
+                          ? isFemaleTeam ? 'teams.co.calledOneF' : 'teams.co.calledOneM'
+                          : isFemaleTeam ? 'teams.co.calledManyF' : 'teams.co.calledManyM',
+                        { count: counts.total }
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold tabular-nums">
                       <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-[#B7F229]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#84CC16] dark:bg-[#B7F229] shrink-0" />
                         <span>
-                          {formatCountLabel(
-                            counts.confirmed,
-                            isFemaleTeam ? 'confirmada' : 'confirmado',
-                            isFemaleTeam ? 'confirmadas' : 'confirmados'
+                          {tt(
+                            counts.confirmed === 1
+                              ? isFemaleTeam ? 'teams.mt.confOneF' : 'teams.mt.confOneM'
+                              : isFemaleTeam ? 'teams.mt.confManyF' : 'teams.mt.confManyM',
+                            { count: counts.confirmed }
                           )}
                         </span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                         <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
                         <span>
-                          {formatCountLabel(counts.declined, 'ausencia', 'ausencias')}
+                          {tt(counts.declined === 1 ? 'teams.co.declOne' : 'teams.co.declMany', { count: counts.declined })}
                         </span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-[#6D28D9] dark:text-[#C4B5FD]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
                         <span>
-                          {formatCountLabel(counts.pending, 'pendiente', 'pendientes')}
+                          {tt(counts.pending === 1 ? 'teams.co.pendOne' : 'teams.co.pendMany', { count: counts.pending })}
                         </span>
                       </span>
                     </div>
                     <span className="text-[11px] text-slate-400">
-                      {isFemaleTeam
-                        ? 'Toca sobre una jugadora para cambiar su estado.'
-                        : 'Toca sobre un jugador para cambiar su estado.'}
+                      {isFemaleTeam ? tt('teams.co.tapHintF') : tt('teams.co.tapHintM')}
                     </span>
                   </div>
 
@@ -2348,11 +2368,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       const isPending = att.status === 'doubt';
                       const statusLabel = isConfirmed
                         ? isFemaleTeam
-                          ? 'Confirmada'
-                          : 'Confirmado'
+                          ? tt('teams.co.statusConfF')
+                          : tt('teams.co.statusConfM')
                         : isPending
-                          ? 'Pendiente'
-                          : 'Ausencia notificada';
+                          ? tt('teams.co.statusPend')
+                          : tt('teams.co.statusDecl');
                       const statusColorClass = isConfirmed
                         ? 'text-emerald-700 dark:text-[#B7F229]'
                         : isPending
@@ -2384,7 +2404,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               </div>
                               {player && (
                                 <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                                  Nivel {formatLevelEs(player.level)} · {player.position}
+                                  {tt('teams.pl.level', { level: formatAdminLevel(adminLanguage, player.level) })} · {tt(`teams.pos.${player.position}`)}
                                 </div>
                               )}
                             </div>
@@ -2411,12 +2431,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div>
                   <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Navigation className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Convocatorias y asistencia</span>
+                    <span>{tt('teams.co.title')}</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isFemaleTeam
-                      ? 'Abre una convocatoria para revisar y actualizar la asistencia de las jugadoras.'
-                      : 'Abre una convocatoria para revisar y actualizar la asistencia de los jugadores.'}
+                    {isFemaleTeam ? tt('teams.co.descF') : tt('teams.co.descM')}
                   </p>
                 </div>
 
@@ -2426,7 +2444,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Convocar encuentro</span>
+                  <span>{tt('teams.co.createBtn')}</span>
                 </button>
               </div>
 
@@ -2435,12 +2453,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <div className="p-10 text-center space-y-2">
                     <Navigation className="w-9 h-9 mx-auto text-slate-300 dark:text-slate-600" />
                     <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                      No hay convocatorias activas para este equipo
+                      {tt('teams.co.emptyTitle')}
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                      {isFemaleTeam
-                        ? 'Crea una nueva convocatoria para citar a las jugadoras y confirmar su asistencia.'
-                        : 'Crea una nueva convocatoria para citar a los jugadores y confirmar su asistencia.'}
+                      {isFemaleTeam ? tt('teams.co.emptyDescF') : tt('teams.co.emptyDescM')}
                     </p>
                   </div>
                 ) : (
@@ -2462,14 +2478,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                                {call.status === 'finished' ? 'Finalizada' : 'Próxima'}
+                                {call.status === 'finished' ? tt('teams.co.finished') : tt('teams.co.upcoming')}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="tabular-nums">
-                                {formatCountLabel(
-                                  counts.total,
-                                  isFemaleTeam ? 'convocada' : 'convocado',
-                                  isFemaleTeam ? 'convocadas' : 'convocados'
+                                {tt(
+                                  counts.total === 1
+                                    ? isFemaleTeam ? 'teams.co.calledOneF' : 'teams.co.calledOneM'
+                                    : isFemaleTeam ? 'teams.co.calledManyF' : 'teams.co.calledManyM',
+                                  { count: counts.total }
                                 )}
                               </span>
                             </div>
@@ -2486,23 +2503,24 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-[#B7F229]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#84CC16] dark:bg-[#B7F229] shrink-0" />
                                 <span>
-                                  {formatCountLabel(
-                                    counts.confirmed,
-                                    isFemaleTeam ? 'confirmada' : 'confirmado',
-                                    isFemaleTeam ? 'confirmadas' : 'confirmados'
+                                  {tt(
+                                    counts.confirmed === 1
+                                      ? isFemaleTeam ? 'teams.mt.confOneF' : 'teams.mt.confOneM'
+                                      : isFemaleTeam ? 'teams.mt.confManyF' : 'teams.mt.confManyM',
+                                    { count: counts.confirmed }
                                   )}
                                 </span>
                               </span>
                               <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
                                 <span>
-                                  {formatCountLabel(counts.declined, 'ausencia', 'ausencias')}
+                                  {tt(counts.declined === 1 ? 'teams.co.declOne' : 'teams.co.declMany', { count: counts.declined })}
                                 </span>
                               </span>
                               <span className="inline-flex items-center gap-1.5 text-[#6D28D9] dark:text-[#C4B5FD]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
                                 <span>
-                                  {formatCountLabel(counts.pending, 'pendiente', 'pendientes')}
+                                  {tt(counts.pending === 1 ? 'teams.co.pendOne' : 'teams.co.pendMany', { count: counts.pending })}
                                 </span>
                               </span>
                             </div>
@@ -2528,10 +2546,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <Dumbbell className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Sesiones Semanales de Equipo & Táctica</span>
+                  <span>{tt('teams.tr.title')}</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Pistas bloqueadas de forma recurrente, objetivos de preparación y ejercicios recomendados.
+                  {tt('teams.tr.desc')}
                 </p>
               </div>
 
@@ -2541,7 +2559,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Añadir Sesión</span>
+                <span>{tt('teams.tr.addBtn')}</span>
               </button>
             </div>
 
@@ -2555,7 +2573,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span className="font-bold text-[#0B1A2D] dark:text-white text-sm">
-                        {tr.day} · {tr.time}
+                        {tt(`teams.day.${tr.day}`)} · {tr.time}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -2566,7 +2584,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]'
                         }`}
                       >
-                        {tr.positionMode === 'fixed' ? 'Posiciones Fijas' : 'Modo Recomendado'}
+                        {tr.positionMode === 'fixed' ? tt('teams.tr.fixed') : tt('teams.tr.recommended')}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs border border-[#B7F229]/30">
                         {localizeCourtName(tr.courtName, adminLanguage)}
@@ -2576,7 +2594,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div className="space-y-1 text-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">
-                      Enfoque Técnico y Táctico:
+                      {tt('teams.tr.focusLabel')}
                     </span>
                     <p className="text-slate-700 dark:text-slate-300 font-medium">
                       {tr.focus}
@@ -2584,8 +2602,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
 
                   <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>{isFemalePlayerName(selectedTeam.coachName) ? 'Entrenadora' : 'Entrenador'}: {selectedTeam.coachName}</span>
-                    <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">Pista reservada en cuadrante</span>
+                    <span>{isFemalePlayerName(selectedTeam.coachName) ? tt('teams.card.coachF') : tt('teams.card.coachM')}: {selectedTeam.coachName}</span>
+                    <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{tt('teams.tr.courtBooked')}</span>
                   </div>
                 </div>
               ))}
@@ -2615,10 +2633,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div>
                   <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Flag className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Competiciones del equipo</span>
+                    <span>{tt('teams.cp.title')}</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Torneos y ligas gestionados en Setmio y enlaces a competiciones externas.
+                    {tt('teams.cp.desc')}
                   </p>
                 </div>
 
@@ -2633,7 +2651,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Añadir competición externa</span>
+                    <span>{tt('teams.cp.addExtBtn')}</span>
                   </button>
                 )}
               </div>
@@ -2642,10 +2660,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div className={`${ADMIN_CARD_CLASS} p-8 text-center space-y-2`}>
                   <Flag className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
                   <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Sin competiciones vinculadas
+                    {tt('teams.cp.emptyTitle')}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Añade un enlace a una liga o torneo externo para tenerlo siempre a mano.
+                    {tt('teams.cp.emptyDesc')}
                   </p>
                 </div>
               ) : (
@@ -2656,14 +2674,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       ? tournaments.find((item) => item.id === comp.tournamentId)
                       : undefined;
                     const nativeStatusLabel = linkedTournament
-                      ? (
-                          {
-                            registration_open: 'Inscripción abierta',
-                            in_progress: 'En juego',
-                            completed: 'Finalizada',
-                            upcoming: 'Próximo',
-                          } as Record<string, string>
-                        )[linkedTournament.status]
+                      ? tt(`teams.cp.status.${linkedTournament.status}`)
                       : undefined;
                     const resolvedStatusLabel = isNative
                       ? nativeStatusLabel || comp.statusLabel
@@ -2687,7 +2698,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] font-bold text-[10px] uppercase tracking-wider">
                                   <Globe className="w-3 h-3" />
-                                  Externa
+                                  {tt('teams.cp.externalBadge')}
                                 </span>
                               )}
 
@@ -2730,7 +2741,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
                             >
                               <Trophy className="w-4 h-4 shrink-0" />
-                              <span>Ver competición</span>
+                              <span>{tt('teams.cp.viewComp')}</span>
                               <ChevronRight className="w-4 h-4 shrink-0" />
                             </button>
                           ) : safeUrl ? (
@@ -2742,10 +2753,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs transition flex items-center justify-center gap-2"
                             >
                               <ExternalLink className="w-4 h-4 shrink-0" />
-                              <span>Abrir enlace externo</span>
+                              <span>{tt('teams.cp.openExt')}</span>
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-400">Enlace no disponible</span>
+                            <span className="text-xs text-slate-400">{tt('teams.cp.noLink')}</span>
                           )}
                         </div>
                       </div>
@@ -2761,23 +2772,23 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   setIsAddExtCompModalOpen(false);
                   setExtCompError(null);
                 }}
-                title="Añadir competición externa"
+                title={tt('teams.cp.sheetTitle')}
                 eyebrow={selectedTeam.name}
                 formId="team-add-ext-comp-form"
-                summaryLeft={extCompForm.name.trim() || 'Competición externa'}
-                summaryRight="Enlace externo"
-                submitLabel="Guardar"
+                summaryLeft={extCompForm.name.trim() || tt('teams.cp.sheetDefault')}
+                summaryRight={tt('teams.cp.sheetRight')}
+                submitLabel={tt('teams.cp.save')}
                 maxWidthClass="sm:max-w-md"
               >
                 <form id="team-add-ext-comp-form" onSubmit={handleAddExternalCompetition} className="space-y-4">
                   <div>
                     <label className={ADMIN_FORM_LABEL_CLASS}>
-                      Nombre de la competición *
+                      {tt('teams.cp.nameLabel')}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ej: Liga Interclubes Noroeste"
+                      placeholder={tt('teams.cp.namePh')}
                       value={extCompForm.name}
                       onChange={(e) => {
                         setExtCompForm((prev) => ({ ...prev, name: e.target.value }));
@@ -2789,7 +2800,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div>
                     <label className={ADMIN_FORM_LABEL_CLASS}>
-                      Enlace (URL) *
+                      {tt('teams.cp.urlLabel')}
                     </label>
                     <input
                       type="text"
@@ -2804,7 +2815,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       className={ADMIN_INPUT_CLASS}
                     />
                     <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      Se abrirá en una pestaña nueva del navegador.
+                      {tt('teams.cp.urlHint')}
                     </p>
                   </div>
 
@@ -2834,10 +2845,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                 <Award className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Cuerpo Técnico y Liderazgo Deportivo</span>
+                <span>{tt('teams.ch.title')}</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dirección técnica, capitanía y si forman parte de la plantilla de juego.
+                {tt('teams.ch.desc')}
               </p>
             </div>
 
@@ -2851,20 +2862,20 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div className="space-y-1 min-w-0">
                     <span className="inline-block px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
-                      {isCoachFemale ? 'Entrenadora jefe' : 'Entrenador jefe'}
+                      {isCoachFemale ? tt('teams.ch.headCoachF') : tt('teams.ch.headCoachM')}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedTeam.coachName}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {selectedTeam.coachSpecialty || 'Alta Competición FIP & FGP'}
+                      {selectedTeam.coachSpecialty || tt('teams.ch.defaultSpec')}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400">En plantilla:</span>{' '}
+                    <span className="text-slate-400">{tt('teams.ch.inRoster')}</span>{' '}
                     <span
                       className={`font-bold ${
                         coachIsPlayer
@@ -2872,27 +2883,27 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      {coachIsPlayer ? 'También juega en el equipo' : 'No juega en el equipo'}
+                      {coachIsPlayer ? tt('teams.ch.alsoPlays') : tt('teams.pl.playsNo')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400">Contacto directo:</span>{' '}
+                    <span className="text-slate-400">{tt('teams.ch.directContact')}</span>{' '}
                     <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">
                       {selectedTeam.coachPhone || '+34 600 11 22 33'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400">Certificación:</span>{' '}
+                    <span className="text-slate-400">{tt('teams.ch.cert')}</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      Nivel 2 Federación Española
+                      {tt('teams.ch.certVal')}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] text-xs space-y-1">
-                  <span className="font-bold text-[#0B1A2D] dark:text-white block">Filosofía de Juego:</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-white block">{tt('teams.ch.philosophy')}</span>
                   <p className="text-slate-600 dark:text-slate-400 text-[11px]">
-                    {selectedTeam.tacticalStyle || 'Presión en la red y control de ritmos en puntos largos.'}
+                    {selectedTeam.tacticalStyle || tt('teams.ch.defaultStyle')}
                   </p>
                 </div>
 
@@ -2903,7 +2914,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     <UserCheck className="w-4 h-4" />
-                    <span>{isCoachFemale ? 'Ver ficha de la entrenadora' : 'Ver ficha del entrenador'}</span>
+                    <span>{isCoachFemale ? tt('teams.ch.viewCoachF') : tt('teams.ch.viewCoachM')}</span>
                   </button>
                 )}
               </div>
@@ -2917,20 +2928,20 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div className="space-y-1 min-w-0">
                     <span className="inline-block px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase tracking-wider">
-                      {isCaptainFemale ? 'Capitana oficial' : 'Capitán oficial'}
+                      {isCaptainFemale ? tt('teams.pl.capOfficialF') : tt('teams.pl.capOfficialM')}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
                       {selectedTeam.captainName}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Voz del equipo en acta arbitral y sorteos de pista.
+                      {tt('teams.ch.capRoleDesc')}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400">En plantilla:</span>{' '}
+                    <span className="text-slate-400">{tt('teams.ch.inRoster')}</span>{' '}
                     <span
                       className={`font-bold ${
                         captainIsPlayer
@@ -2938,17 +2949,17 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      {captainIsPlayer ? 'También juega en el equipo' : 'No juega en el equipo'}
+                      {captainIsPlayer ? tt('teams.ch.alsoPlays') : tt('teams.pl.playsNo')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400">Funciones:</span>{' '}
-                    <span className="font-bold text-[#0B1A2D] dark:text-slate-200">Alineación, actas y pista</span>
+                    <span className="text-slate-400">{tt('teams.ch.functions')}</span>{' '}
+                    <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{tt('teams.ch.functionsVal')}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400">Federación:</span>{' '}
+                    <span className="text-slate-400">{tt('teams.ch.federation')}</span>{' '}
                     <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      {isCaptainFemale ? 'Habilitada para firma digital' : 'Habilitado para firma digital'}
+                      {isCaptainFemale ? tt('teams.ch.digSignF') : tt('teams.ch.digSignM')}
                     </span>
                   </div>
                 </div>
@@ -2960,13 +2971,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     <UserCheck className="w-4 h-4" />
-                    <span>{isCaptainFemale ? 'Ver ficha de la capitana' : 'Ver ficha del capitán'}</span>
+                    <span>{isCaptainFemale ? tt('teams.ch.viewCapF') : tt('teams.ch.viewCapM')}</span>
                   </button>
                 ) : (
                   <div className="p-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] text-[11px] text-slate-500 dark:text-slate-400">
-                    {isCaptainFemale
-                      ? 'Capitana externa: no figura como jugadora inscrita en la plantilla actual.'
-                      : 'Capitán externo: no figura como jugador inscrito en la plantilla actual.'}
+                    {isCaptainFemale ? tt('teams.ch.extCapF') : tt('teams.ch.extCapM')}
                   </div>
                 )}
               </div>
@@ -2979,7 +2988,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <AdminTaskSheet
           isOpen={isAddPlayerModalOpen}
           onClose={() => setIsAddPlayerModalOpen(false)}
-          title={selectedTeam.gender === 'femenino' ? 'Añadir jugadora' : 'Añadir jugador'}
+          title={selectedTeam.gender === 'femenino' ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM')}
           subtitle={selectedTeam.name}
           maxWidthClass="sm:max-w-md"
           footer={
@@ -2989,14 +2998,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 onClick={() => setIsAddPlayerModalOpen(false)}
                 className={`${ADMIN_BTN_SECONDARY} w-full`}
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="submit"
                 form="team-add-player-form"
                 className={`${ADMIN_BTN_PRIMARY} w-full`}
               >
-                {selectedTeam.gender === 'femenino' ? 'Añadir jugadora' : 'Añadir jugador'}
+                {selectedTeam.gender === 'femenino' ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM')}
               </button>
             </div>
           }
@@ -3004,14 +3013,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <form id="team-add-player-form" onSubmit={handleAddPlayer} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {selectedTeam.gender === 'femenino'
-                  ? 'Nombre completo de la jugadora *'
-                  : 'Nombre completo del jugador *'}
+                {selectedTeam.gender === 'femenino' ? tt('teams.addPl.nameF') : tt('teams.addPl.nameM')}
               </label>
               <input
                 type="text"
                 required
-                placeholder={selectedTeam.gender === 'femenino' ? 'Ej: Paula Loureiro' : 'Ej: Rodrigo Valenzuela'}
+                placeholder={selectedTeam.gender === 'femenino' ? tt('teams.addPl.namePhF') : tt('teams.addPl.namePhM')}
                 value={newPlayerForm.name}
                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -3021,23 +3028,23 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="space-y-3.5">
               <AdminPlayerLevelSelector
                 id="team-new-player-level"
-                label="Nivel de juego (1,00 - 7,00)"
+                label={tt('teams.addPl.level')}
                 value={newPlayerForm.level}
                 onChange={(next) => setNewPlayerForm({ ...newPlayerForm, level: next })}
               />
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Lado habitual
+                  {tt('teams.addPl.side')}
                 </label>
                 <select
                   value={newPlayerForm.position}
                   onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Revés">Revés</option>
-                  <option value="Drive">Drive</option>
-                  <option value="Ambas">Ambas</option>
+                  <option value="Revés">{tt('teams.pos.Revés')}</option>
+                  <option value="Drive">{tt('teams.pos.Drive')}</option>
+                  <option value="Ambas">{tt('teams.pos.Ambas')}</option>
                 </select>
               </div>
             </div>
@@ -3045,7 +3052,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Teléfono móvil
+                  {tt('teams.addPl.phone')}
                 </label>
                 <input
                   type="tel"
@@ -3058,7 +3065,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Nº licencia FGP
+                  {tt('teams.addPl.license')}
                 </label>
                 <input
                   type="text"
@@ -3077,9 +3084,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 size="sm"
               />
               <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                {selectedTeam.gender === 'femenino'
-                  ? 'Designar directamente como capitana del equipo'
-                  : 'Designar directamente como capitán del equipo'}
+                {selectedTeam.gender === 'femenino' ? tt('teams.addPl.makeCapF') : tt('teams.addPl.makeCapM')}
               </span>
             </label>
           </form>
@@ -3089,7 +3094,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <AdminTaskSheet
           isOpen={isNewCalloutModalOpen}
           onClose={() => setIsNewCalloutModalOpen(false)}
-          title="Abrir convocatoria oficial"
+          title={tt('teams.newCo.title')}
           maxWidthClass="sm:max-w-lg"
           footer={
             <div className="grid grid-cols-2 gap-3 w-full">
@@ -3098,14 +3103,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 onClick={() => setIsNewCalloutModalOpen(false)}
                 className={`${ADMIN_BTN_SECONDARY} w-full`}
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="submit"
                 form="team-new-callout-form"
                 className={`${ADMIN_BTN_PRIMARY} w-full`}
               >
-                Lanzar convocatoria
+                {tt('teams.newCo.submit')}
               </button>
             </div>
           }
@@ -3113,7 +3118,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <form id="team-new-callout-form" onSubmit={handleCreateCallout} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Competición oficial
+                {tt('teams.newCo.comp')}
               </label>
               <input
                 type="text"
@@ -3127,12 +3132,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Club rival
+                  {tt('teams.newCo.rivalClub')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Club Pádel Coruña"
+                  placeholder={tt('teams.newCo.rivalClubPh')}
                   value={newCalloutForm.rivalClub}
                   onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalClub: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
@@ -3141,12 +3146,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Equipo específico
+                  {tt('teams.newCo.rivalTeam')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Coruña Pro A"
+                  placeholder={tt('teams.newCo.rivalTeamPh')}
                   value={newCalloutForm.rivalTeam}
                   onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalTeam: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
@@ -3157,12 +3162,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Fecha del encuentro
+                  {tt('teams.newCo.date')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Domingo 20 diciembre 2026"
+                  placeholder={tt('teams.newCo.datePh')}
                   value={newCalloutForm.date}
                   onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
@@ -3171,7 +3176,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Hora de citación
+                  {tt('teams.newCo.time')}
                 </label>
                 <input
                   type="text"
@@ -3186,12 +3191,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Dirección / ubicación de la instalación
+                {tt('teams.newCo.address')}
               </label>
               <input
                 type="text"
                 required
-                placeholder="Calle, número, código postal y ciudad..."
+                placeholder={tt('teams.newCo.addressPh')}
                 value={newCalloutForm.address}
                 onChange={(e) => setNewCalloutForm({ ...newCalloutForm, address: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -3204,7 +3209,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <AdminTaskSheet
           isOpen={Boolean(isWhatsAppModalOpen && whatsAppCallout)}
           onClose={() => setIsWhatsAppModalOpen(false)}
-          title="Difusión por WhatsApp"
+          title={tt('teams.wa.title')}
           maxWidthClass="sm:max-w-lg"
           footer={
             whatsAppCallout ? (
@@ -3213,12 +3218,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(getWhatsAppMessage(whatsAppCallout, selectedTeam));
-                    triggerDemoToast('Mensaje Copiado', 'Texto de la convocatoria copiado al portapapeles.', 'success');
+                    triggerDemoToast(tt('teams.wa.copiedTitle'), tt('teams.wa.copiedDesc'), 'success');
                   }}
                   className={`${ADMIN_BTN_SECONDARY} w-full`}
                 >
                   <Copy className="w-4 h-4" />
-                  <span>Copiar texto</span>
+                  <span>{tt('teams.wa.copy')}</span>
                 </button>
 
                 <a
@@ -3228,7 +3233,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   className={`${ADMIN_BTN_PRIMARY} w-full text-center`}
                 >
                   <Share2 className="w-4 h-4" />
-                  <span>Abrir WhatsApp Web</span>
+                  <span>{tt('teams.wa.open')}</span>
                 </a>
               </div>
             ) : undefined
@@ -3237,7 +3242,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           {whatsAppCallout && (
             <div className="space-y-3 text-xs">
               <p className="text-slate-600 dark:text-slate-400">
-                Mensaje formateado listo para enviar al grupo de WhatsApp del equipo con las confirmaciones actuales y el enlace de Google Maps:
+                {tt('teams.wa.desc')}
               </p>
 
               <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto text-[#0B1A2D] dark:text-slate-200">
@@ -3251,7 +3256,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <AdminTaskSheet
           isOpen={isNewTrainingModalOpen}
           onClose={() => setIsNewTrainingModalOpen(false)}
-          title="Programar entrenamiento"
+          title={tt('teams.newTr.title')}
           maxWidthClass="sm:max-w-lg"
           footer={
             <div className="grid grid-cols-2 gap-3 w-full">
@@ -3260,14 +3265,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 onClick={() => setIsNewTrainingModalOpen(false)}
                 className={`${ADMIN_BTN_SECONDARY} w-full`}
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="submit"
                 form="team-new-training-form"
                 className={`${ADMIN_BTN_PRIMARY} w-full`}
               >
-                Guardar sesión
+                {tt('teams.newTr.submit')}
               </button>
             </div>
           }
@@ -3276,7 +3281,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Día de la semana
+                  {tt('teams.newTr.day')}
                 </label>
                 <select
                   value={newTrainingForm.day}
@@ -3285,7 +3290,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 >
                   {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
                     <option key={d} value={d}>
-                      {d}
+                      {tt(`teams.day.${d}`)}
                     </option>
                   ))}
                 </select>
@@ -3293,7 +3298,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Horario
+                  {tt('teams.newTr.time')}
                 </label>
                 <input
                   type="text"
@@ -3308,7 +3313,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Pista asignada
+                {tt('teams.newTr.court')}
               </label>
               <select
                 value={newTrainingForm.courtName}
@@ -3325,7 +3330,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Enfoque técnico / táctico
+                {tt('teams.newTr.focus')}
               </label>
               <textarea
                 rows={3}
@@ -3340,7 +3345,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <div className="flex items-center justify-between">
                 <label className="font-bold text-[#0B1A2D] dark:text-slate-200 text-[12px] flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Sistema de posiciones y parejas</span>
+                  <span>{tt('teams.newTr.posSystem')}</span>
                 </label>
                 <span
                   className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
@@ -3349,7 +3354,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
                   }`}
                 >
-                  {newTrainingForm.positionMode === 'fixed' ? 'Posiciones Fijas' : 'Recomendadas'}
+                  {newTrainingForm.positionMode === 'fixed' ? tt('teams.tr.fixed') : tt('teams.tr.recommendedShort')}
                 </span>
               </div>
 
@@ -3363,9 +3368,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  <div className={ADMIN_FORM_CHOICE_TITLE_CLASS}>Modo Recomendado</div>
+                  <div className={ADMIN_FORM_CHOICE_TITLE_CLASS}>{tt('teams.tr.recommended')}</div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
-                    Los jugadores rotan lado (Drive/Revés) y pareja de entrenamiento.
+                    {tt('teams.newTr.recDesc')}
                   </div>
                 </button>
 
@@ -3380,10 +3385,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 >
                   <div className={`${ADMIN_FORM_CHOICE_TITLE_CLASS} flex items-center gap-1`}>
                     <Lock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Posiciones Fijas</span>
+                    <span>{tt('teams.tr.fixed')}</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
-                    Posición estricta asignada por el entrenador sin cambio.
+                    {tt('teams.newTr.fixDesc')}
                   </div>
                 </button>
               </div>
@@ -3401,15 +3406,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
       {/* 1. Cabecera Limpia con Título "Equipos" + Botón "+" directo + Selector de Sede Unificado */}
       <AdminSectionHeader
-        title="Equipos"
+        title={tt('teams.title')}
         allowAllVenues={true}
         rightSlot={
           <button
             type="button"
             onClick={openNewTeamForm}
             className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-            title="Crear nuevo equipo"
-            aria-label="Crear nuevo equipo"
+            title={tt('teams.createBtn')}
+            aria-label={tt('teams.createBtn')}
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
@@ -3420,27 +3425,27 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         mobileColumns={3}
         items={[
           {
-            label: 'Equipos',
+            label: tt('teams.kpi.teams'),
             value: venueScopedTeams.length,
-            hint: isAllVenues ? 'Todas las sedes' : 'Sede actual',
+            hint: isAllVenues ? tt('teams.kpi.allVenues') : tt('teams.kpi.currentVenue'),
             icon: Shield,
           },
           {
             label:
               venueScopedTeams.length > 0 && venueScopedTeams.every((t) => t.gender === 'femenino')
-                ? 'Jugadoras'
-                : 'Jugadores',
+                ? tt('teams.kpi.playersF')
+                : tt('teams.kpi.playersM'),
             value: totalVenuePlayers,
             hint:
               venueScopedTeams.length > 0 && venueScopedTeams.every((t) => t.gender === 'femenino')
-                ? 'Federadas'
-                : 'Federados',
+                ? tt('teams.kpi.fedF')
+                : tt('teams.kpi.fedM'),
             icon: Users,
           },
           {
-            label: 'Próximos',
+            label: tt('teams.kpi.upcoming'),
             value: upcomingCalloutsCount,
-            hint: 'Convocatorias',
+            hint: tt('teams.kpi.callouts'),
             icon: Calendar,
             accent: upcomingCalloutsCount > 0,
           },
@@ -3454,7 +3459,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Buscar equipo o categoría"
+              placeholder={tt('teams.searchPh')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={ADMIN_SEARCH_INPUT_CLASS}
@@ -3463,7 +3468,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={tt('teams.clearSearch')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -3474,8 +3479,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <button
             type="button"
             onClick={() => setIsFilterModalOpen(true)}
-            aria-label="Filtros de equipos"
-            title="Filtros"
+            aria-label={tt('teams.filtersAria')}
+            title={tt('teams.filters')}
             className={`shrink-0 min-h-[44px] px-4 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border shadow-2xs active:scale-95 ${
               activeFiltersCount > 0
                 ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
@@ -3483,7 +3488,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             }`}
           >
             <Filter className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Filtros</span>
+            <span className="hidden sm:inline">{tt('teams.filters')}</span>
             {activeFiltersCount > 0 && (
               <span className="w-4 h-4 rounded-full tabular-nums text-[10px] flex items-center justify-center font-extrabold bg-[#B7F229] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-[#B7F229]">
                 {activeFiltersCount}
@@ -3496,16 +3501,16 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         {activeFiltersCount > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {filterGender !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold capitalize">
-                <span>Género: {filterGender}</span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold">
+                <span>{tt('teams.chip.gender', { val: tt(`teams.gender.${filterGender}`) })}</span>
                 <button type="button" onClick={() => setFilterGender('all')} className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
             )}
             {filterAge !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold capitalize">
-                <span>Edad: {filterAge}</span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold">
+                <span>{tt('teams.chip.age', { val: tt(`teams.age.${filterAge}`) })}</span>
                 <button type="button" onClick={() => setFilterAge('all')} className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
@@ -3519,7 +3524,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               }}
               className="text-xs text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white font-semibold transition cursor-pointer px-2 py-1"
             >
-              Limpiar
+              {tt('teams.clear')}
             </button>
           </div>
         )}
@@ -3530,10 +3535,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <div className={`${ADMIN_CARD_CLASS} p-12 mb-8 text-center space-y-3`}>
           <Shield className="w-10 h-10 text-slate-400 mx-auto opacity-50" />
           <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-            No hay equipos que coincidan con la búsqueda
+            {tt('teams.empty.title')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            Prueba a modificar los filtros de género o edad para ver más equipos registrados.
+            {tt('teams.empty.desc')}
           </p>
           <button
             type="button"
@@ -3544,7 +3549,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             }}
             className={ADMIN_BTN_SECONDARY}
           >
-            Restablecer filtros
+            {tt('teams.empty.reset')}
           </button>
         </div>
       ) : (
@@ -3567,8 +3572,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <span className="px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] font-extrabold text-[10px] uppercase shadow-sm truncate max-w-[60%]">
                     {team.category}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[#071220]/85 backdrop-blur-xs text-white text-[10px] font-bold border border-white/15 capitalize shrink-0">
-                    {team.gender} · {team.ageGroup}
+                  <span className="px-2.5 py-1 rounded-full bg-[#071220]/85 backdrop-blur-xs text-white text-[10px] font-bold border border-white/15 shrink-0">
+                    {tt(`teams.gender.${team.gender}`)} · {tt(`teams.age.${team.ageGroup}`)}
                   </span>
                 </div>
 
@@ -3595,8 +3600,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         <Crown className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                         <span>
                           {isFemalePlayerName(team.captainName) || team.gender === 'femenino'
-                            ? 'Capitana'
-                            : 'Capitán'}
+                            ? tt('teams.card.captainF')
+                            : tt('teams.card.captainM')}
                         </span>
                       </span>
                       <strong className="text-[#0B1A2D] dark:text-slate-100 font-bold truncate">
@@ -3605,7 +3610,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span>{isFemalePlayerName(team.coachName) ? 'Entrenadora' : 'Entrenador'}</span>
+                      <span>{isFemalePlayerName(team.coachName) ? tt('teams.card.coachF') : tt('teams.card.coachM')}</span>
                       <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
                         {team.coachName}
                       </span>
@@ -3615,11 +3620,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       <span>
                         {team.gender === 'femenino' ||
                         (team.players.length > 0 && team.players.every((p) => isFemalePlayerName(p.name)))
-                          ? 'Jugadoras'
-                          : 'Jugadores'}
+                          ? tt('teams.kpi.playersF')
+                          : tt('teams.kpi.playersM')}
                       </span>
                       <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                        {team.players.length} fichas
+                        {tt(team.players.length === 1 ? 'teams.card.licenseOne' : 'teams.card.licenses', { count: team.players.length })}
                       </span>
                     </div>
                   </div>
@@ -3628,7 +3633,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 truncate">
                         <Navigation className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        <span className="truncate">Próximo encuentro</span>
+                        <span className="truncate">{tt('teams.card.nextMatch')}</span>
                       </span>
                       <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0 whitespace-nowrap tabular-nums">
                         {formatCalloutShortDate(team.callouts[0].date)}
@@ -3643,7 +3648,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     onClick={() => openTeamDetail(team)}
                     className={`${ADMIN_BTN_PRIMARY} w-full text-xs`}
                   >
-                    <span>Ver equipo</span>
+                    <span>{tt('teams.card.viewTeam')}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -3657,7 +3662,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       <AdminTaskSheet
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
-        title="Filtros de equipos"
+        title={tt('teams.flt.title')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="grid grid-cols-2 gap-3 w-full">
@@ -3669,14 +3674,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               }}
               className={`${ADMIN_BTN_SECONDARY} w-full`}
             >
-              Limpiar todo
+              {tt('teams.flt.clearAll')}
             </button>
             <button
               type="button"
               onClick={() => setIsFilterModalOpen(false)}
               className={`${ADMIN_BTN_PRIMARY} w-full`}
             >
-              Aplicar filtros
+              {tt('teams.flt.apply')}
             </button>
           </div>
         }
@@ -3684,7 +3689,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         <div className="space-y-4 text-xs">
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Modalidad / género
+              {tt('teams.flt.gender')}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {(['all', 'masculino', 'femenino', 'mixto'] as const).map((g) => (
@@ -3692,11 +3697,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   key={g}
                   type="button"
                   onClick={() => setFilterGender(g)}
-                  className={`${ADMIN_CHIP_BASE} justify-center capitalize ${
+                  className={`${ADMIN_CHIP_BASE} justify-center ${
                     filterGender === g ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {g === 'all' ? 'Todos' : g}
+                  {tt(`teams.gender.${g}`)}
                 </button>
               ))}
             </div>
@@ -3704,7 +3709,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Categoría de edad
+              {tt('teams.flt.age')}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {(['all', 'absoluto', 'veteranos', 'menores'] as const).map((a) => (
@@ -3712,11 +3717,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   key={a}
                   type="button"
                   onClick={() => setFilterAge(a)}
-                  className={`${ADMIN_CHIP_BASE} justify-center capitalize ${
+                  className={`${ADMIN_CHIP_BASE} justify-center ${
                     filterAge === a ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {a === 'all' ? 'Todos' : a}
+                  {tt(`teams.age.${a}`)}
                 </button>
               ))}
             </div>
@@ -3728,23 +3733,23 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       <AdminFormSheet
         isOpen={isNewTeamModalOpen}
         onClose={() => setIsNewTeamModalOpen(false)}
-        title="Crear nuevo equipo"
-        eyebrow="Equipos"
+        title={tt('teams.createBtn')}
+        eyebrow={tt('teams.newTeam.eyebrow')}
         formId="team-new-team-form"
-        summaryLeft={newTeamForm.name.trim() || 'Nuevo equipo'}
-        summaryRight={newTeamForm.category.trim() || newTeamForm.gender}
-        submitLabel="Crear equipo"
+        summaryLeft={newTeamForm.name.trim() || tt('teams.newTeam.defaultName')}
+        summaryRight={newTeamForm.category.trim() || tt(`teams.gender.${newTeamForm.gender}`)}
+        submitLabel={tt('teams.newTeam.submit')}
         maxWidthClass="sm:max-w-lg"
       >
         <form id="team-new-team-form" onSubmit={handleCreateTeam} className="space-y-4">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre del equipo *
+              {tt('teams.newTeam.name')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej: 2ª División Absoluta B"
+              placeholder={tt('teams.newTeam.namePh')}
               value={newTeamForm.name}
               onChange={(e) => setNewTeamForm({ ...newTeamForm, name: e.target.value })}
               className={ADMIN_INPUT_CLASS}
@@ -3753,12 +3758,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Categoría o liga oficial
+              {tt('teams.newTeam.category')}
             </label>
             <input
               type="text"
               required
-              placeholder="Ej: Liga Gallega FGP · 1ª Categoría"
+              placeholder={tt('teams.newTeam.catPh')}
               value={newTeamForm.category}
               onChange={(e) => setNewTeamForm({ ...newTeamForm, category: e.target.value })}
               className={ADMIN_INPUT_CLASS}
@@ -3768,7 +3773,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Género / modalidad
+                {tt('teams.newTeam.gender')}
               </label>
               <select
                 value={newTeamForm.gender}
@@ -3780,15 +3785,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 }
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="masculino">Masculino</option>
-                <option value="femenino">Femenino</option>
-                <option value="mixto">Mixto</option>
+                <option value="masculino">{tt('teams.gender.masculino')}</option>
+                <option value="femenino">{tt('teams.gender.femenino')}</option>
+                <option value="mixto">{tt('teams.gender.mixto')}</option>
               </select>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Grupo de edad
+                {tt('teams.newTeam.age')}
               </label>
               <select
                 value={newTeamForm.ageGroup}
@@ -3800,9 +3805,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 }
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="absoluto">Absoluto</option>
-                <option value="veteranos">Veteranos (+35/+40/+45)</option>
-                <option value="menores">Menores / Junior</option>
+                <option value="absoluto">{tt('teams.age.absoluto')}</option>
+                <option value="veteranos">{tt('teams.age.veteranosOpt')}</option>
+                <option value="menores">{tt('teams.age.menoresOpt')}</option>
               </select>
             </div>
           </div>
@@ -3810,11 +3815,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-2">
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Capitán designado
+                {tt('teams.newTeam.captain')}
               </label>
               <input
                 type="text"
-                placeholder="Nombre del capitán"
+                placeholder={tt('teams.newTeam.captainPh')}
                 value={newTeamForm.captainName}
                 onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -3826,18 +3831,18 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   size="sm"
                 />
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  También juega en el equipo
+                  {tt('teams.ch.alsoPlays')}
                 </span>
               </label>
             </div>
 
             <div className="space-y-2">
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Entrenador
+                {tt('teams.newTeam.coach')}
               </label>
               <input
                 type="text"
-                placeholder="Nombre del entrenador"
+                placeholder={tt('teams.newTeam.coachPh')}
                 value={newTeamForm.coachName}
                 onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
@@ -3849,7 +3854,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   size="sm"
                 />
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  También juega en el equipo
+                  {tt('teams.ch.alsoPlays')}
                 </span>
               </label>
             </div>
@@ -3859,7 +3864,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div>
               <label className={`${ADMIN_FORM_LABEL_CLASS} flex items-center gap-1.5`}>
                 <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Sede del equipo *</span>
+                <span>{tt('teams.newTeam.venue')}</span>
               </label>
               <select
                 value={newTeamForm.venueId}
@@ -3877,7 +3882,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              URL de imagen representativa
+              {tt('teams.newTeam.photo')}
             </label>
             <input
               type="url"
@@ -3890,7 +3895,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Jugadores iniciales (uno por línea)
+              {tt('teams.newTeam.initPlayers')}
             </label>
             <textarea
               rows={3}

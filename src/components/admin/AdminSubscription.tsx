@@ -20,7 +20,13 @@ import {
   ADMIN_INPUT_CLASS,
   AdminTaskSheet,
 } from './AdminUI';
-import { formatEuro } from '../../lib/format';
+import {
+  adminT,
+  formatAdminCurrency,
+  formatAdminDate,
+  formatAdminNumber,
+} from '../../lib/adminI18n';
+import { localizeVenueName } from '../../lib/bookingStatus';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -36,7 +42,13 @@ export const AdminSubscription: React.FC = () => {
     courts,
     updateCurrentTenant,
     triggerDemoToast,
+    adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const currency = currentTenant?.currency || 'EUR';
+  const courtUnit = (n: number) =>
+    adminT(adminLanguage, n === 1 ? 'dialog.court' : 'dialog.courts').toLowerCase();
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -57,12 +69,14 @@ export const AdminSubscription: React.FC = () => {
   const activeConcreteVenue = !isAllVenues
     ? concreteVenues.find((v) => v.id === selectedVenueId) || concreteVenues[0]
     : undefined;
-  const activeVenueShortLabel = activeConcreteVenue?.shortName || activeConcreteVenue?.name || '';
+  const activeVenueShortLabel = activeConcreteVenue
+    ? localizeVenueName(activeConcreteVenue.shortName || activeConcreteVenue.name, adminLanguage)
+    : '';
 
   const invoices = [
-    { id: 'INV-2026-012', date: '01/12/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: 'Pagada' },
-    { id: 'INV-2026-011', date: '01/11/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: 'Pagada' },
-    { id: 'INV-2026-010', date: '01/10/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: 'Pagada' },
+    { id: 'INV-2026-012', dateIso: '2026-12-01', amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
+    { id: 'INV-2026-011', dateIso: '2026-11-01', amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
+    { id: 'INV-2026-010', dateIso: '2026-10-01', amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
   ];
 
   const activeVenuesCount = concreteVenues.length || 1;
@@ -88,22 +102,28 @@ export const AdminSubscription: React.FC = () => {
   const usageMetrics = [
     {
       id: 'venues',
-      label: activeConcreteVenue ? `Sedes conectadas (${activeVenueShortLabel})` : 'Sedes conectadas',
-      valueLabel: `${activeVenuesCount} / ${maxVenues}`,
+      label: activeConcreteVenue
+        ? tt('sub.venuesConnectedVenue', { venue: activeVenueShortLabel })
+        : tt('sub.venuesConnected'),
+      valueLabel: `${formatAdminNumber(adminLanguage, activeVenuesCount)} / ${formatAdminNumber(adminLanguage, maxVenues)}`,
       percent: Math.min(100, Math.round((activeVenuesCount / maxVenues) * 100)),
       accent: 'primary' as const,
     },
     {
       id: 'storage',
-      label: activeConcreteVenue ? `Almacenamiento (${activeVenueShortLabel})` : 'Almacenamiento',
-      valueLabel: `${storageUsedGb.toFixed(1).replace('.', ',')} GB / ${storageLimitGb} GB`,
+      label: activeConcreteVenue
+        ? tt('sub.storageVenue', { venue: activeVenueShortLabel })
+        : tt('sub.storage'),
+      valueLabel: `${formatAdminNumber(adminLanguage, storageUsedGb, 1)} GB / ${formatAdminNumber(adminLanguage, storageLimitGb)} GB`,
       percent: Math.min(100, Math.max(8, Math.round((storageUsedGb / storageLimitGb) * 100))),
       accent: 'lime' as const,
     },
     {
       id: 'users',
-      label: activeConcreteVenue ? `Usuarios activos (${activeVenueShortLabel})` : 'Usuarios activos',
-      valueLabel: `${usersCount} / ${maxUsers}`,
+      label: activeConcreteVenue
+        ? tt('sub.activeUsersVenue', { venue: activeVenueShortLabel })
+        : tt('sub.activeUsers'),
+      valueLabel: `${formatAdminNumber(adminLanguage, usersCount)} / ${formatAdminNumber(adminLanguage, maxUsers)}`,
       percent: Math.min(100, Math.max(6, Math.round((usersCount / maxUsers) * 100))),
       accent: 'primary' as const,
     },
@@ -112,8 +132,8 @@ export const AdminSubscription: React.FC = () => {
   const handlePlanChange = (tier: PlanTier) => {
     updateCurrentTenant({ planId: tier });
     triggerDemoToast(
-      'Plan actualizado',
-      `Suscripción cambiada a ${tier.toUpperCase()}. Los límites del club se han ajustado.`,
+      tt('sub.toastPlanTitle'),
+      tt('sub.toastPlanDesc', { tier: tier.toUpperCase() }),
       'success'
     );
   };
@@ -122,8 +142,8 @@ export const AdminSubscription: React.FC = () => {
     e.preventDefault();
     setIsPaymentModalOpen(false);
     triggerDemoToast(
-      'Método de pago actualizado',
-      `${cardBrand} terminada en ${cardLast4} guardada como tarjeta principal.`,
+      tt('sub.toastPayTitle'),
+      tt('sub.toastPayDesc', { brand: cardBrand, last4: cardLast4 }),
       'success'
     );
   };
@@ -145,7 +165,7 @@ export const AdminSubscription: React.FC = () => {
           1. CABECERA LIMPIA + SELECTOR DE SEDE UNIFICADO
           ===================================================================== */}
       <AdminSectionHeader
-        title="Suscripción"
+        title={tt('sub.title')}
         allowAllVenues={true}
         showVenueChip={true}
         wrapActionsBelowOnMobile={true}
@@ -155,19 +175,19 @@ export const AdminSubscription: React.FC = () => {
               type="button"
               onClick={() => setIsPaymentModalOpen(true)}
               className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
-              title="Actualizar Método de Pago"
+              title={tt('sub.updatePayment')}
             >
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
-              <span>Actualizar Método de Pago</span>
+              <span>{tt('sub.updatePayment')}</span>
             </button>
 
             <button
               type="button"
               onClick={scrollToPlans}
               className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
-              title="Cambiar Plan"
+              title={tt('sub.changePlan')}
             >
-              <span>Cambiar Plan</span>
+              <span>{tt('sub.changePlan')}</span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
@@ -187,22 +207,22 @@ export const AdminSubscription: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] dark:text-slate-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
-                <span>Suscripción activa</span>
+                <span>{tt('sub.activeStatus')}</span>
               </span>
             </div>
 
             <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
-              {billingCycle === 'yearly' ? 'Facturación anual' : 'Facturación mensual'}
+              {billingCycle === 'yearly' ? tt('sub.billingYearly') : tt('sub.billingMonthly')}
             </span>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-baseline gap-2">
               <span className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
-                {formatEuro(getDisplayPrice(currentPlan.priceMonthly))}
+                {formatAdminCurrency(adminLanguage, getDisplayPrice(currentPlan.priceMonthly), currency)}
               </span>
               <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 font-medium">
-                / mes + IVA
+                {tt('sub.perMonthVat')}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-xl">
@@ -215,7 +235,7 @@ export const AdminSubscription: React.FC = () => {
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                Renovación: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">01/01/2027</strong>
+                {tt('sub.renewal')} <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{formatAdminDate(adminLanguage, '2027-01-01')}</strong>
               </span>
             </div>
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
@@ -227,7 +247,7 @@ export const AdminSubscription: React.FC = () => {
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                CIF: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{currentTenant.taxId || VERIFACTU_EMITTER_NIF}</strong>
+                {tt('sub.taxId')} <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{currentTenant.taxId || VERIFACTU_EMITTER_NIF}</strong>
               </span>
             </div>
           </div>
@@ -237,12 +257,12 @@ export const AdminSubscription: React.FC = () => {
         <div className="lg:col-span-5 lg:border-l lg:border-[#E5E7EB] lg:dark:border-[#1A314D] lg:pl-7 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-              Límites de Uso
+              {tt('sub.usageLimits')}
             </h2>{' '}
             <span className="text-xs tabular-nums text-[#64748B] dark:text-slate-400">
               {activeConcreteVenue
-                ? `${selectedVenueCourtsCount} ${selectedVenueCourtsCount === 1 ? 'pista' : 'pistas'} en ${activeVenueShortLabel}`
-                : `${totalClubCourts} / ${currentPlan.maxCourts} ${currentPlan.maxCourts === 1 ? 'pista' : 'pistas'}`}
+                ? tt('sub.courtsInVenue', { count: selectedVenueCourtsCount, unit: courtUnit(selectedVenueCourtsCount), venue: activeVenueShortLabel })
+                : tt('sub.courtsTotal', { used: totalClubCourts, max: currentPlan.maxCourts, unit: courtUnit(currentPlan.maxCourts) })}
             </span>
           </div>
 
@@ -280,10 +300,10 @@ export const AdminSubscription: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-              Planes Disponibles
+              {tt('sub.plansTitle')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Ajusta tu suscripción según las sedes y módulos activos del club.
+              {tt('sub.plansSubtitle')}
             </p>
           </div>
 
@@ -296,7 +316,7 @@ export const AdminSubscription: React.FC = () => {
                 billingCycle === 'monthly' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              Mensual
+              {tt('sub.monthly')}
             </button>
             <button
               type="button"
@@ -306,7 +326,7 @@ export const AdminSubscription: React.FC = () => {
                 billingCycle === 'yearly' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              <span>Anual</span>{' '}
+              <span>{tt('sub.yearly')}</span>{' '}
               <span
                 className={`text-[10px] tabular-nums ${
                   billingCycle === 'yearly'
@@ -339,33 +359,31 @@ export const AdminSubscription: React.FC = () => {
                     <h3 className="font-bold text-[#0B1A2D] dark:text-white text-sm">{p.name}</h3>
                     {isCurrent ? (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-extrabold">
-                        Actual
+                        {tt('sub.currentBadge')}
                       </span>
                     ) : p.badge ? (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] font-bold">
-                        {p.badge}
+                        {adminT(adminLanguage, `sub.plan.badge.${p.id}`, undefined, p.badge)}
                       </span>
                     ) : null}
                   </div>
 
                   <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-2.5">
-                    {formatEuro(displayPrice)}{' '}
+                    {formatAdminCurrency(adminLanguage, displayPrice, currency)}{' '}
                     <span className="text-xs font-normal text-[#64748B] dark:text-slate-400">
-                      / mes
+                      {tt('sub.perMonth')}
                     </span>
                   </div>
 
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed min-h-[32px]">
-                    {p.description}
+                    {adminT(adminLanguage, `sub.plan.desc.${p.id}`, undefined, p.description)}
                   </p>
 
                   <ul className="mt-4 pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-2 text-xs text-slate-700 dark:text-slate-300">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>
-                        {'Hasta '}
-                        <strong>{p.maxCourts}</strong>
-                        {` ${p.maxCourts === 1 ? 'pista' : 'pistas'}`}
+                        {tt('sub.upToCourts', { count: p.maxCourts, unit: courtUnit(p.maxCourts) })}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
@@ -377,7 +395,7 @@ export const AdminSubscription: React.FC = () => {
                         }`}
                       />
                       <span className={p.hasPublicWeb ? '' : 'text-slate-400 dark:text-slate-500'}>
-                        {p.hasPublicWeb ? 'Web Marca Blanca' : 'Solo App interna'}
+                        {p.hasPublicWeb ? tt('sub.featWhiteLabel') : tt('sub.featInternalOnly')}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
@@ -389,7 +407,7 @@ export const AdminSubscription: React.FC = () => {
                         }`}
                       />
                       <span className={p.hasCustomDomain ? '' : 'text-slate-400 dark:text-slate-500'}>
-                        {p.hasCustomDomain ? 'Dominio propio SSL' : 'Subdominio incluido'}
+                        {p.hasCustomDomain ? tt('sub.featCustomDomain') : tt('sub.featSubdomain')}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
@@ -405,7 +423,7 @@ export const AdminSubscription: React.FC = () => {
                           p.hasSmartCourtAutomation ? '' : 'text-slate-400 dark:text-slate-500'
                         }
                       >
-                        {p.hasSmartCourtAutomation ? 'Domótica IoT en pistas' : 'Gestión estándar'}
+                        {p.hasSmartCourtAutomation ? tt('sub.featIot') : tt('sub.featStandard')}
                       </span>
                     </li>
                   </ul>
@@ -421,7 +439,7 @@ export const AdminSubscription: React.FC = () => {
                       : 'bg-slate-50 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] cursor-pointer active:scale-95'
                   }`}
                 >
-                  {isCurrent ? 'Plan Actual' : 'Cambiar Plan'}
+                  {isCurrent ? tt('sub.currentBtn') : tt('sub.changePlan')}
                 </button>
               </div>
             );
@@ -436,17 +454,20 @@ export const AdminSubscription: React.FC = () => {
         <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-              Facturas de Suscripción
+              {tt('sub.invoicesTitle')}
             </h2>
             <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-              Recibos mensuales de tu licencia Setmio.
+              {tt('sub.invoicesSubtitle')}
             </p>
           </div>
           <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400">PDF</span>
         </div>
 
         <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-          {invoices.map((inv) => (
+          {invoices.map((inv) => {
+            const invDateFormatted = formatAdminDate(adminLanguage, inv.dateIso);
+            const invAmountFormatted = formatAdminCurrency(adminLanguage, inv.amountNum, currency);
+            return (
             <div
               key={inv.id}
               className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition"
@@ -455,7 +476,7 @@ export const AdminSubscription: React.FC = () => {
                 <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white shrink-0">
                   {inv.id}
                 </span>
-                <span className="tabular-nums text-[#64748B] dark:text-slate-400 shrink-0">{inv.date}</span>
+                <span className="tabular-nums text-[#64748B] dark:text-slate-400 shrink-0">{invDateFormatted}</span>
                 <span className="text-[#64748B] dark:text-slate-300 hidden sm:inline truncate">
                   {inv.plan}
                 </span>
@@ -463,7 +484,7 @@ export const AdminSubscription: React.FC = () => {
 
               <div className="flex items-center justify-between sm:justify-end gap-3">
                 <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                  {inv.amount}
+                  {invAmountFormatted}
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-bold">
@@ -472,26 +493,26 @@ export const AdminSubscription: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      const numericAmount = parseFloat(inv.amount.replace('.', '').replace(',', '.').replace(/[^\d.-]/g, '')) || 159;
+                      const numericAmount = inv.amountNum;
                       setSelectedSubInvoiceDoc({
                         kind: 'factura',
                         id: inv.id,
                         number: inv.id,
-                        title: `Suscripción ${inv.plan}`,
-                        subtitle: 'Facturación Setmio Platform',
-                        issueDate: inv.date,
+                        title: tt('sub.invoiceTitleDoc', { plan: inv.plan }),
+                        subtitle: tt('sub.invoiceSubtitleDoc'),
+                        issueDate: invDateFormatted,
                         statusLabel: inv.status,
                         statusTone: 'paid',
-                        paymentMethodLabel: `${cardBrand} terminada en ${cardLast4}`,
+                        paymentMethodLabel: tt('sub.cardEnding', { brand: cardBrand, last4: cardLast4 }),
                         issuer: {
-                          label: 'Emisor',
+                          label: tt('sub.issuerLabel'),
                           name: 'Setmio Sports Cloud S.L.',
                           taxId: 'NIF: B70889911',
                           address: 'Av. de la Marina 42, A Coruña',
                           email: 'facturacion@setmio.com',
                         },
                         recipient: {
-                          label: 'Cliente / Club',
+                          label: tt('sub.clientLabel'),
                           name: currentTenant.name,
                           taxId: `CIF: ${currentTenant.taxId || VERIFACTU_EMITTER_NIF}`,
                           address: currentTenant.address,
@@ -500,8 +521,8 @@ export const AdminSubscription: React.FC = () => {
                         items: [
                           {
                             id: inv.id,
-                            description: `Licencia Software ${inv.plan}`,
-                            subtitle: `Ciclo mensual · ${activeVenuesCount} sede(s)`,
+                            description: tt('sub.itemDesc', { plan: inv.plan }),
+                            subtitle: tt('sub.itemSub', { count: activeVenuesCount, unit: activeVenuesCount === 1 ? tt('sub.venueOne') : tt('sub.venueMany') }),
                             quantity: 1,
                             unitPrice: Number((numericAmount / 1.21).toFixed(2)),
                             taxPercent: 21,
@@ -509,22 +530,23 @@ export const AdminSubscription: React.FC = () => {
                           },
                         ],
                         subtotal: Number((numericAmount / 1.21).toFixed(2)),
-                        taxLabel: 'IVA (21%)',
+                        taxLabel: tt('sub.vat21'),
                         taxAmount: Number((numericAmount - numericAmount / 1.21).toFixed(2)),
                         total: numericAmount,
                         shareRecipientHint: currentTenant.contactEmail,
                       });
                     }}
                     className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer"
-                    title="Ver y descargar factura"
-                    aria-label={`Ver factura ${inv.id}`}
+                    title={tt('sub.viewDownload')}
+                    aria-label={tt('sub.viewInvoiceAria', { id: inv.id })}
                   >
                     <Download className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -534,8 +556,8 @@ export const AdminSubscription: React.FC = () => {
       <AdminTaskSheet
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
-        title="Actualizar Método de Pago"
-        subtitle="Tarjeta corporativa vinculada a la suscripción mensual"
+        title={tt('sub.updatePayment')}
+        subtitle={tt('sub.modalSubtitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="grid grid-cols-2 gap-3">
@@ -544,10 +566,10 @@ export const AdminSubscription: React.FC = () => {
               onClick={() => setIsPaymentModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button type="submit" form="subscription-payment-form" className={ADMIN_BTN_PRIMARY}>
-              Guardar Tarjeta
+              {tt('sub.saveCard')}
             </button>
           </div>
         }
@@ -555,7 +577,7 @@ export const AdminSubscription: React.FC = () => {
         <form id="subscription-payment-form" onSubmit={handleSavePaymentMethod} className="space-y-3.5 text-xs">
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Titular de la Tarjeta
+              {tt('sub.cardHolder')}
             </label>
             <input
               type="text"
@@ -569,7 +591,7 @@ export const AdminSubscription: React.FC = () => {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Red
+                {tt('sub.cardBrand')}
               </label>
               <select
                 value={cardBrand}
@@ -583,7 +605,7 @@ export const AdminSubscription: React.FC = () => {
 
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Últimos 4
+                {tt('sub.cardLast4')}
               </label>
               <input
                 type="text"
@@ -598,7 +620,7 @@ export const AdminSubscription: React.FC = () => {
 
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                Caducidad
+                {tt('sub.cardExpiry')}
               </label>
               <input
                 type="text"

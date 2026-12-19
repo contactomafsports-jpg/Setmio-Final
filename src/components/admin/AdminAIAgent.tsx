@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
-import { formatEuro, getTodayIso } from '../../lib/format';
-import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { getTodayIso } from '../../lib/format';
+import { cleanVenueShortName, localizeCourtName } from '../../lib/bookingStatus';
+import { adminT, formatAdminCurrency } from '../../lib/adminI18n';
 import {
   computeLiveCourtOccupancy,
   computeTodayBookingMetrics,
@@ -64,7 +65,12 @@ export function AdminAIAgent() {
     clearAiAgentSubTabTarget,
     aiSettingsFromChat,
     returnFromAdminAiSettingsToChat,
+    adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const fmtCurrency = (val: number) =>
+    formatAdminCurrency(adminLanguage, val, currentTenant.currency || 'EUR');
 
   const [activeSubTab, setActiveSubTab] = useState<AgentSectionTab>('resumen');
 
@@ -162,7 +168,7 @@ export function AdminAIAgent() {
 
   const scopedVenueKey = isConsolidatedView ? 'all' : selectedVenueId || 'all';
   const activeVenueLabel = isConsolidatedView
-    ? 'Todas las sedes'
+    ? tt('ai.allVenues')
     : cleanVenueShortName(selectedVenue?.shortName || selectedVenue?.name, selectedVenueId);
 
   const venueScopedConversations = useMemo(
@@ -278,9 +284,10 @@ export function AdminAIAgent() {
 
   const nowTimeLabel = () => {
     const d = new Date();
-    return `Hoy · ${String(d.getHours()).padStart(2, '0')}:${String(
+    const hm = `${String(d.getHours()).padStart(2, '0')}:${String(
       d.getMinutes()
     ).padStart(2, '0')}`;
+    return tt('ai.todayAt', { time: hm });
   };
 
   const appendLog = (
@@ -292,7 +299,7 @@ export function AdminAIAgent() {
       id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       club_id: clubId,
       usuario: currentUser.name,
-      rol: currentUser.role === 'RECEPTION' ? 'Recepción' : 'Administrador',
+      rol: currentUser.role === 'RECEPTION' ? tt('ai.roleReception') : tt('ai.roleAdmin'),
       accion,
       detalle,
       fecha_hora: nowTimeLabel(),
@@ -316,13 +323,13 @@ export function AdminAIAgent() {
       ),
       registro_actividad: appendLog(
         ds,
-        'Tomó conversación',
-        `Detuvo la IA en conversación ${convId} para atención humana.`
+        tt('ai.log.took'),
+        tt('ai.log.tookDetail', { id: convId })
       ),
     }));
     triggerDemoToast(
-      'Conversación asignada a tu equipo',
-      'La IA ha dejado de responder en este hilo.',
+      tt('ai.toast.takenTitle'),
+      tt('ai.toast.takenDesc'),
       'info'
     );
   };
@@ -341,13 +348,13 @@ export function AdminAIAgent() {
       ),
       registro_actividad: appendLog(
         ds,
-        'Devolvió conversación a la IA',
-        `Reactivó respuestas automáticas en ${convId}.`
+        tt('ai.log.returned'),
+        tt('ai.log.returnedDetail', { id: convId })
       ),
     }));
     triggerDemoToast(
-      'Conversación devuelta a la IA',
-      'El asistente volverá a responder en este hilo.',
+      tt('ai.toast.returnedTitle'),
+      tt('ai.toast.returnedDesc'),
       'success'
     );
   };
@@ -360,11 +367,11 @@ export function AdminAIAgent() {
       ),
       registro_actividad: appendLog(
         ds,
-        'Marcó conversación resuelta',
-        `Cerró la conversación ${convId}.`
+        tt('ai.log.resolved'),
+        tt('ai.log.resolvedDetail', { id: convId })
       ),
     }));
-    triggerDemoToast('Conversación resuelta', 'Estado actualizado en la bandeja.', 'success');
+    triggerDemoToast(tt('ai.toast.resolvedTitle'), tt('ai.toast.resolvedDesc'), 'success');
   };
 
   const handleConfirmPendingAction = (actionId: string) => {
@@ -432,8 +439,8 @@ export function AdminAIAgent() {
           ? {
               ...c,
               reserva_conseguida: targetAction.tipo === 'crear_reserva' ? true : c.reserva_conseguida,
-              ultima_actividad_label: 'Ahora',
-              ultimo_mensaje: `Acción confirmada: ${targetAction.titulo}`,
+              ultima_actividad_label: tt('ai.now'),
+              ultimo_mensaje: `${tt('ai.toast.actionConfirmedTitle')}: ${targetAction.titulo}`,
             }
           : c
       ),
@@ -445,15 +452,19 @@ export function AdminAIAgent() {
           club_id: clubId,
           autor: 'IA',
           autor_nombre: currentDataset.ajustes_del_agente.nombre_agente,
-          texto: `Confirmado y registrado en el club: ${targetAction.titulo}.`,
+          texto: `${tt('ai.toast.actionConfirmedTitle')}: ${targetAction.titulo}.`,
           hora,
           canal: conv?.canal || 'whatsapp',
           created_at: new Date().toISOString(),
         },
       ],
-      registro_actividad: appendLog(ds, 'Confirmó acción sugerida por IA', targetAction.titulo),
+      registro_actividad: appendLog(ds, tt('ai.log.confirmed'), targetAction.titulo),
     }));
-    triggerDemoToast('Acción confirmada', `${targetAction.titulo} aplicada en el club.`, 'success');
+    triggerDemoToast(
+      tt('ai.toast.actionConfirmedTitle'),
+      tt('ai.toast.actionConfirmedDesc', { title: targetAction.titulo }),
+      'success'
+    );
   };
 
   const handleDiscardPendingAction = (actionId: string) => {
@@ -464,9 +475,13 @@ export function AdminAIAgent() {
       acciones_pendientes: ds.acciones_pendientes.map((a) =>
         a.id === actionId ? { ...a, status: 'descartada' } : a
       ),
-      registro_actividad: appendLog(ds, 'Descartó acción sugerida por IA', targetAction.titulo),
+      registro_actividad: appendLog(ds, tt('ai.log.discarded'), targetAction.titulo),
     }));
-    triggerDemoToast('Acción descartada', 'No se ha realizado ningún cambio en reservas.', 'info');
+    triggerDemoToast(
+      tt('ai.toast.actionDiscardedTitle'),
+      tt('ai.toast.actionDiscardedDesc'),
+      'info'
+    );
   };
 
   const handleCreateInboxThread = (payload: {
@@ -478,27 +493,48 @@ export function AdminAIAgent() {
     const d = new Date();
     const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     const firstCourt = clubCourts[0];
-    const courtLabel = firstCourt?.name || 'Pista disponible';
-    const rateLabel = firstCourt ? formatEuro(firstCourt.hourlyRate) : '';
+    const courtLabel = firstCourt ? localizeCourtName(firstCourt.name, adminLanguage) : '';
+    const rateLabel = firstCourt ? fmtCurrency(firstCourt.hourlyRate) : '';
     const qLower = payload.consulta.toLowerCase();
 
     let aiReply = firstCourt
-      ? `Tenemos ${liveContext.courtsCount} pistas operativas en ${activeVenueLabel}. ${courtLabel} está disponible hoy (${rateLabel}). ¿Confirmamos la reserva?`
-      : `Tenemos ${liveContext.courtsCount} pistas operativas en ${activeVenueLabel}. ¿Qué horario te viene bien?`;
-    if (qLower.includes('escuela') || qLower.includes('clase')) {
+      ? tt('ai.reply.courtAvail', {
+          count: liveContext.courtsCount,
+          venue: activeVenueLabel,
+          court: courtLabel,
+          rate: rateLabel,
+        })
+      : tt('ai.reply.courtGeneric', {
+          count: liveContext.courtsCount,
+          venue: activeVenueLabel,
+        });
+    if (qLower.includes('escuela') || qLower.includes('clase') || qLower.includes('school') || qLower.includes('escola') || qLower.includes('scuola') || qLower.includes('skola')) {
       const grp = academyGroups.find(
         (g) => scopedVenueKey === 'all' || !g.venueId || g.venueId === scopedVenueKey
       );
       aiReply = grp
-        ? `Actualmente tenemos ${liveContext.academyGroupsCount} grupos activos, incluido "${grp.name}" (${grp.schedule}). Podemos bloquearte una prueba.`
-        : `Tenemos ${liveContext.academyGroupsCount} grupos de escuela activos en ${activeVenueLabel}. ¿Quieres reservar una clase de nivelación?`;
-    } else if (qLower.includes('tienda') || qLower.includes('pala')) {
+        ? tt('ai.reply.schoolGroup', {
+            count: liveContext.academyGroupsCount,
+            name: grp.name,
+            schedule: grp.schedule,
+          })
+        : tt('ai.reply.schoolGeneric', {
+            count: liveContext.academyGroupsCount,
+            venue: activeVenueLabel,
+          });
+    } else if (qLower.includes('tienda') || qLower.includes('pala') || qLower.includes('shop') || qLower.includes('loja') || qLower.includes('tenda') || qLower.includes('negozio') || qLower.includes('butik')) {
       const prod = products.find(
         (p) => scopedVenueKey === 'all' || !p.venueId || p.venueId === scopedVenueKey
       );
       aiReply = prod
-        ? `En nuestra tienda contamos con ${liveContext.productsCount} artículos, entre ellos ${prod.name} (${formatEuro(prod.price)}). Podemos dejártela preparada para recogida en recepción.`
-        : `Disponemos de ${liveContext.productsCount} productos en tienda del club con recogida inmediata.`;
+        ? tt('ai.reply.shopProduct', {
+            count: liveContext.productsCount,
+            name: prod.name,
+            price: fmtCurrency(prod.price),
+          })
+        : tt('ai.reply.shopGeneric', {
+            count: liveContext.productsCount,
+          });
     }
 
     const newConv: AiConversacion = {
@@ -508,13 +544,13 @@ export function AdminAIAgent() {
       canal: payload.canal,
       id_externo: payload.canal === 'whatsapp' ? '+34 611 22 33 44' : `@${payload.nombre.toLowerCase().replace(/\s+/g, '')}`,
       cliente: {
-        nombre: payload.nombre.trim() || 'Jugador visitante',
+        nombre: payload.nombre.trim() || 'Cliente',
         esSocio: false,
       },
       estado: 'ia_atendiendo',
       ia_pausada: false,
       ultima_actividad: new Date().toISOString(),
-      ultima_actividad_label: 'Ahora',
+      ultima_actividad_label: tt('ai.now'),
       fecha_bucket: 'today',
       ultimo_mensaje: aiReply,
       reserva_conseguida: false,
@@ -569,10 +605,10 @@ export function AdminAIAgent() {
         },
         ...ds.acciones_pendientes,
       ],
-      registro_actividad: appendLog(ds, 'Nueva consulta multicanal', `${newConv.cliente?.nombre} por ${payload.canal}`),
+      registro_actividad: appendLog(ds, tt('ai.log.newThread'), `${newConv.cliente?.nombre} · ${payload.canal}`),
     }));
     setActiveConversationId(convId);
-    triggerDemoToast('Conversación añadida', 'El agente consultó los datos del club y preparó una propuesta.', 'success');
+    triggerDemoToast(tt('ai.toast.threadAddedTitle'), tt('ai.toast.threadAddedDesc'), 'success');
   };
 
   const handleSendStaffReply = (convId: string, text: string) => {
@@ -598,7 +634,7 @@ export function AdminAIAgent() {
               ...c,
               ia_pausada: true,
               ultimo_mensaje: text,
-              ultima_actividad_label: 'Ahora',
+              ultima_actividad_label: tt('ai.now'),
               ultima_actividad: new Date().toISOString(),
             }
           : c
@@ -654,9 +690,9 @@ export function AdminAIAgent() {
         updated_at: nowTimeLabel(),
         updated_by: currentUser.name,
       },
-      registro_actividad: appendLog(ds, logLabel, 'Ajustes del Agente IA actualizados.'),
+      registro_actividad: appendLog(ds, logLabel, tt('ai.log.settingsUpdated')),
     }));
-    triggerDemoToast('Ajustes guardados', logLabel, 'success');
+    triggerDemoToast(tt('ai.toast.settingsSaved'), logLabel, 'success');
   };
 
   const handleAddKnowledge = (item: {
@@ -682,11 +718,11 @@ export function AdminAIAgent() {
       ],
       registro_actividad: appendLog(
         ds,
-        'Añadió conocimiento del club',
+        tt('ai.toast.kbAddedTitle'),
         `"${item.titulo}" (${item.categoria}).`
       ),
     }));
-    triggerDemoToast('Conocimiento añadido', 'El agente usará este dato en futuras respuestas.', 'success');
+    triggerDemoToast(tt('ai.toast.kbAddedTitle'), tt('ai.toast.kbAddedDesc'), 'success');
   };
 
   const handleUpdateKnowledge = (
@@ -708,11 +744,11 @@ export function AdminAIAgent() {
       ),
       registro_actividad: appendLog(
         ds,
-        'Editó conocimiento del club',
-        `Actualizó "${updates.titulo}".`
+        tt('ai.toast.kbUpdatedTitle'),
+        updates.titulo
       ),
     }));
-    triggerDemoToast('Conocimiento actualizado', 'Guardado correctamente.', 'success');
+    triggerDemoToast(tt('ai.toast.kbUpdatedTitle'), tt('ai.toast.kbUpdatedDesc'), 'success');
   };
 
   const handleDeleteKnowledge = (id: string) => {
@@ -724,7 +760,7 @@ export function AdminAIAgent() {
         conocimiento: ds.conocimiento.filter((k) => k.id !== id),
         registro_actividad: appendLog(
           ds,
-          'Eliminó dato de conocimiento',
+          tt('ai.set.kbDeleteAria'),
           target ? target.titulo : id
         ),
       };
@@ -767,13 +803,13 @@ export function AdminAIAgent() {
       ),
       registro_actividad: appendLog(
         ds,
-        'Corrigió respuesta en Revisión',
-        `Añadió "${titulo}" a la base de conocimiento.`
+        tt('ai.toast.correctedTitle'),
+        titulo
       ),
     }));
     triggerDemoToast(
-      'Respuesta corregida',
-      'Se ha guardado la respuesta oficial en Conocimiento del club.',
+      tt('ai.toast.correctedTitle'),
+      tt('ai.toast.correctedDesc'),
       'success'
     );
   };
@@ -785,14 +821,13 @@ export function AdminAIAgent() {
         mostrar_aviso_privacidad: enabled,
         aviso_privacidad_primer_mensaje: text,
       },
-      enabled
-        ? 'Actualizó aviso de privacidad del primer mensaje'
-        : 'Desactivó aviso de privacidad del primer mensaje'
+      tt('ai.toast.settingsSaved')
     );
   };
 
   const handleAnonymizeConversation = (convId: string) => {
     if (!canManageSettings) return;
+    const anonName = tt('ai.anonUser');
     updateClubDataset((ds) => ({
       ...ds,
       conversaciones: ds.conversaciones.map((c) =>
@@ -802,7 +837,7 @@ export function AdminAIAgent() {
               anonimizada: true,
               id_externo: 'anonimizado',
               cliente: {
-                nombre: 'Usuario anonimizado',
+                nombre: anonName,
                 esSocio: false,
               },
             }
@@ -810,18 +845,18 @@ export function AdminAIAgent() {
       ),
       mensajes: ds.mensajes.map((m) =>
         m.conversacion_id === convId && m.autor === 'cliente'
-          ? { ...m, autor_nombre: 'Usuario anonimizado' }
+          ? { ...m, autor_nombre: anonName }
           : m
       ),
       registro_actividad: appendLog(
         ds,
-        'Anonimizó conversación',
-        `Datos personales eliminados manteniendo métricas (${convId}).`
+        tt('ai.toast.anonTitle'),
+        convId
       ),
     }));
     triggerDemoToast(
-      'Conversación anonimizada',
-      'Se han ocultado los datos personales del cliente.',
+      tt('ai.toast.anonTitle'),
+      tt('ai.toast.anonDesc'),
       'info'
     );
   };
@@ -840,63 +875,68 @@ export function AdminAIAgent() {
       ),
       registro_actividad: appendLog(
         ds,
-        'Borró conversación',
-        `Eliminó historial completo de mensajes (${convId}).`
+        tt('ai.toast.deletedTitle'),
+        convId
       ),
     }));
     if (activeConversationId === convId) {
       setActiveConversationId(null);
     }
     triggerDemoToast(
-      'Conversación borrada',
-      'La conversación y sus mensajes han sido eliminados.',
+      tt('ai.toast.deletedTitle'),
+      tt('ai.toast.deletedDesc'),
       'info'
     );
   };
 
   const subTabs: Array<{ id: AgentSectionTab; label: string; count?: number }> = [
-    { id: 'resumen', label: 'Resumen' },
+    { id: 'resumen', label: tt('ai.tab.summary') },
     {
       id: 'conversaciones',
-      label: 'Conversaciones',
+      label: tt('ai.tab.conversations'),
       count:
         waitingForHumanCount + pendingActionsCount > 0
           ? waitingForHumanCount + pendingActionsCount
           : undefined,
     },
-    { id: 'ajustes', label: 'Ajustes' },
+    { id: 'ajustes', label: tt('ai.tab.settings') },
     {
       id: 'calidad',
-      label: 'Revisión y calidad',
+      label: tt('ai.tab.quality'),
       count: pendingReviewCount > 0 ? pendingReviewCount : undefined,
     },
-    { id: 'privacidad', label: 'Privacidad' },
+    { id: 'privacidad', label: tt('ai.tab.privacy') },
   ];
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* Cabecera unificada */}
       <AdminSectionHeader
-        title="Agente IA"
+        title={tt('ai.title')}
         showVenueChip={false}
         rightSlot={
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
             <span>
               {currentDataset.ajustes_del_agente.motor_ia === 'ia_propia'
-                ? 'IA Propia'
-                : 'Setmio IA'}
+                ? tt('ai.engine.own')
+                : tt('ai.engine.setmio')}
             </span>
             <span className="text-[#64748B]">{' '}·{' '}</span>
             <span className="tabular-nums text-[#64748B] dark:text-slate-300">
-              {liveContext.courtsCount} {liveContext.courtsCount === 1 ? 'pista en vivo' : 'pistas en vivo'}
+              {tt(
+                liveContext.courtsCount === 1
+                  ? 'ai.courtsLiveOne'
+                  : 'ai.courtsLiveMany',
+                { count: liveContext.courtsCount }
+              )}
             </span>
           </span>
         }
       />
 
       {/* Navegación interna estilo global */}
-      <nav aria-label="Secciones de Agente IA">
+      <nav aria-label={tt('ai.navAria')}>
         <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={activeSubTab} trackClassName="flex items-center gap-2">
           {subTabs.map((tab) => {
             const isActive = activeSubTab === tab.id;
@@ -996,7 +1036,7 @@ export function AdminAIAgent() {
                 className="min-h-[40px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold inline-flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                <span>Volver al chat</span>
+                <span>{tt('ai.backToChat')}</span>
               </button>
             </div>
           )}

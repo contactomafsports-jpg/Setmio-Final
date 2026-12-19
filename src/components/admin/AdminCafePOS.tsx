@@ -66,13 +66,13 @@ import {
   useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity, getTodayIso, getRelativeIsoDate } from '../../lib/format';
+import { formatTime24h, getTodayIso, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
+import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag } from '../../lib/adminI18n';
 import {
   computeBookingPaymentBreakdown,
   extractBookingDateIso,
   getShopProductVenueStock,
-  PAYMENT_CHANNEL_LABELS,
   resolveTransactionChannel,
 } from '../../lib/demoMetrics';
 import {
@@ -93,13 +93,96 @@ const SHOP_CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CAFE_PRESET_PRODUCT_IMAGES = [
-  { label: 'Bebida / Agua', url: SETMIO_TPV_PLACEHOLDERS.Bebidas },
-  { label: 'Cafetería', url: SETMIO_TPV_PLACEHOLDERS['Café'] },
-  { label: 'Bocadillo / Tosta', url: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
-  { label: 'Snack / Barrita', url: SETMIO_TPV_PLACEHOLDERS.Snacks },
-  { label: 'Bolas / Overgrip', url: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
-  { label: 'Reserva Pista', url: SETMIO_TPV_PLACEHOLDERS['Reserva Pista'] },
+  { key: 'pos.preset.drink', label: 'Bebida / Agua', url: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { key: 'pos.preset.cafe', label: 'Cafetería', url: SETMIO_TPV_PLACEHOLDERS['Café'] },
+  { key: 'pos.preset.sandwich', label: 'Bocadillo / Tosta', url: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
+  { key: 'pos.preset.snack', label: 'Snack / Barrita', url: SETMIO_TPV_PLACEHOLDERS.Snacks },
+  { key: 'pos.preset.balls', label: 'Bolas / Overgrip', url: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
+  { key: 'pos.preset.booking', label: 'Reserva Pista', url: SETMIO_TPV_PLACEHOLDERS['Reserva Pista'] },
 ];
+
+const localizePosCategory = (cat: string | undefined, lang: string | undefined): string => {
+  if (!cat) return '';
+  if (cat.startsWith('Tienda · ')) {
+    const rest = cat.slice('Tienda · '.length);
+    return `${adminT(lang, 'pos.origin.shop')} · ${localizeShopCategoryLabel(rest, lang)}`;
+  }
+  const key = `pos.cat.${cat}`;
+  const translated = adminT(lang, key);
+  return translated === key ? cat : translated;
+};
+
+const localizeShopCategoryLabel = (cat: string | undefined, lang: string | undefined): string => {
+  if (!cat) return '';
+  const lower = cat.toLowerCase();
+  const map: Record<string, string> = {
+    palas: 'palas',
+    zapatillas: 'zapatillas',
+    paleteros: 'paleteros',
+    ropa: 'ropa',
+    accesorios: 'accesorios',
+  };
+  const key = map[lower];
+  return key ? adminT(lang, `pos.shopCat.${key}`) : cat;
+};
+
+const localizePosPaymentLabel = (raw: string | undefined, lang: string | undefined): string => {
+  if (!raw) return '';
+  const low = raw.toLowerCase();
+  if (low === 'efectivo' || low === 'cash') return adminT(lang, 'pos.pm.cash');
+  if (low === 'datáfono' || low === 'datafono' || low === 'card') return adminT(lang, 'pos.pm.card');
+  if (low.includes('tarjeta')) return adminT(lang, 'pos.pm.cardSlash');
+  if (low.includes('online') || low.includes('web')) return adminT(lang, 'pos.pm.online');
+  if (low.includes('app') || low === 'push_charge') return adminT(lang, 'pos.pm.push_charge');
+  if (low.includes('monedero') || low === 'member_wallet') return adminT(lang, 'pos.pm.member_wallet');
+  if (low.includes('bizum')) return adminT(lang, 'pos.pm.bizum');
+  if (low === 'tpv') return adminT(lang, 'pos.pm.tpv');
+  return raw;
+};
+
+const localizePosShift = (shift: string | undefined, lang: string | undefined): string => {
+  if (!shift) return '';
+  const low = shift.toLowerCase();
+  if (low.includes('mañana')) return adminT(lang, 'pos.shift.morning');
+  if (low.includes('tarde')) return adminT(lang, 'pos.shift.afternoon');
+  if (low.includes('noche')) return adminT(lang, 'pos.shift.night');
+  if (low.includes('activo')) return adminT(lang, 'pos.shift.active');
+  return shift;
+};
+
+const localizePosOrigin = (origin: string | undefined, lang: string | undefined): string => {
+  if (!origin) return '';
+  const low = origin.toLowerCase();
+  if (low === 'tienda' || low === 'shop') return adminT(lang, 'pos.origin.shop');
+  if (low === 'reserva' || low === 'booking') return adminT(lang, 'pos.origin.booking');
+  if (low === 'monedero' || low === 'wallet') return adminT(lang, 'pos.origin.wallet');
+  if (low === 'tpv' || low === 'pos') return adminT(lang, 'pos.origin.tpv');
+  return origin;
+};
+
+const localizePosDateLabel = (dateStr: string | undefined, lang: string | undefined): string => {
+  if (!dateStr || dateStr === 'Hoy') return adminT(lang, 'pos.payments.dateToday');
+  if (dateStr === 'Ayer') return adminT(lang, 'pos.payments.dateYesterday');
+  return dateStr;
+};
+
+const localizePosCustomerFallback = (name: string | undefined, lang: string | undefined): string => {
+  if (!name || name === 'Cliente Mostrador') return adminT(lang, 'pos.defaultCustomer');
+  return name;
+};
+
+const localizePosCashierFallback = (name: string | undefined, lang: string | undefined, short = false): string => {
+  if (!name || name === 'Recepción Mostrador') return adminT(lang, short ? 'pos.defaultCashierShort' : 'pos.defaultCashier');
+  if (name === 'Recepción') return adminT(lang, 'pos.defaultCashierShort');
+  return name;
+};
+
+const formatPosItemsCount = (count: number, lang: string | undefined, short = false): string => {
+  const unit = short
+    ? adminT(lang, count === 1 ? 'pos.unit.artShortOne' : 'pos.unit.artShortMany')
+    : adminT(lang, count === 1 ? 'pos.unit.itemOne' : 'pos.unit.itemMany');
+  return `${count} ${unit}`;
+};
 
 interface LinkedChargeMeta {
   bookingId?: string;
@@ -149,6 +232,8 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     selectedVenueId,
     adminLanguage,
   } = useApp();
+  const pt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const fmtMoney = (amount: number, decimals = 2) => formatAdminCurrency(adminLanguage, amount, 'EUR', decimals);
 
   const concreteVenues = useMemo(
     () => getAccessibleVenues().filter((v) => v.id !== 'all'),
@@ -219,13 +304,13 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     setProductFormData((prev) => ({ ...prev, category: clean }));
     setShowInlineNewCategory(false);
     setInlineCategoryName('');
-    triggerDemoToast('Categoría creada', `Categoría "${clean}" añadida y seleccionada.`, 'success');
+    triggerDemoToast(pt('pos.toast.catCreatedTitle'), pt('pos.toast.catSelectedDesc', { name: clean }), 'success');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!productFormData.name.trim()) {
-      triggerDemoToast('Error', 'El nombre del producto es obligatorio.', 'warning');
+      triggerDemoToast(pt('pos.toast.error'), pt('pos.toast.nameRequired'), 'warning');
       return;
     }
 
@@ -244,7 +329,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         venueId: productFormData.venueId,
         venueName,
       });
-      triggerDemoToast('Producto actualizado', `"${productFormData.name.trim()}" actualizado en el catálogo.`, 'success');
+      triggerDemoToast(pt('pos.toast.prodUpdatedTitle'), pt('pos.toast.prodUpdatedDesc', { name: productFormData.name.trim() }), 'success');
     } else {
       addCafeProduct({
         name: productFormData.name.trim(),
@@ -257,7 +342,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         venueId: productFormData.venueId,
         venueName,
       });
-      triggerDemoToast('Producto añadido', `"${productFormData.name.trim()}" disponible en TPV.`, 'success');
+      triggerDemoToast(pt('pos.toast.prodAddedTitle'), pt('pos.toast.prodAddedDesc', { name: productFormData.name.trim() }), 'success');
     }
 
     handleClose();
@@ -267,11 +352,11 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     <AdminFormSheet
       isOpen={isOpen}
       onClose={handleClose}
-      title={editingProduct ? 'Editar producto TPV' : 'Nuevo producto TPV'}
-      eyebrow="TPV / Caja"
-      summaryLeft={`${productFormData.category} · ${Number(productFormData.stock) || 0} uds`}
-      summaryRight={formatEuro(Number(productFormData.price) || 0)}
-      submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
+      title={editingProduct ? pt('pos.form.titleEdit') : pt('pos.form.titleNew')}
+      eyebrow={pt('pos.form.eyebrow')}
+      summaryLeft={`${localizePosCategory(productFormData.category, adminLanguage)} · ${Number(productFormData.stock) || 0} ${pt('pos.unit.plural')}`}
+      summaryRight={fmtMoney(Number(productFormData.price) || 0)}
+      submitLabel={editingProduct ? pt('pos.form.saveEdit') : pt('pos.form.saveNew')}
       formId="new-cafe-product-sheet-form"
     >
       <form
@@ -279,17 +364,17 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         onSubmit={handleSubmit}
         className={ADMIN_FORM_SECTION_CLASS}
       >
-        <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Ficha de producto TPV</h3>
+        <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{pt('pos.form.sectionTitle')}</h3>
         <div>
           <label className={ADMIN_FORM_LABEL_CLASS}>
-            Nombre del Producto <span className="text-rose-500">*</span>
+            {pt('pos.form.name')} <span className="text-rose-500">*</span>
           </label>
           <input
             type="text"
             required
             value={productFormData.name}
             onChange={(e) => setProductFormData({ ...productFormData, name: e.target.value })}
-            placeholder="Ej: Zumo de Naranja Natural"
+            placeholder={pt('pos.form.namePh')}
             className={`${ADMIN_INPUT_CLASS} font-semibold`}
           />
         </div>
@@ -297,7 +382,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className={`${ADMIN_FORM_LABEL_CLASS} mb-0`}>
-              Categoría <span className="text-rose-500">*</span>
+              {pt('pos.form.category')} <span className="text-rose-500">*</span>
             </label>
             <button
               type="button"
@@ -305,11 +390,11 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               className="min-h-[36px] px-3 rounded-full text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center gap-1 cursor-pointer transition"
             >
               {showInlineNewCategory ? (
-                <span>Cancelar</span>
+                <span>{pt('pos.form.cancel')}</span>
               ) : (
                 <>
                   <Plus className="w-3 h-3 stroke-[2.5]" />
-                  <span>Añadir categoría</span>
+                  <span>{pt('pos.form.addCat')}</span>
                 </>
               )}
             </button>
@@ -319,7 +404,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Nombre de la nueva categoría..."
+                placeholder={pt('pos.form.newCatPh')}
                 value={inlineCategoryName}
                 onChange={(e) => setInlineCategoryName(e.target.value)}
                 className={`${ADMIN_INPUT_CLASS} flex-1 border-[#0B1A2D] dark:border-[#B7F229] font-semibold`}
@@ -330,7 +415,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
                 className="min-h-[46px] px-5 py-2.5 bg-[#0B1A2D] hover:bg-[#132A45] text-white rounded-full font-bold text-[13px] flex items-center gap-1.5 cursor-pointer shrink-0 transition"
               >
                 <Check className="w-3.5 h-3.5 text-[#B7F229]" />
-                <span>Crear</span>
+                <span>{pt('pos.form.create')}</span>
               </button>
             </div>
           ) : (
@@ -342,7 +427,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
             >
               {categoryOptions.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {localizePosCategory(c, adminLanguage)}
                 </option>
               ))}
             </select>
@@ -352,7 +437,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         <div className="grid grid-cols-2 gap-3.5">
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Precio (€) <span className="text-rose-500">*</span>
+              {pt('pos.form.price')} <span className="text-rose-500">*</span>
             </label>
             <input
               type="number"
@@ -367,7 +452,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Stock Inicial (uds)
+              {pt('pos.form.stock')}
             </label>
             <input
               type="number"
@@ -382,7 +467,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         {concreteVenues.length > 0 && (
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Sede Asignada
+              {pt('pos.form.venue')}
             </label>
             <select
               value={productFormData.venueId}
@@ -400,14 +485,14 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
 
         <div className="space-y-2.5">
           <label className={ADMIN_FORM_LABEL_CLASS}>
-            Imagen del Producto
+            {pt('pos.form.image')}
           </label>
 
           {productFormData.imageUrl && (
             <div className="relative rounded-[20px] overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] h-36 flex items-center justify-center">
               <img
                 src={productFormData.imageUrl}
-                alt="Vista previa"
+                alt={pt('pos.form.imgPreviewAlt')}
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = getSetmioProductPlaceholder(productFormData.category);
@@ -418,7 +503,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
                 type="button"
                 onClick={() => setProductFormData({ ...productFormData, imageUrl: '' })}
                 className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white transition cursor-pointer"
-                title="Eliminar imagen"
+                title={pt('pos.form.removeImgTitle')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -427,12 +512,12 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
 
           <div>
             <span className={`${ADMIN_FORM_HELPER_CLASS} block mb-1.5`}>
-              Presets de imagen recomendados
+              {pt('pos.form.presetsHint')}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {CAFE_PRESET_PRODUCT_IMAGES.map((imgItem) => (
                 <button
-                  key={imgItem.label}
+                  key={imgItem.key}
                   type="button"
                   onClick={() => setProductFormData({ ...productFormData, imageUrl: imgItem.url })}
                   className={`min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold border transition cursor-pointer ${
@@ -441,7 +526,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                   }`}
                 >
-                  {imgItem.label}
+                  {pt(imgItem.key)}
                 </button>
               ))}
             </div>
@@ -452,12 +537,12 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               type="url"
               value={productFormData.imageUrl}
               onChange={(e) => setProductFormData({ ...productFormData, imageUrl: e.target.value })}
-              placeholder="URL de imagen (https://...)"
+              placeholder={pt('pos.form.imgUrlPh')}
               className={`${ADMIN_INPUT_CLASS} flex-1`}
             />
             <label className="min-h-[46px] px-4 py-2.5 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold rounded-full cursor-pointer flex items-center gap-1.5 shrink-0 transition text-[13px] border border-[#E5E7EB] dark:border-[#1A314D]">
               <Upload className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <span>Subir</span>
+              <span>{pt('pos.form.upload')}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -516,6 +601,9 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const { adminLanguage } = useApp();
+  const pt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const fmtMoney = (amount: number, decimals = 2) => formatAdminCurrency(adminLanguage, amount, 'EUR', decimals);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [failedMediaUrls, setFailedMediaUrls] = useState<Record<string, boolean>>({});
   const [isFullscreenMediaOpen, setIsFullscreenMediaOpen] = useState(false);
@@ -611,17 +699,17 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
   const stockUnit =
     typeof extendedProduct.unit === 'string' && extendedProduct.unit.trim()
       ? extendedProduct.unit.trim()
-      : 'uds';
+      : pt('pos.unit.plural');
   const isOutOfStock = stockCount === 0;
   const isLowStock = stockCount > 0 && stockCount <= 5;
 
   const isFeaturedOnPos = product.isFeatured !== false;
   const statusText =
     product.active === false
-      ? 'Inactivo'
+      ? pt('pos.status.inactive')
       : isFeaturedOnPos
-        ? 'Activo · Destacado'
-        : 'Activo';
+        ? pt('pos.status.activeFeatured')
+        : pt('pos.status.active');
 
   const rawVat = extendedProduct.iva ?? extendedProduct.taxRate ?? extendedProduct.vat;
   const vatValue =
@@ -722,8 +810,8 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
                 type="button"
                 onClick={() => setIsFullscreenMediaOpen(true)}
                 className="w-full h-full relative block group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]"
-                title="Ampliar imagen"
-                aria-label={`Ver ${product.name} a pantalla completa`}
+                title={pt('pos.detail.zoomTitle')}
+                aria-label={pt('pos.detail.zoomAria', { name: product.name })}
               >
                 {activeMedia.type === 'video' ? (
                   <>
@@ -763,10 +851,10 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
               {product.name}
             </h2>
             <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
-              {product.category}
+              {localizePosCategory(product.category, adminLanguage)}
             </p>
             <div className="text-[22px] sm:text-[24px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1.5">
-              {formatEuro(product.price)}
+              {fmtMoney(product.price)}
             </div>
           </div>
 
@@ -774,7 +862,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
             type="button"
             onClick={onClose}
             className="w-11 h-11 min-w-[44px] min-h-[44px] -mt-1 -mr-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
-            aria-label="Cerrar"
+            aria-label={pt('pos.detail.close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -796,7 +884,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
                     key={`${item.url}-${idx}`}
                     type="button"
                     onClick={() => setActiveMediaIndex(idx)}
-                    aria-label={`Ver multimedia ${idx + 1}`}
+                    aria-label={pt('pos.detail.viewMedia', { index: idx + 1 })}
                     aria-pressed={isSelected}
                     className={`w-14 h-14 rounded-[12px] overflow-hidden shrink-0 border-2 transition cursor-pointer bg-[#F5F7F8] dark:bg-[#071220] relative ${
                       isSelected
@@ -841,17 +929,17 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
           <div className="border-t border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
             <div className="py-3.5 flex items-center justify-between gap-4">
               <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
-                Stock
+                {pt('pos.detail.stock')}
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 {isOutOfStock && (
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/12 text-rose-600 dark:text-rose-400">
-                    Sin stock
+                    {pt('pos.noStock')}
                   </span>
                 )}
                 {isLowStock && (
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-white border border-[#8B5CF6]/30">
-                    Stock bajo
+                    {pt('pos.lowStock')}
                   </span>
                 )}
                 <span className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
@@ -862,7 +950,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
 
             <div className="py-3.5 flex items-center justify-between gap-4">
               <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
-                Estado
+                {pt('pos.detail.status')}
               </span>
               <span
                 className={`text-[13.5px] font-bold ${
@@ -878,7 +966,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
             {venueLabel && (product.venueId || product.venueName) && (
               <div className="py-3.5 flex items-center justify-between gap-4">
                 <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
-                  Sede
+                  {pt('pos.detail.venue')}
                 </span>
                 <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white text-right truncate">
                   {venueLabel}
@@ -889,7 +977,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
             {vatValue && (
               <div className="py-3.5 flex items-center justify-between gap-4">
                 <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
-                  IVA
+                  {pt('pos.detail.vat')}
                 </span>
                 <span className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
                   {vatValue}
@@ -900,7 +988,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
             {referenceValue && (
               <div className="py-3.5 flex items-center justify-between gap-4">
                 <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
-                  Referencia
+                  {pt('pos.detail.ref')}
                 </span>
                 <span className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
                   {referenceValue}
@@ -917,14 +1005,14 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
             onClick={() => onDelete(product)}
             className="min-h-[48px] px-4 rounded-full text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 transition cursor-pointer shrink-0 inline-flex items-center justify-center"
           >
-            Eliminar
+            {pt('pos.detail.delete')}
           </button>
           <button
             type="button"
             onClick={() => onEdit(product)}
             className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-[0.98] inline-flex items-center justify-center"
           >
-            Editar producto
+            {pt('pos.detail.edit')}
           </button>
         </div>
       </div>
@@ -934,7 +1022,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Vista completa de ${product.name}`}
+          aria-label={pt('pos.detail.fullViewAria', { name: product.name })}
           className="fixed inset-0 z-[120] bg-[#071220]/95 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={(e) => {
             e.stopPropagation();
@@ -948,7 +1036,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
               setIsFullscreenMediaOpen(false);
             }}
             className="fixed top-4 right-4 z-[125] w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white/12 hover:bg-white/22 border border-white/20 text-white flex items-center justify-center transition cursor-pointer"
-            aria-label="Cerrar vista completa"
+            aria-label={pt('pos.detail.closeFullAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -1023,6 +1111,8 @@ export const AdminCafePOS: React.FC<{
     t,
     adminLanguage,
   } = useApp();
+  const pt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const fmtMoney = (amount: number, decimals = 2) => formatAdminCurrency(adminLanguage, amount, 'EUR', decimals);
 
   const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
 
@@ -1079,7 +1169,7 @@ export const AdminCafePOS: React.FC<{
 
     // 1. Efectivo
     if (configuredMethods ? configuredMethods.cash !== false : true) {
-      list.push({ id: 'cash', label: 'Efectivo', icon: Banknote });
+      list.push({ id: 'cash', label: adminT(adminLanguage, 'pos.pm.cash'), icon: Banknote });
     }
     // 2. Datáfono (unificado TPV físico / Stripe Terminal)
     if (
@@ -1087,22 +1177,22 @@ export const AdminCafePOS: React.FC<{
         ? configuredMethods.manualPos !== false || configuredMethods.stripeTerminal !== false
         : true
     ) {
-      list.push({ id: 'card', label: 'Datáfono', icon: CreditCard });
+      list.push({ id: 'card', label: adminT(adminLanguage, 'pos.pm.card'), icon: CreditCard });
     }
     // 3. Cobro App
     if (configuredMethods ? configuredMethods.pushCharge !== false : true) {
-      list.push({ id: 'push_charge', label: 'Cobro App', icon: Smartphone });
+      list.push({ id: 'push_charge', label: adminT(adminLanguage, 'pos.pm.push_charge'), icon: Smartphone });
     }
     // 4. Monedero
     if (configuredMethods ? configuredMethods.wallet !== false : true) {
-      list.push({ id: 'member_wallet', label: 'Monedero', icon: Wallet });
+      list.push({ id: 'member_wallet', label: adminT(adminLanguage, 'pos.pm.member_wallet'), icon: Wallet });
     }
 
     if (list.length === 0) {
-      list.push({ id: 'cash', label: 'Efectivo', icon: Banknote });
+      list.push({ id: 'cash', label: adminT(adminLanguage, 'pos.pm.cash'), icon: Banknote });
     }
     return list;
-  }, [configuredMethods]);
+  }, [configuredMethods, adminLanguage]);
 
   useEffect(() => {
     if (availablePaymentMethods.length > 0 && !availablePaymentMethods.some((m) => m.id === paymentMethod)) {
@@ -1506,10 +1596,10 @@ export const AdminCafePOS: React.FC<{
       customers.map((c) => ({
         id: c.id,
         name: c.name,
-        memberNum: c.memberNum || (c.isMember ? 'Socio' : 'Casual'),
+        memberNum: c.memberNum || (c.isMember ? adminT(adminLanguage, 'pos.memberBadge') : adminT(adminLanguage, 'pos.casualBadge')),
         balance: c.balance ?? 0,
       })),
-    [customers]
+    [customers, adminLanguage]
   );
 
   // 1. Detect and Preload pending charge from Booking Drawer / Agenda
@@ -1538,13 +1628,14 @@ export const AdminCafePOS: React.FC<{
       ]);
 
       triggerDemoToast(
-        'Cobro Precargado en TPV',
-        `${posPendingCharge.concept} (${formatEuro(posPendingCharge.amount)}) cargado en el ticket.`,
+        pt('pos.toast.preloadedTitle'),
+        pt('pos.toast.preloadedDesc', { concept: posPendingCharge.concept, amount: fmtMoney(posPendingCharge.amount) }),
         'success'
       );
 
       setPosPendingCharge(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posPendingCharge, setPosPendingCharge, triggerDemoToast]);
 
   // Product categories management
@@ -1576,12 +1667,12 @@ export const AdminCafePOS: React.FC<{
     const clean = newCategoryName.trim();
     if (!clean) return;
     if (customCategories.some((c) => c.toLowerCase() === clean.toLowerCase())) {
-      triggerDemoToast('Aviso', 'Esta categoría ya existe.', 'warning');
+      triggerDemoToast(pt('pos.toast.notice'), pt('pos.toast.catExists'), 'warning');
       return;
     }
     setCustomCategories((prev) => [...prev, clean]);
     setNewCategoryName('');
-    triggerDemoToast('Categoría Creada', `Categoría "${clean}" añadida con éxito.`, 'success');
+    triggerDemoToast(pt('pos.toast.catCreatedTitle'), pt('pos.toast.catCreatedDesc', { name: clean }), 'success');
   };
 
   const handleSaveEditCategory = (oldName: string) => {
@@ -1594,20 +1685,20 @@ export const AdminCafePOS: React.FC<{
     if (activeCategory === oldName) setActiveCategory(clean);
     setEditingCategoryOld(null);
     setEditingCategoryNew('');
-    triggerDemoToast('Categoría Actualizada', `Renombrada a "${clean}".`, 'success');
+    triggerDemoToast(pt('pos.toast.catUpdatedTitle'), pt('pos.toast.catUpdatedDesc', { name: clean }), 'success');
   };
 
   const handleDeleteCategory = (catName: string) => {
     setCustomCategories((prev) => prev.filter((c) => c !== catName));
     if (activeCategory === catName) setActiveCategory('all');
-    triggerDemoToast('Categoría Eliminada', `Categoría "${catName}" eliminada.`, 'success');
+    triggerDemoToast(pt('pos.toast.catDeletedTitle'), pt('pos.toast.catDeletedDesc', { name: localizePosCategory(catName, adminLanguage) }), 'success');
   };
 
   // Añadir producto rápido dentro de una categoría en su modal
   const handleAddProductToCategorySubmit = (e: React.FormEvent, catName: string) => {
     e.preventDefault();
     if (!catProductForm.name.trim()) {
-      triggerDemoToast('Error', 'El nombre del producto es obligatorio.', 'warning');
+      triggerDemoToast(pt('pos.toast.error'), pt('pos.toast.nameRequired'), 'warning');
       return;
     }
 
@@ -1623,7 +1714,7 @@ export const AdminCafePOS: React.FC<{
       venueName: formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId),
     });
 
-    triggerDemoToast('Producto Añadido', `"${catProductForm.name}" incorporado a la categoría ${catName}.`, 'success');
+    triggerDemoToast(pt('pos.toast.prodAddedTitle'), pt('pos.toast.prodAddedCatDesc', { name: catProductForm.name, cat: localizePosCategory(catName, adminLanguage) }), 'success');
     setAddingProductToCat(null);
     setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
   };
@@ -1719,8 +1810,8 @@ export const AdminCafePOS: React.FC<{
 
     if (venueStockCount <= 0) {
       triggerDemoToast(
-        'Sin stock en sede',
-        `"${shopProd.name}" no tiene unidades disponibles en ${venueNameLabel}.`,
+        pt('pos.toast.noStockVenueTitle'),
+        pt('pos.toast.noStockVenueDesc', { name: shopProd.name, venue: venueNameLabel }),
         'warning'
       );
       return;
@@ -1728,8 +1819,8 @@ export const AdminCafePOS: React.FC<{
 
     if (existingQty >= venueStockCount) {
       triggerDemoToast(
-        'Stock máximo alcanzado',
-        `Solo quedan ${venueStockCount} ud. de "${shopProd.name}" en ${venueNameLabel}.`,
+        pt('pos.toast.maxStockTitle'),
+        pt('pos.toast.maxStockDesc', { count: venueStockCount, name: shopProd.name, venue: venueNameLabel }),
         'warning'
       );
       return;
@@ -1788,8 +1879,8 @@ export const AdminCafePOS: React.FC<{
             resolvedLocalPosVenueId
           );
           triggerDemoToast(
-            'Stock máximo alcanzado',
-            `Solo hay ${avail} ud. disponibles de "${targetLine.product.name}" en ${venueNameLabel}.`,
+            pt('pos.toast.maxStockTitle'),
+            pt('pos.toast.maxStockDesc', { count: avail, name: targetLine.product.name, venue: venueNameLabel }),
             'warning'
           );
           return;
@@ -1910,8 +2001,8 @@ export const AdminCafePOS: React.FC<{
     }
 
     triggerDemoToast(
-      'Venta Cobrada en TPV',
-      `Ticket #${createdTx.id} emitido en ${chosenVenueName} por ${formatEuro(cartTotal)} (${methodLabel}).`,
+      pt('pos.toast.salePaidTitle'),
+      pt('pos.toast.salePaidDesc', { id: createdTx.id, venue: chosenVenueName, amount: fmtMoney(cartTotal), method: methodLabel }),
       'success'
     );
     setIsChargeConfirmOpen(false);
@@ -1920,9 +2011,11 @@ export const AdminCafePOS: React.FC<{
 
   // Assign Full Booking to Cart
   const handleAssignFullBooking = (booking: Booking) => {
+    const startH = booking.startTime.split('T')[1]?.slice(0, 5) || '';
+    const courtLabel = localizeCourtName(booking.courtName, adminLanguage);
     const itemProd: CafeProduct = {
       id: `booking-${booking.id}-${Date.now()}`,
-      name: `Reserva ${localizeCourtName(booking.courtName, adminLanguage)} (${booking.startTime.split('T')[1]?.slice(0, 5) || ''}) — Pago Total`,
+      name: pt('pos.assign.bookingLineName', { court: courtLabel, time: startH }),
       price: booking.totalPrice,
       category: 'Reserva Pista',
       active: true,
@@ -1942,14 +2035,15 @@ export const AdminCafePOS: React.FC<{
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Reserva Asignada a TPV', `${localizeCourtName(booking.courtName, adminLanguage)} (${formatEuro(booking.totalPrice)}) añadida al ticket actual.`, 'success');
+    triggerDemoToast(pt('pos.toast.bookingAssignedTitle'), pt('pos.toast.bookingAssignedDesc', { court: courtLabel, amount: fmtMoney(booking.totalPrice) }), 'success');
   };
 
   // Assign Split Participant to Cart
   const handleAssignParticipant = (booking: Booking, p: { name: string; amount: number; paid: boolean }) => {
+    const courtLabel = localizeCourtName(booking.courtName, adminLanguage);
     const itemProd: CafeProduct = {
       id: `split-${booking.id}-${p.name}-${Date.now()}`,
-      name: `Reserva ${localizeCourtName(booking.courtName, adminLanguage)} — Cuota ${p.name} (1/4)`,
+      name: pt('pos.assign.splitLineName', { court: courtLabel, name: p.name }),
       price: p.amount || booking.totalPrice / 4,
       category: 'Reserva Pista',
       active: true,
@@ -1970,7 +2064,7 @@ export const AdminCafePOS: React.FC<{
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Cuota Asignada a TPV', `Cuota de ${p.name} (${formatEuro(itemProd.price)}) añadida al ticket.`, 'success');
+    triggerDemoToast(pt('pos.toast.shareAssignedTitle'), pt('pos.toast.shareAssignedDesc', { name: p.name, amount: fmtMoney(itemProd.price) }), 'success');
   };
 
   // Assign Wallet Top-up
@@ -1978,13 +2072,13 @@ export const AdminCafePOS: React.FC<{
     if (!selectedWalletMember) return;
     const finalAmount = customWalletInput ? parseFloat(customWalletInput) : walletAmount;
     if (isNaN(finalAmount) || finalAmount <= 0) {
-      triggerDemoToast('Importe no válido', 'Introduce un importe válido para la recarga.', 'warning');
+      triggerDemoToast(pt('pos.toast.invalidAmountTitle'), pt('pos.toast.invalidAmountDesc'), 'warning');
       return;
     }
 
     const itemProd: CafeProduct = {
       id: `wallet-${selectedWalletMember.id}-${Date.now()}`,
-      name: `Recarga Monedero Socio (${selectedWalletMember.name} - #${selectedWalletMember.memberNum})`,
+      name: pt('pos.assign.walletLineName', { name: selectedWalletMember.name, num: selectedWalletMember.memberNum }),
       price: finalAmount,
       category: 'Monedero',
       active: true,
@@ -2006,7 +2100,7 @@ export const AdminCafePOS: React.FC<{
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Recarga Añadida al Ticket', `+${formatEuro(finalAmount)} para ${selectedWalletMember.name}.`, 'success');
+    triggerDemoToast(pt('pos.toast.walletAddedTitle'), pt('pos.toast.walletAddedDesc', { amount: fmtMoney(finalAmount), name: selectedWalletMember.name }), 'success');
   };
 
   const openPosTransactionDoc = (tx: POSTransactionItem, kind: 'ticket' | 'recibo') => {
@@ -2015,21 +2109,21 @@ export const AdminCafePOS: React.FC<{
       kind,
       id: `${kind}-${tx.id}`,
       number: kind === 'recibo' ? `REC-${tx.id}` : tx.id,
-      title: kind === 'recibo' ? `Recibo de cobro · ${tx.concept}` : `Ticket TPV · ${tx.concept}`,
+      title: kind === 'recibo' ? pt('pos.doc.receiptTitle', { concept: tx.concept }) : pt('pos.doc.ticketTitle', { concept: tx.concept }),
       subtitle: `${currentTenant.name} · ${formatVenueDisplayName(tx.venueName, tx.venueId)}`,
-      issueDate: `${tx.date || 'Hoy'} · ${tx.time}`,
+      issueDate: `${localizePosDateLabel(tx.date, adminLanguage)} · ${tx.time}`,
       statusLabel:
         resolvedStatus === 'pending'
-          ? 'Pendiente'
+          ? pt('pos.status.pending')
           : resolvedStatus === 'refunded'
-          ? 'Reembolsado'
-          : 'Cobrado',
+          ? pt('pos.status.refunded')
+          : pt('pos.status.paid'),
       statusTone: resolvedStatus === 'pending' ? 'pending' : 'paid',
       venueName: formatVenueDisplayName(tx.venueName, tx.venueId),
-      paymentMethodLabel: tx.paymentMethod,
+      paymentMethodLabel: localizePosPaymentLabel(tx.paymentMethod, adminLanguage),
       recipient: {
-        label: 'Cliente / Socio',
-        name: tx.customerName || 'Cliente Mostrador',
+        label: pt('pos.payDetail.customer'),
+        name: localizePosCustomerFallback(tx.customerName, adminLanguage),
       },
       items:
         tx.items && tx.items.length > 0
@@ -2038,9 +2132,9 @@ export const AdminCafePOS: React.FC<{
               description: item.name,
               subtitle: item.origin
                 ? item.category?.startsWith(item.origin)
-                  ? item.category
-                  : `${item.origin}${item.category ? ` · ${item.category}` : ''}`
-                : item.category || tx.shift,
+                  ? localizePosCategory(item.category, adminLanguage)
+                  : `${localizePosOrigin(item.origin, adminLanguage)}${item.category ? ` · ${localizePosCategory(item.category, adminLanguage)}` : ''}`
+                : localizePosCategory(item.category, adminLanguage) || localizePosShift(tx.shift, adminLanguage),
               quantity: item.qty,
               unitPrice: item.unitPrice,
               taxPercent: 10,
@@ -2057,11 +2151,11 @@ export const AdminCafePOS: React.FC<{
               },
             ],
       subtotal: Number((tx.amount / 1.1).toFixed(2)),
-      taxLabel: 'IVA incluido (10% / 21%)',
+      taxLabel: pt('pos.doc.taxLabel'),
       taxAmount: Number((tx.amount - tx.amount / 1.1).toFixed(2)),
       total: tx.amount,
-      notes: `Atendido por: ${tx.cashierName || currentUser?.name || 'Recepción Mostrador'}`,
-      shareRecipientHint: tx.customerName || 'cliente',
+      notes: pt('pos.doc.notes', { name: localizePosCashierFallback(tx.cashierName || currentUser?.name, adminLanguage) }),
+      shareRecipientHint: tx.customerName || pt('pos.defaultCustomer'),
     });
   };
 
@@ -2075,20 +2169,20 @@ export const AdminCafePOS: React.FC<{
       kind: 'ticket',
       id: `arqueo-${arqueoVenueFilter}`,
       number: `ARQ-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}`,
-      title: `Ticket de Arqueo · ${venueLabel}`,
-      subtitle: `${currentTenant.name} · Cierre de caja TPV`,
-      issueDate: `${new Date().toLocaleDateString('es-ES')} · Turno Activo`,
-      statusLabel: 'Turno Activo',
+      title: pt('pos.doc.arqueoTitle', { venue: venueLabel }),
+      subtitle: pt('pos.doc.arqueoSubtitle', { tenant: currentTenant.name }),
+      issueDate: pt('pos.doc.arqueoDate', { date: formatAdminDate(adminLanguage, new Date()) }),
+      statusLabel: pt('pos.shift.active'),
       statusTone: 'paid',
       venueName: venueLabel,
-      paymentMethodLabel: 'Resumen consolidado TPV',
+      paymentMethodLabel: pt('pos.doc.arqueoMethod'),
       items: [
-        { id: 'arq-card', description: 'Ventas Datáfono / Tarjeta', quantity: 1, unitPrice: Number(arqueoCardTotal.toFixed(2)), total: Number(arqueoCardTotal.toFixed(2)) },
-        { id: 'arq-cash', description: 'Ventas Efectivo en caja', quantity: 1, unitPrice: Number(arqueoCashTotal.toFixed(2)), total: Number(arqueoCashTotal.toFixed(2)) },
-        { id: 'arq-wallet', description: 'Cobros Saldo Monedero Socio', quantity: 1, unitPrice: Number(arqueoWalletTotal.toFixed(2)), total: Number(arqueoWalletTotal.toFixed(2)) },
+        { id: 'arq-card', description: pt('pos.doc.arqueoCard'), quantity: 1, unitPrice: Number(arqueoCardTotal.toFixed(2)), total: Number(arqueoCardTotal.toFixed(2)) },
+        { id: 'arq-cash', description: pt('pos.doc.arqueoCash'), quantity: 1, unitPrice: Number(arqueoCashTotal.toFixed(2)), total: Number(arqueoCashTotal.toFixed(2)) },
+        { id: 'arq-wallet', description: pt('pos.doc.arqueoWallet'), quantity: 1, unitPrice: Number(arqueoWalletTotal.toFixed(2)), total: Number(arqueoWalletTotal.toFixed(2)) },
       ],
       total: arqueoSalesTotal,
-      notes: `Responsable de caja: ${currentUser?.name || 'Recepción Mostrador'}`,
+      notes: pt('pos.doc.arqueoNotes', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) }),
       shareRecipientHint: currentTenant.contactEmail || currentTenant.name,
     });
   };
@@ -2098,11 +2192,11 @@ export const AdminCafePOS: React.FC<{
     const csvContent =
       'data:text/csv;charset=utf-8,' +
       [
-        ['Concepto', 'Metodo', 'Importe EUR'].join(','),
-        ['Ventas Tarjeta / TPV', 'Datáfono', arqueoCardTotal.toFixed(2)],
-        ['Ventas Efectivo', 'Caja Mostrador', arqueoCashTotal.toFixed(2)],
-        ['Cobros Saldo Socio', 'Monedero Club', arqueoWalletTotal.toFixed(2)],
-        ['TOTAL TURNO', 'Consolidado', arqueoSalesTotal.toFixed(2)],
+        [pt('pos.arqueo.csvConcept'), pt('pos.arqueo.csvMethod'), pt('pos.arqueo.csvAmount')].join(','),
+        [pt('pos.arqueo.csvCard'), pt('pos.pm.card'), arqueoCardTotal.toFixed(2)],
+        [pt('pos.arqueo.csvCash'), pt('pos.arqueo.csvCashMethod'), arqueoCashTotal.toFixed(2)],
+        [pt('pos.arqueo.csvWallet'), pt('pos.arqueo.csvWalletMethod'), arqueoWalletTotal.toFixed(2)],
+        [pt('pos.arqueo.csvTotal'), pt('pos.arqueo.csvConsolidated'), arqueoSalesTotal.toFixed(2)],
       ].join('\n');
 
     const encodedUri = encodeURI(csvContent);
@@ -2112,7 +2206,7 @@ export const AdminCafePOS: React.FC<{
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    triggerDemoToast('Informe Exportado', 'El desglose de cierre de caja se ha descargado en formato CSV.', 'success');
+    triggerDemoToast(pt('pos.arqueo.toastExportTitle'), pt('pos.arqueo.toastExportDesc'), 'success');
   };
 
   // Abrir sheet 94% de creación/edición de producto TPV sobre la vista actual
@@ -2169,8 +2263,8 @@ export const AdminCafePOS: React.FC<{
     const nextFeatured = prod.isFeatured === false;
     updateCafeProduct(prod.id, { isFeatured: nextFeatured });
     triggerDemoToast(
-      nextFeatured ? 'Añadido a Destacados' : 'Retirado de Destacados',
-      `"${prod.name}" ${nextFeatured ? 'ahora se muestra destacado' : 'se ha ocultado'} en el mostrador del TPV.`,
+      nextFeatured ? pt('pos.toast.featuredAddedTitle') : pt('pos.toast.featuredRemovedTitle'),
+      pt(nextFeatured ? 'pos.toast.featuredAddedDesc' : 'pos.toast.featuredRemovedDesc', { name: prod.name }),
       'info'
     );
   };
@@ -2179,7 +2273,7 @@ export const AdminCafePOS: React.FC<{
   const adjustStock = (prod: CafeProduct, delta: number) => {
     const newStock = Math.max(0, (prod.stock || 0) + delta);
     updateCafeProduct(prod.id, { stock: newStock });
-    triggerDemoToast('Stock Actualizado', `Existencias de "${prod.name}": ${newStock} uds.`, 'success');
+    triggerDemoToast(pt('pos.toast.stockUpdatedTitle'), pt('pos.toast.stockUpdatedDesc', { name: prod.name, stock: newStock }), 'success');
   };
 
   // Productos de la sede elegida (alimenta el dashboard KPI de Productos TPV)
@@ -2210,9 +2304,9 @@ export const AdminCafePOS: React.FC<{
   const activeCatalogVenueLabel = useMemo(
     () =>
       isAllPosVenues
-        ? 'Todas las sedes'
+        ? adminT(adminLanguage, 'pos.allVenues')
         : formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
-    [isAllPosVenues, selectedVenue, consultationVenueId]
+    [isAllPosVenues, selectedVenue, consultationVenueId, adminLanguage]
   );
 
   const posVenuePayments = useMemo(() => {
@@ -2336,15 +2430,15 @@ export const AdminCafePOS: React.FC<{
       {!isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="space-y-5">
           <AdminSectionHeader
-            title="TPV"
+            title={pt('pos.title')}
             allowAllVenues={!isReception}
             rightSlot={
               <button
                 type="button"
                 onClick={() => setIsQuickActionSheetOpen(true)}
                 className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                title="Acciones rápidas TPV"
-                aria-label="Acciones rápidas TPV"
+                title={pt('pos.quickActionsTitle')}
+                aria-label={pt('pos.quickActionsTitle')}
               >
                 <Plus className="w-5 h-5 stroke-2" />
               </button>
@@ -2356,28 +2450,30 @@ export const AdminCafePOS: React.FC<{
             density="compact"
             items={[
               {
-                label: 'Caja mostrador',
-                value: formatEuro(sessionSalesTotal),
+                label: pt('pos.kpi.counterCash'),
+                value: fmtMoney(sessionSalesTotal),
                 hint: isAllPosVenues
-                  ? 'Mostrador · Todas'
-                  : `Mostrador · ${formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId)}`,
+                  ? pt('pos.kpi.counterAll')
+                  : pt('pos.kpi.counterVenue', {
+                      venue: formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
+                    }),
                 icon: Euro,
                 accent: true,
               },
               {
-                label: 'Cobros',
-                value: `${activeShiftTodayTransactions.length} tickets`,
-                hint: 'Solo mostrador',
+                label: pt('pos.kpi.charges'),
+                value: pt('pos.kpi.ticketsCount', { count: activeShiftTodayTransactions.length }),
+                hint: pt('pos.kpi.counterOnly'),
                 icon: ShoppingBag,
               },
               {
-                label: 'Ticket medio',
-                value: formatEuro(
+                label: pt('pos.kpi.avgTicket'),
+                value: fmtMoney(
                   activeShiftTodayTransactions.length > 0
                     ? sessionSalesTotal / activeShiftTodayTransactions.length
                     : 0
                 ),
-                hint: 'Promedio mostrador',
+                hint: pt('pos.kpi.counterAvg'),
                 icon: Receipt,
               },
             ]}
@@ -2390,13 +2486,13 @@ export const AdminCafePOS: React.FC<{
             type="button"
             onClick={() => setAssignModalOpen(true)}
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
-            title="Asignar o vincular una reserva de pista"
+            title={pt('pos.action.assignBookingTitle')}
           >
             <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Calendar className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
-              Asignar Reserva
+              {pt('pos.action.assignBooking')}
             </span>
           </button>
 
@@ -2405,13 +2501,13 @@ export const AdminCafePOS: React.FC<{
             type="button"
             onClick={openTransactionsView}
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
-            title="Ver pagos consolidados de mostrador, online y app"
+            title={pt('pos.action.paymentsTitle')}
           >
             <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Receipt className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
-              Pagos
+              {pt('pos.action.payments')}
             </span>
             <span className="ml-auto text-xs px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] text-[#64748B] dark:text-slate-300 font-bold tabular-nums shrink-0 whitespace-nowrap">
               {posVenuePayments.length}
@@ -2423,13 +2519,13 @@ export const AdminCafePOS: React.FC<{
             type="button"
             onClick={openCatalogView}
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
-            title="Gestión de catálogo, existencias y productos destacados en mostrador"
+            title={pt('pos.action.productsTitle')}
           >
             <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
-              Productos
+              {pt('pos.action.products')}
             </span>
           </button>
 
@@ -2438,13 +2534,13 @@ export const AdminCafePOS: React.FC<{
             type="button"
             onClick={() => setArqueoModalOpen(true)}
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
-            title="Arqueo y cierre de turno"
+            title={pt('pos.action.cashCloseTitle')}
           >
             <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Calculator className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
-              Arqueo de Caja
+              {pt('pos.action.cashClose')}
             </span>
           </button>
         </div>
@@ -2456,32 +2552,32 @@ export const AdminCafePOS: React.FC<{
           ====================================================================== */}
       {isCatalogManagementOpen && isCatalogFiltersOpen && (
         <AdminFilterFormPage
-          eyebrow="Productos TPV"
+          eyebrow={pt('pos.catalog.title')}
           onBack={closeCatalogFiltersPage}
           onApply={applyCatalogFilters}
           onClear={clearCatalogFilters}
         >
           <AdminFilterOptionGrid
-            label="Categoría"
+            label={pt('pos.catalog.filterCategory')}
             value={draftCatalogCategory}
             onChange={setDraftCatalogCategory}
             options={[
-              { value: 'all', label: 'Todas' },
+              { value: 'all', label: pt('pos.catalog.filterAllF') },
               ...categories
                 .filter((c) => c !== 'all')
-                .map((c) => ({ value: c, label: c })),
+                .map((c) => ({ value: c, label: localizePosCategory(c, adminLanguage) })),
             ]}
           />
 
           <AdminFilterOptionGrid
-            label="Estado de stock"
+            label={pt('pos.catalog.filterStockStatus')}
             value={draftCatalogStock}
             onChange={(val) => setDraftCatalogStock(val as 'all' | 'in_stock' | 'low_stock' | 'out_of_stock')}
             options={[
-              { value: 'all', label: 'Todos' },
-              { value: 'in_stock', label: 'En stock (> 5 uds)' },
-              { value: 'low_stock', label: 'Stock bajo (1-5 uds)' },
-              { value: 'out_of_stock', label: 'Sin stock (0 uds)' },
+              { value: 'all', label: pt('pos.catalog.filterAllM') },
+              { value: 'in_stock', label: pt('pos.catalog.stockIn') },
+              { value: 'low_stock', label: pt('pos.catalog.stockLow') },
+              { value: 'out_of_stock', label: pt('pos.catalog.stockOut') },
             ]}
           />
         </AdminFilterFormPage>
@@ -2492,13 +2588,13 @@ export const AdminCafePOS: React.FC<{
           <div className="space-y-5">
             <AdminSectionHeader
               variant="secondary"
-              title="Productos TPV"
+              title={pt('pos.catalog.title')}
               allowAllVenues={!isReception}
               showVenueChip={true}
               onBack={closeCatalogView}
               rightDatum={
                 <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                  {filteredCatalogProducts.length} prod.
+                  {filteredCatalogProducts.length} {pt('pos.unit.prodShort')}
                 </span>
               }
               rightSlot={
@@ -2506,8 +2602,8 @@ export const AdminCafePOS: React.FC<{
                   type="button"
                   onClick={openNewProductModal}
                   className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                  title="Nuevo Producto"
-                  aria-label="Nuevo Producto"
+                  title={pt('pos.catalog.newProduct')}
+                  aria-label={pt('pos.catalog.newProduct')}
                 >
                   <Plus className="w-5 h-5 stroke-[2.5]" />
                 </button>
@@ -2517,35 +2613,43 @@ export const AdminCafePOS: React.FC<{
             <AdminKPIStrip
               items={[
                 {
-                  label: 'Productos',
+                  label: pt('pos.catalog.kpiProducts'),
                   value: String(venueCatalogProducts.length),
-                  hint: isAllPosVenues ? 'Todas las sedes' : `En ${activeCatalogVenueLabel}`,
+                  hint: isAllPosVenues
+                    ? pt('pos.allVenues')
+                    : pt('pos.catalog.kpiInVenue', { venue: activeCatalogVenueLabel }),
                   icon: Package,
                 },
                 {
-                  label: 'Destacados TPV',
+                  label: pt('pos.catalog.kpiFeatured'),
                   value: String(venueCatalogProducts.filter((p) => p.isFeatured !== false).length),
-                  hint: isAllPosVenues ? 'En mostrador' : `Mostrador ${activeCatalogVenueLabel}`,
+                  hint: isAllPosVenues
+                    ? pt('pos.catalog.kpiCounter')
+                    : pt('pos.catalog.kpiCounterVenue', { venue: activeCatalogVenueLabel }),
                   icon: Tag,
                   accent: true,
                 },
                 {
-                  label: 'Existencias',
-                  value: `${venueCatalogProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
-                  hint: isAllPosVenues ? 'Stock total' : `Stock en ${activeCatalogVenueLabel}`,
+                  label: pt('pos.catalog.kpiInventory'),
+                  value: `${venueCatalogProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} ${pt('pos.unit.plural')}`,
+                  hint: isAllPosVenues
+                    ? pt('pos.catalog.kpiTotalStock')
+                    : pt('pos.catalog.kpiVenueStock', { venue: activeCatalogVenueLabel }),
                   icon: Layers,
                 },
                 isReception
                   ? {
-                      label: 'Stock bajo',
+                      label: pt('pos.catalog.kpiLowStock'),
                       value: String(venueCatalogProducts.filter((p) => (p.stock || 0) <= 5).length),
-                      hint: `Stock ≤ 5 · ${activeCatalogVenueLabel}`,
+                      hint: pt('pos.catalog.kpiLowStockHint', { venue: activeCatalogVenueLabel }),
                       icon: Clock,
                     }
                   : {
-                      label: 'Valor inventario',
-                      value: formatEuro(venueCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
-                      hint: isAllPosVenues ? 'PVP total' : `PVP en ${activeCatalogVenueLabel}`,
+                      label: pt('pos.catalog.kpiValue'),
+                      value: fmtMoney(venueCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
+                      hint: isAllPosVenues
+                        ? pt('pos.catalog.kpiTotalPvp')
+                        : pt('pos.catalog.kpiVenuePvp', { venue: activeCatalogVenueLabel }),
                       icon: Euro,
                     },
               ]}
@@ -2555,13 +2659,13 @@ export const AdminCafePOS: React.FC<{
             <AdminSearchFilterRow
               searchValue={catalogSearch}
               onSearchChange={setCatalogSearch}
-              placeholder="Buscar artículo o categoría"
+              placeholder={pt('pos.catalog.searchPh')}
               onOpenFilters={openCatalogFiltersPage}
               activeFiltersCount={activeCatalogFiltersCount}
               filterAriaLabel={
                 activeCatalogFiltersCount > 0
-                  ? `Filtros de Productos TPV (${activeCatalogFiltersCount} activos)`
-                  : 'Filtros de Productos TPV'
+                  ? pt('pos.catalog.filterAriaCount', { count: activeCatalogFiltersCount })
+                  : pt('pos.catalog.filterAria')
               }
             />
 
@@ -2570,7 +2674,7 @@ export const AdminCafePOS: React.FC<{
               {filteredCatalogProducts.length === 0 ? (
                 <div className="p-10 text-center text-slate-500 dark:text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
                   <Package className="w-10 h-10 mx-auto opacity-40 text-slate-400" />
-                  <p>No hay productos que coincidan con la búsqueda o filtros.</p>
+                  <p>{pt('pos.catalog.empty')}</p>
                   {(catalogSearch || activeCatalogFiltersCount > 0) && (
                     <button
                       type="button"
@@ -2581,7 +2685,7 @@ export const AdminCafePOS: React.FC<{
                       }}
                       className={ADMIN_BTN_SECONDARY}
                     >
-                      Limpiar filtros
+                      {pt('pos.catalog.clearFilters')}
                     </button>
                   )}
                 </div>
@@ -2594,8 +2698,8 @@ export const AdminCafePOS: React.FC<{
                   );
                   const stockCount = Math.max(0, Number(prod.stock) || 0);
                   const stockLabelText = isAllPosVenues
-                    ? `Stock en ${itemVenueName}`
-                    : `Stock en ${activeCatalogVenueLabel}`;
+                    ? pt('pos.catalog.stockAt', { venue: itemVenueName })
+                    : pt('pos.catalog.stockAt', { venue: activeCatalogVenueLabel });
 
                   return (
                     <div
@@ -2634,7 +2738,7 @@ export const AdminCafePOS: React.FC<{
                               {prod.name}
                             </span>
                             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10px] uppercase shrink-0">
-                              {prod.category}
+                              {localizePosCategory(prod.category, adminLanguage)}
                             </span>
                             {isAllPosVenues && (
                               <span className="px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[10.5px] inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
@@ -2646,7 +2750,7 @@ export const AdminCafePOS: React.FC<{
 
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                              {formatEuro(prod.price)}
+                              {fmtMoney(prod.price)}
                             </span>
                             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                               · {stockLabelText}:{' '}
@@ -2659,7 +2763,7 @@ export const AdminCafePOS: React.FC<{
                                     : 'text-[#0B1A2D] dark:text-slate-200'
                                 }`}
                               >
-                                {stockCount} uds
+                                {stockCount} {pt('pos.unit.plural')}
                               </strong>
                             </span>
                           </div>
@@ -2680,7 +2784,7 @@ export const AdminCafePOS: React.FC<{
                               adjustStock(prod, -1);
                             }}
                             className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-black cursor-pointer text-xs transition shadow-2xs"
-                            title="Reducir stock (-1)"
+                            title={pt('pos.catalog.decStock')}
                           >
                             -
                           </button>
@@ -2694,7 +2798,7 @@ export const AdminCafePOS: React.FC<{
                               adjustStock(prod, 1);
                             }}
                             className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-black cursor-pointer text-xs transition shadow-2xs"
-                            title="Añadir stock (+1)"
+                            title={pt('pos.catalog.incStock')}
                           >
                             +
                           </button>
@@ -2712,14 +2816,14 @@ export const AdminCafePOS: React.FC<{
                               ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
                               : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
                           }`}
-                          title={isFeatured ? 'Artículo visible en mostrador' : 'Hacer clic para destacar en mostrador'}
+                          title={isFeatured ? pt('pos.catalog.featuredOnTitle') : pt('pos.catalog.featuredOffTitle')}
                         >
                           {isFeatured ? (
                             <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
                           ) : (
                             <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
                           )}
-                          <span>Destacado</span>
+                          <span>{pt('pos.catalog.featured')}</span>
                         </button>
 
                         {/* Acciones Detalle, Editar y Eliminar */}
@@ -2731,7 +2835,7 @@ export const AdminCafePOS: React.FC<{
                               openProductDetail(prod);
                             }}
                             className="w-10 h-10 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
-                            title="Ver detalles / Ficha técnica"
+                            title={pt('pos.catalog.detailsTitle')}
                           >
                             <Info className="w-4 h-4" />
                           </button>
@@ -2742,7 +2846,7 @@ export const AdminCafePOS: React.FC<{
                               openEditProductModal(prod);
                             }}
                             className="w-10 h-10 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer"
-                            title="Editar producto"
+                            title={pt('pos.catalog.editTitle')}
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -2753,7 +2857,7 @@ export const AdminCafePOS: React.FC<{
                               setProductToDelete(prod);
                             }}
                             className="w-10 h-10 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
-                            title="Eliminar producto"
+                            title={pt('pos.catalog.deleteTitle')}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -2777,7 +2881,7 @@ export const AdminCafePOS: React.FC<{
           <div className="sticky top-14 z-30 -mx-4 px-4 sm:-mx-7 sm:px-7 lg:mx-0 lg:px-0 py-2 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-[#E5E7EB]/70 dark:border-[#1A314D]/80">
             <div
               role="tablist"
-              aria-label="Origen de artículos"
+              aria-label={pt('pos.source.aria')}
               className="grid grid-cols-2 w-full sm:inline-grid sm:w-auto p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]"
             >
               <button
@@ -2792,7 +2896,7 @@ export const AdminCafePOS: React.FC<{
                 }`}
               >
                 <Coffee className="w-3.5 h-3.5 shrink-0" />
-                <span>Productos TPV</span>
+                <span>{pt('pos.source.tpv')}</span>
               </button>
               <button
                 type="button"
@@ -2806,7 +2910,7 @@ export const AdminCafePOS: React.FC<{
                 }`}
               >
                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                <span>Tienda</span>
+                <span>{pt('pos.source.shop')}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums ${
                     posCatalogSource === 'shop'
@@ -2829,17 +2933,17 @@ export const AdminCafePOS: React.FC<{
               onChange={(e) => setPosProductSearch(e.target.value)}
               placeholder={
                 posCatalogSource === 'tpv'
-                  ? 'Buscar en TPV o Tienda...'
-                  : 'Buscar en catálogo de Tienda...'
+                  ? pt('pos.search.phTpv')
+                  : pt('pos.search.phShop')
               }
-              aria-label="Buscar producto para añadir al ticket"
+              aria-label={pt('pos.search.aria')}
               className="w-full min-h-[44px] h-[44px] pl-10 pr-9 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
             />
             {posProductSearch && (
               <button
                 type="button"
                 onClick={() => setPosProductSearch('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={pt('pos.search.clear')}
                 className="w-7 h-7 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-400 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -2868,7 +2972,7 @@ export const AdminCafePOS: React.FC<{
                         isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                       }`}
                     >
-                      {c === 'all' ? 'Todos los Artículos' : c}
+                      {c === 'all' ? pt('pos.filter.allItems') : localizePosCategory(c, adminLanguage)}
                     </button>
                   );
                 })}
@@ -2879,10 +2983,10 @@ export const AdminCafePOS: React.FC<{
                   type="button"
                   onClick={() => setIsCategoryModalOpen(true)}
                   className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center gap-1.5 text-sm font-bold transition cursor-pointer shrink-0"
-                  title="Gestionar categorías de artículos"
+                  title={pt('pos.categories.btnTitle')}
                 >
                   <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span className="hidden sm:inline">Categorías</span>
+                  <span className="hidden sm:inline">{pt('pos.categories.btn')}</span>
                 </button>
               </div>
             </div>
@@ -2891,7 +2995,7 @@ export const AdminCafePOS: React.FC<{
               <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs">
                 <span className="font-semibold text-[#64748B] dark:text-slate-300 flex items-center gap-1.5 min-w-0">
                   <ShoppingBag className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span className="truncate">Catálogo de Tienda · Stock en sede</span>
+                  <span className="truncate">{pt('pos.shopBanner.title')}</span>
                 </span>
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap shrink-0">
                   {formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId)}
@@ -2916,7 +3020,7 @@ export const AdminCafePOS: React.FC<{
                         isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                       }`}
                     >
-                      {cat === 'all' ? 'Todo Tienda' : SHOP_CATEGORY_LABELS[cat] || cat}
+                      {cat === 'all' ? pt('pos.filter.allShop') : localizeShopCategoryLabel(cat, adminLanguage)}
                     </button>
                   );
                 })}
@@ -2928,28 +3032,32 @@ export const AdminCafePOS: React.FC<{
           {normalizedPosSearch && posCatalogSource === 'tpv' && shopSearchMatchesCount > 0 && (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border border-[#B7F229]/45 text-xs">
               <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                {shopSearchMatchesCount} coincidencia{shopSearchMatchesCount === 1 ? '' : 's'} en catálogo de Tienda
+                {shopSearchMatchesCount === 1
+                  ? pt('pos.matchInShop', { count: shopSearchMatchesCount })
+                  : pt('pos.matchInShopPlural', { count: shopSearchMatchesCount })}
               </span>
               <button
                 type="button"
                 onClick={() => handleSwitchCatalogSource('shop')}
                 className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] hover:underline whitespace-nowrap cursor-pointer"
               >
-                Ver en Tienda →
+                {pt('pos.viewInShop')}
               </button>
             </div>
           )}
           {normalizedPosSearch && posCatalogSource === 'shop' && tpvSearchMatchesCount > 0 && (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border border-[#B7F229]/45 text-xs">
               <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                {tpvSearchMatchesCount} coincidencia{tpvSearchMatchesCount === 1 ? '' : 's'} en productos TPV
+                {tpvSearchMatchesCount === 1
+                  ? pt('pos.matchInTpv', { count: tpvSearchMatchesCount })
+                  : pt('pos.matchInTpvPlural', { count: tpvSearchMatchesCount })}
               </span>
               <button
                 type="button"
                 onClick={() => handleSwitchCatalogSource('tpv')}
                 className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] hover:underline whitespace-nowrap cursor-pointer"
               >
-                Ver en TPV →
+                {pt('pos.viewInTpv')}
               </button>
             </div>
           )}
@@ -2959,14 +3067,14 @@ export const AdminCafePOS: React.FC<{
             filteredProducts.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#64748B] dark:text-slate-400 bg-white dark:bg-[#0E2239] rounded-[22px] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
                 <Package className="w-8 h-8 mx-auto opacity-40" />
-                <p>No hay artículos de TPV que coincidan con tu búsqueda.</p>
+                <p>{pt('pos.emptyTpv')}</p>
                 {shopSearchMatchesCount > 0 && (
                   <button
                     type="button"
                     onClick={() => setPosCatalogSource('shop')}
                     className={ADMIN_BTN_SECONDARY}
                   >
-                    Ver {shopSearchMatchesCount} en Tienda
+                    {pt('pos.viewCountInShop', { count: shopSearchMatchesCount })}
                   </button>
                 )}
               </div>
@@ -3007,19 +3115,19 @@ export const AdminCafePOS: React.FC<{
                         openProductDetail(prod);
                       }}
                       className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10 cursor-pointer"
-                      title="Ver detalle del producto"
+                      title={pt('pos.viewDetailTitle')}
                     >
                       <Info className="w-3.5 h-3.5" />
                     </button>
 
                     {/* Badge de Categoría Superpuesto en esquina superior izquierda (solo tablet+) */}
                     <span className="hidden sm:inline-block absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs max-w-[68%] leading-tight">
-                      {prod.category}
+                      {localizePosCategory(prod.category, adminLanguage)}
                     </span>
 
                     {/* Badge de Stock en esquina superior derecha */}
                     <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-2 py-0.5 rounded-md bg-white/95 dark:bg-[#071220]/95 backdrop-blur-xs text-[10px] font-bold text-[#0B1A2D] dark:text-slate-200 shadow-xs whitespace-nowrap tabular-nums">
-                      {prod.stock} ud.
+                      {prod.stock} {pt('pos.unit.short')}
                     </span>
                   </div>
 
@@ -3047,7 +3155,7 @@ export const AdminCafePOS: React.FC<{
 
                     <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] gap-2">
                       <span className="font-extrabold text-[14px] sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
-                        {formatEuro(prod.price)}
+                        {fmtMoney(prod.price)}
                       </span>
                       <span className="w-8 h-8 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] group-hover:border-[#B7F229] flex items-center justify-center transition-colors shrink-0">
                         <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -3061,14 +3169,14 @@ export const AdminCafePOS: React.FC<{
           ) : filteredShopProducts.length === 0 ? (
             <div className="p-8 text-center text-xs text-[#64748B] dark:text-slate-400 bg-white dark:bg-[#0E2239] rounded-[22px] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
               <ShoppingBag className="w-8 h-8 mx-auto opacity-40" />
-              <p>No hay artículos de Tienda que coincidan con tu búsqueda.</p>
+              <p>{pt('pos.emptyShop')}</p>
               {tpvSearchMatchesCount > 0 && (
                 <button
                   type="button"
                   onClick={() => setPosCatalogSource('tpv')}
                   className={ADMIN_BTN_SECONDARY}
                 >
-                  Ver {tpvSearchMatchesCount} en Productos TPV
+                  {pt('pos.viewCountInTpv', { count: tpvSearchMatchesCount })}
                 </button>
               )}
             </div>
@@ -3077,7 +3185,7 @@ export const AdminCafePOS: React.FC<{
               {filteredShopProducts.map((shopProd) => {
                 const venueStockCount = shopProd.venueStockCount;
                 const isOutOfStock = venueStockCount <= 0;
-                const catLabel = SHOP_CATEGORY_LABELS[shopProd.category] || shopProd.category;
+                const catLabel = localizeShopCategoryLabel(shopProd.category, adminLanguage);
                 return (
                   <div
                     key={`shop-card-${shopProd.id}`}
@@ -3099,12 +3207,12 @@ export const AdminCafePOS: React.FC<{
                   >
                     <div className="relative w-full h-24 sm:h-28 rounded-[15px] overflow-hidden bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
                       <img
-                        src={shopProd.imageUrl || getFallbackProductImage(catLabel)}
+                        src={shopProd.imageUrl || getFallbackProductImage(SHOP_CATEGORY_LABELS[shopProd.category] || shopProd.category)}
                         alt={shopProd.name}
                         loading="lazy"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
-                          e.currentTarget.src = getFallbackProductImage(catLabel);
+                          e.currentTarget.src = getFallbackProductImage(SHOP_CATEGORY_LABELS[shopProd.category] || shopProd.category);
                         }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -3116,13 +3224,13 @@ export const AdminCafePOS: React.FC<{
                           setSelectedShopProductDetail(shopProd);
                         }}
                         className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10 cursor-pointer"
-                        title="Ver detalle del artículo de Tienda"
+                        title={pt('pos.viewShopDetailTitle')}
                       >
                         <Info className="w-3.5 h-3.5" />
                       </button>
 
                       <span className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D] text-[10px] font-bold text-[#B7F229] uppercase tracking-wider shadow-xs whitespace-nowrap">
-                        Tienda
+                        {pt('pos.origin.shop')}
                       </span>
 
                       <span
@@ -3132,7 +3240,7 @@ export const AdminCafePOS: React.FC<{
                             : 'bg-white/95 dark:bg-[#071220]/95 text-[#0B1A2D] dark:text-slate-200'
                         }`}
                       >
-                        {isOutOfStock ? 'Agotado' : `${venueStockCount} ud.`}
+                        {isOutOfStock ? pt('pos.outOfStock') : `${venueStockCount} ${pt('pos.unit.short')}`}
                       </span>
                     </div>
 
@@ -3151,7 +3259,7 @@ export const AdminCafePOS: React.FC<{
 
                       <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] gap-2">
                         <span className="font-extrabold text-[14px] sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
-                          {formatEuro(shopProd.price)}
+                          {fmtMoney(shopProd.price)}
                         </span>
                         <span
                           className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
@@ -3183,10 +3291,10 @@ export const AdminCafePOS: React.FC<{
                   <ShoppingCart className="w-4 h-4" />
                 </div>
                 <h2 className="font-bold text-lg sm:text-[20px] text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                  Ticket en Curso
+                  {pt('pos.ticket.title')}
                 </h2>
                 <span className="font-bold text-xs px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap tabular-nums shrink-0">
-                  {formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'art.', 'arts.')}
+                  {formatPosItemsCount(posCart.reduce((acc, i) => acc + i.qty, 0), adminLanguage, true)}
                 </span>
               </div>
               {posCart.length > 0 && (
@@ -3195,7 +3303,7 @@ export const AdminCafePOS: React.FC<{
                   onClick={() => setPosCart([])}
                   className="text-xs sm:text-[13px] font-bold text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  Vaciar Ticket
+                  {pt('pos.ticket.clear')}
                 </button>
               )}
             </div>
@@ -3208,11 +3316,11 @@ export const AdminCafePOS: React.FC<{
                     className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5"
                   >
                     <Building2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                    <span className="truncate">Sede cobro y stock</span>
+                    <span className="truncate">{pt('pos.ticket.localVenue')}</span>
                   </label>
                   {isAllPosVenues && (
                     <span className="text-[10.5px] text-[#64748B] dark:text-slate-400 block truncate">
-                      No cambia la vista global
+                      {pt('pos.ticket.noGlobalChange')}
                     </span>
                   )}
                 </div>
@@ -3236,25 +3344,25 @@ export const AdminCafePOS: React.FC<{
               {posCart.length === 0 ? (
                 <div className="py-10 text-center text-[#64748B] dark:text-slate-400 text-sm">
                   <ShoppingCart className="w-9 h-9 mx-auto mb-2.5 text-slate-300 dark:text-slate-600" />
-                  Ticket vacío. Selecciona artículos del catálogo o pulsa en &quot;Asignar Reserva&quot;.
+                  {pt('pos.ticket.empty')}
                 </div>
               ) : (
                 posCart.map(({ product, qty, meta }, index) => {
                   const isShopOrigin = meta?.source === 'shop';
                   const originBadgeLabel = meta?.bookingId
-                    ? 'Reserva'
+                    ? pt('pos.origin.booking')
                     : meta?.isWalletTopup
-                    ? 'Monedero'
+                    ? pt('pos.origin.wallet')
                     : isShopOrigin
-                    ? 'Tienda'
-                    : 'TPV';
+                    ? pt('pos.origin.shop')
+                    : pt('pos.origin.tpv');
                   const originSubtext = meta?.bookingId
-                    ? 'Reserva vinculada'
+                    ? pt('pos.ticket.linkedBooking')
                     : meta?.isWalletTopup
-                    ? 'Recarga de Monedero'
+                    ? pt('pos.ticket.walletTopup')
                     : isShopOrigin
-                    ? `${meta?.shopBrand ? `${meta.shopBrand} · ` : ''}${meta?.shopCategory || product.category}`
-                    : product.category;
+                    ? `${meta?.shopBrand ? `${meta.shopBrand} · ` : ''}${localizeShopCategoryLabel(meta?.shopCategory || product.category, adminLanguage)}`
+                    : localizePosCategory(product.category, adminLanguage);
 
                   return (
                   <div
@@ -3280,7 +3388,7 @@ export const AdminCafePOS: React.FC<{
                         </span>
                       </div>
                       <div className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 break-words tabular-nums">
-                        {originSubtext} · {formatEuro(product.price)}/ud.
+                        {originSubtext} · {pt('pos.ticket.unitPrice', { price: fmtMoney(product.price) })}
                       </div>
                     </div>
 
@@ -3304,7 +3412,7 @@ export const AdminCafePOS: React.FC<{
                       </div>
 
                       <span className="font-black text-sm w-16 text-right text-[#0B1A2D] dark:text-white whitespace-nowrap tabular-nums">
-                        {formatEuro(product.price * qty)}
+                        {fmtMoney(product.price * qty)}
                       </span>
                     </div>
                   </div>
@@ -3316,7 +3424,7 @@ export const AdminCafePOS: React.FC<{
             {/* Payment Method Selector (Filtered by Club Settings) */}
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
               <span className="text-xs sm:text-[13px] font-semibold text-[#64748B] dark:text-slate-300 block">
-                Método de Cobro en Mostrador:
+                {pt('pos.ticket.paymentMethodLabel')}
               </span>{' '}
               <div className={`grid ${availablePaymentMethods.length <= 2 ? 'grid-cols-2' : availablePaymentMethods.length <= 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'} gap-2`}>
                 {availablePaymentMethods.map((m) => {
@@ -3345,7 +3453,7 @@ export const AdminCafePOS: React.FC<{
             {/* Cart Total & Action */}
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
-                <span className="text-[#64748B] dark:text-slate-300 font-medium">{t('pos.selectedPaymentMethod', 'Método seleccionado:')}</span>{' '}
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{pt('pos.selectedPaymentMethod')}</span>{' '}
                 <span className="font-bold inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#0B1A2D]/15 dark:border-[#B7F229]/30 whitespace-nowrap shrink-0">
                   {activePaymentMethodObj && <activePaymentMethodObj.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />}
                   <span>{activePaymentMethodObj?.label}</span>
@@ -3353,9 +3461,9 @@ export const AdminCafePOS: React.FC<{
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap">Total a Cobrar:</span>{' '}
+                <span className="text-sm font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap">{pt('pos.ticket.totalToCharge')}</span>{' '}
                 <span className="text-2xl sm:text-3xl font-black text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap tabular-nums">
-                  {formatEuro(cartTotal)}
+                  {fmtMoney(cartTotal)}
                 </span>
               </div>
 
@@ -3369,14 +3477,14 @@ export const AdminCafePOS: React.FC<{
                 <CheckCircle2 className="w-4.5 h-4.5 stroke-[2.5] shrink-0" />
                 <span>
                   {activePaymentMethodObj?.id === 'card'
-                    ? 'Cobrar con datáfono'
+                    ? pt('pos.ticket.chargeCard')
                     : activePaymentMethodObj?.id === 'cash'
-                      ? 'Cobrar en efectivo'
+                      ? pt('pos.ticket.chargeCash')
                       : activePaymentMethodObj?.id === 'member_wallet'
-                        ? 'Cobrar con monedero'
+                        ? pt('pos.ticket.chargeWallet')
                         : activePaymentMethodObj?.id === 'push_charge'
-                          ? 'Cobrar con app'
-                          : `Cobrar con ${activePaymentMethodObj?.label || 'TPV'}`}
+                          ? pt('pos.ticket.chargeApp')
+                          : pt('pos.ticket.chargeGeneric', { method: activePaymentMethodObj?.label || pt('pos.pm.tpv') })}
                 </span>
               </button>
             </div>
@@ -3387,7 +3495,7 @@ export const AdminCafePOS: React.FC<{
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                  Últimos Pagos
+                  {pt('pos.recent.title')}
                 </h3>
               </div>
               <button
@@ -3395,13 +3503,13 @@ export const AdminCafePOS: React.FC<{
                 onClick={openTransactionsView}
                 className="text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 hover:underline cursor-pointer whitespace-nowrap shrink-0"
               >
-                ver todos
+                {pt('pos.recent.viewAll')}
               </button>
             </div>
 
             {activeShiftTransactions.length === 0 ? (
               <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]">
-                No hay pagos registrados todavía en este turno para esta sede.
+                {pt('pos.recent.empty')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -3410,7 +3518,7 @@ export const AdminCafePOS: React.FC<{
                     key={tx.id}
                     onClick={() => setSelectedPaymentDetail(tx)}
                     className="p-5 sm:p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/45 transition flex items-center justify-between gap-3 sm:gap-4 text-sm cursor-pointer group min-w-0 overflow-hidden"
-                    title="Haz clic para ver el detalle de este pago"
+                    title={pt('pos.recent.clickTitle')}
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
@@ -3418,13 +3526,13 @@ export const AdminCafePOS: React.FC<{
                         <span className="font-bold text-slate-900 dark:text-white break-words text-xs sm:text-sm group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">{tx.concept}</span>
                       </div>
                       <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-                        <span className="break-words">{tx.customerName || 'Cliente Mostrador'}</span>
+                        <span className="break-words">{localizePosCustomerFallback(tx.customerName, adminLanguage)}</span>
                         <span className="shrink-0">·</span>
-                        <span className="text-[#0B1A2D] dark:text-[#B7F229] font-semibold shrink-0">{tx.paymentMethod}</span>
+                        <span className="text-[#0B1A2D] dark:text-[#B7F229] font-semibold shrink-0">{localizePosPaymentLabel(tx.paymentMethod, adminLanguage)}</span>
                         <span className="shrink-0 hidden sm:inline">·</span>
                         <span className="text-slate-700 dark:text-slate-200 font-medium hidden sm:inline-flex items-center gap-1">
                           <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{tx.cashierName || 'Recepción Mostrador'}</span>
+                          <span>{localizePosCashierFallback(tx.cashierName, adminLanguage)}</span>
                         </span>
                         <span className="shrink-0">·</span>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap">
@@ -3435,11 +3543,11 @@ export const AdminCafePOS: React.FC<{
                     </div>
                     <div className="text-right shrink-0 space-y-1">
                       <div className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
-                        +{formatEuro(tx.amount)}
+                        +{fmtMoney(tx.amount)}
                       </div>
                       <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border border-[#B7F229]/55 px-2 py-0.5 rounded whitespace-nowrap">
                         <Check className="w-3 h-3 stroke-[2.5]" />
-                        <span>Cobrado</span>
+                        <span>{pt('pos.status.paid')}</span>
                       </span>
                     </div>
                   </div>
@@ -3467,10 +3575,10 @@ export const AdminCafePOS: React.FC<{
               </div>
               <div className="min-w-0">
                 <div className="text-[11px] text-slate-300 font-semibold truncate tabular-nums">
-                  {formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'artículo', 'artículos')} · {activePaymentMethodObj?.label || 'TPV'}
+                  {formatPosItemsCount(posCart.reduce((acc, i) => acc + i.qty, 0), adminLanguage)} · {activePaymentMethodObj?.label || pt('pos.pm.tpv')}
                 </div>
                 <div className="text-base font-extrabold text-white tabular-nums leading-tight">
-                  {formatEuro(cartTotal)}
+                  {fmtMoney(cartTotal)}
                 </div>
               </div>
             </button>
@@ -3483,14 +3591,14 @@ export const AdminCafePOS: React.FC<{
                 }}
                 className="min-h-[40px] h-10 px-4 rounded-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs transition cursor-pointer"
               >
-                Ticket
+                {pt('pos.ticket.short')}
               </button>
               <button
                 type="button"
                 onClick={() => setIsChargeConfirmOpen(true)}
                 className="min-h-[40px] h-10 px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs transition cursor-pointer active:scale-95"
               >
-                Cobrar
+                {pt('pos.ticket.chargeBtn')}
               </button>
             </div>
           </div>
@@ -3502,41 +3610,41 @@ export const AdminCafePOS: React.FC<{
           ====================================================================== */}
       {transactionsModalOpen && isPaymentFiltersOpen && (
         <AdminFilterFormPage
-          eyebrow="Pagos TPV"
+          eyebrow={pt('pos.payments.eyebrow')}
           onBack={closePaymentFiltersPage}
           onApply={applyPaymentFilters}
           onClear={clearPaymentFilters}
         >
           <AdminFilterOptionGrid
-            label="Método de pago"
+            label={pt('pos.payments.filterMethod')}
             value={draftPaymentMethod}
             onChange={setDraftPaymentMethod}
             options={[
-              { value: 'all', label: 'Todos' },
-              { value: 'Tarjeta', label: 'Tarjeta / Datáfono' },
-              { value: 'Efectivo', label: 'Efectivo' },
-              { value: 'Monedero', label: 'Monedero' },
-              { value: 'Pago Online', label: 'Pago Online' },
-              { value: 'Cobro App', label: 'Cobro App' },
-              { value: 'Bizum', label: 'Bizum' },
+              { value: 'all', label: pt('pos.catalog.filterAllM') },
+              { value: 'Tarjeta', label: pt('pos.pm.cardSlash') },
+              { value: 'Efectivo', label: pt('pos.pm.cash') },
+              { value: 'Monedero', label: pt('pos.pm.member_wallet') },
+              { value: 'Pago Online', label: pt('pos.pm.online') },
+              { value: 'Cobro App', label: pt('pos.pm.push_charge') },
+              { value: 'Bizum', label: pt('pos.pm.bizum') },
             ]}
           />
 
           <AdminFilterOptionGrid
-            label="Estado"
+            label={pt('pos.payments.filterStatus')}
             value={draftPaymentStatus}
             onChange={(val) => setDraftPaymentStatus(val as 'all' | 'completed' | 'pending' | 'refunded')}
             options={[
-              { value: 'all', label: 'Todos' },
-              { value: 'completed', label: 'Cobrado' },
-              { value: 'pending', label: 'Pendiente' },
-              { value: 'refunded', label: 'Reembolsado' },
+              { value: 'all', label: pt('pos.catalog.filterAllM') },
+              { value: 'completed', label: pt('pos.status.paid') },
+              { value: 'pending', label: pt('pos.status.pending') },
+              { value: 'refunded', label: pt('pos.status.refunded') },
             ]}
           />
 
           <div className="space-y-2.5">
             <AdminFilterOptionGrid
-              label="Fecha"
+              label={pt('pos.payments.filterDate')}
               columnsClass="grid-cols-3"
               value={
                 draftPaymentDate === 'all' || draftPaymentDate === 'today' || draftPaymentDate === 'yesterday'
@@ -3551,9 +3659,9 @@ export const AdminCafePOS: React.FC<{
                 }
               }}
               options={[
-                { value: 'all', label: 'Todas' },
-                { value: 'today', label: 'Hoy' },
-                ...(isReception ? [] : [{ value: 'yesterday', label: 'Ayer' }]),
+                { value: 'all', label: pt('pos.catalog.filterAllF') },
+                { value: 'today', label: pt('pos.payments.dateToday') },
+                ...(isReception ? [] : [{ value: 'yesterday', label: pt('pos.payments.dateYesterday') }]),
               ]}
             />
 
@@ -3562,7 +3670,7 @@ export const AdminCafePOS: React.FC<{
                 htmlFor="pos-payment-filter-date"
                 className={ADMIN_FORM_LABEL_CLASS}
               >
-                Fecha específica
+                {pt('pos.payments.filterDateSpecific')}
               </label>
               <input
                 id="pos-payment-filter-date"
@@ -3592,13 +3700,13 @@ export const AdminCafePOS: React.FC<{
           <div className="space-y-5">
             <AdminSectionHeader
               variant="secondary"
-              title="Pagos"
+              title={pt('pos.payments.title')}
               allowAllVenues={!isReception}
               showVenueChip={true}
               onBack={closeTransactionsView}
               rightDatum={
                 <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                  {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
+                  {fmtMoney(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
                 </span>
               }
               rightSlot={
@@ -3608,7 +3716,7 @@ export const AdminCafePOS: React.FC<{
                   className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
                 >
                   <Download className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span className="hidden sm:inline">Exportar CSV</span>
+                  <span className="hidden sm:inline">{pt('pos.payments.exportCsv')}</span>
                 </button>
               }
             />
@@ -3616,15 +3724,15 @@ export const AdminCafePOS: React.FC<{
             <AdminKPIStrip
               items={[
                 {
-                  label: isReception ? 'Cobros de hoy' : 'Total cobrado',
-                  value: formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
-                  hint: isReception ? 'Turno de hoy en sede' : 'Mostrador + Online + App',
+                  label: isReception ? pt('pos.payments.kpiToday') : pt('pos.payments.kpiTotal'),
+                  value: fmtMoney(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
+                  hint: isReception ? pt('pos.payments.kpiTodayHint') : pt('pos.payments.kpiTotalHint'),
                   icon: Euro,
                   accent: true,
                 },
                 {
-                  label: 'Tarjeta / Datáfono',
-                  value: formatEuro(
+                  label: pt('pos.pm.cardSlash'),
+                  value: fmtMoney(
                     filteredGlobalPayments
                       .filter((t) => {
                         const pm = t.paymentMethod.toLowerCase();
@@ -3632,22 +3740,22 @@ export const AdminCafePOS: React.FC<{
                       })
                       .reduce((a, b) => a + b.amount, 0)
                   ),
-                  hint: 'TPV físico y web',
+                  hint: pt('pos.payments.kpiCardHint'),
                   icon: CreditCard,
                 },
                 {
-                  label: 'Efectivo',
-                  value: formatEuro(
+                  label: pt('pos.pm.cash'),
+                  value: fmtMoney(
                     filteredGlobalPayments
                       .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
                       .reduce((a, b) => a + b.amount, 0)
                   ),
-                  hint: 'Caja mostrador',
+                  hint: pt('pos.payments.kpiCashHint'),
                   icon: Banknote,
                 },
                 {
-                  label: 'Monedero / Bizum',
-                  value: formatEuro(
+                  label: pt('pos.payments.kpiWallet'),
+                  value: fmtMoney(
                     filteredGlobalPayments
                       .filter((t) => {
                         const pm = t.paymentMethod.toLowerCase();
@@ -3660,7 +3768,7 @@ export const AdminCafePOS: React.FC<{
                       })
                       .reduce((a, b) => a + b.amount, 0)
                   ),
-                  hint: 'Saldo y Bizum',
+                  hint: pt('pos.payments.kpiWalletHint'),
                   icon: Wallet,
                 },
               ]}
@@ -3669,20 +3777,20 @@ export const AdminCafePOS: React.FC<{
             {/* Cuadre del día en reservas por canal */}
             <div className="px-4 py-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-[#0B1A2D] dark:text-white">
-                Cobrado hoy en reservas:{' '}
+                {pt('pos.payments.bookingsToday')}{' '}
                 <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {formatEuro(bookingPaymentBreakdown.collectedBookingsTotal)}
+                  {fmtMoney(bookingPaymentBreakdown.collectedBookingsTotal)}
                 </span>
               </span>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#132A45]">
-                  Mostrador {formatEuro(bookingPaymentBreakdown.counterAmount)}
+                  {pt('pos.channel.counter')} {fmtMoney(bookingPaymentBreakdown.counterAmount)}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/25 text-sky-800 dark:text-sky-200">
-                  Online {formatEuro(bookingPaymentBreakdown.onlineAmount)}
+                  {pt('pos.channel.online')} {fmtMoney(bookingPaymentBreakdown.onlineAmount)}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
-                  App {formatEuro(bookingPaymentBreakdown.appAmount)}
+                  {pt('pos.channel.app')} {fmtMoney(bookingPaymentBreakdown.appAmount)}
                 </span>
               </div>
             </div>
@@ -3691,13 +3799,13 @@ export const AdminCafePOS: React.FC<{
             <AdminSearchFilterRow
               searchValue={paymentSearch}
               onSearchChange={setPaymentSearch}
-              placeholder="Buscar por cliente, concepto o referencia"
+              placeholder={pt('pos.payments.searchPh')}
               onOpenFilters={openPaymentFiltersPage}
               activeFiltersCount={activePaymentFiltersCount}
               filterAriaLabel={
                 activePaymentFiltersCount > 0
-                  ? `Filtros de Pagos TPV (${activePaymentFiltersCount} activos)`
-                  : 'Filtros de Pagos TPV'
+                  ? pt('pos.payments.filterAriaCount', { count: activePaymentFiltersCount })
+                  : pt('pos.payments.filterAria')
               }
             />
 
@@ -3706,7 +3814,7 @@ export const AdminCafePOS: React.FC<{
               {filteredGlobalPayments.length === 0 ? (
                 <div className="p-10 text-center text-slate-500 dark:text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
                   <Receipt className="w-10 h-10 mx-auto opacity-40 text-slate-400" />
-                  <p>No se encontraron pagos con los filtros seleccionados.</p>
+                  <p>{pt('pos.payments.empty')}</p>
                   {(paymentSearch || activePaymentFiltersCount > 0) && (
                     <button
                       type="button"
@@ -3718,7 +3826,7 @@ export const AdminCafePOS: React.FC<{
                       }}
                       className={ADMIN_BTN_SECONDARY}
                     >
-                      Limpiar filtros
+                      {pt('pos.catalog.clearFilters')}
                     </button>
                   )}
                 </div>
@@ -3740,31 +3848,37 @@ export const AdminCafePOS: React.FC<{
                       : 'text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border-[#B7F229]/55';
                   const statusBadgeLabel =
                     txStatus === 'pending'
-                      ? 'Pendiente'
+                      ? pt('pos.status.pending')
                       : txStatus === 'refunded'
-                      ? 'Reembolsado'
-                      : 'Cobrado';
+                      ? pt('pos.status.refunded')
+                      : pt('pos.status.paid');
+                  const channelBadgeLabel =
+                    txChannel === 'online'
+                      ? pt('pos.channel.online')
+                      : txChannel === 'app'
+                      ? pt('pos.channel.app')
+                      : pt('pos.channel.counter');
                   return (
                   <div
                     key={tx.id}
                     onClick={() => setSelectedPaymentDetail(tx)}
                     className="p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition flex items-center justify-between gap-3 text-xs cursor-pointer group"
-                    title="Haz clic para ver el ticket y desglose completo"
+                    title={pt('pos.payments.clickRowTitle')}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-slate-400 text-[11px] tabular-nums shrink-0">
-                          {tx.date || 'Hoy'} · {tx.time}
+                          {localizePosDateLabel(tx.date, adminLanguage)} · {tx.time}
                         </span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0">
                           #{tx.id}
                         </span>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${channelBadgeClass}`}>
-                          {PAYMENT_CHANNEL_LABELS[txChannel]}
+                          {channelBadgeLabel}
                         </span>
                         {tx.shift && (
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#132A45] text-slate-600 dark:text-slate-300 shrink-0">
-                            {tx.shift}
+                            {localizePosShift(tx.shift, adminLanguage)}
                           </span>
                         )}
                         <span className="font-bold text-[#0B1A2D] dark:text-white break-words group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
@@ -3774,14 +3888,14 @@ export const AdminCafePOS: React.FC<{
 
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <span className="font-semibold text-slate-700 dark:text-slate-300">
-                          {tx.customerName || 'Cliente Mostrador'}
+                          {localizePosCustomerFallback(tx.customerName, adminLanguage)}
                         </span>
                         <span>·</span>
-                        <span className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{tx.paymentMethod}</span>
+                        <span className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{localizePosPaymentLabel(tx.paymentMethod, adminLanguage)}</span>
                         <span>·</span>
                         <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                           <User className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span>{tx.cashierName || 'Recepción'}</span>
+                          <span>{localizePosCashierFallback(tx.cashierName, adminLanguage, true)}</span>
                         </span>
                         {(tx.venueName || tx.venueId) && (
                           <span className="px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
@@ -3795,7 +3909,7 @@ export const AdminCafePOS: React.FC<{
                     <div className="text-right shrink-0 flex items-center gap-3">
                       <div>
                         <div className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          {txStatus === 'refunded' ? '-' : '+'}{formatEuro(tx.amount)}
+                          {txStatus === 'refunded' ? '-' : '+'}{fmtMoney(tx.amount)}
                         </div>
                         <span className={`inline-flex items-center gap-1 text-[9px] font-bold border px-1.5 py-0.5 rounded ${statusBadgeClass}`}>
                           {txStatus === 'completed' && <Check className="w-2.5 h-2.5 stroke-[2.5]" />}
@@ -3813,10 +3927,13 @@ export const AdminCafePOS: React.FC<{
               {filteredGlobalPayments.length > 0 && (
                 <div className="p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-semibold">
-                    Mostrando {filteredGlobalPayments.length} de {posVenuePayments.length} pagos registrados
+                    {pt('pos.payments.showing', {
+                      shown: filteredGlobalPayments.length,
+                      total: posVenuePayments.length,
+                    })}
                   </span>
                   <span className="font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white tabular-nums">
-                    {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
+                    {fmtMoney(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
                   </span>
                 </div>
               )}
@@ -3831,15 +3948,19 @@ export const AdminCafePOS: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(selectedPaymentDetail)}
         onClose={() => setSelectedPaymentDetail(null)}
-        title={selectedPaymentDetail ? `Detalle del Pago #${selectedPaymentDetail.id}` : 'Detalle del Pago'}
+        title={
+          selectedPaymentDetail
+            ? pt('pos.payDetail.title', { id: selectedPaymentDetail.id })
+            : pt('pos.payDetail.titleFallback')
+        }
         subtitle={
           selectedPaymentDetail
-            ? `${selectedPaymentDetail.date || 'Hoy'} · ${selectedPaymentDetail.time} · ${
+            ? `${localizePosDateLabel(selectedPaymentDetail.date, adminLanguage)} · ${selectedPaymentDetail.time} · ${
                 (selectedPaymentDetail.status || 'completed') === 'pending'
-                  ? 'Pendiente'
+                  ? pt('pos.status.pending')
                   : (selectedPaymentDetail.status || 'completed') === 'refunded'
-                  ? 'Reembolsado'
-                  : 'Cobrado'
+                  ? pt('pos.status.refunded')
+                  : pt('pos.status.paid')
               }`
             : undefined
         }
@@ -3850,19 +3971,19 @@ export const AdminCafePOS: React.FC<{
             <div className="p-4 rounded-[20px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-sm flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">
-                  Importe Cobrado
+                  {pt('pos.payDetail.amountPaid')}
                 </span>
                 <div className="text-2xl sm:text-3xl font-black text-[#B7F229] tabular-nums mt-0.5">
-                  {formatEuro(selectedPaymentDetail.amount)}
+                  {fmtMoney(selectedPaymentDetail.amount)}
                 </div>
               </div>
               <div className="text-right text-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Método
+                  {pt('pos.payDetail.method')}
                 </span>
                 <span className="font-bold text-white inline-flex items-center gap-1.5 mt-0.5">
                   <CreditCard className="w-3.5 h-3.5 text-[#B7F229]" />
-                  {selectedPaymentDetail.paymentMethod}
+                  {localizePosPaymentLabel(selectedPaymentDetail.paymentMethod, adminLanguage)}
                 </span>
               </div>
             </div>
@@ -3871,7 +3992,7 @@ export const AdminCafePOS: React.FC<{
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Sede
+                  {pt('pos.payDetail.venue')}
                 </span>
                 <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                   {formatVenueDisplayName(selectedPaymentDetail.venueName, selectedPaymentDetail.venueId)}
@@ -3880,28 +4001,28 @@ export const AdminCafePOS: React.FC<{
 
               <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Atendido por
+                  {pt('pos.payDetail.attendedBy')}
                 </span>
                 <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                  {selectedPaymentDetail.cashierName || currentUser?.name || 'Recepción Mostrador'}
+                  {localizePosCashierFallback(selectedPaymentDetail.cashierName || currentUser?.name, adminLanguage)}
                 </div>
               </div>
 
               <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Cliente / Socio
+                  {pt('pos.payDetail.customer')}
                 </span>
                 <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                  {selectedPaymentDetail.customerName || 'Cliente Mostrador'}
+                  {localizePosCustomerFallback(selectedPaymentDetail.customerName, adminLanguage)}
                 </div>
               </div>
 
               <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Caja TPV
+                  {pt('pos.payDetail.register')}
                 </span>
                 <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                  Caja Mostrador #01
+                  {pt('pos.payDetail.registerVal')}
                 </div>
               </div>
             </div>
@@ -3909,7 +4030,7 @@ export const AdminCafePOS: React.FC<{
             {/* Desglose de Conceptos / Artículos */}
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Líneas de Detalle del Ticket
+                {pt('pos.payDetail.linesTitle')}
               </h4>
               <div className="rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] p-3.5 divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
                 {selectedPaymentDetail.items && selectedPaymentDetail.items.length > 0 ? (
@@ -3925,7 +4046,7 @@ export const AdminCafePOS: React.FC<{
                                   : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
                               }`}
                             >
-                              {item.origin}
+                              {localizePosOrigin(item.origin, adminLanguage)}
                             </span>
                           )}
                           <span className="font-bold text-[#0B1A2D] dark:text-white truncate">
@@ -3933,12 +4054,12 @@ export const AdminCafePOS: React.FC<{
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
-                          {item.qty} ud. × {formatEuro(item.unitPrice)}
-                          {item.category ? ` · ${item.category}` : ''}
+                          {item.qty} {pt('pos.unit.short')} × {fmtMoney(item.unitPrice)}
+                          {item.category ? ` · ${localizePosCategory(item.category, adminLanguage)}` : ''}
                         </div>
                       </div>
                       <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
-                        {formatEuro(item.qty * item.unitPrice)}
+                        {fmtMoney(item.qty * item.unitPrice)}
                       </div>
                     </div>
                   ))
@@ -3948,7 +4069,7 @@ export const AdminCafePOS: React.FC<{
                       {selectedPaymentDetail.concept}
                     </span>
                     <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                      {formatEuro(selectedPaymentDetail.amount)}
+                      {fmtMoney(selectedPaymentDetail.amount)}
                     </span>
                   </div>
                 )}
@@ -3958,18 +4079,18 @@ export const AdminCafePOS: React.FC<{
             {/* Totales e Impuestos */}
             <div className="p-3.5 rounded-[16px] bg-slate-100/70 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-xs space-y-1.5">
               <div className="flex justify-between text-slate-500">
-                <span>Base Imponible:</span>{' '}
-                <span className="tabular-nums">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
+                <span>{pt('pos.payDetail.subtotal')}</span>{' '}
+                <span className="tabular-nums">{fmtMoney(selectedPaymentDetail.amount / 1.1)}</span>
               </div>
               <div className="flex justify-between text-slate-500">
-                <span>IVA Incluido (10% / 21%):</span>{' '}
+                <span>{pt('pos.payDetail.tax')}</span>{' '}
                 <span className="tabular-nums">
-                  {formatEuro(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
+                  {fmtMoney(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
                 </span>
               </div>
               <div className="flex justify-between font-black text-[#0B1A2D] dark:text-white pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
-                <span>Total Cobrado:</span>{' '}
-                <span className="text-sm tabular-nums">{formatEuro(selectedPaymentDetail.amount)}</span>
+                <span>{pt('pos.payDetail.total')}</span>{' '}
+                <span className="text-sm tabular-nums">{fmtMoney(selectedPaymentDetail.amount)}</span>
               </div>
             </div>
 
@@ -3981,7 +4102,7 @@ export const AdminCafePOS: React.FC<{
                   className={ADMIN_BTN_SECONDARY}
                 >
                   <Receipt className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Ver ticket</span>
+                  <span>{pt('pos.payDetail.viewTicket')}</span>
                 </button>
 
                 <button
@@ -3990,7 +4111,7 @@ export const AdminCafePOS: React.FC<{
                   className={ADMIN_BTN_SECONDARY}
                 >
                   <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Ver recibo</span>
+                  <span>{pt('pos.payDetail.viewReceipt')}</span>
                 </button>
               </div>
 
@@ -3999,7 +4120,7 @@ export const AdminCafePOS: React.FC<{
                 onClick={() => setSelectedPaymentDetail(null)}
                 className={ADMIN_BTN_PRIMARY}
               >
-                Cerrar
+                {pt('pos.payDetail.close')}
               </button>
             </div>
           </div>
@@ -4012,7 +4133,7 @@ export const AdminCafePOS: React.FC<{
       <AdminTaskSheet
         isOpen={arqueoModalOpen}
         onClose={() => setArqueoModalOpen(false)}
-        title="Cierre y Arqueo de Caja"
+        title={pt('pos.arqueo.title')}
         subtitle={formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}
         footer={
           <div className="space-y-2.5">
@@ -4023,7 +4144,7 @@ export const AdminCafePOS: React.FC<{
                 className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
               >
                 <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>Exportar</span>
+                <span>{pt('pos.arqueo.export')}</span>
               </button>
 
               <button
@@ -4032,7 +4153,7 @@ export const AdminCafePOS: React.FC<{
                 className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
               >
                 <Receipt className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>Ver ticket</span>
+                <span>{pt('pos.arqueo.viewTicket')}</span>
               </button>
             </div>
 
@@ -4041,12 +4162,16 @@ export const AdminCafePOS: React.FC<{
               onClick={() => {
                 setSessionSalesTotal(0);
                 setArqueoModalOpen(false);
-                triggerDemoToast('Caja Cerrada', `El turno ha sido cerrado y el contador de caja reiniciado a ${formatEuro(0)}.`, 'success');
+                triggerDemoToast(
+                  pt('pos.arqueo.toastClosedTitle'),
+                  pt('pos.arqueo.toastClosedDesc', { amount: fmtMoney(0) }),
+                  'success'
+                );
               }}
               className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[46px] h-[46px]`}
             >
               <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>Cerrar turno</span>
+              <span>{pt('pos.arqueo.closeShift')}</span>
             </button>
           </div>
         }
@@ -4059,7 +4184,7 @@ export const AdminCafePOS: React.FC<{
                 type="button"
                 onClick={() => setIsArqueoVenueSelectorOpen(!isArqueoVenueSelectorOpen)}
                 className="flex items-center gap-2 cursor-pointer group select-none min-w-0 text-left"
-                title="Cambiar sede de arqueo"
+                title={pt('pos.arqueo.changeVenueTitle')}
               >
                 <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
                   <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
@@ -4083,7 +4208,7 @@ export const AdminCafePOS: React.FC<{
                     )}
                   </div>
                   <span className="text-[10px] font-medium text-slate-400 block truncate">
-                    Caja de sede única
+                    {pt('pos.arqueo.singleVenue')}
                   </span>
                 </div>
               </button>
@@ -4091,7 +4216,7 @@ export const AdminCafePOS: React.FC<{
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 select-none shrink-0">
                 <Check className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
                 <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  Turno Activo
+                  {pt('pos.shift.active')}
                 </span>
               </div>
             </div>
@@ -4129,19 +4254,19 @@ export const AdminCafePOS: React.FC<{
           <div className="p-5 rounded-[22px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-md space-y-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-300 uppercase tracking-wider text-[10px]">
-                Total Recaudado en Turno
+                {pt('pos.arqueo.totalCollected')}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-black text-[10px] tracking-wider uppercase shadow-2xs">
-                Turno Activo
+                {pt('pos.shift.active')}
               </span>
             </div>
             <div className="flex items-baseline justify-between">
               <div className="text-3xl sm:text-4xl font-black text-[#B7F229] tracking-tight tabular-nums">
-                {formatEuro(arqueoSalesTotal)}
+                {fmtMoney(arqueoSalesTotal)}
               </div>
               <div className="text-right text-[11px] text-slate-300 space-y-0.5">
-                <div>{new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-                <div className="text-slate-300 tabular-nums">Apertura: 08:30 h</div>
+                <div>{new Date().toLocaleDateString(getAdminLocaleTag(adminLanguage), { weekday: 'short', day: 'numeric', month: 'short' })}</div>
+                <div className="text-slate-300 tabular-nums">{pt('pos.arqueo.opening')}</div>
               </div>
             </div>
             <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
@@ -4151,7 +4276,7 @@ export const AdminCafePOS: React.FC<{
               </div>
               <div className="flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-[#B7F229]" />
-                <span>Responsable: {currentUser?.name || 'Recepción Mostrador'}</span>
+                <span>{pt('pos.arqueo.responsible', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) })}</span>
               </div>
             </div>
           </div>
@@ -4159,45 +4284,47 @@ export const AdminCafePOS: React.FC<{
           {/* Desglose por Método de Pago */}
           <div className="space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Desglose por Método de Pago
+              {pt('pos.arqueo.byMethod')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <CreditCard className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Datáfono</span>
+                  <span>{pt('pos.pm.card')}</span>
                 </span>
                 <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                  {formatEuro(arqueoCardTotal)}
+                  {fmtMoney(arqueoCardTotal)}
                 </div>
                 <div className="text-[11px] font-medium text-slate-400 tabular-nums">
-                  {arqueoSalesTotal > 0 ? ((arqueoCardTotal / arqueoSalesTotal) * 100).toFixed(0) : 0}% de operaciones
+                  {pt('pos.arqueo.pctOps', {
+                    pct: arqueoSalesTotal > 0 ? Math.round((arqueoCardTotal / arqueoSalesTotal) * 100) : 0,
+                  })}
                 </div>
               </div>
 
               <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <Banknote className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Efectivo</span>
+                  <span>{pt('pos.pm.cash')}</span>
                 </span>
                 <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                  {formatEuro(arqueoCashTotal)}
+                  {fmtMoney(arqueoCashTotal)}
                 </div>
                 <div className="text-[11px] font-medium text-slate-400">
-                  Cajón portamonedas
+                  {pt('pos.arqueo.cashDrawer')}
                 </div>
               </div>
 
               <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <Wallet className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Monedero</span>
+                  <span>{pt('pos.pm.member_wallet')}</span>
                 </span>
                 <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                  {formatEuro(arqueoWalletTotal)}
+                  {fmtMoney(arqueoWalletTotal)}
                 </div>
                 <div className="text-[11px] font-medium text-slate-400">
-                  Saldo de socios
+                  {pt('pos.arqueo.memberBalance')}
                 </div>
               </div>
             </div>
@@ -4206,26 +4333,26 @@ export const AdminCafePOS: React.FC<{
           {/* Métricas por Categoría */}
           <div className="space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Ventas por Categoría
+              {pt('pos.arqueo.byCategory')}
             </h4>
             <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
               <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">Bebidas & Snacks</span>
-                <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.bebidasSnacks)}</span>
+                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catDrinks')}</span>
+                <span className="font-bold tabular-nums">{fmtMoney(arqueoCategoryBreakdown.bebidasSnacks)}</span>
               </div>
               <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">Cafetería & Desayunos</span>
-                <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.cafe)}</span>
+                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catCafe')}</span>
+                <span className="font-bold tabular-nums">{fmtMoney(arqueoCategoryBreakdown.cafe)}</span>
               </div>
               <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">Reservas de Pistas Cobradas</span>
+                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catBookings')}</span>
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {formatEuro(arqueoCategoryBreakdown.bookings)}
+                  {fmtMoney(arqueoCategoryBreakdown.bookings)}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas, Material y Tienda</span>
-                <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.topupsMaterial)}</span>
+                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catTopups')}</span>
+                <span className="font-bold tabular-nums">{fmtMoney(arqueoCategoryBreakdown.topupsMaterial)}</span>
               </div>
             </div>
           </div>
@@ -4238,8 +4365,8 @@ export const AdminCafePOS: React.FC<{
       <AdminTaskSheet
         isOpen={catalogModalOpen}
         onClose={() => setCatalogModalOpen(false)}
-        title="Catálogo de Productos y Existencias TPV"
-        subtitle="Administra productos, precios, stock y fotos de cafetería"
+        title={pt('pos.catalog.modalTitle')}
+        subtitle={pt('pos.catalog.modalSubtitle')}
         maxWidthClass="sm:max-w-2xl"
         footer={
           <div className="flex items-center justify-between gap-3">
@@ -4249,14 +4376,14 @@ export const AdminCafePOS: React.FC<{
               className={ADMIN_BTN_PRIMARY}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Nuevo Producto</span>
+              <span>{pt('pos.catalog.newProduct')}</span>
             </button>
             <button
               type="button"
               onClick={() => setCatalogModalOpen(false)}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cerrar
+              {pt('pos.detail.close')}
             </button>
           </div>
         }
@@ -4283,21 +4410,24 @@ export const AdminCafePOS: React.FC<{
                     {p.name}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {p.category} · Stock: <strong className="text-slate-700 dark:text-slate-300 tabular-nums">{p.stock} uds</strong>
+                    {localizePosCategory(p.category, adminLanguage)} · {pt('pos.catalog.stockInline')}{' '}
+                    <strong className="text-slate-700 dark:text-slate-300 tabular-nums">
+                      {p.stock} {pt('pos.unit.plural')}
+                    </strong>
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                 <span className="font-black text-sm text-[#0B1A2D] dark:text-white mr-1 tabular-nums">
-                  {formatEuro(p.price)}
+                  {fmtMoney(p.price)}
                 </span>
 
                 <button
                   type="button"
                   onClick={() => setSelectedProductDetail(p)}
                   className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition cursor-pointer"
-                  title="Ver detalle del producto"
+                  title={pt('pos.viewDetailTitle')}
                 >
                   <Info className="w-3.5 h-3.5" />
                 </button>
@@ -4306,7 +4436,7 @@ export const AdminCafePOS: React.FC<{
                   type="button"
                   onClick={() => openEditProductModal(p)}
                   className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] transition cursor-pointer"
-                  title="Editar producto"
+                  title={pt('pos.catalog.editTitle')}
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
@@ -4315,7 +4445,7 @@ export const AdminCafePOS: React.FC<{
                   type="button"
                   onClick={() => setProductToDelete(p)}
                   className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F7F8] dark:bg-[#132A45] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                  title="Eliminar producto"
+                  title={pt('pos.catalog.deleteTitle')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -4361,10 +4491,13 @@ export const AdminCafePOS: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(selectedShopProductDetail)}
         onClose={() => setSelectedShopProductDetail(null)}
-        title={selectedShopProductDetail?.name || 'Producto de Tienda'}
+        title={selectedShopProductDetail?.name || pt('pos.shopDetail.fallbackTitle')}
         subtitle={
           selectedShopProductDetail
-            ? `Tienda · ${selectedShopProductDetail.brand} · ${SHOP_CATEGORY_LABELS[selectedShopProductDetail.category] || selectedShopProductDetail.category}`
+            ? pt('pos.shopDetail.subtitle', {
+                brand: selectedShopProductDetail.brand,
+                cat: localizeShopCategoryLabel(selectedShopProductDetail.category, adminLanguage),
+              })
             : undefined
         }
         footer={
@@ -4385,7 +4518,7 @@ export const AdminCafePOS: React.FC<{
               className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[48px] disabled:opacity-50`}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Añadir al ticket · {formatEuro(selectedShopProductDetail.price)}</span>
+              <span>{pt('pos.shopDetail.addToTicket', { price: fmtMoney(selectedShopProductDetail.price) })}</span>
             </button>
           ) : undefined
         }
@@ -4403,15 +4536,17 @@ export const AdminCafePOS: React.FC<{
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block">
-                  Precio Tienda
+                  {pt('pos.shopDetail.price')}
                 </span>
                 <span className="text-lg font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {formatEuro(selectedShopProductDetail.price)}
+                  {fmtMoney(selectedShopProductDetail.price)}
                 </span>
               </div>
               <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block">
-                  Stock en {formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId)}
+                  {pt('pos.shopDetail.stockAt', {
+                    venue: formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId),
+                  })}
                 </span>
                 <span className="text-lg font-black text-[#0B1A2D] dark:text-white tabular-nums">
                   {getShopProductVenueStock(
@@ -4419,7 +4554,7 @@ export const AdminCafePOS: React.FC<{
                     resolvedLocalPosVenueId,
                     Boolean(isMultiVenue)
                   )}{' '}
-                  uds
+                  {pt('pos.unit.plural')}
                 </span>
               </div>
             </div>
@@ -4463,18 +4598,22 @@ export const AdminCafePOS: React.FC<{
         onConfirm={() => {
           if (!productToDelete) return;
           deleteCafeProduct(productToDelete.id);
-          triggerDemoToast('Producto Eliminado', `"${productToDelete.name}" retirado del catálogo.`, 'info');
+          triggerDemoToast(
+            pt('pos.toast.prodDeletedTitle'),
+            pt('pos.toast.prodDeletedDesc', { name: productToDelete.name }),
+            'info'
+          );
           setProductToDelete(null);
           setReturnToDetailProductId(null);
         }}
-        title="¿Eliminar este producto?"
-        description="Esta acción retirará el artículo del catálogo del TPV y de la cafetería de forma permanente."
-        confirmLabel="Sí, eliminar producto"
+        title={pt('pos.deleteConfirm.title')}
+        description={pt('pos.deleteConfirm.desc')}
+        confirmLabel={pt('pos.deleteConfirm.confirm')}
         tone="danger"
         detailContent={
           productToDelete ? (
             <div className="font-bold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-              "{productToDelete.name}" · {formatEuro(productToDelete.price)}
+              "{productToDelete.name}" · {fmtMoney(productToDelete.price)}
             </div>
           ) : undefined
         }
@@ -4486,7 +4625,7 @@ export const AdminCafePOS: React.FC<{
       <AdminTaskSheet
         isOpen={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
-        title="Asignar Reserva o Recarga"
+        title={pt('pos.assign.title')}
       >
         <div className="space-y-4">
           <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
@@ -4499,7 +4638,7 @@ export const AdminCafePOS: React.FC<{
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
             >
-              1. Reservas de Hoy ({filteredBookings.length})
+              {pt('pos.assign.tabBookings', { count: filteredBookings.length })}
             </button>
             <button
               type="button"
@@ -4510,7 +4649,7 @@ export const AdminCafePOS: React.FC<{
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
             >
-              2. Recargar Saldo Socio
+              {pt('pos.assign.tabWallet')}
             </button>
           </div>
 
@@ -4523,7 +4662,7 @@ export const AdminCafePOS: React.FC<{
                   type="text"
                   value={bookingSearch}
                   onChange={(e) => setBookingSearch(e.target.value)}
-                  placeholder="Buscar reserva por jugador o pista"
+                  placeholder={pt('pos.assign.searchBookingPh')}
                   className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
@@ -4531,7 +4670,7 @@ export const AdminCafePOS: React.FC<{
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                 {filteredBookings.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-xs">
-                    No hay reservas activas disponibles para cobrar.
+                    {pt('pos.assign.emptyBookings')}
                   </div>
                 ) : (
                   filteredBookings.map((b) => {
@@ -4558,7 +4697,7 @@ export const AdminCafePOS: React.FC<{
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500">Titular: {b.creatorName}</div>
+                            <div className="text-[11px] text-slate-500">{pt('pos.assign.holder', { name: b.creatorName })}</div>
                           </div>
 
                           <button
@@ -4566,14 +4705,14 @@ export const AdminCafePOS: React.FC<{
                             onClick={() => handleAssignFullBooking(b)}
                             className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
                           >
-                            Pagar Pista Completa ({formatEuro(b.totalPrice)})
+                            {pt('pos.assign.payFull', { amount: fmtMoney(b.totalPrice) })}
                           </button>
                         </div>
 
                         {b.participants && b.participants.length > 0 && (
                           <div className="pt-2 border-t border-slate-200/60 dark:border-[#1A314D]">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
-                              O cobrar cuota individual (1/4):
+                              {pt('pos.assign.splitLabel')}
                             </span>
                             <div className="grid grid-cols-2 gap-1.5">
                               {b.participants.map((p, idx) => (
@@ -4587,7 +4726,7 @@ export const AdminCafePOS: React.FC<{
                                     {p.name}
                                   </span>
                                   <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0 tabular-nums">
-                                    +{formatEuro(p.amount || b.totalPrice / 4)}
+                                    +{fmtMoney(p.amount || b.totalPrice / 4)}
                                   </span>
                                 </button>
                               ))}
@@ -4607,7 +4746,7 @@ export const AdminCafePOS: React.FC<{
             <div className="space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                  1. Seleccionar Socio / Jugador:
+                  {pt('pos.assign.selectMember')}
                 </label>
                 <div className="relative mb-2.5">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -4615,7 +4754,7 @@ export const AdminCafePOS: React.FC<{
                     type="text"
                     value={walletSearch}
                     onChange={(e) => setWalletSearch(e.target.value)}
-                    placeholder="Buscar por nombre o número de socio"
+                    placeholder={pt('pos.assign.searchMemberPh')}
                     className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
@@ -4633,7 +4772,9 @@ export const AdminCafePOS: React.FC<{
                       }`}
                     >
                       <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{m.name}</div>
-                      <div className="text-[10px] text-slate-500 tabular-nums">#{m.memberNum} · Saldo: {formatEuro(m.balance)}</div>
+                      <div className="text-[10px] text-slate-500 tabular-nums">
+                        {pt('pos.assign.memberBalance', { num: m.memberNum, balance: fmtMoney(m.balance) })}
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -4642,7 +4783,7 @@ export const AdminCafePOS: React.FC<{
               {selectedWalletMember && (
                 <div className="p-4 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">
-                    2. Importe a Recargar para {selectedWalletMember.name}:
+                    {pt('pos.assign.amountFor', { name: selectedWalletMember.name })}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -4663,7 +4804,7 @@ export const AdminCafePOS: React.FC<{
 
                     <input
                       type="number"
-                      placeholder="Importe libre..."
+                      placeholder={pt('pos.assign.customAmountPh')}
                       value={customWalletInput}
                       onChange={(e) => setCustomWalletInput(e.target.value)}
                       className="min-h-[40px] px-3.5 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
@@ -4677,7 +4818,7 @@ export const AdminCafePOS: React.FC<{
                       className={ADMIN_BTN_PRIMARY}
                     >
                       <Check className="w-4 h-4 stroke-[2.5]" />
-                      <span>Añadir Recarga al Ticket</span>
+                      <span>{pt('pos.assign.addTopupBtn')}</span>
                     </button>
                   </div>
                 </div>
@@ -4698,8 +4839,8 @@ export const AdminCafePOS: React.FC<{
           setNewCategoryName('');
           setAddingProductToCat(null);
         }}
-        title="Categorías de Productos"
-        subtitle="Organiza familias de TPV y añade artículos directamente"
+        title={pt('pos.catModal.title')}
+        subtitle={pt('pos.catModal.subtitle')}
         maxWidthClass="sm:max-w-lg"
         footer={
           <div className="flex justify-end">
@@ -4713,7 +4854,7 @@ export const AdminCafePOS: React.FC<{
               }}
               className={ADMIN_BTN_SECONDARY}
             >
-              Cerrar
+              {pt('pos.detail.close')}
             </button>
           </div>
         }
@@ -4721,7 +4862,7 @@ export const AdminCafePOS: React.FC<{
         <div className="space-y-4">
           <form onSubmit={handleAddCategory} className="p-3.5 rounded-[18px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] space-y-2">
             <label className="block text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200">
-              Crear Nueva Categoría
+              {pt('pos.catModal.createLabel')}
             </label>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -4730,7 +4871,7 @@ export const AdminCafePOS: React.FC<{
                   type="text"
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="Ej. Batidos, Cervezas, Ropa..."
+                  placeholder={pt('pos.catModal.placeholder')}
                   className={`${ADMIN_INPUT_CLASS} pl-9`}
                 />
               </div>
@@ -4740,25 +4881,26 @@ export const AdminCafePOS: React.FC<{
                 className="min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
-                <span>Añadir</span>
+                <span>{pt('pos.catModal.addBtn')}</span>
               </button>
             </div>
           </form>
 
           <div className="space-y-2.5">
             <div className="text-[11.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-              Categorías Activas ({customCategories.length})
+              {pt('pos.catModal.activeCount', { count: customCategories.length })}
             </div>
 
             {customCategories.length === 0 ? (
               <div className="text-center py-6 text-[13px] text-[#64748B] dark:text-slate-400">
-                No hay categorías configuradas. Añade una para comenzar.
+                {pt('pos.catModal.empty')}
               </div>
             ) : (
               customCategories.map((cat) => {
                 const isEditing = editingCategoryOld === cat;
                 const catProducts = cafeProducts.filter((p) => p.category === cat);
                 const isAddingProduct = addingProductToCat === cat;
+                const displayCat = localizePosCategory(cat, adminLanguage);
 
                 return (
                   <div
@@ -4783,7 +4925,7 @@ export const AdminCafePOS: React.FC<{
                             type="button"
                             onClick={() => handleSaveEditCategory(cat)}
                             className="w-9 h-9 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:brightness-95 transition cursor-pointer shrink-0"
-                            title="Guardar nombre"
+                            title={pt('pos.catModal.saveName')}
                           >
                             <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                           </button>
@@ -4791,7 +4933,7 @@ export const AdminCafePOS: React.FC<{
                             type="button"
                             onClick={() => setEditingCategoryOld(null)}
                             className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer shrink-0"
-                            title="Cancelar"
+                            title={pt('pos.catModal.cancel')}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -4801,10 +4943,10 @@ export const AdminCafePOS: React.FC<{
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
                             <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                              {cat}
+                              {displayCat}
                             </span>
                             <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 font-bold tabular-nums shrink-0">
-                              {catProducts.length} {catProducts.length === 1 ? 'artículo' : 'artículos'}
+                              {formatPosItemsCount(catProducts.length, adminLanguage)}
                             </span>
                           </div>
 
@@ -4820,10 +4962,10 @@ export const AdminCafePOS: React.FC<{
                                 }
                               }}
                               className="min-h-[36px] px-3 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
-                              title="Añadir producto directamente a esta categoría"
+                              title={pt('pos.catModal.addProdTitle')}
                             >
                               <Plus className="w-3 h-3 stroke-[2.5]" />
-                              <span>Añadir Producto</span>
+                              <span>{pt('pos.catModal.addProdBtn')}</span>
                             </button>
 
                             <button
@@ -4833,7 +4975,7 @@ export const AdminCafePOS: React.FC<{
                                 setEditingCategoryNew(cat);
                               }}
                               className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                              title="Editar nombre de categoría"
+                              title={pt('pos.catModal.editTitle')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -4842,7 +4984,7 @@ export const AdminCafePOS: React.FC<{
                               type="button"
                               onClick={() => handleDeleteCategory(cat)}
                               className="w-9 h-9 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
-                              title="Eliminar categoría"
+                              title={pt('pos.catModal.deleteTitle')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -4857,7 +4999,7 @@ export const AdminCafePOS: React.FC<{
                         className="p-3 bg-[#F5F7F8] dark:bg-[#0E2239] border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 animate-in fade-in duration-150"
                       >
                         <div className="font-bold text-[#0B1A2D] dark:text-white text-[12px] flex items-center justify-between">
-                          <span>Nuevo producto para &quot;{cat}&quot;</span>
+                          <span>{pt('pos.catModal.newProdFor', { cat: displayCat })}</span>
                           <button
                             type="button"
                             onClick={() => setAddingProductToCat(null)}
@@ -4871,7 +5013,7 @@ export const AdminCafePOS: React.FC<{
                           <input
                             type="text"
                             required
-                            placeholder="Nombre (ej. Café Doble)"
+                            placeholder={pt('pos.catModal.prodNamePh')}
                             value={catProductForm.name}
                             onChange={(e) => setCatProductForm({ ...catProductForm, name: e.target.value })}
                             className={ADMIN_INPUT_CLASS}
@@ -4881,14 +5023,14 @@ export const AdminCafePOS: React.FC<{
                               type="number"
                               step="0.10"
                               required
-                              placeholder="Precio €"
+                              placeholder={pt('pos.catModal.pricePh')}
                               value={catProductForm.price}
                               onChange={(e) => setCatProductForm({ ...catProductForm, price: parseFloat(e.target.value) || 0 })}
                               className={`${ADMIN_INPUT_CLASS} w-1/2 tabular-nums`}
                             />
                             <input
                               type="number"
-                              placeholder="Stock"
+                              placeholder={pt('pos.catModal.stockPh')}
                               value={catProductForm.stock}
                               onChange={(e) => setCatProductForm({ ...catProductForm, stock: parseInt(e.target.value) || 0 })}
                               className={`${ADMIN_INPUT_CLASS} w-1/2 tabular-nums`}
@@ -4896,7 +5038,7 @@ export const AdminCafePOS: React.FC<{
                           </div>
                           <input
                             type="url"
-                            placeholder="URL imagen (opcional)"
+                            placeholder={pt('pos.catModal.imgUrlPh')}
                             value={catProductForm.imageUrl}
                             onChange={(e) => setCatProductForm({ ...catProductForm, imageUrl: e.target.value })}
                             className={ADMIN_INPUT_CLASS}
@@ -4914,7 +5056,7 @@ export const AdminCafePOS: React.FC<{
                               const isSelected = catProductForm.imageUrl === p.url;
                               return (
                                 <button
-                                  key={p.label}
+                                  key={p.key}
                                   type="button"
                                   aria-pressed={isSelected}
                                   onClick={() => setCatProductForm({ ...catProductForm, imageUrl: p.url })}
@@ -4924,7 +5066,7 @@ export const AdminCafePOS: React.FC<{
                                       : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
                                   }`}
                                 >
-                                  {p.label}
+                                  {pt(p.key)}
                                 </button>
                               );
                             })}
@@ -4935,7 +5077,7 @@ export const AdminCafePOS: React.FC<{
                             className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
                           >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>Crear Producto</span>
+                            <span>{pt('pos.catModal.createProdBtn')}</span>
                           </button>
                         </div>
                       </form>
@@ -4949,7 +5091,7 @@ export const AdminCafePOS: React.FC<{
                             className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[11px] text-[#0B1A2D] dark:text-slate-300"
                           >
                             <span className="font-semibold">{p.name}</span>
-                            <span className="text-[#64748B] dark:text-slate-400 tabular-nums">({formatEuro(p.price)})</span>
+                            <span className="text-[#64748B] dark:text-slate-400 tabular-nums">({fmtMoney(p.price)})</span>
                           </span>
                         ))}
                       </div>
@@ -4966,71 +5108,73 @@ export const AdminCafePOS: React.FC<{
       <div className="hidden thermal-ticket-print">
         <div style={{ textAlign: 'center', marginBottom: '8px' }}>
           <h2 style={{ fontSize: '14px', fontWeight: 'bold', margin: '0' }}>{currentTenant.name.toUpperCase()}</h2>
-          <p style={{ margin: '2px 0' }}>CIF: B-15984210 · TPV MOSTRADOR</p>
+          <p style={{ margin: '2px 0' }}>{pt('pos.thermal.headerSub')}</p>
           <p style={{ margin: '2px 0' }}>{currentTenant.address || 'Polígono San Mateo, Narón'}</p>
           <p style={{ margin: '2px 0' }}>
-            {selectedPaymentDetail ? `RECIBO DE VENTA #${selectedPaymentDetail.id}` : 'CIERRE / ARQUEO DE CAJA'}
+            {selectedPaymentDetail
+              ? pt('pos.thermal.receiptHeader', { id: selectedPaymentDetail.id })
+              : pt('pos.thermal.closeHeader')}
           </p>
           <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
         </div>
 
         <div style={{ fontSize: '11px', marginBottom: '6px' }}>
-          <div>FECHA: {formatDateDdMmYyyy(new Date())} {formatTime24h(new Date(), true)}</div>
-          <div>ATENDIDO POR: {currentUser?.name || 'Recepción Mostrador'}</div>
-          <div>ESTADO: {selectedPaymentDetail ? 'COBRADO / PAGADO' : 'TURNO CERRADO'}</div>
+          <div>{pt('pos.thermal.date')} {formatAdminDate(adminLanguage, new Date())} {formatTime24h(new Date(), true)}</div>
+          <div>{pt('pos.thermal.servedBy')} {localizePosCashierFallback(currentUser?.name, adminLanguage)}</div>
+          <div>{pt('pos.thermal.status')} {selectedPaymentDetail ? pt('pos.thermal.statusPaid') : pt('pos.thermal.statusClosed')}</div>
           <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
         </div>
 
         {selectedPaymentDetail ? (
           <div style={{ fontSize: '11px' }}>
-            <div style={{ margin: '4px 0', fontWeight: 'bold' }}>DETALLE DE ARTÍCULOS:</div>
+            <div style={{ margin: '4px 0', fontWeight: 'bold' }}>{pt('pos.thermal.itemsTitle')}</div>
             {selectedPaymentDetail.items?.map((it, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', margin: '2px 0' }}>
                 <span>{it.qty}x {it.name}</span>
-                <span>{formatEuro(it.qty * it.unitPrice)}</span>
+                <span>{fmtMoney(it.qty * it.unitPrice)}</span>
               </div>
             ))}
             <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
-              <span>TOTAL PAGADO:</span>{' '}
-              <span>{formatEuro(selectedPaymentDetail.amount)}</span>
+              <span>{pt('pos.thermal.totalPaid')}</span>{' '}
+              <span>{fmtMoney(selectedPaymentDetail.amount)}</span>
             </div>
-            <div>MÉTODO: {selectedPaymentDetail.paymentMethod}</div>
+            <div>{pt('pos.thermal.method')} {localizePosPaymentLabel(selectedPaymentDetail.paymentMethod, adminLanguage)}</div>
           </div>
         ) : (
           <div style={{ fontSize: '11px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Ventas Datáfono:</span>{' '}
-              <span>{formatEuro(arqueoCardTotal)}</span>
+              <span>{pt('pos.thermal.cardSales')}</span>{' '}
+              <span>{fmtMoney(arqueoCardTotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Ventas Efectivo:</span>{' '}
-              <span>{formatEuro(arqueoCashTotal)}</span>
+              <span>{pt('pos.thermal.cashSales')}</span>{' '}
+              <span>{fmtMoney(arqueoCashTotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Cobros Monedero Club:</span>{' '}
-              <span>{formatEuro(arqueoWalletTotal)}</span>
+              <span>{pt('pos.thermal.walletSales')}</span>{' '}
+              <span>{fmtMoney(arqueoWalletTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
-              <span>TOTAL TURNO:</span>{' '}
-              <span>{formatEuro(arqueoSalesTotal)}</span>
+              <span>{pt('pos.thermal.shiftTotal')}</span>{' '}
+              <span>{fmtMoney(arqueoSalesTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
           </div>
         )}
 
         <div style={{ textAlign: 'center', fontSize: '10px', marginTop: '10px' }}>
-          <p>Documento justificativo de compra / TPV</p>
-          <p>SETMIO PADEL PRO — Sistema de Gestión Deportiva</p>
+          <p>{pt('pos.thermal.footer1')}</p>
+          <p>{pt('pos.thermal.footer2')}</p>
         </div>
       </div>
 
       <AdminTaskSheet
         isOpen={isQuickActionSheetOpen}
         onClose={() => setIsQuickActionSheetOpen(false)}
-        title="Acciones rápidas TPV"
-        subtitle="Operativa rápida en mostrador"
+        title={pt('pos.quickActionsTitle')}
+        subtitle={pt('pos.quickActionsSubtitle')}
       >
         <div className="space-y-2.5">
           <button
@@ -5046,8 +5190,8 @@ export const AdminCafePOS: React.FC<{
                 <ShoppingBag className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nuevo producto</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">Añadir artículo al catálogo del TPV</div>
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{pt('pos.quick.newProduct')}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">{pt('pos.quick.newProductDesc')}</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
@@ -5066,8 +5210,8 @@ export const AdminCafePOS: React.FC<{
                 <Calendar className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Asignar reserva</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">Vincular pista o recargar monedero</div>
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{pt('pos.quick.assignBooking')}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">{pt('pos.quick.assignBookingDesc')}</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -5086,8 +5230,8 @@ export const AdminCafePOS: React.FC<{
                 <Calculator className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Arqueo de caja</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">Revisar cobros y cierre del turno</div>
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{pt('pos.quick.cashClose')}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">{pt('pos.quick.cashCloseDesc')}</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -5106,8 +5250,8 @@ export const AdminCafePOS: React.FC<{
                 <Receipt className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Historial de pagos</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">Tickets y movimientos registrados</div>
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{pt('pos.quick.paymentHistory')}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">{pt('pos.quick.paymentHistoryDesc')}</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -5129,9 +5273,14 @@ export const AdminCafePOS: React.FC<{
 
       <AdminConfirmModal
         isOpen={isChargeConfirmOpen}
-        title="Confirmar cobro en TPV"
-        description={`Se emitirá un ticket en ${formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId)} por ${formatEuro(cartTotal)} (${activePaymentMethodObj?.label || 'TPV'}) para ${formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'artículo', 'artículos')}.`}
-        confirmLabel={`Cobrar ${formatEuro(cartTotal)}`}
+        title={pt('pos.chargeConfirm.title')}
+        description={pt('pos.chargeConfirm.desc', {
+          venue: formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId),
+          total: fmtMoney(cartTotal),
+          method: activePaymentMethodObj?.label || pt('pos.pm.tpv'),
+          items: formatPosItemsCount(posCart.reduce((acc, i) => acc + i.qty, 0), adminLanguage),
+        })}
+        confirmLabel={pt('pos.chargeConfirm.confirm', { total: fmtMoney(cartTotal) })}
         onClose={() => setIsChargeConfirmOpen(false)}
         onConfirm={handleChargeSale}
       />

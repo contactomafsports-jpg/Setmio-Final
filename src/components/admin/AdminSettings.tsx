@@ -159,6 +159,9 @@ export const AdminSettings: React.FC = () => {
     t,
   } = useApp();
 
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+
   const resolveSectionFromPath = ():
     | 'general'
     | 'venues'
@@ -479,7 +482,7 @@ export const AdminSettings: React.FC = () => {
     endDate: new Date().toISOString().split('T')[0],
     startTime: '10:00',
     endTime: '14:00',
-    reason: 'Mantenimiento Preventivo',
+    reason: adminT(adminLanguage, 'set.lock.defaultReason'),
     notifyRefund: true,
   });
 
@@ -586,10 +589,10 @@ export const AdminSettings: React.FC = () => {
 
   const [aiTone, setAiTone] = useState<'profesional' | 'cercano' | 'deportivo' | 'formal'>('deportivo');
   const [aiWelcomeMessage, setAiWelcomeMessage] = useState(
-    `¡Hola! Soy el asistente de ${currentTenant.name}. Puedo informarte sobre pistas, tarifas o ayudarte a reservar.`
+    adminT(adminLanguage, 'set.ai.welcomeDefault', { club: currentTenant.name })
   );
   const [aiSystemPrompt, setAiSystemPrompt] = useState(
-    `Actúa como el asistente oficial de ${currentTenant.name}. Resuelve dudas de horarios, normas de reserva, escuela y torneos con precisión.`
+    adminT(adminLanguage, 'set.ai.promptDefault', { club: currentTenant.name })
   );
   const [aiMultiLanguage, setAiMultiLanguage] = useState(true);
 
@@ -597,7 +600,7 @@ export const AdminSettings: React.FC = () => {
   const [testResponses, setTestResponses] = useState<{ sender: 'user' | 'ai'; text: string }[]>([
     {
       sender: 'ai',
-      text: `Asistente listo con ${aiModel} (${aiProvider.toUpperCase()}). Escribe una consulta de prueba.`,
+      text: adminT(adminLanguage, 'set.ai.testInit', { model: aiModel, provider: aiProvider.toUpperCase() }),
     },
   ]);
 
@@ -794,8 +797,8 @@ export const AdminSettings: React.FC = () => {
   const handlePairTerminal = () => {
     setIsPairingTerminal(true);
     triggerDemoToast(
-      t('settings.payments.stripeStatusPairing', 'Sincronizando...'),
-      `Conectando lector "${paymentMethods.stripeTerminalReaderCode}".`,
+      tt('set.pay.syncing'),
+      tt('set.pay.toastPairingDesc', { code: paymentMethods.stripeTerminalReaderCode }),
       'info'
     );
     setTimeout(() => {
@@ -809,8 +812,8 @@ export const AdminSettings: React.FC = () => {
         },
       });
       triggerDemoToast(
-        t('settings.payments.stripeStatusConnected', 'Lector conectado'),
-        'Dispositivo WisePOS E listo para cobros en TPV.',
+        tt('set.pay.toastConnectedTitle'),
+        tt('set.pay.toastConnectedDesc'),
         'success'
       );
     }, 1000);
@@ -826,8 +829,8 @@ export const AdminSettings: React.FC = () => {
       },
     });
     triggerDemoToast(
-      t('settings.payments.activeMethods', 'Métodos de pago'),
-      t('settings.payments.autoSynced', 'Sincronizado con el TPV.'),
+      tt('set.pay.toastMethodTitle'),
+      tt('set.pay.toastMethodDesc'),
       'info'
     );
   };
@@ -847,8 +850,8 @@ export const AdminSettings: React.FC = () => {
       },
     });
     triggerDemoToast(
-      t('settings.saveSuccess', 'Pagos y políticas guardados'),
-      'Reglas de cobro y descuentos actualizadas correctamente.',
+      tt('set.pay.toastSavedTitle'),
+      tt('set.pay.toastSavedDesc'),
       'success'
     );
   };
@@ -874,7 +877,7 @@ export const AdminSettings: React.FC = () => {
     });
     setNewCouponForm({ code: '', discountType: 'percent', discountValue: 10, scope: 'global' });
     setShowAddCouponModal(false);
-    triggerDemoToast('Cupón creado', `Código ${item.code} disponible.`, 'success');
+    triggerDemoToast(tt('set.promos.toastCouponCreated'), tt('set.promos.toastCouponCreatedDesc', { code: item.code }), 'success');
   };
 
   const handleCreateVoucher = (e: React.FormEvent) => {
@@ -898,7 +901,7 @@ export const AdminSettings: React.FC = () => {
     });
     setNewVoucherForm({ title: '', classesCount: 5, price: 110, validityDays: 60 });
     setShowAddVoucherModal(false);
-    triggerDemoToast('Bono creado', `"${item.title}" publicado.`, 'success');
+    triggerDemoToast(tt('set.promos.toastVoucherCreated'), tt('set.promos.toastVoucherCreatedDesc', { title: item.title }), 'success');
   };
 
   const handleToggleCoupon = (couponId: string) => {
@@ -914,8 +917,11 @@ export const AdminSettings: React.FC = () => {
       },
     });
     triggerDemoToast(
-      nextActive ? 'Cupón activado' : 'Cupón pausado',
-      `El código ${target.code} quedó ${nextActive ? 'activo' : 'pausado'}.`,
+      nextActive ? tt('set.promos.toastCouponOn') : tt('set.promos.toastCouponOff'),
+      tt('set.promos.toastCouponStateDesc', {
+        code: target.code,
+        state: nextActive ? tt('set.promos.stateOn') : tt('set.promos.stateOff'),
+      }),
       'info'
     );
   };
@@ -933,8 +939,11 @@ export const AdminSettings: React.FC = () => {
       },
     });
     triggerDemoToast(
-      nextActive ? 'Bono activado' : 'Bono pausado',
-      `"${target.title}" quedó ${nextActive ? 'activo' : 'pausado'}.`,
+      nextActive ? tt('set.promos.toastVoucherOn') : tt('set.promos.toastVoucherOff'),
+      tt('set.promos.toastVoucherStateDesc', {
+        title: target.title,
+        state: nextActive ? tt('set.promos.stateOn') : tt('set.promos.stateOff'),
+      }),
       'info'
     );
   };
@@ -950,7 +959,7 @@ export const AdminSettings: React.FC = () => {
           coupons: updated,
         },
       });
-      triggerDemoToast('Cupón eliminado', `Se ha eliminado ${promoToDelete.label}.`, 'info');
+      triggerDemoToast(tt('set.promos.toastCouponDeleted'), tt('set.promos.toastCouponDeletedDesc', { label: promoToDelete.label }), 'info');
     } else {
       const updated = vouchers.filter((v) => v.id !== promoToDelete.id);
       setVouchers(updated);
@@ -960,7 +969,7 @@ export const AdminSettings: React.FC = () => {
           classVouchers: updated,
         },
       });
-      triggerDemoToast('Bono eliminado', `Se ha eliminado "${promoToDelete.label}".`, 'info');
+      triggerDemoToast(tt('set.promos.toastVoucherDeleted'), tt('set.promos.toastVoucherDeletedDesc', { label: promoToDelete.label }), 'info');
     }
     setPromoToDelete(null);
   };
@@ -976,16 +985,24 @@ export const AdminSettings: React.FC = () => {
       if (
         query.toLowerCase().includes('precio') ||
         query.toLowerCase().includes('tarifa') ||
-        query.toLowerCase().includes('pista')
+        query.toLowerCase().includes('pista') ||
+        query.toLowerCase().includes('price') ||
+        query.toLowerCase().includes('pris')
       ) {
-        reply = `En ${clubName} disponemos de pistas desde 18 €/h según franja horaria.`;
+        reply = tt('set.ai.replyPrice', { club: clubName });
       } else if (
         query.toLowerCase().includes('clase') ||
-        query.toLowerCase().includes('escuela')
+        query.toLowerCase().includes('escuela') ||
+        query.toLowerCase().includes('class') ||
+        query.toLowerCase().includes('kurs')
       ) {
-        reply = `Contamos con grupos de iniciación, perfeccionamiento y competición desde 55 €/mes.`;
+        reply = tt('set.ai.replyAcademy');
       } else {
-        reply = `Consulta procesada con tono ${aiTone} mediante ${aiProvider.toUpperCase()} (${aiModel}).`;
+        reply = tt('set.ai.replyGeneric', {
+          tone: aiTone,
+          provider: aiProvider.toUpperCase(),
+          model: aiModel,
+        });
       }
       setTestResponses((prev) => [...prev, { sender: 'ai', text: reply }]);
     }, 350);
@@ -994,8 +1011,8 @@ export const AdminSettings: React.FC = () => {
   const handleSaveAIConfig = (e: React.FormEvent) => {
     e.preventDefault();
     triggerDemoToast(
-      'Configuración IA guardada',
-      `Proveedor ${aiProvider.toUpperCase()} y canales sincronizados.`,
+      tt('set.ai.toastSavedTitle'),
+      tt('set.ai.toastSavedDesc', { provider: aiProvider.toUpperCase() }),
       'success'
     );
   };
@@ -1003,8 +1020,8 @@ export const AdminSettings: React.FC = () => {
   const handleSaveShippingConfig = (e: React.FormEvent) => {
     e.preventDefault();
     triggerDemoToast(
-      'Configuración de envíos guardada',
-      'Tarifas y logística actualizadas en la tienda.',
+      tt('set.ship.toastSavedTitle'),
+      tt('set.ship.toastSavedDesc'),
       'success'
     );
   };
@@ -1553,7 +1570,7 @@ export const AdminSettings: React.FC = () => {
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-4">
                     <div>
-                      <label className={LABEL_CLASS}>Días de antelación (sede)</label>
+                      <label className={LABEL_CLASS}>{tt('set.venues.advanceDays')}</label>
                       <input
                         type="number"
                         min={1}
@@ -1569,7 +1586,7 @@ export const AdminSettings: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Cancelación libre (horas)</label>
+                      <label className={LABEL_CLASS}>{tt('set.venues.cancelHours')}</label>
                       <input
                         type="number"
                         min={0}
@@ -1585,7 +1602,7 @@ export const AdminSettings: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Opción de cobro (sede)</label>
+                      <label className={LABEL_CLASS}>{tt('set.venues.paymentOpt')}</label>
                       <select
                         value={venueOverrideDraft.globalPaymentOption || 'both'}
                         onChange={(e) =>
@@ -1596,13 +1613,13 @@ export const AdminSettings: React.FC = () => {
                         }
                         className={INPUT_CLASS}
                       >
-                        <option value="both">Ambos (Online y En Club)</option>
-                        <option value="online_only">Solo Pago Online</option>
-                        <option value="counter_only">Solo En Club (TPV)</option>
+                        <option value="both">{tt('set.venues.payBoth')}</option>
+                        <option value="online_only">{tt('set.venues.payOnline')}</option>
+                        <option value="counter_only">{tt('set.venues.payCounter')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Teléfono específico de sede</label>
+                      <label className={LABEL_CLASS}>{tt('set.venues.phone')}</label>
                       <input
                         type="tel"
                         value={venueOverrideDraft.contactPhone || ''}
@@ -1613,7 +1630,7 @@ export const AdminSettings: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Email específico de sede</label>
+                      <label className={LABEL_CLASS}>{tt('set.venues.email')}</label>
                       <input
                         type="email"
                         value={venueOverrideDraft.contactEmail || ''}
@@ -1635,7 +1652,7 @@ export const AdminSettings: React.FC = () => {
                             }))
                           }
                         />
-                        <span>Pago dividido en esta sede</span>
+                        <span>{tt('set.venues.splitPay')}</span>
                       </label>
                       <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
                         <AdminCheckbox
@@ -1648,7 +1665,7 @@ export const AdminSettings: React.FC = () => {
                             }))
                           }
                         />
-                        <span>Jugadores abren partidas</span>
+                        <span>{tt('set.venues.openMatches')}</span>
                       </label>
                     </div>
                   </div>
@@ -1820,7 +1837,7 @@ export const AdminSettings: React.FC = () => {
                     >
                       {Object.entries(CURRENCY_LABELS).map(([val, label]) => (
                         <option key={val} value={val}>
-                          {label}
+                          {adminT(adminLanguage, `settings.currency.${val}`, undefined, label)}
                         </option>
                       ))}
                     </select>
@@ -1881,7 +1898,7 @@ export const AdminSettings: React.FC = () => {
                   { label: adminT(adminLanguage, 'settings.general.address'), value: address || adminT(adminLanguage, 'common.unspecified') },
                   { label: adminT(adminLanguage, 'settings.general.phone'), value: contactPhone || adminT(adminLanguage, 'common.unspecified'), tabular: true },
                   { label: adminT(adminLanguage, 'settings.general.email'), value: contactEmail || adminT(adminLanguage, 'common.unspecified') },
-                  { label: adminT(adminLanguage, 'settings.general.currency'), value: CURRENCY_LABELS[currency] || currency },
+                  { label: adminT(adminLanguage, 'settings.general.currency'), value: adminT(adminLanguage, `settings.currency.${currency}`, undefined, CURRENCY_LABELS[currency] || currency) },
                   { label: adminT(adminLanguage, 'settings.general.defaultVat'), value: adminT(adminLanguage, `settings.general.vat${defaultVat}`, { rate: formatAdminPercent(adminLanguage, defaultVat) }, formatAdminPercent(adminLanguage, defaultVat)), tabular: true },
                 ].map((row) => (
                   <div
@@ -2029,7 +2046,7 @@ export const AdminSettings: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
                   <div>
                     <label htmlFor="advance-days" className={LABEL_CLASS}>
-                      Días de Antelación
+                      {tt('set.gen.advanceDays')}
                     </label>
                     <input
                       id="advance-days"
@@ -2045,12 +2062,12 @@ export const AdminSettings: React.FC = () => {
                       }
                       className={`${INPUT_CLASS} tabular-nums`}
                     />
-                    <p className={SUBTEXT_CLASS}>Días visibles en calendario público.</p>
+                    <p className={SUBTEXT_CLASS}>{tt('set.gen.advanceDaysSub')}</p>
                   </div>
 
                   <div>
                     <label htmlFor="cancel-hours" className={LABEL_CLASS}>
-                      Cancelación Libre (Horas)
+                      {tt('set.gen.cancelHours')}
                     </label>
                     <input
                       id="cancel-hours"
@@ -2066,11 +2083,11 @@ export const AdminSettings: React.FC = () => {
                       }
                       className={`${INPUT_CLASS} tabular-nums`}
                     />
-                    <p className={SUBTEXT_CLASS}>Antelación mínima sin penalización.</p>
+                    <p className={SUBTEXT_CLASS}>{tt('set.gen.cancelHoursSub')}</p>
                   </div>
 
                   <div>
-                    <span className={LABEL_CLASS}>Pago Dividido entre Jugadores</span>
+                    <span className={LABEL_CLASS}>{tt('set.gen.splitPayment')}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -2087,8 +2104,8 @@ export const AdminSettings: React.FC = () => {
                     >
                       <span>
                         {policiesDraft.splitPayment
-                          ? 'Activado (1/4 por plaza)'
-                          : 'Desactivado (titular)'}
+                          ? tt('set.gen.splitOn')
+                          : tt('set.gen.splitOff')}
                       </span>
                       <span
                         className={`w-2 h-2 rounded-full ${
@@ -2485,10 +2502,10 @@ export const AdminSettings: React.FC = () => {
           <section className="pb-8 space-y-5">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Opciones de Pago Globales
+                {tt('set.pay.title')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Define cómo liquidan los jugadores sus reservas y partidas.
+                {tt('set.pay.subtitle')}
               </p>
             </div>
 
@@ -2496,18 +2513,18 @@ export const AdminSettings: React.FC = () => {
               {[
                 {
                   id: 'both' as const,
-                  title: 'Ambos (Online y En Club)',
-                  desc: 'Pago por app o en mostrador al llegar.',
+                  title: tt('set.pay.optBothTitle'),
+                  desc: tt('set.pay.optBothDesc'),
                 },
                 {
                   id: 'online_only' as const,
-                  title: 'Solo Pago Online',
-                  desc: 'Tarjeta o monedero obligatorio al reservar.',
+                  title: tt('set.pay.optOnlineTitle'),
+                  desc: tt('set.pay.optOnlineDesc'),
                 },
                 {
                   id: 'counter_only' as const,
-                  title: 'Solo En Club',
-                  desc: 'Liquidación exclusiva en el TPV físico.',
+                  title: tt('set.pay.optCounterTitle'),
+                  desc: tt('set.pay.optCounterDesc'),
                 },
               ].map((opt) => {
                 const selected = globalPaymentOption === opt.id;
@@ -2541,10 +2558,10 @@ export const AdminSettings: React.FC = () => {
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                  Pago online obligatorio para No Socios
+                  {tt('set.pay.reqNonMembers')}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Exige pago previo con tarjeta a usuarios externos para evitar no-shows.
+                  {tt('set.pay.reqNonMembersDesc')}
                 </p>
               </div>
               <AdminCheckbox
@@ -2564,10 +2581,10 @@ export const AdminSettings: React.FC = () => {
           <section className="py-8 space-y-5">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {t('settings.payments.title', 'Métodos de Pago en TPV y Web')}
+                {tt('set.pay.methodsTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Activa o desactiva los canales de cobro disponibles.
+                {tt('set.pay.methodsSubtitle')}
               </p>
             </div>
 
@@ -2575,38 +2592,38 @@ export const AdminSettings: React.FC = () => {
               {[
                 {
                   key: 'cash' as const,
-                  title: 'Efectivo (Mostrador)',
-                  desc: 'Cobros directos en caja y recepción.',
+                  title: tt('set.pay.mCash'),
+                  desc: tt('set.pay.mCashDesc'),
                   checked: paymentMethods.cash,
                 },
                 {
                   key: 'manualPos' as const,
-                  title: 'Datáfono del Banco (Manual)',
-                  desc: 'Terminal bancario convencional.',
+                  title: tt('set.pay.mManualPos'),
+                  desc: tt('set.pay.mManualPosDesc'),
                   checked: paymentMethods.manualPos,
                 },
                 {
                   key: 'pushCharge' as const,
-                  title: 'Cobro por Notificación Push',
-                  desc: 'Solicitud de cobro en 1 clic a la app del socio.',
+                  title: tt('set.pay.mPush'),
+                  desc: tt('set.pay.mPushDesc'),
                   checked: paymentMethods.pushCharge,
                 },
                 {
                   key: 'wallet' as const,
-                  title: 'Monedero / Saldo de Socio',
-                  desc: 'Débito automático desde el saldo prepagado.',
+                  title: tt('set.pay.mWallet'),
+                  desc: tt('set.pay.mWalletDesc'),
                   checked: paymentMethods.wallet,
                 },
                 {
                   key: 'onlineGateway' as const,
-                  title: 'Pasarela Online Stripe',
-                  desc: 'Pagos con tarjeta y 3D Secure en web pública.',
+                  title: tt('set.pay.mOnline'),
+                  desc: tt('set.pay.mOnlineDesc'),
                   checked: paymentMethods.onlineGateway,
                 },
                 {
                   key: 'stripeTerminal' as const,
-                  title: 'Datáfono Integrado (Stripe Terminal)',
-                  desc: 'Lector físico conectado por red al TPV.',
+                  title: tt('set.pay.mTerminal'),
+                  desc: tt('set.pay.mTerminalDesc'),
                   checked: paymentMethods.stripeTerminal,
                 },
               ].map((m) => (
@@ -2624,7 +2641,7 @@ export const AdminSettings: React.FC = () => {
                         : 'border-slate-200 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    {m.checked ? 'Activo' : 'Inactivo'}
+                    {m.checked ? tt('set.pay.active') : tt('set.pay.inactive')}
                   </button>
                 </div>
               ))}
@@ -2633,7 +2650,7 @@ export const AdminSettings: React.FC = () => {
             {paymentMethods.stripeTerminal && (
               <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div className="sm:col-span-2">
-                  <label className={LABEL_CLASS}>Código de Emparejamiento Stripe Terminal</label>
+                  <label className={LABEL_CLASS}>{tt('set.pay.pairingCode')}</label>
                   <input
                     type="text"
                     value={paymentMethods.stripeTerminalReaderCode}
@@ -2653,7 +2670,7 @@ export const AdminSettings: React.FC = () => {
                   className="min-h-[44px] px-4 py-2.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isPairingTerminal ? 'animate-spin' : ''}`} />
-                  <span>{isPairingTerminal ? 'Sincronizando...' : 'Vincular Lector'}</span>
+                  <span>{isPairingTerminal ? tt('set.pay.syncing') : tt('set.pay.pairReader')}</span>
                 </button>
               </div>
             )}
@@ -2663,16 +2680,16 @@ export const AdminSettings: React.FC = () => {
           <section className="py-8 space-y-6">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Cancelaciones y Descuentos a Socios
+                {tt('set.pay.cancelTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Reembolsos por anulación y ventajas automáticas por categoría.
+                {tt('set.pay.cancelSubtitle')}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
               <div>
-                <label className={LABEL_CLASS}>Política de Reembolso</label>
+                <label className={LABEL_CLASS}>{tt('set.pay.refundPolicy')}</label>
                 <select
                   value={policies.cancellationRefundType}
                   onChange={(e) =>
@@ -2680,14 +2697,14 @@ export const AdminSettings: React.FC = () => {
                   }
                   className={INPUT_CLASS}
                 >
-                  <option value="full">Reembolso 100 %</option>
-                  <option value="partial">Reembolso parcial</option>
-                  <option value="no_refund">Sin reembolso</option>
+                  <option value="full">{tt('set.pay.refundFull')}</option>
+                  <option value="partial">{tt('set.pay.refundPartial')}</option>
+                  <option value="no_refund">{tt('set.pay.refundNone')}</option>
                 </select>
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Antelación Mínima (Horas)</label>
+                <label className={LABEL_CLASS}>{tt('set.pay.minAdvance')}</label>
                 <input
                   type="number"
                   min={1}
@@ -2704,7 +2721,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Penalización (%)</label>
+                <label className={LABEL_CLASS}>{tt('set.pay.penalty')}</label>
                 <input
                   type="number"
                   min={0}
@@ -2721,7 +2738,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Descuento Socios Pistas (%)</label>
+                <label className={LABEL_CLASS}>{tt('set.pay.discCourts')}</label>
                 <input
                   type="number"
                   min={0}
@@ -2738,7 +2755,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Descuento Socios Partidas (%)</label>
+                <label className={LABEL_CLASS}>{tt('set.pay.discMatches')}</label>
                 <input
                   type="number"
                   min={0}
@@ -2755,7 +2772,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Descuento Socios Tienda (%)</label>
+                <label className={LABEL_CLASS}>{tt('set.pay.discShop')}</label>
                 <input
                   type="number"
                   min={0}
@@ -2797,7 +2814,7 @@ export const AdminSettings: React.FC = () => {
                   {adminT(adminLanguage, 'settings.promos.couponsTitle')}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                  Códigos promocionales para reservas y tienda online.
+                  {tt('set.promos.couponsDesc')}
                 </p>
               </div>
               <button
@@ -2812,7 +2829,7 @@ export const AdminSettings: React.FC = () => {
 
             {coupons.length === 0 ? (
               <p className="py-6 border-t border-b border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
-                No hay cupones configurados todavía. Crea el primero desde &quot;Nuevo cupón&quot;.
+                {tt('set.promos.couponsEmpty')}
               </p>
             ) : (
               <>
@@ -2821,10 +2838,10 @@ export const AdminSettings: React.FC = () => {
                   {coupons.map((cp) => {
                     const scopeLabel =
                       cp.scope === 'global'
-                        ? 'Global'
+                        ? tt('set.promos.scopeGlobal')
                         : cp.scope === 'courts'
-                        ? 'Solo pistas'
-                        : 'Solo tienda';
+                        ? tt('set.promos.scopeCourts')
+                        : tt('set.promos.scopeShop');
                     return (
                       <div key={cp.id} className="py-4 space-y-3 text-xs">
                         <div className="flex items-start justify-between gap-3">
@@ -2840,11 +2857,11 @@ export const AdminSettings: React.FC = () => {
                                     : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                                 }`}
                               >
-                                {cp.active ? 'Activo' : 'Pausado'}
+                                {cp.active ? tt('set.promos.active') : tt('set.promos.paused')}
                               </span>
                             </div>
                             <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
-                              Ámbito: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{scopeLabel}</span>
+                              {tt('set.promos.scopeLabel')} <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{scopeLabel}</span>
                             </div>
                           </div>
                           <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
@@ -2864,15 +2881,15 @@ export const AdminSettings: React.FC = () => {
                                 : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
                             }`}
                           >
-                            {cp.active ? 'Pausar' : 'Activar'}
+                            {cp.active ? tt('set.promos.pause') : tt('set.promos.activate')}
                           </button>
                           <button
                             type="button"
                             onClick={() =>
                               setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
                             }
-                            aria-label={`Eliminar cupón ${cp.code}`}
-                            title="Eliminar cupón"
+                            aria-label={tt('set.promos.deleteCouponAria', { code: cp.code })}
+                            title={tt('set.promos.deleteCoupon')}
                             className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -2888,21 +2905,21 @@ export const AdminSettings: React.FC = () => {
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-slate-200/70 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                        <th className="py-3 pr-4">Código</th>
-                        <th className="py-3 px-4">Descuento</th>
-                        <th className="py-3 px-4">Ámbito</th>
-                        <th className="py-3 px-4">Estado</th>
-                        <th className="py-3 pl-4 text-right">Acciones</th>
+                        <th className="py-3 pr-4">{tt('set.promos.tblCode')}</th>
+                        <th className="py-3 px-4">{tt('set.promos.tblDiscount')}</th>
+                        <th className="py-3 px-4">{tt('set.promos.tblScope')}</th>
+                        <th className="py-3 px-4">{tt('set.promos.tblStatus')}</th>
+                        <th className="py-3 pl-4 text-right">{tt('set.promos.tblActions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200/70 dark:divide-[#1A314D]">
                       {coupons.map((cp) => {
                         const scopeLabel =
                           cp.scope === 'global'
-                            ? 'Global'
+                            ? tt('set.promos.scopeGlobal')
                             : cp.scope === 'courts'
-                            ? 'Solo pistas'
-                            : 'Solo tienda';
+                            ? tt('set.promos.scopeCourts')
+                            : tt('set.promos.scopeShop');
                         return (
                           <tr key={cp.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 transition-colors">
                             <td className="py-3.5 pr-4 font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white">
@@ -2924,7 +2941,7 @@ export const AdminSettings: React.FC = () => {
                                     : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                                 }`}
                               >
-                                {cp.active ? 'Activo' : 'Pausado'}
+                                {cp.active ? tt('set.promos.active') : tt('set.promos.paused')}
                               </span>
                             </td>
                             <td className="py-3.5 pl-4">
@@ -2938,15 +2955,15 @@ export const AdminSettings: React.FC = () => {
                                       : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
                                   }`}
                                 >
-                                  {cp.active ? 'Pausar' : 'Activar'}
+                                  {cp.active ? tt('set.promos.pause') : tt('set.promos.activate')}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() =>
                                     setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
                                   }
-                                  aria-label={`Eliminar cupón ${cp.code}`}
-                                  title="Eliminar cupón"
+                                  aria-label={tt('set.promos.deleteCouponAria', { code: cp.code })}
+                                  title={tt('set.promos.deleteCoupon')}
                                   className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -2970,7 +2987,7 @@ export const AdminSettings: React.FC = () => {
                   {adminT(adminLanguage, 'settings.promos.vouchersTitle')}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                  Paquetes prepagados de sesiones para alumnos de escuela.
+                  {tt('set.promos.vouchersDesc')}
                 </p>
               </div>
               <button
@@ -2985,7 +3002,7 @@ export const AdminSettings: React.FC = () => {
 
             {vouchers.length === 0 ? (
               <p className="py-6 border-t border-b border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
-                No hay bonos publicados todavía. Añade uno nuevo con el botón &quot;Nuevo bono&quot;.
+                {tt('set.promos.vouchersEmpty')}
               </p>
             ) : (
               <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
@@ -3008,13 +3025,15 @@ export const AdminSettings: React.FC = () => {
                                 : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}
                           >
-                            {isActive ? 'Activo' : 'Pausado'}
+                            {isActive ? tt('set.promos.active') : tt('set.promos.paused')}
                           </span>
                         </div>
                         <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                          {v.classesCount} clases {'·'} Validez {v.validityDays} días {'·'}{' '}
+                          {tt('set.promos.voucherMeta', { count: v.classesCount, days: v.validityDays })}
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                            {formatAdminCurrency(adminLanguage, v.price / Math.max(1, v.classesCount), currency)} / clase
+                            {tt('set.promos.perClass', {
+                              amount: formatAdminCurrency(adminLanguage, v.price / Math.max(1, v.classesCount), currency),
+                            })}
                           </span>
                         </div>
                       </div>
@@ -3033,15 +3052,15 @@ export const AdminSettings: React.FC = () => {
                                 : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
                             }`}
                           >
-                            {isActive ? 'Pausar' : 'Activar'}
+                            {isActive ? tt('set.promos.pause') : tt('set.promos.activate')}
                           </button>
                           <button
                             type="button"
                             onClick={() =>
                               setPromoToDelete({ type: 'voucher', id: v.id, label: v.title })
                             }
-                            aria-label={`Eliminar bono ${v.title}`}
-                            title="Eliminar bono"
+                            aria-label={tt('set.promos.deleteVoucherAria', { title: v.title })}
+                            title={tt('set.promos.deleteVoucher')}
                             className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -3065,16 +3084,16 @@ export const AdminSettings: React.FC = () => {
           <section className="pb-8 space-y-6">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Credenciales y Modelo (BYOK)
+                {tt('set.ai.title')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Conecta tu clave privada y elige el modelo del asistente del club.
+                {tt('set.ai.subtitle')}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
               <div>
-                <label className={LABEL_CLASS}>Proveedor</label>
+                <label className={LABEL_CLASS}>{tt('set.ai.provider')}</label>
                 <select
                   value={aiProvider}
                   onChange={(e) => {
@@ -3093,7 +3112,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Modelo</label>
+                <label className={LABEL_CLASS}>{tt('set.ai.model')}</label>
                 <select
                   value={aiModel}
                   onChange={(e) => setAiModel(e.target.value)}
@@ -3121,7 +3140,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>API Key</label>
+                <label className={LABEL_CLASS}>{tt('set.ai.apiKey')}</label>
                 <div className="relative">
                   <input
                     type={showApiKey ? 'text' : 'password'}
@@ -3133,7 +3152,7 @@ export const AdminSettings: React.FC = () => {
                     type="button"
                     onClick={() => setShowApiKey(!showApiKey)}
                     className="w-9 h-9 rounded-full inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                    aria-label="Mostrar u ocultar clave"
+                    aria-label={tt('set.ai.toggleKeyAria')}
                   >
                     {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -3145,16 +3164,16 @@ export const AdminSettings: React.FC = () => {
           <section className="py-8 space-y-5">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Canales y Comportamiento
+                {tt('set.ai.channelsTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Activa canales conectados, tono de comunicación e instrucciones maestras.
+                {tt('set.ai.channelsSubtitle')}
               </p>
             </div>
 
             <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
               {[
-                { label: 'Web Pública', active: channelWeb, toggle: () => setChannelWeb(!channelWeb) },
+                { label: tt('set.ai.chWeb'), active: channelWeb, toggle: () => setChannelWeb(!channelWeb) },
                 { label: 'WhatsApp', active: channelWhatsApp, toggle: () => setChannelWhatsApp(!channelWhatsApp) },
                 { label: 'Instagram', active: channelInstagram, toggle: () => setChannelInstagram(!channelInstagram) },
                 { label: 'Facebook', active: channelFacebook, toggle: () => setChannelFacebook(!channelFacebook) },
@@ -3174,7 +3193,7 @@ export const AdminSettings: React.FC = () => {
                     }`}
                   >
                     {ch.active && <Check className="w-3.5 h-3.5" />}
-                    <span>{ch.active ? 'Activo' : 'Pausado'}</span>
+                    <span>{ch.active ? tt('set.promos.active') : tt('set.promos.paused')}</span>
                   </span>
                 </button>
               ))}
@@ -3182,21 +3201,21 @@ export const AdminSettings: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 pt-2">
               <div>
-                <label className={LABEL_CLASS}>Tono de Voz</label>
+                <label className={LABEL_CLASS}>{tt('set.ai.tone')}</label>
                 <select
                   value={aiTone}
                   onChange={(e) => setAiTone(e.target.value as typeof aiTone)}
                   className={INPUT_CLASS}
                 >
-                  <option value="profesional">Profesional</option>
-                  <option value="cercano">Cercano</option>
-                  <option value="deportivo">Deportivo</option>
-                  <option value="formal">Formal</option>
+                  <option value="profesional">{tt('set.ai.tonePro')}</option>
+                  <option value="cercano">{tt('set.ai.toneFriendly')}</option>
+                  <option value="deportivo">{tt('set.ai.toneSporty')}</option>
+                  <option value="formal">{tt('set.ai.toneFormal')}</option>
                 </select>
               </div>
 
               <div>
-                <span className={LABEL_CLASS}>Idioma Automático</span>
+                <span className={LABEL_CLASS}>{tt('set.ai.autoLang')}</span>
                 <button
                   type="button"
                   onClick={() => setAiMultiLanguage(!aiMultiLanguage)}
@@ -3206,12 +3225,12 @@ export const AdminSettings: React.FC = () => {
                       : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500'
                   }`}
                 >
-                  {aiMultiLanguage ? 'Multiidioma automático activado' : 'Solo español'}
+                  {aiMultiLanguage ? tt('set.ai.autoLangOn') : tt('set.ai.autoLangOff')}
                 </button>
               </div>
 
               <div className="sm:col-span-2">
-                <label className={LABEL_CLASS}>Mensaje de Bienvenida</label>
+                <label className={LABEL_CLASS}>{tt('set.ai.welcomeLabel')}</label>
                 <input
                   type="text"
                   value={aiWelcomeMessage}
@@ -3221,7 +3240,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className={LABEL_CLASS}>Instrucciones del Sistema</label>
+                <label className={LABEL_CLASS}>{tt('set.ai.promptLabel')}</label>
                 <textarea
                   rows={3}
                   value={aiSystemPrompt}
@@ -3234,7 +3253,7 @@ export const AdminSettings: React.FC = () => {
 
           <section className="py-8 space-y-4">
             <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-              Prueba Rápida del Agente
+              {tt('set.ai.testTitle')}
             </h2>
             <div className="space-y-2.5 max-h-44 overflow-y-auto py-2">
               {testResponses.map((r, i) => (
@@ -3261,7 +3280,7 @@ export const AdminSettings: React.FC = () => {
                     handleTestSend();
                   }
                 }}
-                placeholder="Escribe una pregunta de prueba..."
+                placeholder={tt('set.ai.testPh')}
                 className={INPUT_CLASS}
               />
               <button
@@ -3270,7 +3289,7 @@ export const AdminSettings: React.FC = () => {
                 className="min-h-[44px] px-5 py-2.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Enviar</span>
+                <span>{tt('set.ai.send')}</span>
               </button>
             </div>
           </section>
@@ -3295,18 +3314,18 @@ export const AdminSettings: React.FC = () => {
           <section className="pb-8 space-y-6">
             <div>
               <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Tarifas de Envío y Logística
+                {tt('set.ship.title')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Configura los portes de pedidos realizados en la tienda del club.
+                {tt('set.ship.subtitle')}
               </p>
             </div>
 
             <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
               {[
-                { id: 'flat_rate' as const, title: 'Tarifa Plana', desc: 'Coste único con portes gratis.' },
-                { id: 'custom' as const, title: 'Por Zonas', desc: 'Precio diferenciado por destino.' },
-                { id: 'api' as const, title: 'Integración API', desc: 'Conexión con mensajería.' },
+                { id: 'flat_rate' as const, title: tt('set.ship.flatTitle'), desc: tt('set.ship.flatDesc') },
+                { id: 'custom' as const, title: tt('set.ship.customTitle'), desc: tt('set.ship.customDesc') },
+                { id: 'api' as const, title: tt('set.ship.apiTitle'), desc: tt('set.ship.apiDesc') },
               ].map((m) => {
                 const selected = shippingConfig.mode === m.id;
                 return (
@@ -3337,7 +3356,7 @@ export const AdminSettings: React.FC = () => {
             {shippingConfig.mode === 'flat_rate' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                 <div>
-                  <label className={LABEL_CLASS}>Tarifa Plana Estándar (€)</label>
+                  <label className={LABEL_CLASS}>{tt('set.ship.flatPrice')}</label>
                   <input
                     type="number"
                     step="0.10"
@@ -3353,7 +3372,7 @@ export const AdminSettings: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className={LABEL_CLASS}>Envío Gratis desde (€)</label>
+                  <label className={LABEL_CLASS}>{tt('set.ship.freeFrom')}</label>
                   <input
                     type="number"
                     step="1"
@@ -3376,8 +3395,12 @@ export const AdminSettings: React.FC = () => {
                 {shippingConfig.rates.map((rate, idx) => (
                   <div key={rate.id} className="py-3 flex items-center justify-between gap-4 text-xs">
                     <div>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">{rate.zone}</div>
-                      <div className="text-[11px] text-slate-400">{rate.estimatedDays}</div>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">
+                        {tt(`set.ship.zone${idx + 1}`)}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {idx === 3 ? tt('set.ship.days4') : rate.estimatedDays}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <input
@@ -3404,7 +3427,7 @@ export const AdminSettings: React.FC = () => {
             {shippingConfig.mode === 'api' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                 <div>
-                  <label className={LABEL_CLASS}>Transportista</label>
+                  <label className={LABEL_CLASS}>{tt('set.ship.carrier')}</label>
                   <select
                     value={shippingConfig.apiIntegration.carrier}
                     onChange={(e) =>
@@ -3427,7 +3450,7 @@ export const AdminSettings: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className={LABEL_CLASS}>Cuenta de Cliente</label>
+                  <label className={LABEL_CLASS}>{tt('set.ship.account')}</label>
                   <input
                     type="text"
                     value={shippingConfig.apiIntegration.accountNumber}
@@ -3444,7 +3467,7 @@ export const AdminSettings: React.FC = () => {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className={LABEL_CLASS}>Dirección de Recogida</label>
+                  <label className={LABEL_CLASS}>{tt('set.ship.pickup')}</label>
                   <input
                     type="text"
                     value={shippingConfig.apiIntegration.pickupAddress}
@@ -3491,7 +3514,7 @@ export const AdminSettings: React.FC = () => {
       <AdminTaskSheet
         isOpen={isLockoutModalOpen}
         onClose={() => setIsLockoutModalOpen(false)}
-        title="Programar bloqueo de pistas"
+        title={tt('set.lock.title')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex justify-end gap-2">
@@ -3500,27 +3523,27 @@ export const AdminSettings: React.FC = () => {
               onClick={() => setIsLockoutModalOpen(false)}
               className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="settings-lockout-form"
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
-              Confirmar Bloqueo
+              {tt('set.lock.confirm')}
             </button>
           </div>
         }
       >
         <form id="settings-lockout-form" onSubmit={handleCreateCourtBlock} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Pistas Afectadas</label>
+            <label className={LABEL_CLASS}>{tt('set.lock.courtsLabel')}</label>
             <select
               value={newBlockForm.courtName}
               onChange={(e) => setNewBlockForm({ ...newBlockForm, courtName: e.target.value })}
               className={INPUT_CLASS}
             >
-              <option value="Todas las Pistas">Todas las Pistas del Club</option>
+              <option value="Todas las Pistas">{tt('set.lock.allCourts')}</option>
               {courts
                 .filter((c) => !c.tenantId || c.tenantId === currentTenant.id)
                 .map((c) => (
@@ -3533,7 +3556,7 @@ export const AdminSettings: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Fecha Inicio</label>
+              <label className={LABEL_CLASS}>{tt('set.lock.startDate')}</label>
               <input
                 type="date"
                 required
@@ -3543,7 +3566,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Fecha Fin</label>
+              <label className={LABEL_CLASS}>{tt('set.lock.endDate')}</label>
               <input
                 type="date"
                 required
@@ -3556,7 +3579,7 @@ export const AdminSettings: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Hora Inicio</label>
+              <label className={LABEL_CLASS}>{tt('set.lock.startTime')}</label>
               <input
                 type="time"
                 required
@@ -3566,7 +3589,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Hora Fin</label>
+              <label className={LABEL_CLASS}>{tt('set.lock.endTime')}</label>
               <input
                 type="time"
                 required
@@ -3578,7 +3601,7 @@ export const AdminSettings: React.FC = () => {
           </div>
 
           <div>
-            <label className={LABEL_CLASS}>Motivo</label>
+            <label className={LABEL_CLASS}>{tt('set.lock.reason')}</label>
             <input
               type="text"
               required
@@ -3596,7 +3619,7 @@ export const AdminSettings: React.FC = () => {
       <AdminTaskSheet
         isOpen={showAddCouponModal}
         onClose={() => setShowAddCouponModal(false)}
-        title="Nuevo cupón de descuento"
+        title={tt('set.promos.couponModalTitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex justify-end gap-2">
@@ -3605,21 +3628,21 @@ export const AdminSettings: React.FC = () => {
               onClick={() => setShowAddCouponModal(false)}
               className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="settings-coupon-form"
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
-              Crear Cupón
+              {tt('set.promos.createCoupon')}
             </button>
           </div>
         }
       >
         <form id="settings-coupon-form" onSubmit={handleCreateCoupon} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Código</label>
+            <label className={LABEL_CLASS}>{tt('set.promos.codeLabel')}</label>
             <input
               type="text"
               required
@@ -3634,7 +3657,7 @@ export const AdminSettings: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Tipo</label>
+              <label className={LABEL_CLASS}>{tt('set.promos.typeLabel')}</label>
               <select
                 value={newCouponForm.discountType}
                 onChange={(e) =>
@@ -3642,12 +3665,12 @@ export const AdminSettings: React.FC = () => {
                 }
                 className={INPUT_CLASS}
               >
-                <option value="percent">Porcentaje (%)</option>
-                <option value="fixed">Importe fijo (€)</option>
+                <option value="percent">{tt('set.promos.typePercent')}</option>
+                <option value="fixed">{tt('set.promos.typeFixed')}</option>
               </select>
             </div>
             <div>
-              <label className={LABEL_CLASS}>Valor</label>
+              <label className={LABEL_CLASS}>{tt('set.promos.valueLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -3664,7 +3687,7 @@ export const AdminSettings: React.FC = () => {
           </div>
 
           <div>
-            <label className={LABEL_CLASS}>Ámbito</label>
+            <label className={LABEL_CLASS}>{tt('set.promos.tblScope')}</label>
             <select
               value={newCouponForm.scope}
               onChange={(e) =>
@@ -3672,9 +3695,9 @@ export const AdminSettings: React.FC = () => {
               }
               className={INPUT_CLASS}
             >
-              <option value="global">Global</option>
-              <option value="courts">Solo Pistas</option>
-              <option value="shop">Solo Tienda</option>
+              <option value="global">{tt('set.promos.scopeGlobal')}</option>
+              <option value="courts">{tt('set.promos.scopeCourts')}</option>
+              <option value="shop">{tt('set.promos.scopeShop')}</option>
             </select>
           </div>
         </form>
@@ -3686,7 +3709,7 @@ export const AdminSettings: React.FC = () => {
       <AdminTaskSheet
         isOpen={showAddVoucherModal}
         onClose={() => setShowAddVoucherModal(false)}
-        title="Nuevo bono de clases"
+        title={tt('set.promos.voucherModalTitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex justify-end gap-2">
@@ -3695,34 +3718,34 @@ export const AdminSettings: React.FC = () => {
               onClick={() => setShowAddVoucherModal(false)}
               className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="settings-voucher-form"
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
-              Crear Bono
+              {tt('set.promos.createVoucher')}
             </button>
           </div>
         }
       >
         <form id="settings-voucher-form" onSubmit={handleCreateVoucher} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Título del Bono</label>
+            <label className={LABEL_CLASS}>{tt('set.promos.voucherTitleLabel')}</label>
             <input
               type="text"
               required
               value={newVoucherForm.title}
               onChange={(e) => setNewVoucherForm({ ...newVoucherForm, title: e.target.value })}
-              placeholder="Bono 5 Clases Particulares"
+              placeholder={tt('set.promos.voucherTitlePh')}
               className={INPUT_CLASS}
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Clases</label>
+              <label className={LABEL_CLASS}>{tt('set.promos.classesLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -3738,7 +3761,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Precio (€)</label>
+              <label className={LABEL_CLASS}>{tt('set.promos.priceLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -3753,7 +3776,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Validez (días)</label>
+              <label className={LABEL_CLASS}>{tt('set.promos.validityLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -3780,8 +3803,8 @@ export const AdminSettings: React.FC = () => {
           setIsVenueFormOpen(false);
           setEditingVenueId(null);
         }}
-        title={editingVenueId ? 'Editar sede del club' : 'Nueva sede del club'}
-        subtitle="Configura los datos básicos y pistas de esta instalación"
+        title={editingVenueId ? tt('set.venues.editTitle') : tt('set.venues.newTitle')}
+        subtitle={tt('set.venues.sheetSub')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="flex justify-end gap-2">
@@ -3793,25 +3816,25 @@ export const AdminSettings: React.FC = () => {
               }}
               className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="settings-venue-form"
               className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
-              {editingVenueId ? 'Guardar cambios' : 'Crear sede'}
+              {editingVenueId ? tt('set.venues.saveChanges') : tt('set.venues.createBtn')}
             </button>
           </div>
         }
       >
         <form id="settings-venue-form" onSubmit={handleSaveVenueForm} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Nombre oficial de la sede *</label>
+            <label className={LABEL_CLASS}>{tt('set.venues.nameLabel')}</label>
             <input
               type="text"
               required
-              placeholder="Ej. Sede Ferrol · Esteiro Pádel"
+              placeholder={tt('set.venues.namePh')}
               value={venueForm.name}
               onChange={(e) => setVenueForm((prev) => ({ ...prev, name: e.target.value }))}
               className={INPUT_CLASS}
@@ -3819,17 +3842,17 @@ export const AdminSettings: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Nombre corto (selector)</label>
+              <label className={LABEL_CLASS}>{tt('set.venues.shortNameLabel')}</label>
               <input
                 type="text"
-                placeholder="Ej. Sede Ferrol"
+                placeholder={tt('set.venues.shortNamePh')}
                 value={venueForm.shortName}
                 onChange={(e) => setVenueForm((prev) => ({ ...prev, shortName: e.target.value }))}
                 className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Ciudad / Localidad</label>
+              <label className={LABEL_CLASS}>{tt('set.venues.cityLabel')}</label>
               <input
                 type="text"
                 placeholder="Ferrol"
@@ -3840,7 +3863,7 @@ export const AdminSettings: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className={LABEL_CLASS}>Dirección</label>
+            <label className={LABEL_CLASS}>{tt('set.venues.addressLabel')}</label>
             <input
               type="text"
               placeholder="Avda. de Esteiro 44"
@@ -3851,7 +3874,7 @@ export const AdminSettings: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Teléfono</label>
+              <label className={LABEL_CLASS}>{tt('set.venues.phoneLabel')}</label>
               <input
                 type="tel"
                 value={venueForm.phone}
@@ -3860,7 +3883,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Email</label>
+              <label className={LABEL_CLASS}>{tt('set.venues.emailLabel')}</label>
               <input
                 type="email"
                 value={venueForm.email}
@@ -3871,7 +3894,7 @@ export const AdminSettings: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Pistas indoor</label>
+              <label className={LABEL_CLASS}>{tt('set.venues.indoorLabel')}</label>
               <input
                 type="number"
                 min={0}
@@ -3886,7 +3909,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Pistas exteriores</label>
+              <label className={LABEL_CLASS}>{tt('set.venues.outdoorLabel')}</label>
               <input
                 type="number"
                 min={0}
@@ -3913,13 +3936,13 @@ export const AdminSettings: React.FC = () => {
             setVenueToArchive(null);
           }
         }}
-        title="Archivar sede"
+        title={tt('set.venues.archiveTitle')}
         description={
           venueToArchive
-            ? `La sede "${venueToArchive.shortName || venueToArchive.name}" dejará de mostrarse en los selectores operativos. Podrás restaurarla cuando quieras.`
+            ? tt('set.venues.archiveDesc', { name: localizeVenueName(venueToArchive.shortName || venueToArchive.name, adminLanguage) })
             : ''
         }
-        confirmLabel="Archivar sede"
+        confirmLabel={tt('set.venues.archiveConfirm')}
         tone="danger"
       />
 
@@ -3927,15 +3950,18 @@ export const AdminSettings: React.FC = () => {
         isOpen={Boolean(promoToDelete)}
         onClose={() => setPromoToDelete(null)}
         onConfirm={handleConfirmDeletePromo}
-        title={promoToDelete?.type === 'coupon' ? 'Eliminar cupón' : 'Eliminar bono'}
+        title={promoToDelete?.type === 'coupon' ? tt('set.promos.deleteCoupon') : tt('set.promos.deleteVoucher')}
         description={
           promoToDelete
-            ? `¿Seguro que deseas eliminar ${
-                promoToDelete.type === 'coupon' ? `el cupón "${promoToDelete.label}"` : `el bono "${promoToDelete.label}"`
-              }? Esta acción no se puede deshacer.`
+            ? tt('set.promos.confirmDeleteDesc', {
+                target:
+                  promoToDelete.type === 'coupon'
+                    ? tt('set.promos.targetCoupon', { label: promoToDelete.label })
+                    : tt('set.promos.targetVoucher', { label: promoToDelete.label }),
+              })
             : ''
         }
-        confirmLabel="Eliminar"
+        confirmLabel={tt('set.promos.deleteBtn')}
         tone="danger"
       />
     </div>

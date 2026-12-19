@@ -13,8 +13,9 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { buildDemoDatasetForClub } from '../../data/aiAgentDemoData';
-import { formatEuro, getTodayIso } from '../../lib/format';
-import { cleanVenueShortName, resolvePaymentStatus } from '../../lib/bookingStatus';
+import { getTodayIso } from '../../lib/format';
+import { cleanVenueShortName, localizeCourtName, resolvePaymentStatus } from '../../lib/bookingStatus';
+import { adminT, formatAdminCurrency, getAdminLocaleTag } from '../../lib/adminI18n';
 import {
   buildLocalEndHm,
   computeLiveCourtOccupancy,
@@ -46,12 +47,14 @@ interface ChatEntry {
   proposedAction?: ProposedAction;
 }
 
-const QUICK_ACTIONS = [
-  { id: 'resumen', label: 'Resumen del día', Icon: CalendarCheck },
-  { id: 'partidas', label: 'Partidas con plazas libres', Icon: Trophy },
-  { id: 'cobros', label: 'Cobros pendientes', Icon: CreditCard },
-  { id: 'conversaciones', label: 'Conversaciones sin leer', Icon: MessageSquare },
-] as const;
+type QuickActionTopic = 'resumen' | 'partidas' | 'cobros' | 'conversaciones';
+
+const QUICK_ACTIONS: Array<{ id: QuickActionTopic; labelKey: string; Icon: typeof CalendarCheck }> = [
+  { id: 'resumen', labelKey: 'ai.chat.qa.summary', Icon: CalendarCheck },
+  { id: 'partidas', labelKey: 'ai.chat.qa.matches', Icon: Trophy },
+  { id: 'cobros', labelKey: 'ai.chat.qa.payments', Icon: CreditCard },
+  { id: 'conversaciones', labelKey: 'ai.chat.qa.convs', Icon: MessageSquare },
+];
 
 export const AdminAIChatModal: React.FC = () => {
   const {
@@ -70,7 +73,13 @@ export const AdminAIChatModal: React.FC = () => {
     createBooking,
     markBookingPaid,
     triggerDemoToast,
+    adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const fmtCurrency = (val: number) =>
+    formatAdminCurrency(adminLanguage, val, currentTenant.currency || 'EUR');
+  const locale = getAdminLocaleTag(adminLanguage);
 
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState<ChatEntry[]>([]);
@@ -87,10 +96,10 @@ export const AdminAIChatModal: React.FC = () => {
   );
 
   const activeVenueLabel = useMemo(() => {
-    if (isConsolidatedView) return 'Todas las sedes';
+    if (isConsolidatedView) return tt('ai.allVenues');
     if (!isMultiVenue) return cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, selectedVenueId) || currentTenant.city;
     return cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, selectedVenueId);
-  }, [isConsolidatedView, isMultiVenue, activeVenue, selectedVenueId, currentTenant.city]);
+  }, [isConsolidatedView, isMultiVenue, activeVenue, selectedVenueId, currentTenant.city, adminLanguage]);
 
   const primaryVenueId = useMemo(
     () => venues.find((v) => v.id !== 'all')?.id || 'venue-san-mateo',
@@ -99,7 +108,7 @@ export const AdminAIChatModal: React.FC = () => {
 
   const venueMap = useMemo(() => {
     const map = new Map<string, string>();
-    venues.forEach((v) => map.set(v.id, v.shortName));
+    venues.forEach((v) => map.set(v.id, cleanVenueShortName(v.shortName || v.name, v.id)));
     return map;
   }, [venues]);
 
@@ -225,12 +234,15 @@ export const AdminAIChatModal: React.FC = () => {
         {
           id: 'admin-ai-welcome',
           sender: 'assistant',
-          timestamp: 'Ahora',
-          text: `Hola, soy tu Agente IA de gestión para ${currentTenant.shortName} (${activeVenueLabel}). Puedo darte el resumen del día, localizar partidas con plazas libres, revisar cobros pendientes o preparar acciones con tu confirmación.`,
+          timestamp: tt('ai.now'),
+          text: tt('ai.chat.welcome', {
+            club: currentTenant.shortName,
+            venue: activeVenueLabel,
+          }),
         },
       ];
     });
-  }, [isAdminAiChatOpen, currentTenant.shortName, activeVenueLabel]);
+  }, [isAdminAiChatOpen, currentTenant.shortName, activeVenueLabel, adminLanguage]);
 
   // Preserve underlying page scroll position cleanly on open/close
   useEffect(() => {
@@ -270,9 +282,9 @@ export const AdminAIChatModal: React.FC = () => {
   }, [messages, isAdminAiChatOpen]);
 
   const nowTimeLabel = () =>
-    new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
-  const buildReplyForPrompt = (rawText: string): ChatEntry => {
+  const buildReplyForPrompt = (rawText: string, topic?: QuickActionTopic): ChatEntry => {
     const q = rawText.toLowerCase();
     const {
       todayIso,
@@ -295,19 +307,28 @@ export const AdminAIChatModal: React.FC = () => {
     } = liveSnapshot;
 
     // 1. Cobros pendientes hoy / recordatorio (sin truncar)
-    if (q.includes('cobro') || q.includes('pendiente') || q.includes('pago') || q.includes('recordatorio')) {
+    if (
+      topic === 'cobros' ||
+      (!topic && (q.includes('cobro') || q.includes('pendiente') || q.includes('pago') || q.includes('recordatorio') || q.includes('payment') || q.includes('betal')))
+    ) {
       if (pendingPayments.length === 0) {
         const futureNote =
           futurePendingPayments.length > 0
-            ? ` En próximos días hay ${futurePendingPayments.length} ${
-                futurePendingPayments.length === 1 ? 'cobro pendiente' : 'cobros pendientes'
-              } (${formatEuro(futurePendingTotal)}).`
+            ? ` ${tt('ai.chat.futurePending', {
+                count: futurePendingPayments.length,
+                word: tt(
+                  futurePendingPayments.length === 1
+                    ? 'ai.chat.pendingOne'
+                    : 'ai.chat.pendingMany'
+                ),
+                amount: fmtCurrency(futurePendingTotal),
+              })}`
             : '';
         return {
           id: `ai-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `No tienes cobros pendientes hoy en ${activeVenueLabel}. Todas las reservas de hoy figuran pagadas.${futureNote}`,
+          text: `${tt('ai.chat.noPendingToday', { venue: activeVenueLabel })}${futureNote}`,
         };
       }
       const firstPending = pendingPayments[0];
@@ -315,30 +336,44 @@ export const AdminAIChatModal: React.FC = () => {
       const previewList = pendingPayments
         .map((b) => {
           const hm = b.startTime.split('T')[1]?.slice(0, 5) || '';
-          const courtShort = b.courtName.split('—')[0].trim();
-          return `• ${b.creatorName} · ${courtShort}${hm ? ` (${hm})` : ''} — ${formatEuro(
+          const courtShort = localizeCourtName(b.courtName.split('—')[0].trim(), adminLanguage);
+          return `• ${b.creatorName} · ${courtShort}${hm ? ` (${hm})` : ''} — ${fmtCurrency(
             resolvePaymentStatus(b).pendingAmount
           )}`;
         })
         .join('\n');
       const futureLine =
         futurePendingPayments.length > 0
-          ? `\n\nPróximos días: ${futurePendingPayments.length} ${
-              futurePendingPayments.length === 1 ? 'cobro pendiente' : 'cobros pendientes'
-            } (${formatEuro(futurePendingTotal)}).`
+          ? `\n\n${tt('ai.chat.futurePendingBlock', {
+              count: futurePendingPayments.length,
+              word: tt(
+                futurePendingPayments.length === 1
+                  ? 'ai.chat.pendingOne'
+                  : 'ai.chat.pendingMany'
+              ),
+              amount: fmtCurrency(futurePendingTotal),
+            })}`
           : '';
       return {
         id: `ai-${Date.now()}`,
         sender: 'assistant',
         timestamp: nowTimeLabel(),
-        text: `En ${activeVenueLabel} hay ${pendingPayments.length} ${
-          pendingPayments.length === 1 ? 'cobro pendiente hoy' : 'cobros pendientes hoy'
-        } por un total de ${formatEuro(pendingTotal)}:\n${previewList}${futureLine}`,
+        text: `${tt('ai.chat.pendingTodayHeader', {
+          venue: activeVenueLabel,
+          count: pendingPayments.length,
+          word: tt(
+            pendingPayments.length === 1 ? 'ai.chat.pendingOne' : 'ai.chat.pendingMany'
+          ),
+          amount: fmtCurrency(pendingTotal),
+        })}\n${previewList}${futureLine}`,
         proposedAction: {
           id: `act-${Date.now()}`,
           kind: 'reminder',
-          title: 'Enviar recordatorio de pago',
-          detail: `Preparar aviso demo para ${firstPending.creatorName} (${formatEuro(firstPendingAmount)}) y el resto de cobros pendientes de hoy.`,
+          title: tt('ai.chat.reminderTitle'),
+          detail: tt('ai.chat.reminderDetail', {
+            name: firstPending.creatorName,
+            amount: fmtCurrency(firstPendingAmount),
+          }),
           bookingId: firstPending.id,
           price: firstPendingAmount,
           status: 'pending',
@@ -347,42 +382,54 @@ export const AdminAIChatModal: React.FC = () => {
     }
 
     // 2. Partidas con plazas libres
-    if (q.includes('partida') || q.includes('plaza')) {
+    if (
+      topic === 'partidas' ||
+      (!topic && (q.includes('partida') || q.includes('plaza') || q.includes('match') || q.includes('spot') || q.includes('vaga')))
+    ) {
       if (openFutureMatches.length === 0) {
         return {
           id: `ai-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `Ahora mismo no hay partidas futuras incompletas en ${activeVenueLabel}.`,
+          text: tt('ai.chat.noMatches', { venue: activeVenueLabel }),
         };
       }
       const lines = openFutureMatches.slice(0, 4).map((m) => {
         const dt = new Date(m.startTime);
-        const dayStr = dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-        const timeStr = dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const dayStr = dt.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+        const timeStr = dt.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
         const freeSpots = Math.max(0, 4 - m.players.length);
         const venueLabel =
           selectedVenueId === 'all' && m.venueId && venueMap.has(m.venueId)
             ? ` · ${venueMap.get(m.venueId)}`
             : '';
-        return `• ${dayStr} ${timeStr} — ${m.courtName}${venueLabel} (${freeSpots} ${freeSpots === 1 ? 'plaza libre' : 'plazas libres'})`;
+        const courtLoc = localizeCourtName(m.courtName, adminLanguage);
+        return `• ${dayStr} ${timeStr} — ${courtLoc}${venueLabel} (${freeSpots} ${tt(
+          freeSpots === 1 ? 'ai.chat.spotOne' : 'ai.chat.spotMany'
+        )})`;
       });
       return {
         id: `ai-${Date.now()}`,
         sender: 'assistant',
         timestamp: nowTimeLabel(),
-        text: `Hay ${openFutureMatches.length} partidas futuras con plazas libres en ${activeVenueLabel}:\n${lines.join('\n')}`,
+        text: `${tt('ai.chat.matchesHeader', {
+          count: openFutureMatches.length,
+          venue: activeVenueLabel,
+        })}\n${lines.join('\n')}`,
       };
     }
 
     // 3. Conversaciones sin leer / esperando persona
-    if (q.includes('conversacion') || q.includes('sin leer') || q.includes('persona') || q.includes('mensaje')) {
+    if (
+      topic === 'conversaciones' ||
+      (!topic && (q.includes('conversacion') || q.includes('sin leer') || q.includes('persona') || q.includes('mensaje') || q.includes('unread') || q.includes('konvers')))
+    ) {
       if (waitingConversations.length === 0) {
         return {
           id: `ai-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `No hay conversaciones esperando a una persona ahora mismo (${totalConversations} conversaciones registradas en total).`,
+          text: tt('ai.chat.noWaiting', { total: totalConversations }),
         };
       }
       const list = waitingConversations
@@ -393,7 +440,12 @@ export const AdminAIChatModal: React.FC = () => {
         id: `ai-${Date.now()}`,
         sender: 'assistant',
         timestamp: nowTimeLabel(),
-        text: `Tienes ${waitingConversations.length} ${waitingConversations.length === 1 ? 'conversación sin atender' : 'conversaciones sin atender'} esperando respuesta humana:\n${list}`,
+        text: `${tt('ai.chat.waitingHeader', {
+          count: waitingConversations.length,
+          word: tt(
+            waitingConversations.length === 1 ? 'ai.chat.waitingOne' : 'ai.chat.waitingMany'
+          ),
+        })}\n${list}`,
       };
     }
 
@@ -426,7 +478,7 @@ export const AdminAIChatModal: React.FC = () => {
       q.includes('cómo va') ||
       q.includes('como va');
 
-    if (isCreateBookingIntent && !isFigureQuestion && scopedCourts.length > 0) {
+    if (topic !== 'resumen' && isCreateBookingIntent && !isFigureQuestion && scopedCourts.length > 0) {
       const candidateSlots = ['19:30', '21:00', '16:30', '11:00', '18:00'];
       let chosenCourt = scopedCourts[0];
       let chosenStart = '19:30';
@@ -457,21 +509,32 @@ export const AdminAIChatModal: React.FC = () => {
           id: `ai-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `Todas las pistas de ${activeVenueLabel} están ocupadas hoy en los tramos consultados. Puedes abrir el calendario para revisar otros horarios.`,
+          text: tt('ai.chat.allOccupied', { venue: activeVenueLabel }),
         };
       }
 
       const chosenEnd = buildLocalEndHm(chosenStart, 90);
+      const chosenCourtLoc = localizeCourtName(chosenCourt.name, adminLanguage);
       return {
         id: `ai-${Date.now()}`,
         sender: 'assistant',
         timestamp: nowTimeLabel(),
-        text: `Puedo preparar una reserva demo en ${chosenCourt.name} para hoy de ${chosenStart} a ${chosenEnd} (${formatEuro(chosenCourt.hourlyRate)}). Confírmame si quieres guardarla.`,
+        text: tt('ai.chat.bookProposalText', {
+          court: chosenCourtLoc,
+          start: chosenStart,
+          end: chosenEnd,
+          price: fmtCurrency(chosenCourt.hourlyRate),
+        }),
         proposedAction: {
           id: `act-${Date.now()}`,
           kind: 'demo_booking',
-          title: 'Crear reserva rápida (demo)',
-          detail: `${chosenCourt.name} · Hoy ${chosenStart}–${chosenEnd} · Cliente mostrador (${formatEuro(chosenCourt.hourlyRate)})`,
+          title: tt('ai.chat.bookProposalTitle'),
+          detail: tt('ai.chat.bookProposalDetail', {
+            court: chosenCourtLoc,
+            start: chosenStart,
+            end: chosenEnd,
+            price: fmtCurrency(chosenCourt.hourlyRate),
+          }),
           courtId: chosenCourt.id,
           courtName: chosenCourt.name,
           venueId: chosenCourt.venueId || primaryVenueId,
@@ -488,21 +551,25 @@ export const AdminAIChatModal: React.FC = () => {
       id: `ai-${Date.now()}`,
       sender: 'assistant',
       timestamp: nowTimeLabel(),
-      text:
-        `Resumen de hoy en ${activeVenueLabel} (igual que Inicio):\n` +
-        `• Ocupación actual: ${occupancyPercent}% (${occupiedCourtsCount}/${totalCourtsCount} pistas en curso)\n` +
-        `• Reservas hoy: ${formatEuro(todayRevenue)} (${todayBookings.length} ${
-          todayBookings.length === 1 ? 'reserva' : 'reservas'
-        } · cobrado ${formatEuro(todayCollected)} · ${paidFullCount} ${
-          paidFullCount === 1 ? 'pagada' : 'pagadas'
-        })\n` +
-        `• Pendiente de cobro hoy: ${formatEuro(pendingTotal)} (${pendingTodayCount} por liquidar)\n` +
-        `• Partidas con plazas libres: ${openFutureMatches.length}\n` +
-        `• Conversaciones esperando persona: ${waitingConversations.length}`,
+      text: tt('ai.chat.summaryText', {
+        venue: activeVenueLabel,
+        occPct: occupancyPercent,
+        occCourts: occupiedCourtsCount,
+        totalCourts: totalCourtsCount,
+        rev: fmtCurrency(todayRevenue),
+        bCount: todayBookings.length,
+        bWord: tt(todayBookings.length === 1 ? 'ai.chat.bookingOne' : 'ai.chat.bookingMany'),
+        collected: fmtCurrency(todayCollected),
+        paidCount: paidFullCount,
+        pending: fmtCurrency(pendingTotal),
+        pendingCount: pendingTodayCount,
+        matches: openFutureMatches.length,
+        waiting: waitingConversations.length,
+      }),
     };
   };
 
-  const handleSendText = (raw: string) => {
+  const handleSendText = (raw: string, topic?: QuickActionTopic) => {
     const clean = raw.trim();
     if (!clean) return;
 
@@ -512,7 +579,7 @@ export const AdminAIChatModal: React.FC = () => {
       text: clean,
       timestamp: nowTimeLabel(),
     };
-    const replyMsg = buildReplyForPrompt(clean);
+    const replyMsg = buildReplyForPrompt(clean, topic);
     setMessages((prev) => [...prev, userMsg, replyMsg]);
     setInputValue('');
   };
@@ -550,16 +617,17 @@ export const AdminAIChatModal: React.FC = () => {
           courts,
         });
         if (check.hasOverlap) {
-          triggerDemoToast('Horario ya ocupado', check.message, 'info');
+          triggerDemoToast(tt('ai.chat.slotTaken'), check.message, 'info');
           return;
         }
+        const creator = tt('ai.chat.quickBookingCreator');
         createBooking({
           courtId: resolvedAction.courtId,
           courtName: resolvedAction.courtName || 'Pista 1',
           venueId: resolvedAction.venueId,
           category: 'private',
           creatorId: 'admin-ai-demo',
-          creatorName: 'Reserva rápida · Agente IA',
+          creatorName: creator,
           startTime: `${today}T${startHm}:00`,
           endTime: `${today}T${endHm}:00`,
           totalPrice: total,
@@ -567,7 +635,7 @@ export const AdminAIChatModal: React.FC = () => {
           isSplitPayment: false,
           participants: [
             {
-              name: 'Reserva rápida · Agente IA',
+              name: creator,
               paid: false,
               amount: total,
             },
@@ -578,8 +646,8 @@ export const AdminAIChatModal: React.FC = () => {
         markBookingPaid(resolvedAction.bookingId);
       } else {
         triggerDemoToast(
-          'Acción confirmada (demo)',
-          `${resolvedTitle} ejecutada tras tu confirmación.`,
+          tt('ai.chat.demoDoneTitle'),
+          tt('ai.chat.demoDoneDesc', { title: resolvedTitle }),
           'success'
         );
       }
@@ -590,7 +658,7 @@ export const AdminAIChatModal: React.FC = () => {
           id: `ai-conf-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: `Listo: «${resolvedTitle}» confirmada en modo demo.`,
+          text: tt('ai.chat.confirmedMsg', { title: resolvedTitle }),
         },
       ]);
     } else {
@@ -600,7 +668,7 @@ export const AdminAIChatModal: React.FC = () => {
           id: `ai-canc-${Date.now()}`,
           sender: 'assistant',
           timestamp: nowTimeLabel(),
-          text: 'Acción cancelada. No se ha modificado ningún dato.',
+          text: tt('ai.chat.cancelledMsg'),
         },
       ]);
     }
@@ -612,7 +680,7 @@ export const AdminAIChatModal: React.FC = () => {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Agente IA de gestión"
+      aria-label={tt('ai.chat.dialogAria')}
       onClick={closeAdminAiChat}
       className="fixed inset-0 z-[115] flex items-stretch sm:items-center justify-center sm:p-6 bg-[#071220]/70 sm:backdrop-blur-xs animate-in fade-in duration-150 motion-reduce:animate-none"
     >
@@ -631,7 +699,7 @@ export const AdminAIChatModal: React.FC = () => {
             </span>
             <div className="min-w-0">
               <h2 className="text-[15px] font-extrabold leading-tight tracking-tight text-[#0B1A2D] dark:text-white truncate">
-                Agente IA
+                {tt('ai.title')}
               </h2>
               <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-300 truncate">
                 {currentTenant.shortName} · {activeVenueLabel}
@@ -644,8 +712,8 @@ export const AdminAIChatModal: React.FC = () => {
               type="button"
               onClick={openAdminAiSettingsFromChat}
               className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
-              title="Ajustes del Agente IA"
-              aria-label="Ajustes del Agente IA"
+              title={tt('ai.chat.settingsAria')}
+              aria-label={tt('ai.chat.settingsAria')}
             >
               <Settings className="w-[18px] h-[18px]" />
             </button>
@@ -653,8 +721,8 @@ export const AdminAIChatModal: React.FC = () => {
               type="button"
               onClick={closeAdminAiChat}
               className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
-              title="Cerrar"
-              aria-label="Cerrar chat"
+              title={tt('ai.chat.closeTitle')}
+              aria-label={tt('ai.chat.closeAria')}
             >
               <X className="w-[18px] h-[18px]" />
             </button>
@@ -698,7 +766,7 @@ export const AdminAIChatModal: React.FC = () => {
                           {msg.proposedAction.detail}
                         </p>
                         <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 pt-0.5">
-                          No se aplicará ningún cambio hasta que lo confirmes.
+                          {tt('ai.chat.confirmNote')}
                         </p>
                       </div>
 
@@ -710,21 +778,21 @@ export const AdminAIChatModal: React.FC = () => {
                             className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5 shrink-0" />
-                            <span>Confirmar</span>
+                            <span>{tt('ai.chat.confirm')}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleActionDecision(msg.id, 'cancelled')}
                             className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold transition active:scale-[0.98] cursor-pointer"
                           >
-                            Cancelar
+                            {tt('ai.chat.cancel')}
                           </button>
                         </div>
                       ) : (
                         <div className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200">
                           {msg.proposedAction.status === 'confirmed'
-                            ? 'Confirmada en demo'
-                            : 'Cancelada sin cambios'}
+                            ? tt('ai.chat.confirmedDemo')
+                            : tt('ai.chat.cancelledNoChange')}
                         </div>
                       )}
                     </div>
@@ -740,17 +808,20 @@ export const AdminAIChatModal: React.FC = () => {
         <footer className="bg-white dark:bg-[#0E2239] border-t border-[#E5E7EB] dark:border-[#1A314D] shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="pt-2.5 pb-1.5 px-3.5 sm:px-4">
             <AdminHorizontalScroll fadeSurface="card" trackClassName="flex items-center gap-2">
-              {QUICK_ACTIONS.map(({ id, label, Icon }) => (
+              {QUICK_ACTIONS.map(({ id, labelKey, Icon }) => {
+                const label = tt(labelKey);
+                return (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => handleSendText(label)}
+                  onClick={() => handleSendText(label, id)}
                   className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
                 >
                   <Icon className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                   <span>{label}</span>
                 </button>
-              ))}
+                );
+              })}
             </AdminHorizontalScroll>
           </div>
 
@@ -767,14 +838,14 @@ export const AdminAIChatModal: React.FC = () => {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Pregunta o pide una acción"
+                placeholder={tt('ai.chat.placeholder')}
                 className="flex-1 min-w-0 bg-transparent py-1.5 text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!inputValue.trim()}
-                aria-label="Enviar mensaje"
-                title="Enviar"
+                aria-label={tt('ai.chat.sendAria')}
+                title={tt('ai.chat.sendTitle')}
                 className={`w-10 h-10 rounded-full flex items-center justify-center transition shrink-0 ${
                   inputValue.trim()
                     ? 'bg-[#8B5CF6] text-white hover:opacity-90 active:scale-95 cursor-pointer'

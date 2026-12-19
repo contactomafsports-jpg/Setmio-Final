@@ -40,7 +40,7 @@ import {
   AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
-import { formatEuro } from '../../lib/format';
+import { adminT, formatAdminCurrency, formatAdminNumber } from '../../lib/adminI18n';
 import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { getSetmioCourtPlaceholder } from './SetmioMediaSlot';
 
@@ -66,7 +66,11 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     selectedVenueId,
     isConsolidatedView,
     adminLanguage,
+    currentTenant,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const currency = currentTenant?.currency || 'EUR';
+  const fmtCurrency = (val: number) => formatAdminCurrency(adminLanguage, val, currency);
 
   const [activeTab, setActiveTab] = useState<'courts' | 'logs'>(
     initialTab === 'logs' ? 'logs' : 'courts'
@@ -180,7 +184,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
   const openCreateModal = () => {
     setFormData({
-      name: `Pista ${venueCourts.length + 1} (${activeVenueObj?.shortName || 'Pro'})`,
+      name: tt('crt.form.defaultName', {
+        num: venueCourts.length + 1,
+        venue: cleanVenueShortName(activeVenueObj?.shortName, effectiveVenueId) || 'Pro',
+      }),
       venueId: effectiveVenueId,
       courtType: 'indoor',
       surface: 'Mondo Supercourt WPT',
@@ -218,10 +225,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
   const validateForm = () => {
     const errors: Record<string, string> = {};
-    if (!formData.name.trim()) errors.name = 'El nombre de la pista es obligatorio.';
-    if (isMultiVenueActive && !formData.venueId) errors.venueId = 'La sede es obligatoria en entornos multi-sede.';
-    if (!formData.surface.trim()) errors.surface = 'La superficie es obligatoria.';
-    if (formData.hourlyRate <= 0) errors.hourlyRate = `La tarifa horaria debe ser mayor a ${formatEuro(0)}/h.`;
+    if (!formData.name.trim()) errors.name = tt('crt.form.errName');
+    if (isMultiVenueActive && !formData.venueId) errors.venueId = tt('crt.form.errVenue');
+    if (!formData.surface.trim()) errors.surface = tt('crt.form.errSurface');
+    if (formData.hourlyRate <= 0) errors.hourlyRate = tt('crt.form.errRate', { amount: fmtCurrency(0) });
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -248,8 +255,11 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         accessPin: formData.accessPin,
       });
       triggerDemoToast(
-        'Pista Actualizada',
-        `Parámetros y tarifas de "${formData.name}" guardados correctamente para ${chosenVenueName}.`,
+        tt('crt.toast.updatedTitle'),
+        tt('crt.toast.updatedDesc', {
+          name: localizeCourtName(formData.name, adminLanguage),
+          venue: localizeVenueName(chosenVenueName, adminLanguage),
+        }),
         'success'
       );
     } else {
@@ -272,8 +282,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         isDeviceOnline: true,
       });
       triggerDemoToast(
-        'Nueva Pista Creada',
-        `Pista "${formData.name}" dada de alta en ${chosenVenueName} con tarifa ${formatEuro(formData.hourlyRate)}/h.`,
+        tt('crt.toast.createdTitle'),
+        tt('crt.toast.createdDesc', {
+          name: localizeCourtName(formData.name, adminLanguage),
+          venue: localizeVenueName(chosenVenueName, adminLanguage),
+          rate: fmtCurrency(formData.hourlyRate),
+        }),
         'success'
       );
     }
@@ -286,8 +300,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     deleteCourt(courtId);
     setDeletingCourtId(null);
     triggerDemoToast(
-      'Pista Desactivada/Eliminada',
-      `La pista "${court?.name || courtId}" ha sido retirada del cuadrante activo.`,
+      tt('crt.toast.deletedTitle'),
+      tt('crt.toast.deletedDesc', { name: localizeCourtName(court?.name || courtId, adminLanguage) }),
       'info'
     );
   };
@@ -296,8 +310,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     e.preventDefault();
     const assignedCourt = courts.find((c) => c.id === newCourtId);
     triggerDemoToast(
-      'Adaptador IoT Vinculado',
-      `Dispositivo "${newDeviceName}" vinculado a "${assignedCourt?.name || 'Pista'}" (${assignedCourt?.venueName || activeVenueObj?.shortName || 'Sede'}) mediante ${newProvider}.`,
+      tt('crt.toast.iotLinkedTitle'),
+      tt('crt.toast.iotLinkedDesc', {
+        device: newDeviceName,
+        court: localizeCourtName(assignedCourt?.name || 'Pista', adminLanguage),
+        venue: localizeVenueName(assignedCourt?.venueName || activeVenueObj?.shortName || tt('crt.empty.thisVenue'), adminLanguage),
+        provider: newProvider,
+      }),
       'success'
     );
     setShowAddDeviceModal(false);
@@ -394,14 +413,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             )}
             <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase">
               {court.courtType === 'indoor'
-                ? 'Indoor Cristal'
+                ? tt('crt.card.indoorGlass')
                 : court.courtType === 'outdoor'
-                ? 'Outdoor Exterior'
-                : 'Cubierta'}
+                ? tt('crt.card.outdoorExt')
+                : tt('crt.card.covered')}
             </span>
             {court.isPanoramic && (
               <span className="px-2 py-0.5 rounded-md bg-[#B7F229] text-[#0B1A2D] text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                <Sparkles className="w-3 h-3 text-[#0B1A2D]" /> Panorámica WPT
+                <Sparkles className="w-3 h-3 text-[#0B1A2D]" /> {tt('crt.card.panoramicWpt')}
               </span>
             )}
           </div>
@@ -409,14 +428,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           {/* Indicador IoT Conectado */}
           <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#0B1A2D]/85 backdrop-blur-md text-[#B7F229] border border-white/10 text-[10px] font-bold flex items-center gap-1.5 shadow-xs whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
-            <span>IoT Online</span>
+            <span>{tt('crt.card.iotOnline')}</span>
           </div>
 
           {/* Tarifa destacada abajo a la derecha de la foto */}
           <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-[#0B1A2D]/85 backdrop-blur-md border border-white/10 text-right">
-            <div className="text-[9px] text-slate-300 font-bold uppercase">Tarifa</div>
+            <div className="text-[9px] text-slate-300 font-bold uppercase">{tt('crt.card.rate')}</div>
             <div className="text-base font-black tabular-nums text-[#B7F229]">
-              {formatEuro(court.hourlyRate)}<span className="text-[10px] font-normal text-slate-300">/h</span>
+              {fmtCurrency(court.hourlyRate)}<span className="text-[10px] font-normal text-slate-300">/h</span>
             </div>
           </div>
 
@@ -435,16 +454,16 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate">
                 {hasShelly && hasSalto
-                  ? 'Shelly Pro DIN + Salto KS'
+                  ? tt('crt.card.gwBoth')
                   : hasShelly
-                  ? 'Shelly Pro DIN (Iluminación)'
+                  ? tt('crt.card.gwLight')
                   : hasSalto
-                  ? 'Salto KS Cloud (Cerradura)'
-                  : 'Pasarela IoT Conectada'}
+                  ? tt('crt.card.gwLock')
+                  : tt('crt.card.gwGeneric')}
               </span>
             </div>
             <span className="text-[11px] tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold shrink-0 whitespace-nowrap">
-              Conectado
+              {tt('crt.card.connected')}
             </span>
           </div>
 
@@ -458,10 +477,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 </div>
                 <div className="min-w-0">
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
-                    Iluminación LED
+                    {tt('crt.card.ledTitle')}
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
-                    {court.isLightOn ? 'Focos activos (4.2 kW)' : 'Relé en espera'}
+                    {court.isLightOn ? tt('crt.card.lightsOnDesc') : tt('crt.card.lightsOffDesc')}
                   </span>
                 </div>
               </div>
@@ -476,7 +495,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 }`}
               >
                 <Power className="w-3.5 h-3.5 shrink-0" />
-                <span>{court.isLightOn ? 'ENCENDIDA' : 'APAGADA'}</span>
+                <span>{court.isLightOn ? tt('crt.card.on') : tt('crt.card.off')}</span>
               </button>
             </div>
 
@@ -488,10 +507,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 </div>
                 <div className="min-w-0">
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
-                    Acceso Autónomo
+                    {tt('crt.card.accessTitle')}
                   </span>
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-                    <span>PIN Activo:</span>{' '}
+                    <span>{tt('crt.card.pinActive')}</span>{' '}
                     <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {revealedCourtPinId === court.id ? (court.accessPin || '4821#') : '••••'}
                     </span>
@@ -501,17 +520,17 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                         setRevealedCourtPinId(revealedCourtPinId === court.id ? null : court.id)
                       }
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                      aria-label={revealedCourtPinId === court.id ? 'Ocultar PIN' : 'Mostrar PIN'}
+                      aria-label={revealedCourtPinId === court.id ? tt('crt.card.hidePin') : tt('crt.card.showPin')}
                     >
                       {revealedCourtPinId === court.id ? (
                         <>
                           <EyeOff className="w-3 h-3" />
-                          <span>Ocultar</span>
+                          <span>{tt('crt.card.hide')}</span>
                         </>
                       ) : (
                         <>
                           <Eye className="w-3 h-3" />
-                          <span>Mostrar</span>
+                          <span>{tt('crt.card.show')}</span>
                         </>
                       )}
                     </button>
@@ -524,7 +543,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 onClick={() => openCourtDoor(court.id)}
                 className="min-h-[40px] px-4 py-2 rounded-full font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0 whitespace-nowrap"
               >
-                <span>Abrir Torno</span>
+                <span>{tt('crt.card.openDoor')}</span>
               </button>
             </div>
           </div>
@@ -537,15 +556,15 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               className="flex-1 min-h-[44px] py-2.5 px-4 rounded-full bg-white hover:bg-slate-50 dark:bg-[#071220]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 font-semibold text-[13px] border border-slate-200 dark:border-[#1A314D] transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <Edit2 className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
-              <span>Editar Parámetros</span>
+              <span>{tt('crt.card.editParams')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDeletingCourtId(court.id)}
               className="w-11 h-11 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200 dark:border-[#1A314D] transition cursor-pointer flex items-center justify-center shrink-0"
-              title="Desactivar o Eliminar Pista"
-              aria-label="Desactivar o Eliminar Pista"
+              title={tt('crt.card.deleteAria')}
+              aria-label={tt('crt.card.deleteAria')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -559,7 +578,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* 1. CABECERA LIMPIA Y SIMÉTRICA CON MENÚ RÁPIDO "+" Y SELECTOR DE SEDE UNIFICADO */}
       <AdminSectionHeader
-        title="Pistas y domótica"
+        title={tt('crt.title')}
         allowAllVenues={true}
         rightSlot={
           <div className="relative shrink-0" ref={actionMenuRef}>
@@ -567,8 +586,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
               className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-              title="Añadir Pista o Adaptador IoT"
-              aria-label="Añadir Pista o Adaptador IoT"
+              title={tt('crt.addMenuAria')}
+              aria-label={tt('crt.addMenuAria')}
               aria-expanded={isActionMenuOpen}
             >
               <Plus className="w-5 h-5 stroke-[2.5]" />
@@ -585,7 +604,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   }}
                   className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
-                  <span>Nueva Pista</span>
+                  <span>{tt('crt.newCourt')}</span>
                 </button>
                 <button
                   type="button"
@@ -595,7 +614,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   }}
                   className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
-                  <span>Nuevo Adaptador IoT</span>
+                  <span>{tt('crt.newAdapter')}</span>
                 </button>
               </div>
             )}
@@ -606,28 +625,28 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       <AdminKPIStrip
         items={[
           {
-            label: 'Pistas activas',
-            value: venueCourts.length,
-            hint: isAllVenuesSelected ? 'Todas las sedes' : activeVenueObj?.shortName || 'Operativas',
+            label: tt('crt.kpi.activeCourts'),
+            value: formatAdminNumber(adminLanguage, venueCourts.length),
+            hint: isAllVenuesSelected ? tt('crt.kpi.allVenues') : cleanVenueShortName(activeVenueObj?.shortName, effectiveVenueId) || tt('crt.kpi.operational'),
             icon: Building2,
           },
           {
-            label: 'Tarifa media',
-            value: `${formatEuro(avgRate)}/h`,
-            hint: 'Por sesión',
+            label: tt('crt.kpi.avgRate'),
+            value: `${fmtCurrency(avgRate)}/h`,
+            hint: tt('crt.kpi.perSession'),
             icon: Euro,
           },
           {
-            label: 'Iluminación IoT',
+            label: tt('crt.kpi.lighting'),
             value: `${activeLightsCount}/${venueCourts.length}`,
-            hint: 'Focos Shelly',
+            hint: tt('crt.kpi.shellyLights'),
             icon: Zap,
             accent: true,
           },
           {
-            label: 'Accesos',
+            label: tt('crt.kpi.access'),
             value: 'Salto KS',
-            hint: 'PIN dinámico',
+            hint: tt('crt.kpi.dynamicPin'),
             icon: KeyRound,
           },
         ]}
@@ -650,7 +669,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               activeTab === 'courts' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            Pistas ({filteredCourts.length})
+            {tt('crt.tab.courts', { count: filteredCourts.length })}
           </button>
 
           <button
@@ -662,7 +681,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               activeTab === 'logs' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            Registros ({filteredAuditLogs.length})
+            {tt('crt.tab.logs', { count: filteredAuditLogs.length })}
           </button>
         </AdminHorizontalScroll>
 
@@ -675,8 +694,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               ? 'bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
               : 'bg-white dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
           }`}
-          title="Filtros avanzados de pistas"
-          aria-label="Filtros avanzados"
+          title={tt('crt.filtersTitleHint')}
+          aria-label={tt('crt.filtersAria')}
         >
           <SlidersHorizontal className="w-4 h-4 stroke-[2.2]" />
           {hasActiveFilters && (
@@ -696,7 +715,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           {hasActiveFilters && (
             <div className="flex items-center justify-between text-xs py-2.5 px-4 bg-[#B7F229]/15 border border-[#B7F229]/40 rounded-[16px] text-[#0B1A2D] dark:text-white shadow-2xs">
               <span className="font-semibold text-xs tabular-nums">
-                Mostrando {filteredCourts.length} de {venueCourts.length} pistas ({activeFiltersCount} {activeFiltersCount === 1 ? 'filtro activo' : 'filtros activos'})
+                {tt('crt.filtersSummary', {
+                  shown: filteredCourts.length,
+                  total: venueCourts.length,
+                  count: activeFiltersCount,
+                  label: activeFiltersCount === 1 ? tt('crt.filterSingular') : tt('crt.filterPlural'),
+                })}
               </span>
               <button
                 type="button"
@@ -708,7 +732,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 }}
                 className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0 ml-2"
               >
-                Limpiar filtros
+                {tt('crt.clearFilters')}
               </button>
             </div>
           )}
@@ -721,12 +745,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <div className={`col-span-full p-12 text-center ${ADMIN_CARD_CLASS} space-y-3`}>
                 <Building2 className="w-10 h-10 text-slate-400 mx-auto" />
                 <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  No hay pistas registradas para los filtros en esta sede
+                  {tt('crt.empty.title')}
                 </h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
                   {isMultiVenueActive
-                    ? `No se encontraron pistas en la sede "${activeVenueObj?.name}". Puedes cambiar los filtros o crear una nueva pista para esta sede.`
-                    : 'Prueba a cambiar los filtros de formato o ubicación para ver más pistas.'}
+                    ? tt('crt.empty.descVenue', { venue: localizeVenueName(activeVenueObj?.name || '', adminLanguage) })
+                    : tt('crt.empty.descGeneric')}
                 </p>
                 <button
                   type="button"
@@ -734,7 +758,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   className={ADMIN_BTN_PRIMARY}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Crear pista en {activeVenueObj?.shortName || 'esta sede'}</span>
+                  <span>
+                    {tt('crt.empty.cta', {
+                      venue: activeVenueObj?.shortName
+                        ? cleanVenueShortName(activeVenueObj.shortName, effectiveVenueId)
+                        : tt('crt.empty.thisVenue'),
+                    })}
+                  </span>
                 </button>
               </div>
             )}
@@ -751,9 +781,9 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <AdminHorizontalScroll fadeSurface="page" activeKey={logTypeFilter} className="min-w-0 flex-1" trackClassName="flex items-center gap-1.5">
               {(
                 [
-                  { id: 'all', label: 'Todos' },
-                  { id: 'light', label: 'Iluminación' },
-                  { id: 'access', label: 'Accesos y PIN' },
+                  { id: 'all', label: tt('crt.logs.all') },
+                  { id: 'light', label: tt('crt.logs.light') },
+                  { id: 'access', label: tt('crt.logs.access') },
                 ] as const
               ).map((chip) => (
                 <button
@@ -771,7 +801,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </AdminHorizontalScroll>
 
             <span className="text-[11px] px-2.5 py-1 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] tabular-nums font-bold border border-[#B7F229]/45">
-              {filteredAuditLogs.length} eventos
+              {tt('crt.logs.eventsCount', { count: filteredAuditLogs.length })}
             </span>
           </div>
 
@@ -825,7 +855,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                         )}
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                           <CheckCircle2 className="w-3 h-3" />
-                          <span>Ejecutado</span>
+                          <span>{tt('crt.logs.executed')}</span>
                         </span>
                       </div>
 
@@ -834,7 +864,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       </p>
 
                       <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                        <span>Operador:</span>{' '}
+                        <span>{tt('crt.logs.operator')}</span>{' '}
                         <span className="font-semibold text-slate-600 dark:text-slate-400">
                           {log.actor || 'IoT Cloud Pro'}
                         </span>
@@ -855,10 +885,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <div className="p-10 text-center text-slate-400 text-xs space-y-2">
                 <Clock className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
                 <p className="font-bold text-slate-700 dark:text-slate-300">
-                  No hay registros domóticos recientes
+                  {tt('crt.logs.emptyTitle')}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Los eventos de encendido y códigos PIN se registrarán automáticamente.
+                  {tt('crt.logs.emptyDesc')}
                 </p>
               </div>
             )}
@@ -872,7 +902,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       <AdminTaskSheet
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
-        title="Filtros de pistas"
+        title={tt('crt.filtersTitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="grid grid-cols-2 gap-3 w-full">
@@ -886,14 +916,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               }}
               className={`${ADMIN_BTN_SECONDARY} w-full text-xs`}
             >
-              Restablecer
+              {tt('crt.reset')}
             </button>
             <button
               type="button"
               onClick={() => setIsFilterModalOpen(false)}
               className={`${ADMIN_BTN_PRIMARY} w-full text-xs tabular-nums`}
             >
-              Aplicar ({filteredCourts.length})
+              {tt('crt.apply', { count: filteredCourts.length })}
             </button>
           </div>
         }
@@ -901,7 +931,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         <div className="space-y-5 text-xs">
           <div className="space-y-2">
             <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              Formato de juego
+              {tt('crt.filter.format')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(['all', 'double', 'single'] as const).map((fmt) => (
@@ -913,7 +943,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     formatFilter === fmt ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {fmt === 'all' ? 'Todos' : fmt === 'double' ? 'Doble' : 'Individual'}
+                  {fmt === 'all' ? tt('crt.filter.allMasc') : fmt === 'double' ? tt('crt.filter.double') : tt('crt.filter.single')}
                 </button>
               ))}
             </div>
@@ -921,7 +951,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div className="space-y-2">
             <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              Ubicación
+              {tt('crt.filter.location')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(['all', 'indoor', 'outdoor'] as const).map((loc) => (
@@ -933,7 +963,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     locationFilter === loc ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {loc === 'all' ? 'Todas' : loc === 'indoor' ? 'Indoor' : 'Outdoor'}
+                  {loc === 'all' ? tt('crt.filter.allFem') : loc === 'indoor' ? tt('crt.filter.indoor') : tt('crt.filter.outdoor')}
                 </button>
               ))}
             </div>
@@ -941,7 +971,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div className="space-y-2">
             <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              Iluminación LED IoT
+              {tt('crt.filter.lights')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(['all', 'with_lights', 'without_lights'] as const).map((lit) => (
@@ -953,7 +983,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     lightsFilter === lit ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {lit === 'all' ? 'Todas' : lit === 'with_lights' ? 'Con focos' : 'Sin focos'}
+                  {lit === 'all' ? tt('crt.filter.allFem') : lit === 'with_lights' ? tt('crt.filter.withLights') : tt('crt.filter.withoutLights')}
                 </button>
               ))}
             </div>
@@ -961,7 +991,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div className="space-y-2">
             <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              Estructura panorámica
+              {tt('crt.filter.panoramic')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(['all', 'panoramic', 'standard'] as const).map((pan) => (
@@ -973,7 +1003,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     panoramicFilter === pan ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  {pan === 'all' ? 'Todas' : pan === 'panoramic' ? 'Panorámica' : 'Estándar'}
+                  {pan === 'all' ? tt('crt.filter.allFem') : pan === 'panoramic' ? tt('crt.filter.panoramicOpt') : tt('crt.filter.standard')}
                 </button>
               ))}
             </div>
@@ -987,19 +1017,19 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       <AdminFormSheet
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        title={editingCourt ? `Editar ${editingCourt.name}` : 'Nueva pista'}
-        eyebrow="Pistas y domótica"
+        title={editingCourt ? tt('crt.form.editTitle', { name: localizeCourtName(editingCourt.name, adminLanguage) }) : tt('crt.newCourt')}
+        eyebrow={tt('crt.title')}
         formId="court-management-form"
-        summaryLeft={formData.name.trim() || 'Nueva pista'}
-        summaryRight={`${formatEuro(formData.hourlyRate)}/h`}
-        submitLabel={editingCourt ? 'Guardar cambios' : 'Crear pista'}
+        summaryLeft={formData.name.trim() || tt('crt.newCourt')}
+        summaryRight={`${fmtCurrency(formData.hourlyRate)}/h`}
+        submitLabel={editingCourt ? tt('crt.form.submitSave') : tt('crt.form.submitCreate')}
         maxWidthClass="sm:max-w-2xl"
       >
         <form id="court-management-form" onSubmit={handleFormSubmit} className="space-y-4">
           {isMultiVenueActive && (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Sede asignada <span className="text-rose-500">*</span>
+                {tt('crt.form.venueLabel')} <span className="text-rose-500">*</span>
               </label>
               <select
                 required
@@ -1021,13 +1051,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre de la pista <span className="text-rose-500">*</span>
+              {tt('crt.form.nameLabel')} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Ej: Pista 9 (Panorámica Pro)"
+              placeholder={tt('crt.form.namePh')}
               className={ADMIN_INPUT_CLASS}
             />
             {formErrors.name && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.name}</span>}
@@ -1036,22 +1066,22 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Tipo de pista
+                {tt('crt.form.typeLabel')}
               </label>
               <select
                 value={formData.courtType}
                 onChange={(e) => setFormData({ ...formData, courtType: e.target.value as 'indoor' | 'outdoor' | 'covered' })}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="indoor">Indoor (Cubierta)</option>
-                <option value="outdoor">Outdoor (Exterior)</option>
-                <option value="covered">Semi-Cubierta</option>
+                <option value="indoor">{tt('crt.form.typeIndoor')}</option>
+                <option value="outdoor">{tt('crt.form.typeOutdoor')}</option>
+                <option value="covered">{tt('crt.form.typeCovered')}</option>
               </select>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Tarifa horaria (€/h) <span className="text-rose-500">*</span>
+                {tt('crt.form.rateLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="number"
@@ -1068,7 +1098,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Superficie de juego <span className="text-rose-500">*</span>
+                {tt('crt.form.surfaceLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -1082,7 +1112,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Código PIN torno / acceso
+                {tt('crt.form.pinLabel')}
               </label>
               <div className="relative flex items-center">
                 <input
@@ -1096,10 +1126,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   type="button"
                   onClick={() => setShowModalPin((prev) => !prev)}
                   className="absolute right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer"
-                  aria-label={showModalPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                  aria-label={showModalPin ? tt('crt.card.hidePin') : tt('crt.card.showPin')}
                 >
                   {showModalPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{showModalPin ? 'Ocultar' : 'Mostrar'}</span>
+                  <span>{showModalPin ? tt('crt.card.hide') : tt('crt.card.show')}</span>
                 </button>
               </div>
             </div>
@@ -1107,25 +1137,25 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Fotografía de la pista
+              {tt('crt.form.photoLabel')}
             </label>
             {formData.photoUrl ? (
               <div className="relative rounded-[20px] overflow-hidden border border-slate-200/80 dark:border-[#1A314D] bg-slate-100 dark:bg-[#071220]">
                 <img
                   src={formData.photoUrl}
-                  alt="Vista previa de pista"
+                  alt={tt('crt.form.photoAlt')}
                   className="w-full h-36 object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end justify-between p-3">
                   <span className="text-[12px] text-white font-medium truncate">
-                    Imagen seleccionada
+                    {tt('crt.form.photoSelected')}
                   </span>
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, photoUrl: '' })}
                     className="px-3 py-1.5 rounded-full bg-[#0B1A2D]/85 text-white font-bold text-[11px] hover:bg-[#0B1A2D] transition cursor-pointer"
                   >
-                    Cambiar / Quitar
+                    {tt('crt.form.photoChange')}
                   </button>
                 </div>
               </div>
@@ -1133,7 +1163,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] rounded-[20px] cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
                 <Upload className="w-5 h-5 text-slate-400 mb-1" />
                 <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">
-                  Seleccionar imagen para la pista
+                  {tt('crt.form.photoPick')}
                 </span>
                 <input
                   type="file"
@@ -1164,7 +1194,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 size="sm"
               />
               <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
-                Estructura panorámica WPT Pro (Sin marcos intermedios)
+                {tt('crt.form.panoramicCheck')}
               </span>
             </label>
 
@@ -1175,7 +1205,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 size="sm"
               />
               <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
-                Focos LED y relé Shelly IoT conectado
+                {tt('crt.form.lightsCheck')}
               </span>
             </label>
           </div>
@@ -1188,7 +1218,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       <AdminTaskSheet
         isOpen={showAddDeviceModal}
         onClose={() => setShowAddDeviceModal(false)}
-        title="Nuevo adaptador IoT"
+        title={tt('crt.newAdapter')}
         maxWidthClass="sm:max-w-lg"
         footer={
           <div className="grid grid-cols-2 gap-3 w-full">
@@ -1197,14 +1227,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               onClick={() => setShowAddDeviceModal(false)}
               className={`${ADMIN_BTN_SECONDARY} w-full`}
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="add-court-iot-form"
               className={`${ADMIN_BTN_PRIMARY} w-full`}
             >
-              Vincular adaptador
+              {tt('crt.iot.linkBtn')}
             </button>
           </div>
         }
@@ -1213,12 +1243,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           {isMultiVenueActive && !isAllVenuesSelected && (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Sede asignada
+                {tt('crt.form.venueLabel')}
               </label>
               <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[13px]">
-                <span className="text-slate-600 dark:text-slate-300 font-medium">Sede activa:</span>{' '}
+                <span className="text-slate-600 dark:text-slate-300 font-medium">{tt('crt.form.activeVenue')}</span>{' '}
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {activeVenueObj?.name}
+                  {localizeVenueName(activeVenueObj?.name || '', adminLanguage)}
                 </span>
               </div>
             </div>
@@ -1226,37 +1256,37 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre del dispositivo / canal <span className="text-rose-500">*</span>
+              {tt('crt.iot.nameLabel')} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={newDeviceName}
               onChange={(e) => setNewDeviceName(e.target.value)}
-              placeholder="Ej: Relé Focos Pista 6 (Canal A)"
+              placeholder={tt('crt.iot.namePh')}
               className={ADMIN_INPUT_CLASS}
             />
           </div>
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Proveedor / Protocolo
+              {tt('crt.iot.providerLabel')}
             </label>
             <select
               value={newProvider}
               onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
               className={ADMIN_INPUT_CLASS}
             >
-              <option value="Shelly Cloud Pro">Shelly Cloud Pro (Relé DIN)</option>
-              <option value="Salto KS Cloud">Salto KS Cloud (Cerradura PIN)</option>
-              <option value="Sonoff IoT">Sonoff IoT WiFi / Zigbee</option>
-              <option value="Tuya Pro">Tuya Pro / Smart Life API</option>
+              <option value="Shelly Cloud Pro">{tt('crt.iot.optShelly')}</option>
+              <option value="Salto KS Cloud">{tt('crt.iot.optSalto')}</option>
+              <option value="Sonoff IoT">{tt('crt.iot.optSonoff')}</option>
+              <option value="Tuya Pro">{tt('crt.iot.optTuya')}</option>
             </select>
           </div>
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Pista asignada {isMultiVenueActive && !isAllVenuesSelected ? `(${activeVenueObj?.shortName || 'Sede'}) *` : '*'}
+              {tt('crt.iot.courtLabel')} {isMultiVenueActive && !isAllVenuesSelected ? `(${cleanVenueShortName(activeVenueObj?.shortName, effectiveVenueId) || tt('crt.empty.thisVenue')}) *` : '*'}
             </label>
             <select
               value={newCourtId}
@@ -1274,7 +1304,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </select>
             {venueCourts.length === 0 && (
               <p className={`${ADMIN_FORM_HELPER_CLASS} text-[#8B5CF6] mt-1 font-semibold`}>
-                No hay pistas dadas de alta en esta sede. Da de alta una pista primero.
+                {tt('crt.iot.noCourtsHint')}
               </p>
             )}
           </div>
@@ -1288,9 +1318,9 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         onConfirm={() => {
           if (deletingCourtId) confirmDeleteCourt(deletingCourtId);
         }}
-        title="¿Desactivar pista?"
-        description="La pista dejará de aparecer en la cuadrícula de reservas para socios y recepción. Las reservas pasadas se conservarán para el histórico contable."
-        confirmLabel="Confirmar baja"
+        title={tt('crt.del.title')}
+        description={tt('crt.del.desc')}
+        confirmLabel={tt('crt.del.confirm')}
         tone="danger"
         detailContent={
           deletingCourt ? (

@@ -22,6 +22,8 @@ import {
 import { getChannelSetupGuide } from '../../../services/aiChannelsConnector';
 import { AdminCheckbox, AdminHorizontalScroll } from '../AdminUI';
 import { CHANNEL_META } from './ChannelBadge';
+import { useApp } from '../../../context/AppContext';
+import { adminT } from '../../../lib/adminI18n';
 
 interface AiSettingsTabProps {
   canManageSettings: boolean;
@@ -42,12 +44,12 @@ interface AiSettingsTabProps {
   onDeleteKnowledge: (id: string) => void;
 }
 
-const KNOWLEDGE_CATEGORIES: Array<{ id: AiKnowledgeCategory; label: string }> = [
-  { id: 'horarios', label: 'Horarios' },
-  { id: 'tarifas', label: 'Tarifas' },
-  { id: 'normas', label: 'Normas' },
-  { id: 'ubicacion', label: 'Ubicación' },
-  { id: 'faq', label: 'Preguntas frecuentes del club' },
+const KNOWLEDGE_CATEGORY_IDS: AiKnowledgeCategory[] = [
+  'horarios',
+  'tarifas',
+  'normas',
+  'ubicacion',
+  'faq',
 ];
 
 export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
@@ -61,6 +63,11 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
   onUpdateKnowledge,
   onDeleteKnowledge,
 }) => {
+  const { adminLanguage } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const KNOWLEDGE_CATEGORIES: Array<{ id: AiKnowledgeCategory; label: string }> =
+    KNOWLEDGE_CATEGORY_IDS.map((id) => ({ id, label: tt(`ai.set.cat.${id}`) }));
   const [setupGuideChannel, setSetupGuideChannel] = useState<AiChannelId | null>(null);
   const [knowledgeFilter, setKnowledgeFilter] = useState<AiKnowledgeCategory | 'all'>('all');
   const [newKnowledgeOpen, setNewKnowledgeOpen] = useState(false);
@@ -143,7 +150,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         <div className="pb-5 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
           <Lock className="w-4 h-4 text-[#8B5CF6] shrink-0" />
           <span>
-            Modo solo lectura: necesitas permiso de Propietario o Administrador para modificar canales, reglas o conocimiento del agente.
+            {tt('ai.set.readOnly')}
           </span>
         </div>
       )}
@@ -155,15 +162,15 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                Motor de IA (Setmio o IA propia)
+                {tt('ai.set.engineTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Usa el asistente integrado de Setmio o conecta tu propio proveedor y clave API/webhook.
+                {tt('ai.set.engineDesc')}
               </p>
             </div>
           </div>
           <span className="text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] shrink-0 whitespace-nowrap">
-            {ajustes.motor_ia === 'ia_propia' ? 'IA Propia activa' : 'Setmio IA Cloud'}
+            {ajustes.motor_ia === 'ia_propia' ? tt('ai.engine.ownActive') : tt('ai.engine.setmioCloud')}
           </span>
         </div>
 
@@ -171,13 +178,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           {[
             {
               id: 'setmio_cloud' as const,
-              title: 'Setmio IA integrada',
-              desc: 'Configuración lista con lectura directa de pistas, precios y escuela sin credenciales extra.',
+              title: tt('ai.set.engineSetmioTitle'),
+              desc: tt('ai.set.engineSetmioDesc'),
             },
             {
               id: 'ia_propia' as const,
-              title: 'IA propia del club',
-              desc: 'Conecta tu cuenta de OpenAI, Anthropic o un endpoint/webhook propio con modelo personalizado.',
+              title: tt('ai.set.engineOwnTitle'),
+              desc: tt('ai.set.engineOwnDesc'),
             },
           ].map((mode) => {
             const active = ajustes.motor_ia === mode.id;
@@ -189,7 +196,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 onClick={() =>
                   onUpdateAjustes(
                     { motor_ia: mode.id },
-                    `Cambió motor de IA a "${mode.title}"`
+                    mode.title
                   )
                 }
                 className="w-full py-3.5 text-left transition flex items-start justify-between gap-3 cursor-pointer disabled:opacity-60 hover:opacity-90"
@@ -221,7 +228,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Proveedor
+                  {tt('ai.set.provider')}
                 </label>
                 <select
                   disabled={!canManageSettings}
@@ -234,14 +241,14 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   }
                   className="w-full min-h-[40px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
                 >
-                  <option value="openai">OpenAI (API propia)</option>
-                  <option value="anthropic">Anthropic Claude</option>
-                  <option value="webhook">Webhook / Servidor propio</option>
+                  <option value="openai">{tt('ai.set.provOpenai')}</option>
+                  <option value="anthropic">{tt('ai.set.provAnthropic')}</option>
+                  <option value="webhook">{tt('ai.set.provWebhook')}</option>
                 </select>
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Modelo
+                  {tt('ai.set.model')}
                 </label>
                 <input
                   type="text"
@@ -254,7 +261,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Tono de respuesta
+                  {tt('ai.set.tone')}
                 </label>
                 <select
                   disabled={!canManageSettings}
@@ -267,9 +274,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   }
                   className="w-full min-h-[40px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
                 >
-                  <option value="cercano">Cercano y deportivo</option>
-                  <option value="formal">Formal institucional</option>
-                  <option value="directo">Directo y breve</option>
+                  <option value="cercano">{tt('ai.set.toneFriendly')}</option>
+                  <option value="formal">{tt('ai.set.toneFormal')}</option>
+                  <option value="directo">{tt('ai.set.toneDirect')}</option>
                 </select>
               </div>
             </div>
@@ -277,7 +284,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
               <div className="sm:col-span-8">
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Endpoint / Webhook del modelo
+                  {tt('ai.set.endpoint')}
                 </label>
                 <input
                   type="url"
@@ -294,13 +301,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   onClick={() =>
                     onUpdateAjustes(
                       { ia_propia: { ...ownAiDraft, apiKeyConfigured: true } },
-                      `Configuró IA propia (${ownAiDraft.proveedor} · ${ownAiDraft.modelo})`
+                      `${tt('ai.set.saveOwnAi')} (${ownAiDraft.proveedor} · ${ownAiDraft.modelo})`
                     )
                   }
                   className="w-full min-h-[40px] px-4 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Guardar IA propia</span>
+                  <span>{tt('ai.set.saveOwnAi')}</span>
                 </button>
               </div>
             </div>
@@ -313,14 +320,14 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-              Canales de atención
+              {tt('ai.set.channelsTitle')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Activa o pausa cada canal y revisa los pasos de conexión técnica.
+              {tt('ai.set.channelsDesc')}
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            Canales
+            {tt('ai.set.channelsLabel')}
           </span>
         </div>
 
@@ -330,10 +337,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             const Icon = meta.icon;
             const statusLabel =
               ch.estado === 'conectado'
-                ? 'Conectado'
+                ? tt('ai.set.chConnected')
                 : ch.estado === 'error'
-                ? 'Error'
-                : 'Sin conectar';
+                ? tt('ai.set.chError')
+                : tt('ai.set.chDisconnected');
             const statusColor =
               ch.estado === 'conectado'
                 ? 'text-[#0B1A2D] dark:text-[#B7F229]'
@@ -369,7 +376,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pl-12 sm:pl-0 shrink-0">
                   <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
-                    <span>{ch.activo ? 'Activo' : 'En pausa'}</span>
+                    <span>{ch.activo ? tt('ai.set.chActive') : tt('ai.set.chPaused')}</span>
                     <button
                       type="button"
                       role="switch"
@@ -399,7 +406,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     }
                     className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Conectar
+                    {tt('ai.set.connect')}
                   </button>
                 </div>
               </div>
@@ -413,10 +420,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
-                  Pasos de conexión {'·'} {guide.proveedor}
+                  {tt('ai.set.guideEyebrow', { provider: guide.proveedor })}
                 </span>
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                  Cómo conectar {guide.nombre}
+                  {tt('ai.set.guideTitle', { name: guide.nombre })}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {guide.descripcion}
@@ -426,7 +433,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 type="button"
                 onClick={() => setSetupGuideChannel(null)}
                 className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] transition cursor-pointer"
-                aria-label="Cerrar guía"
+                aria-label={tt('ai.set.guideCloseAria')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -455,13 +462,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
             <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-1">
               <span>
-                Endpoint previsto:{' '}
+                {tt('ai.set.guideEndpoint')}:{' '}
                 <code className="font-mono text-[#0B1A2D] dark:text-slate-200">
                   {guide.webhookPathTemplate}
                 </code>
               </span>
               <span className="font-semibold text-[#64748B] dark:text-slate-300">
-                Estado actual: pendiente de conectar (sin simulación)
+                {tt('ai.set.guideStatus')}
               </span>
             </div>
           </div>
@@ -477,7 +484,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Horario de actuación
+                  {tt('ai.set.scheduleTitle')}
                 </h2>
               </div>
 
@@ -485,13 +492,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 {[
                   {
                     id: 'siempre_activo' as const,
-                    title: 'Siempre activo',
-                    desc: 'Responde 24/7 en todos los canales activos.',
+                    title: tt('ai.set.schedAlways'),
+                    desc: tt('ai.set.schedAlwaysDesc'),
                   },
                   {
                     id: 'solo_fuera_horario' as const,
-                    title: 'Solo fuera del horario del club',
-                    desc: `Actúa fuera de ${ajustes.horario_club_resumen}.`,
+                    title: tt('ai.set.schedAfter'),
+                    desc: tt('ai.set.schedAfterDesc', { hours: ajustes.horario_club_resumen }),
                   },
                 ].map((opt) => {
                   const active = ajustes.horario === opt.id;
@@ -503,7 +510,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       onClick={() =>
                         onUpdateAjustes(
                           { horario: opt.id },
-                          `Cambió horario del agente a "${opt.title}"`
+                          opt.title
                         )
                       }
                       className="w-full py-3.5 text-left transition flex items-start justify-between gap-3 cursor-pointer disabled:opacity-60 hover:opacity-90"
@@ -535,7 +542,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               <div className="flex items-center gap-2">
                 <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Permisos operativos del agente
+                  {tt('ai.set.permsTitle')}
                 </h2>
               </div>
 
@@ -543,28 +550,28 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               {[
                 {
                   key: 'consultar_disponibilidad' as const,
-                  label: 'Consultar disponibilidad en vivo',
-                  desc: 'Lee pistas libres, horarios de escuela y stock de tienda.',
+                  label: tt('ai.set.perm.avail'),
+                  desc: tt('ai.set.perm.availDesc'),
                 },
                 {
                   key: 'crear_reservas' as const,
-                  label: 'Proponer y crear reservas',
-                  desc: 'Genera pre-reservas sujetas a confirmación en bandeja.',
+                  label: tt('ai.set.perm.book'),
+                  desc: tt('ai.set.perm.bookDesc'),
                 },
                 {
                   key: 'modificar_reservas' as const,
-                  label: 'Modificar o reprogramar turnos',
-                  desc: 'Permite proponer cambios de pista u hora dentro del límite.',
+                  label: tt('ai.set.perm.modify'),
+                  desc: tt('ai.set.perm.modifyDesc'),
                 },
                 {
                   key: 'aplicar_descuentos' as const,
-                  label: 'Aplicar bonos y descuentos',
-                  desc: 'Habilita compensaciones o cupones hasta el tope configurado.',
+                  label: tt('ai.set.perm.discount'),
+                  desc: tt('ai.set.perm.discountDesc'),
                 },
                 {
                   key: 'enviar_avisos' as const,
-                  label: 'Enviar recordatorios y avisos',
-                  desc: 'Notifica confirmaciones o cambios de pista por el mismo canal.',
+                  label: tt('ai.set.perm.notify'),
+                  desc: tt('ai.set.perm.notifyDesc'),
                 },
               ].map((perm) => {
                 const enabled = ajustes.permisos[perm.key];
@@ -594,7 +601,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                               [perm.key]: !enabled,
                             },
                           },
-                          `${!enabled ? 'Activó' : 'Pausó'} permiso: ${perm.label}`
+                          perm.label
                         )
                       }
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer disabled:opacity-50 ${
@@ -619,14 +626,14 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                Límites de seguridad
+                {tt('ai.set.limitsTitle')}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 tabular-nums">
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Máx. días antelación
+                  {tt('ai.set.limDays')}
                 </label>
                 <input
                   type="number"
@@ -645,7 +652,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Descuento máx. (%)
+                  {tt('ai.set.limDiscount')}
                 </label>
                 <input
                   type="number"
@@ -664,7 +671,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Máx. reservas auto / día
+                  {tt('ai.set.limAutoBookings')}
                 </label>
                 <input
                   type="number"
@@ -693,18 +700,18 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     setLimitsDraft((p) => ({ ...p, solo_socios_bonos: e.target.checked }))
                   }
                 />
-                <span>Restringir tarifas con bono a socios verificados</span>
+                <span>{tt('ai.set.limMembersOnly')}</span>
               </label>
 
               {canManageSettings && (
                 <button
                   type="button"
                   onClick={() =>
-                    onUpdateAjustes({ limites: limitsDraft }, 'Actualizó límites operativos del Agente IA')
+                    onUpdateAjustes({ limites: limitsDraft }, tt('ai.set.limitsTitle'))
                   }
                   className="min-h-[38px] px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold cursor-pointer"
                 >
-                  Guardar límites
+                  {tt('ai.set.saveLimits')}
                 </button>
               )}
             </div>
@@ -717,7 +724,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-[#8B5CF6]" />
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                Cuándo pasar a una persona
+                {tt('ai.set.escTitle')}
               </h2>
             </div>
 
@@ -725,23 +732,23 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               {[
                 {
                   key: 'cliente_enfadado' as const,
-                  label: 'Cliente enfadado',
-                  desc: 'Detecta malestar o queja y cede el control a recepción.',
+                  label: tt('ai.set.esc.angry'),
+                  desc: tt('ai.set.esc.angryDesc'),
                 },
                 {
                   key: 'pagos_o_devoluciones' as const,
-                  label: 'Pagos o devoluciones',
-                  desc: 'Deriva automáticamente incidencias de cobros, bonos o reembolsos.',
+                  label: tt('ai.set.esc.refunds'),
+                  desc: tt('ai.set.esc.refundsDesc'),
                 },
                 {
                   key: 'peticion_persona' as const,
-                  label: 'Petición de hablar con alguien',
-                  desc: 'Escala al instante cuando el jugador pide atención humana.',
+                  label: tt('ai.set.esc.human'),
+                  desc: tt('ai.set.esc.humanDesc'),
                 },
                 {
                   key: 'tras_dos_sin_entender' as const,
-                  label: 'Tras 2 respuestas sin entender',
-                  desc: 'Evita bucles derivando si tras 2 turnos no resuelve la consulta.',
+                  label: tt('ai.set.esc.twoFail'),
+                  desc: tt('ai.set.esc.twoFailDesc'),
                 },
               ].map((esc) => {
                 const enabled = ajustes.escalado[esc.key];
@@ -771,7 +778,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                               [esc.key]: !enabled,
                             },
                           },
-                          `${!enabled ? 'Activó' : 'Desactivó'} escalado: ${esc.label}`
+                          esc.label
                         )
                       }
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer disabled:opacity-50 ${
@@ -796,17 +803,17 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           <section className="space-y-3.5 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                Identidad y marca blanca
+                {tt('ai.set.identityTitle')}
               </h2>
               <span className="text-[11px] font-semibold text-slate-400">
-                Marca: {ajustes.marca_blanca_nombre}
+                {tt('ai.set.brandLabel', { brand: ajustes.marca_blanca_nombre })}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Nombre del agente
+                  {tt('ai.set.agentName')}
                 </label>
                 <input
                   type="text"
@@ -821,7 +828,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                  Idioma principal
+                  {tt('ai.set.mainLang')}
                 </label>
                 <select
                   disabled={!canManageSettings}
@@ -845,7 +852,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
             <div>
               <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                Saludo inicial (con marca blanca del club)
+                {tt('ai.set.greetingLabel')}
               </label>
               <textarea
                 rows={2}
@@ -860,7 +867,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Regla fija: siempre se presenta con el nombre del club e indica que es un asistente con IA.
+                {tt('ai.set.greetingRule')}
               </p>
               {canManageSettings && (
                 <button
@@ -868,12 +875,12 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   onClick={() =>
                     onUpdateAjustes(
                       identityDraft,
-                      'Actualizó nombre, idioma o saludo de marca blanca'
+                      tt('ai.set.saveIdentity')
                     )
                   }
                   className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold transition cursor-pointer"
                 >
-                  Guardar identidad
+                  {tt('ai.set.saveIdentity')}
                 </button>
               )}
             </div>
@@ -889,10 +896,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <BookOpen className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
-                Conocimiento del club
+                {tt('ai.set.kbTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Horarios, tarifas, normas, ubicación y preguntas frecuentes que utiliza el agente.
+                {tt('ai.set.kbDesc')}
               </p>
             </div>
           </div>
@@ -904,7 +911,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Añadir dato</span>
+              <span>{tt('ai.set.kbAdd')}</span>
             </button>
           )}
         </div>
@@ -921,7 +928,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#132A45]'
               }`}
             >
-              Todo ({conocimiento.length})
+              {tt('ai.set.kbAll', { count: conocimiento.length })}
             </button>
             {KNOWLEDGE_CATEGORIES.map((cat) => (
               <button
@@ -966,7 +973,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 type="text"
                 value={kForm.titulo}
                 onChange={(e) => setKForm((p) => ({ ...p, titulo: e.target.value }))}
-                placeholder="Título o pregunta frecuente..."
+                placeholder={tt('ai.set.kbTitlePh')}
                 className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white"
               />
             </div>
@@ -974,7 +981,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               rows={2}
               value={kForm.contenido}
               onChange={(e) => setKForm((p) => ({ ...p, contenido: e.target.value }))}
-              placeholder="Respuesta oficial que debe dar el agente del club..."
+              placeholder={tt('ai.set.kbContentPh')}
               className="w-full px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white resize-none"
             />
             <div className="flex items-center justify-end gap-2">
@@ -983,13 +990,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 onClick={() => setNewKnowledgeOpen(false)}
                 className="min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="submit"
                 className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] text-white text-xs font-bold cursor-pointer"
               >
-                {editingKnowledgeId ? 'Actualizar dato' : 'Guardar en conocimiento'}
+                {editingKnowledgeId ? tt('ai.set.kbUpdate') : tt('ai.set.kbSave')}
               </button>
             </div>
           </form>
@@ -1018,7 +1025,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     {item.contenido}
                   </p>
                   <span className="text-[11px] text-slate-400 block">
-                    Editado {item.updated_at} · {item.updated_by}
+                    {tt('ai.set.kbEdited', { at: item.updated_at, by: item.updated_by })}
                   </span>
                 </div>
 
@@ -1029,13 +1036,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       onClick={() => openEditKnowledge(item)}
                       className="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                     >
-                      Editar
+                      {tt('ai.set.kbEdit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteKnowledge(item.id)}
                       className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
-                      aria-label="Eliminar conocimiento"
+                      aria-label={tt('ai.set.kbDeleteAria')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

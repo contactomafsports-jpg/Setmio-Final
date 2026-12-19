@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cleanVenueShortName, localizeCourtName } from '../../lib/bookingStatus';
+import { adminT, formatAdminNumber } from '../../lib/adminI18n';
 import {
   Zap,
   Lock,
@@ -42,6 +43,7 @@ export const AdminSmartCourts: React.FC = () => {
     isConsolidatedView,
     adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
 
   const [filterType, setFilterType] = useState<'all' | 'light_relay' | 'pin_pad_lock'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -101,8 +103,8 @@ export const AdminSmartCourts: React.FC = () => {
     e.preventDefault();
     if (!newDeviceName.trim()) return;
     triggerDemoToast(
-      'Adaptador IoT Registrado',
-      `Dispositivo "${newDeviceName}" vinculado a la pista mediante el gateway de ${newProvider}.`,
+      tt('crt.toast.iotRegTitle'),
+      tt('crt.toast.iotRegDesc', { device: newDeviceName, provider: newProvider }),
       'success'
     );
     setShowAddModal(false);
@@ -116,7 +118,7 @@ export const AdminSmartCourts: React.FC = () => {
   return (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-24 sm:pb-16">
       <AdminSectionHeader
-        title="Domótica IoT"
+        title={tt('crt.smartTitle')}
         allowAllVenues={true}
         rightSlot={
           <button
@@ -126,8 +128,8 @@ export const AdminSmartCourts: React.FC = () => {
               setShowAddModal(true);
             }}
             className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-            title="Añadir adaptador IoT"
-            aria-label="Añadir adaptador IoT"
+            title={tt('crt.addAdapter')}
+            aria-label={tt('crt.addAdapter')}
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
@@ -137,20 +139,22 @@ export const AdminSmartCourts: React.FC = () => {
       <AdminKPIStrip
         items={[
           {
-            label: 'Dispositivos',
-            value: venueDevices.length,
-            hint: isAllVenuesSelected ? `${venueCourts.length} pistas · Todas las sedes` : `${venueCourts.length} pistas`,
+            label: tt('crt.kpi.devices'),
+            value: formatAdminNumber(adminLanguage, venueDevices.length),
+            hint: isAllVenuesSelected
+              ? tt('crt.kpi.courtsAllVenues', { count: venueCourts.length })
+              : tt('crt.kpi.courtsCount', { count: venueCourts.length }),
           },
           {
-            label: 'Luces activas',
+            label: tt('crt.kpi.activeLights'),
             value: `${activeLightsCount}/${lightDevices.length}`,
-            hint: 'Relés Shelly',
+            hint: tt('crt.kpi.shellyRelays'),
             tone: activeLightsCount > 0 ? 'accent' : 'neutral',
           },
           {
-            label: 'Cerraduras PIN',
-            value: locksCount,
-            hint: 'Salto KS Online',
+            label: tt('crt.kpi.pinLocks'),
+            value: formatAdminNumber(adminLanguage, locksCount),
+            hint: tt('crt.kpi.saltoOnline'),
             tone: 'delta',
           },
         ]}
@@ -160,10 +164,10 @@ export const AdminSmartCourts: React.FC = () => {
       <div className={`${ADMIN_CARD_CLASS} p-4 text-xs text-slate-700 dark:text-slate-300 space-y-1.5`}>
         <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-          <span>Seguridad Fail-Safe y Protocolo de Iluminación</span>
+          <span>{tt('crt.smart.bannerTitle')}</span>
         </div>
         <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-[11px]">
-          Los relés Shelly Pro y las cerraduras Salto KS operan en modo local autónomo si se interrumpe la conexión a internet. Los focos se encienden 5 minutos antes de la hora fijada y se apagan con 10 minutos de cortesía tras concluir el partido.
+          {tt('crt.smart.bannerDesc')}
         </p>
       </div>
 
@@ -171,7 +175,7 @@ export const AdminSmartCourts: React.FC = () => {
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0 tabular-nums">
-            Dispositivos vinculados a pistas ({filteredDevices.length})
+            {tt('crt.smart.linkedTitle', { count: filteredDevices.length })}
           </h2>
 
           <AdminHorizontalScroll
@@ -188,7 +192,7 @@ export const AdminSmartCourts: React.FC = () => {
                 filterType === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              Todos ({venueDevices.length})
+              {tt('crt.logs.all')} ({venueDevices.length})
             </button>
             <button
               type="button"
@@ -198,7 +202,7 @@ export const AdminSmartCourts: React.FC = () => {
                 filterType === 'light_relay' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              Luces
+              {tt('crt.smart.chipLights')}
             </button>
             <button
               type="button"
@@ -208,7 +212,7 @@ export const AdminSmartCourts: React.FC = () => {
                 filterType === 'pin_pad_lock' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              Cerraduras PIN
+              {tt('crt.smart.chipLocks')}
             </button>
           </AdminHorizontalScroll>
         </div>
@@ -231,7 +235,7 @@ export const AdminSmartCourts: React.FC = () => {
                     )}
                   </div>
                   <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40 shrink-0">
-                    {dev.status === 'connected_demo' ? 'Conectado Demo' : 'Online'}
+                    {dev.status === 'connected_demo' ? tt('crt.card.connectedDemo') : tt('crt.card.online')}
                   </span>
                 </div>
 
@@ -245,14 +249,14 @@ export const AdminSmartCourts: React.FC = () => {
                     <span className="truncate">{dev.name}</span>
                   </h4>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Proveedor: <span className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{dev.provider}</span>
+                    {tt('crt.card.provider')} <span className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{dev.provider}</span>
                   </div>
                   <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">ID: {dev.ipOrCloudId}</div>
                 </div>
 
                 {dev.deviceType === 'pin_pad_lock' && dev.currentAccessPin && (
                   <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-600 dark:text-slate-400 font-medium">PIN activo actual:</span>{' '}
+                    <span className="text-slate-600 dark:text-slate-400 font-medium">{tt('crt.card.pinCurrent')}</span>{' '}
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="tabular-nums text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tracking-wider">
                         {revealedPinDeviceId === dev.id ? dev.currentAccessPin : '••••'}
@@ -263,17 +267,17 @@ export const AdminSmartCourts: React.FC = () => {
                           setRevealedPinDeviceId((prev) => (prev === dev.id ? null : dev.id))
                         }
                         className="min-h-[30px] px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D] dark:hover:border-[#B7F229] inline-flex items-center gap-1 cursor-pointer transition"
-                        aria-label={revealedPinDeviceId === dev.id ? 'Ocultar PIN' : 'Mostrar PIN'}
+                        aria-label={revealedPinDeviceId === dev.id ? tt('crt.card.hidePin') : tt('crt.card.showPin')}
                       >
                         {revealedPinDeviceId === dev.id ? (
                           <>
                             <EyeOff className="w-3 h-3" />
-                            <span>Ocultar</span>
+                            <span>{tt('crt.card.hide')}</span>
                           </>
                         ) : (
                           <>
                             <Eye className="w-3 h-3" />
-                            <span>Mostrar</span>
+                            <span>{tt('crt.card.show')}</span>
                           </>
                         )}
                       </button>
@@ -297,7 +301,7 @@ export const AdminSmartCourts: React.FC = () => {
                     }`}
                   >
                     <Power className="w-3.5 h-3.5" />
-                    <span>{dev.relayState ? 'Encendido (ON)' : 'Apagado (OFF)'}</span>
+                    <span>{dev.relayState ? tt('crt.card.onShort') : tt('crt.card.offShort')}</span>
                   </button>
                 ) : (
                   <button
@@ -306,7 +310,7 @@ export const AdminSmartCourts: React.FC = () => {
                     className={`${ADMIN_BTN_PRIMARY} min-h-[40px] px-4 py-2 text-xs`}
                   >
                     <Key className="w-3.5 h-3.5" />
-                    <span>Regenerar PIN</span>
+                    <span>{tt('crt.card.regenPin')}</span>
                   </button>
                 )}
               </div>
@@ -319,7 +323,7 @@ export const AdminSmartCourts: React.FC = () => {
       <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 space-y-3`}>
         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-2">
           <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-          <span>Registro de eventos de automatización</span>
+          <span>{tt('crt.logs.smartTitle')}</span>
         </h2>
 
         <div className="divide-y divide-slate-100 dark:divide-[#1A314D] text-xs">
@@ -377,8 +381,8 @@ export const AdminSmartCourts: React.FC = () => {
       <AdminTaskSheet
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        title="Añadir adaptador IoT"
-        subtitle="Configuración de hardware por pista"
+        title={tt('crt.addAdapter')}
+        subtitle={tt('crt.iot.subtitle')}
         maxWidthClass="sm:max-w-md"
         footer={
           <div className="grid grid-cols-2 gap-3 w-full">
@@ -387,47 +391,47 @@ export const AdminSmartCourts: React.FC = () => {
               onClick={() => setShowAddModal(false)}
               className={`${ADMIN_BTN_SECONDARY} w-full`}
             >
-              Cancelar
+              {tt('common.cancel')}
             </button>
             <button
               type="submit"
               form="add-smart-device-form"
               className={`${ADMIN_BTN_PRIMARY} w-full`}
             >
-              Vincular dispositivo
+              {tt('crt.iot.linkDeviceBtn')}
             </button>
           </div>
         }
       >
         <form id="add-smart-device-form" onSubmit={handleAddDeviceSubmit} className="space-y-4">
           <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>Nombre del dispositivo</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.nameLabelShort')}</label>
             <input
               type="text"
               required
               value={newDeviceName}
               onChange={(e) => setNewDeviceName(e.target.value)}
-              placeholder="Relé Iluminación Pista 5"
+              placeholder={tt('crt.iot.namePhShort')}
               className={ADMIN_INPUT_CLASS}
             />
           </div>
 
           <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>Proveedor / Protocolo</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.providerLabel')}</label>
             <select
               value={newProvider}
               onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
               className={ADMIN_INPUT_CLASS}
             >
-              <option value="Shelly Cloud Pro">Shelly Cloud Pro (Relé DIN)</option>
-              <option value="Salto KS Cloud">Salto KS Cloud (Cerradura PIN)</option>
-              <option value="Sonoff IoT">Sonoff IoT WiFi / Zigbee</option>
-              <option value="Tuya Pro">Tuya Pro / Smart Life API</option>
+              <option value="Shelly Cloud Pro">{tt('crt.iot.optShelly')}</option>
+              <option value="Salto KS Cloud">{tt('crt.iot.optSalto')}</option>
+              <option value="Sonoff IoT">{tt('crt.iot.optSonoff')}</option>
+              <option value="Tuya Pro">{tt('crt.iot.optTuya')}</option>
             </select>
           </div>
 
           <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>Pista asignada</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.courtLabel')}</label>
             <select
               value={newCourtId}
               onChange={(e) => setNewCourtId(e.target.value)}

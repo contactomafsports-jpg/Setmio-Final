@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem, PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
-import { formatEuro, formatLevelEs } from '../../lib/format';
-import { areAllFemaleNames, getMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
+import { areAllFemaleNames, isFemalePlayerName } from '../../lib/demoMetrics';
+import { adminT, formatAdminCurrency, formatAdminNumber } from '../../lib/adminI18n';
 import { PlayerAvatar } from './modalShared';
 import {
   Users,
@@ -77,9 +77,20 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
     getAccessibleVenues,
     selectedVenueId,
     triggerDemoToast,
-    t,
     adminLanguage,
+    currentTenant,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const fmtCurrency = (val: number) =>
+    formatAdminCurrency(adminLanguage, val, currentTenant.currency || 'EUR');
+  const fmtLevel = (val: number | string) =>
+    formatAdminNumber(adminLanguage, Number(val) || 0, 2);
+  const roleLabel = (name: string, opts?: { isMember?: boolean }) => {
+    const isF = isFemalePlayerName(name);
+    if (opts?.isMember === false) return tt(isF ? 'cust.nonMemberF' : 'cust.nonMember');
+    return tt(isF ? 'cust.memberF' : 'cust.memberM');
+  };
 
   const concreteVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
   const defaultVenueId =
@@ -120,19 +131,19 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
   const validateNewPlayer = () => {
     const errs: Record<string, string> = {};
-    if (!newPlayerForm.name.trim()) errs.name = 'El nombre y apellidos son obligatorios.';
+    if (!newPlayerForm.name.trim()) errs.name = tt('cust.err.name');
     if (!newPlayerForm.email.trim()) {
-      errs.email = 'El email es obligatorio.';
+      errs.email = tt('cust.err.emailReq');
     } else if (!/\S+@\S+\.\S+/.test(newPlayerForm.email)) {
-      errs.email = 'Introduce un email válido (ej: usuario@email.com).';
+      errs.email = tt('cust.err.emailBad');
     }
     if (!newPlayerForm.phone.trim()) {
-      errs.phone = 'El teléfono es obligatorio.';
+      errs.phone = tt('cust.err.phoneReq');
     } else if (newPlayerForm.phone.replace(/[^\d]/g, '').length < 8) {
-      errs.phone = 'El teléfono debe contener al menos 8 dígitos.';
+      errs.phone = tt('cust.err.phoneShort');
     }
     if (newPlayerForm.level < 1.0 || newPlayerForm.level > 7.0) {
-      errs.level = 'El nivel debe estar comprendido entre 1,00 y 7,00.';
+      errs.level = tt('cust.err.level');
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -142,17 +153,21 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
     e.preventDefault();
     if (!validateNewPlayer()) return;
 
+    const unitKey =
+      newPlayerForm.recurringInterval === 'monthly'
+        ? 'cust.unit.month'
+        : newPlayerForm.recurringInterval === 'quarterly'
+        ? 'cust.unit.quarter'
+        : 'cust.unit.year';
+
     const feeText = newPlayerForm.isMember
       ? newPlayerForm.isZeroFee
-        ? 'Activo (Cuota 0€ · Exenta)'
-        : `Activo (${newPlayerForm.feeAmount}€/${
-            newPlayerForm.recurringInterval === 'monthly'
-              ? 'mes'
-              : newPlayerForm.recurringInterval === 'quarterly'
-              ? 'trim'
-              : 'año'
-          })`
-      : 'Esporádico';
+        ? tt('cust.status.zeroFee')
+        : tt('cust.status.activeFee', {
+            amount: newPlayerForm.feeAmount,
+            unit: tt(unitKey),
+          })
+      : tt('cust.sporadic');
 
     const newPlayer = addCustomer({
       name: newPlayerForm.name.trim(),
@@ -160,7 +175,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
       phone: newPlayerForm.phone.trim(),
       memberNum: newPlayerForm.isMember
         ? newPlayerForm.memberNum || `SM-${420 + customerList.length}`
-        : 'No socio',
+        : tt('cust.nonMember'),
       level: Number(newPlayerForm.level),
       balance: Number(newPlayerForm.initialBalance) || 0,
       isMember: newPlayerForm.isMember,
@@ -172,21 +187,27 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
     const feeChargedNotice = newPlayerForm.isMember
       ? newPlayerForm.isZeroFee
-        ? `${isFemalePlayerName(newPlayerForm.name) ? 'Socia registrada' : 'Socio registrado'} con Cuota 0 € (Convenio/Cortesía).`
+        ? tt(isFemalePlayerName(newPlayerForm.name) ? 'cust.toast.zeroFeeF' : 'cust.toast.zeroFeeM')
         : newPlayerForm.chargeInitialFeeInPOS
-        ? `Cuota inicial (${formatEuro(newPlayerForm.feeAmount)}) cobrada vía ${
-            newPlayerForm.initialFeePaymentMethod === 'cash'
-              ? 'Efectivo'
-              : newPlayerForm.initialFeePaymentMethod === 'card'
-              ? 'Tarjeta/Datáfono'
-              : 'App Push'
-          } en TPV.`
-        : 'Cuota pendiente de abono.'
+        ? tt('cust.toast.posFee', {
+            amount: fmtCurrency(newPlayerForm.feeAmount),
+            method:
+              newPlayerForm.initialFeePaymentMethod === 'cash'
+                ? tt('cust.form.methodCash')
+                : newPlayerForm.initialFeePaymentMethod === 'card'
+                ? tt('cust.form.methodCard')
+                : tt('cust.form.methodApp'),
+          })
+        : tt('cust.toast.pendingFee')
       : '';
 
     triggerDemoToast(
-      'Cliente registrado',
-      `Ficha creada para ${newPlayer.name} con nivel ${formatLevelEs(newPlayer.level)}. ${feeChargedNotice}`,
+      tt('cust.toast.createdTitle'),
+      tt('cust.toast.createdDesc', {
+        name: newPlayer.name,
+        level: fmtLevel(newPlayer.level),
+        fee: feeChargedNotice,
+      }),
       'success'
     );
 
@@ -197,19 +218,20 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
     <AdminFormSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Nuevo cliente"
-      eyebrow="Clientes y grupos"
+      title={tt('cust.newClient')}
+      eyebrow={tt('cust.form.eyebrow')}
       summaryLeft={
         newPlayerForm.isMember
-          ? `${getMemberRoleLabel(newPlayerForm.name)} ${newPlayerForm.memberNum}`
-          : 'Cliente esporádico'
+          ? `${roleLabel(newPlayerForm.name)} ${newPlayerForm.memberNum}`
+          : tt('cust.sporadic')
       }
       summaryRight={
         newPlayerForm.isMember && !newPlayerForm.isZeroFee
-          ? formatEuro(newPlayerForm.feeAmount)
-          : '0,00 €'
+          ? fmtCurrency(newPlayerForm.feeAmount)
+          : fmtCurrency(0)
       }
-      submitLabel="Crear ficha de cliente"
+      cancelLabel={tt('common.cancel')}
+      submitLabel={tt('cust.form.submit')}
       formId="new-customer-sheet-form"
     >
       <form
@@ -220,16 +242,16 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
       >
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
-            Datos personales y contacto
+            {tt('cust.form.personalTitle')}
           </h2>
 
           <div>
             <label className={ADMIN_FORM_LABEL_CLASS}>
-              Nombre y apellidos *
+              {tt('cust.form.name')}
             </label>
             <input
               type="text"
-              placeholder="Ej: Marcos Regueiro"
+              placeholder={tt('cust.form.namePh')}
               value={newPlayerForm.name}
               onChange={(e) => {
                 setNewPlayerForm({ ...newPlayerForm, name: e.target.value });
@@ -243,7 +265,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Email *
+                {tt('cust.form.email')}
               </label>
               <input
                 type="email"
@@ -260,7 +282,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Teléfono *
+                {tt('cust.form.phone')}
               </label>
               <input
                 type="tel"
@@ -279,7 +301,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
           {isMultiVenue && concreteVenues.length > 1 && (
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Sede habitual
+                {tt('cust.form.venue')}
               </label>
               <select
                 value={newPlayerForm.venueId}
@@ -298,14 +320,14 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
-            Perfil deportivo
+            {tt('cust.form.sportTitle')}
           </h2>
 
           <div className="space-y-3.5">
             <div>
               <AdminPlayerLevelSelector
                 id="new-customer-level"
-                label="Nivel oficial (1,00 - 7,00)"
+                label={tt('cust.form.levelLabel')}
                 value={newPlayerForm.level}
                 onChange={(next) => setNewPlayerForm({ ...newPlayerForm, level: next })}
               />
@@ -315,30 +337,30 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Posición
+                  {tt('cust.form.position')}
                 </label>
                 <select
                   value={newPlayerForm.position}
                   onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Revés">Revés</option>
-                  <option value="Drive">Drive</option>
-                  <option value="Ambas">Ambas</option>
+                  <option value="Revés">{tt('cust.posReves')}</option>
+                  <option value="Drive">{tt('cust.posDrive')}</option>
+                  <option value="Ambas">{tt('cust.posBoth')}</option>
                 </select>
               </div>
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Mano hábil
+                  {tt('cust.form.hand')}
                 </label>
                 <select
                   value={newPlayerForm.hand}
                   onChange={(e) => setNewPlayerForm({ ...newPlayerForm, hand: e.target.value as 'Diestro' | 'Zurdo' })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Diestro">Diestro</option>
-                  <option value="Zurdo">Zurdo</option>
+                  <option value="Diestro">{tt('cust.handRightM')}</option>
+                  <option value="Zurdo">{tt('cust.handLeftM')}</option>
                 </select>
               </div>
             </div>
@@ -352,7 +374,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
               onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isMember: e.target.checked })}
               size="sm"
             />
-            <span>Es socio del club con cuota de membresía</span>
+            <span>{tt('cust.form.isMember')}</span>
           </label>
 
           {newPlayerForm.isMember && (
@@ -360,7 +382,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className={ADMIN_FORM_LABEL_CLASS}>
-                    Número de socio
+                    {tt('cust.form.memberNum')}
                   </label>
                   <input
                     type="text"
@@ -371,7 +393,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                 </div>
                 <div>
                   <label className={ADMIN_FORM_LABEL_CLASS}>
-                    Saldo inicial de monedero (€)
+                    {tt('cust.form.initialBalance')}
                   </label>
                   <input
                     type="number"
@@ -390,7 +412,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                   onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isZeroFee: e.target.checked })}
                   size="sm"
                 />
-                <span>{t('crm.zeroFeeOption', 'Registrar socio con cuota 0 € (Cortesía / Convenio / Cantera)')}</span>
+                <span>{tt('cust.form.zeroFee')}</span>
               </label>
 
               {!newPlayerForm.isZeroFee && (
@@ -398,7 +420,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                   <div className="grid grid-cols-2 gap-3.5">
                     <div>
                       <label className={ADMIN_FORM_LABEL_CLASS}>
-                        {t('crm.initialFee', 'Cuota inicial (€)')}
+                        {tt('cust.form.initialFee')}
                       </label>
                       <input
                         type="number"
@@ -411,16 +433,16 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                     </div>
                     <div>
                       <label className={ADMIN_FORM_LABEL_CLASS}>
-                        {t('crm.recurringInterval', 'Periodicidad')}
+                        {tt('cust.form.interval')}
                       </label>
                       <select
                         value={newPlayerForm.recurringInterval}
                         onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringInterval: e.target.value as 'monthly' | 'quarterly' | 'annual' })}
                         className={ADMIN_INPUT_CLASS}
                       >
-                        <option value="monthly">{t('crm.intervalMonthly', 'Mensual')}</option>
-                        <option value="quarterly">{t('crm.intervalQuarterly', 'Trimestral')}</option>
-                        <option value="annual">{t('crm.intervalAnnual', 'Anual')}</option>
+                        <option value="monthly">{tt('cust.form.intervalMonthly')}</option>
+                        <option value="quarterly">{tt('cust.form.intervalQuarterly')}</option>
+                        <option value="annual">{tt('cust.form.intervalAnnual')}</option>
                       </select>
                     </div>
                   </div>
@@ -432,15 +454,15 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                         onChange={(e) => setNewPlayerForm({ ...newPlayerForm, chargeInitialFeeInPOS: e.target.checked })}
                         size="sm"
                       />
-                      <span>{t('crm.chargeInPOS', 'Cobrar cuota inicial directamente en el TPV')}</span>
+                      <span>{tt('cust.form.chargePOS')}</span>
                     </label>
 
                     {newPlayerForm.chargeInitialFeeInPOS && (
                       <div className="grid grid-cols-3 gap-2 pt-1">
                         {([
-                          { id: 'card', label: t('crm.methodCard', 'Tarjeta / Datáfono') },
-                          { id: 'cash', label: t('crm.methodCash', 'Efectivo') },
-                          { id: 'app', label: t('crm.methodApp', 'Cobro Push / App') },
+                          { id: 'card', label: tt('cust.form.methodCard') },
+                          { id: 'cash', label: tt('cust.form.methodCash') },
+                          { id: 'app', label: tt('cust.form.methodApp') },
                         ] as const).map((method) => (
                           <button
                             key={method.id}
@@ -466,7 +488,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                         onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringBilling: e.target.checked })}
                         size="sm"
                       />
-                      <span>{t('crm.recurringBilling', 'Activar cobro recurrente periódico')}</span>
+                      <span>{tt('cust.form.recurring')}</span>
                     </label>
 
                     {newPlayerForm.recurringBilling && (
@@ -480,7 +502,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                               : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                           }`}
                         >
-                          {t('crm.recurringStripe', 'Suscripción Stripe')}
+                          {tt('cust.form.recStripe')}
                         </button>
                         <button
                           type="button"
@@ -491,7 +513,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                               : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                           }`}
                         >
-                          {t('crm.recurringManual', 'Mostrador / Remesa')}
+                          {tt('cust.form.recManual')}
                         </button>
                       </div>
                     )}
@@ -537,7 +559,19 @@ export const AdminCustomers: React.FC<{
     isConsolidatedView,
     saveScrollSnapshot,
     consumeScrollSnapshot,
+    adminLanguage,
   } = useApp();
+  const tt = (key: string, params?: Record<string, string | number>) =>
+    adminT(adminLanguage, key, params);
+  const fmtCurrency = (val: number) =>
+    formatAdminCurrency(adminLanguage, val, currentTenant.currency || 'EUR');
+  const fmtLevel = (val: number | string) =>
+    formatAdminNumber(adminLanguage, Number(val) || 0, 2);
+  const roleLabel = (name: string, opts?: { isMember?: boolean }) => {
+    const isF = isFemalePlayerName(name);
+    if (opts?.isMember === false) return tt(isF ? 'cust.nonMemberF' : 'cust.nonMember');
+    return tt(isF ? 'cust.memberF' : 'cust.memberM');
+  };
 
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'members' | 'non_members'>('all');
@@ -817,8 +851,8 @@ export const AdminCustomers: React.FC<{
       status:
         cust.status ||
         (cust.isMember
-          ? `Activo (${getMemberRoleLabel(cust.name)})`
-          : getMemberRoleLabel(cust.name, { isMember: false })),
+          ? `Activo (${roleLabel(cust.name)})`
+          : roleLabel(cust.name, { isMember: false })),
     });
   };
 
@@ -832,7 +866,7 @@ export const AdminCustomers: React.FC<{
       phone: editCustomerForm.phone.trim(),
       memberNum: editCustomerForm.isMember
         ? (editCustomerForm.memberNum || editingCustomer.memberNum)
-        : getMemberRoleLabel(editCustomerForm.name, { isMember: false }),
+        : roleLabel(editCustomerForm.name, { isMember: false }),
       level: Number(editCustomerForm.level),
       balance: Number(editCustomerForm.balance),
       isMember: editCustomerForm.isMember,
@@ -841,14 +875,14 @@ export const AdminCustomers: React.FC<{
       status: editCustomerForm.isMember
         ? (editingCustomer.status?.includes('Activo')
             ? editingCustomer.status
-            : `Activo (${getMemberRoleLabel(editCustomerForm.name)})`)
-        : getMemberRoleLabel(editCustomerForm.name, { isMember: false }),
+            : `Activo (${roleLabel(editCustomerForm.name)})`)
+        : roleLabel(editCustomerForm.name, { isMember: false }),
     });
 
     setEditingCustomer(null);
     triggerDemoToast(
-      isFemalePlayerName(editCustomerForm.name) ? 'Socia actualizada' : 'Socio actualizado',
-      `Los datos de ${editCustomerForm.name} han sido actualizados con éxito.`,
+      tt(isFemalePlayerName(editCustomerForm.name) ? 'cust.toast.updatedF' : 'cust.toast.updatedM'),
+      tt('cust.toast.updatedDesc', { name: editCustomerForm.name }),
       'success'
     );
   };
@@ -858,8 +892,8 @@ export const AdminCustomers: React.FC<{
     deleteCustomer(customerToDelete.id);
 
     triggerDemoToast(
-      isFemalePlayerName(customerToDelete.name) ? 'Socia eliminada' : 'Socio eliminado',
-      `La ficha de ${customerToDelete.name} ha sido eliminada del club.`,
+      tt(isFemalePlayerName(customerToDelete.name) ? 'cust.toast.deletedF' : 'cust.toast.deletedM'),
+      tt('cust.toast.deletedDesc', { name: customerToDelete.name }),
       'info'
     );
     setCustomerToDelete(null);
@@ -894,8 +928,8 @@ export const AdminCustomers: React.FC<{
 
     setEditingGroup(null);
     triggerDemoToast(
-      'Grupo Actualizado',
-      `Los cambios en el grupo "${editGroupForm.name}" han sido guardados.`,
+      tt('grp.toast.updated'),
+      tt('grp.toast.updatedDesc', { name: editGroupForm.name }),
       'success'
     );
   };
@@ -904,8 +938,8 @@ export const AdminCustomers: React.FC<{
     if (!groupToDelete) return;
     deletePlayerGroup(groupToDelete.id);
     triggerDemoToast(
-      'Grupo Eliminado',
-      `El grupo "${groupToDelete.name}" ha sido eliminado.`,
+      tt('grp.toast.deleted'),
+      tt('grp.toast.deletedDesc', { name: groupToDelete.name }),
       'info'
     );
     setGroupToDelete(null);
@@ -947,8 +981,11 @@ export const AdminCustomers: React.FC<{
 
     setSelectedBulkMemberNames([]);
     triggerDemoToast(
-      'Miembros Añadidos',
-      `${playerNamesToAdd.length} socio(s) añadidos a ${selectedGroupForAction.name}.`,
+      tt('grp.toast.added'),
+      tt('grp.toast.addedDesc', {
+        count: playerNamesToAdd.length,
+        name: selectedGroupForAction.name,
+      }),
       'success'
     );
   };
@@ -988,8 +1025,11 @@ export const AdminCustomers: React.FC<{
 
     setSelectedBulkMemberNames([]);
     triggerDemoToast(
-      'Miembros Retirados',
-      `${playerNamesToRemove.length} socio(s) retirados del grupo ${selectedGroupForAction.name}.`,
+      tt('grp.toast.removed'),
+      tt('grp.toast.removedDesc', {
+        count: playerNamesToRemove.length,
+        name: selectedGroupForAction.name,
+      }),
       'info'
     );
   };
@@ -1037,7 +1077,7 @@ export const AdminCustomers: React.FC<{
   const handleCreateGroupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGroupName.trim()) {
-      triggerDemoToast('Nombre Requerido', 'Por favor introduce un nombre para el grupo.', 'warning');
+      triggerDemoToast(tt('grp.toast.nameReq'), tt('grp.toast.nameReqDesc'), 'warning');
       return;
     }
     const minL = newGroupMinLevel ? parseFloat(newGroupMinLevel) : undefined;
@@ -1060,7 +1100,7 @@ export const AdminCustomers: React.FC<{
       category: newGroupCategory,
       description:
         newGroupDescription.trim() ||
-        `Lista de distribución oficial del club para ${newGroupName}.`,
+        `${tt('grp.new.section')}: ${newGroupName}`,
       minLevel: minL,
       maxLevel: maxL,
       memberCount: selectedPlayerNamesForGroup.length,
@@ -1096,9 +1136,11 @@ export const AdminCustomers: React.FC<{
   const handleOpenConvocatoriaModal = (group: PlayerGroup) => {
     const live = playerGroups.find((g) => g.id === group.id) || group;
     setSelectedGroupForAction(live);
-    setConvocatoriaSubject(`Convocatoria ${currentTenant.shortName}: Plazas para ${live.name}`);
+    setConvocatoriaSubject(
+      tt('grp.notif.defaultSubj', { club: currentTenant.shortName, group: live.name })
+    );
     setConvocatoriaMessage(
-      `¡Hola! Tenemos plazas disponibles en el club para jugadores de ${live.name}. Reserva tu plaza y confirma antes de que se agoten.`
+      tt('grp.notif.defaultMsg', { group: live.name })
     );
     setConvocatoriaType(live.category === 'academy' ? 'class' : 'match');
     setConvocatoriaUrl(`https://${clubHostname}/partidas`);
@@ -1109,11 +1151,11 @@ export const AdminCustomers: React.FC<{
   const submitGroupNotification = (isTest: boolean) => {
     if (!liveSelectedGroup) return;
     if (!convocatoriaSubject.trim()) {
-      triggerDemoToast('Asunto requerido', 'Indica un asunto para la notificación.', 'warning');
+      triggerDemoToast(tt('grp.toast.subjReq'), tt('grp.toast.subjReqDesc'), 'warning');
       return;
     }
     if (convocatoriaChannels.length === 0) {
-      triggerDemoToast('Canal requerido', 'Selecciona al menos un canal de envío.', 'warning');
+      triggerDemoToast(tt('grp.toast.chReq'), tt('grp.toast.chReqDesc'), 'warning');
       return;
     }
 
@@ -1212,13 +1254,13 @@ export const AdminCustomers: React.FC<{
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* Cabecera Estándar con Selector de Sede Unificado (Filtro con Todas) */}
       <AdminSectionHeader
-        title="Clientes y grupos"
+        title={tt('cust.title')}
         allowAllVenues={true}
         rightDatum={
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
             {crmSubTab === 'members'
-              ? `${venueScopedCustomers.length} clientes`
-              : `${venueScopedGroups.length} grupos`}
+              ? tt('cust.countClients', { count: venueScopedCustomers.length })
+              : tt('cust.countGroups', { count: venueScopedGroups.length })}
           </span>
         }
         rightSlot={
@@ -1227,8 +1269,8 @@ export const AdminCustomers: React.FC<{
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
               className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-              title="Nuevo cliente o nuevo grupo"
-              aria-label="Nuevo cliente o nuevo grupo"
+              title={tt('cust.menuAria')}
+              aria-label={tt('cust.menuAria')}
               aria-expanded={isActionMenuOpen}
             >
               <Plus className="w-5 h-5 stroke-[2.5]" />
@@ -1246,7 +1288,7 @@ export const AdminCustomers: React.FC<{
                   className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <UserPlus className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Nuevo cliente</span>
+                  <span>{tt('cust.newClient')}</span>
                 </button>
                 <button
                   type="button"
@@ -1257,7 +1299,7 @@ export const AdminCustomers: React.FC<{
                   className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Nuevo grupo</span>
+                  <span>{tt('cust.newGroup')}</span>
                 </button>
               </div>
             )}
@@ -1287,7 +1329,7 @@ export const AdminCustomers: React.FC<{
           }`}
         >
           <Users className="w-3.5 h-3.5 shrink-0" />
-          <span>Clientes ({venueScopedCustomers.length})</span>
+          <span>{tt('cust.tabClients', { count: venueScopedCustomers.length })}</span>
         </button>
         <button
           type="button"
@@ -1304,7 +1346,7 @@ export const AdminCustomers: React.FC<{
           }`}
         >
           <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>Grupos ({venueScopedGroups.length})</span>
+          <span>{tt('cust.tabGroups', { count: venueScopedGroups.length })}</span>
         </button>
       </AdminHorizontalScroll>
 
@@ -1315,28 +1357,34 @@ export const AdminCustomers: React.FC<{
             items={[
               {
                 id: 'crm-total',
-                label: 'Clientes',
+                label: tt('cust.kpi.clients'),
                 value: venueScopedCustomers.length,
                 icon: Users,
               },
               {
                 id: 'crm-members',
-                label: 'Socios',
+                label: tt('cust.kpi.members'),
                 value: venueScopedCustomers.filter((c) => c.isMember).length,
                 icon: UserCheck,
-                hint: `${Math.round((venueScopedCustomers.filter((c) => c.isMember).length / (venueScopedCustomers.length || 1)) * 100)}% del total`,
+                hint: tt('cust.kpi.pctTotal', {
+                  pct: Math.round(
+                    (venueScopedCustomers.filter((c) => c.isMember).length /
+                      (venueScopedCustomers.length || 1)) *
+                      100
+                  ),
+                }),
               },
               {
                 id: 'crm-wallet',
-                label: 'Saldo monederos',
-                value: formatEuro(venueScopedCustomers.reduce((sum, c) => sum + (c.balance || 0), 0)),
+                label: tt('cust.kpi.wallet'),
+                value: fmtCurrency(venueScopedCustomers.reduce((sum, c) => sum + (c.balance || 0), 0)),
                 icon: Wallet,
                 accent: true,
               },
               {
                 id: 'crm-level',
-                label: 'Nivel medio',
-                value: formatLevelEs(
+                label: tt('cust.kpi.avgLevel'),
+                value: fmtLevel(
                   venueScopedCustomers.reduce((sum, c) => sum + (c.level || 3.5), 0) /
                     (venueScopedCustomers.length || 1)
                 ),
@@ -1354,7 +1402,7 @@ export const AdminCustomers: React.FC<{
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar nombre, email o móvil"
+                  placeholder={tt('cust.searchPh')}
                   className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                 />
               </div>
@@ -1368,7 +1416,7 @@ export const AdminCustomers: React.FC<{
                     filterType === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Todos ({venueScopedCustomers.length})
+                  {tt('cust.filterAll', { count: venueScopedCustomers.length })}
                 </button>
                 <button
                   type="button"
@@ -1378,7 +1426,7 @@ export const AdminCustomers: React.FC<{
                     filterType === 'members' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  Socios ({venueScopedCustomers.filter((c) => c.isMember).length})
+                  {tt('cust.filterMembers', { count: venueScopedCustomers.filter((c) => c.isMember).length })}
                 </button>
                 <button
                   type="button"
@@ -1388,7 +1436,7 @@ export const AdminCustomers: React.FC<{
                     filterType === 'non_members' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
-                  No socios ({venueScopedCustomers.filter((c) => !c.isMember).length})
+                  {tt('cust.filterNonMembers', { count: venueScopedCustomers.filter((c) => !c.isMember).length })}
                 </button>
               </AdminHorizontalScroll>
             </div>
@@ -1400,10 +1448,10 @@ export const AdminCustomers: React.FC<{
               <div className="py-12 px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-center space-y-3">
                 <Users className="w-7 h-7 mx-auto text-[#64748B] dark:text-slate-400" />
                 <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                  No hay clientes que coincidan
+                  {tt('cust.emptyTitle')}
                 </p>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
-                  Prueba con otro término de búsqueda o cambia el filtro activo.
+                  {tt('cust.emptyDesc')}
                 </p>
                 <button
                   type="button"
@@ -1413,7 +1461,7 @@ export const AdminCustomers: React.FC<{
                   }}
                   className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
                 >
-                  Limpiar filtros
+                  {tt('cust.clearFilters')}
                 </button>
               </div>
             ) : (
@@ -1421,8 +1469,8 @@ export const AdminCustomers: React.FC<{
                 const venueLabel =
                   isMultiVenueActive && isAllVenues ? getVenueLabelById(customer.venueId) : '';
                 const secondaryDatum = venueLabel
-                  ? `Nivel ${formatLevelEs(customer.level)} · ${venueLabel}`
-                  : `Nivel ${formatLevelEs(customer.level)}`;
+                  ? `${tt('cust.level', { level: fmtLevel(customer.level) })} · ${venueLabel}`
+                  : tt('cust.level', { level: fmtLevel(customer.level) });
 
                 return (
                   <button
@@ -1456,13 +1504,13 @@ export const AdminCustomers: React.FC<{
                       {customer.isMember ? (
                         <span
                           className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums whitespace-nowrap"
-                          title={`${getMemberRoleLabel(customer.name)} ${customer.memberNum}`}
+                          title={`${roleLabel(customer.name)} ${customer.memberNum}`}
                         >
-                          {getMemberRoleLabel(customer.name)} {customer.memberNum}
+                          {roleLabel(customer.name)} {customer.memberNum}
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 text-[11px] font-semibold whitespace-nowrap">
-                          {getMemberRoleLabel(customer.name, { isMember: false })}
+                          {roleLabel(customer.name, { isMember: false })}
                         </span>
                       )}
                       <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -1560,30 +1608,30 @@ export const AdminCustomers: React.FC<{
                 items={[
                   {
                     id: 'groups-count',
-                    label: 'Grupos / Listas',
+                    label: tt('grp.kpi.groups'),
                     value: venueScopedGroups.length,
                     icon: Users,
-                    hint: 'Activos',
+                    hint: tt('grp.kpi.active'),
                   },
                   {
                     id: 'groups-members',
-                    label: 'Socios clasificados',
+                    label: tt('grp.kpi.members'),
                     value: venueScopedGroups.reduce((acc, g) => acc + g.memberCount, 0),
                     icon: UserCheck,
                   },
                   {
                     id: 'groups-conv',
-                    label: 'Convocatorias',
+                    label: tt('grp.kpi.calls'),
                     value: groupConvocatorias.length,
                     icon: Megaphone,
                     accent: true,
                   },
                   {
                     id: 'groups-fill',
-                    label: 'Cierre de plaza',
+                    label: tt('grp.kpi.fill'),
                     value: '~14 min',
                     icon: Clock,
-                    hint: '88% cobertura',
+                    hint: tt('grp.kpi.fillHint'),
                   },
                 ]}
               />
@@ -1597,18 +1645,18 @@ export const AdminCustomers: React.FC<{
                       type="text"
                       value={groupSearch}
                       onChange={(e) => setGroupSearch(e.target.value)}
-                      placeholder="Buscar grupo o lista"
+                      placeholder={tt('grp.searchPh')}
                       className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                     />
                   </div>
 
                   <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={groupCategoryFilter} trackClassName="flex items-center gap-2">
                     {[
-                      { id: 'all', label: `Todos (${venueScopedGroups.length})` },
-                      { id: 'level', label: 'Nivel ELO' },
-                      { id: 'academy', label: 'Escuela' },
-                      { id: 'venue', label: 'Sede' },
-                      { id: 'social', label: 'Social' },
+                      { id: 'all', label: tt('grp.cat.all', { count: venueScopedGroups.length }) },
+                      { id: 'level', label: tt('grp.cat.level') },
+                      { id: 'academy', label: tt('grp.cat.academy') },
+                      { id: 'venue', label: tt('grp.cat.venue') },
+                      { id: 'social', label: tt('grp.cat.social') },
                     ].map((cat) => (
                       <button
                         key={cat.id}
@@ -1633,10 +1681,10 @@ export const AdminCustomers: React.FC<{
                     <MessageCircle className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    No se encontraron grupos de jugadores
+                    {tt('grp.emptyTitle')}
                   </h3>
                   <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
-                    Crea tu primer grupo de distribución segmentado para convocar partidos y sustituir chats de WhatsApp.
+                    {tt('grp.emptyDesc')}
                   </p>
                   <button
                     type="button"
@@ -1644,7 +1692,7 @@ export const AdminCustomers: React.FC<{
                     className="min-h-[48px] inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Crear Primer Grupo</span>
+                    <span>{tt('grp.createFirst')}</span>
                   </button>
                 </div>
               ) : (
@@ -1665,18 +1713,18 @@ export const AdminCustomers: React.FC<{
 
                     const categoryLabel =
                       group.category === 'level'
-                        ? 'Nivel ELO'
+                        ? tt('grp.cat.level')
                         : group.category === 'academy'
-                          ? 'Escuela'
+                          ? tt('grp.cat.academy')
                           : group.category === 'venue'
                             ? groupVenueLabel
-                              ? `Sede ${groupVenueLabel}`
-                              : 'Sede'
-                            : 'Social';
+                              ? tt('grp.venuePrefix', { venue: groupVenueLabel })
+                              : tt('grp.cat.venue')
+                            : tt('grp.cat.social');
 
                     const baseDatum =
                       group.minLevel && group.maxLevel
-                        ? `Nivel ${formatLevelEs(group.minLevel)}–${formatLevelEs(group.maxLevel)}`
+                        ? tt('cust.levelRange', { min: fmtLevel(group.minLevel), max: fmtLevel(group.maxLevel) })
                         : categoryLabel;
 
                     const secondaryDatum =
@@ -1685,6 +1733,11 @@ export const AdminCustomers: React.FC<{
                         : baseDatum;
 
                     const previewPlayers = group.playerNames.slice(0, 3);
+                    const allGroupFemale =
+                      group.playerNames.length > 0 && group.playerNames.every(isFemalePlayerName);
+                    const countLabel = allGroupFemale
+                      ? tt(group.memberCount === 1 ? 'grp.countF1' : 'grp.countF', { count: group.memberCount })
+                      : tt(group.memberCount === 1 ? 'grp.countM1' : 'grp.countM', { count: group.memberCount });
 
                     return (
                       <button
@@ -1731,14 +1784,7 @@ export const AdminCustomers: React.FC<{
 
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums whitespace-nowrap">
-                            {group.memberCount}{' '}
-                            {group.playerNames.length > 0 && group.playerNames.every(isFemalePlayerName)
-                              ? group.memberCount === 1
-                                ? 'socia'
-                                : 'socias'
-                              : group.memberCount === 1
-                              ? 'socio'
-                              : 'socios'}
+                            {countLabel}
                           </span>
                           <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
                         </div>
@@ -1754,10 +1800,10 @@ export const AdminCustomers: React.FC<{
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <Send className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>Historial de Convocatorias Instantáneas Enviadas</span>
+                      <span>{tt('grp.historyTitle')}</span>
                     </div>
                     <span className="text-xs tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                      {groupConvocatorias.length} registradas
+                      {tt('grp.historyCount', { count: groupConvocatorias.length })}
                     </span>
                   </div>
 
@@ -1766,10 +1812,10 @@ export const AdminCustomers: React.FC<{
                       const matchedGroup = playerGroups.find((g) => g.id === conv.groupId);
                       const isTest = Boolean(conv.isTest);
                       const recipientSummary = isTest
-                        ? `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'destinatario' : 'destinatarios'} · Prueba`
+                        ? `${tt(conv.recipientsCount === 1 ? 'grp.recipientOne' : 'grp.recipientMany', { count: conv.recipientsCount })} · ${tt('grp.testBadge')}`
                         : matchedGroup && matchedGroup.memberCount !== conv.recipientsCount
-                          ? `${conv.recipientsCount} env. · ahora ${matchedGroup.memberCount}`
-                          : `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'miembro' : 'miembros'}`;
+                          ? tt('grp.sentNow', { sent: conv.recipientsCount, now: matchedGroup.memberCount })
+                          : tt(conv.recipientsCount === 1 ? 'grp.memberOne' : 'grp.memberMany', { count: conv.recipientsCount });
 
                       return (
                         <div key={conv.id} className="py-3 flex items-start justify-between gap-3">
@@ -1780,7 +1826,7 @@ export const AdminCustomers: React.FC<{
                               </strong>
                               {isTest && (
                                 <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[10px] text-[#0B1A2D] dark:text-white font-bold shrink-0">
-                                  Prueba
+                                  {tt('grp.testBadge')}
                                 </span>
                               )}
                               <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[10px] text-slate-600 dark:text-slate-300 font-bold shrink-0">
@@ -1812,36 +1858,33 @@ export const AdminCustomers: React.FC<{
       <AdminFormSheet
         isOpen={isNewGroupModalOpen}
         onClose={handleCloseNewGroupModal}
-        title="Nuevo grupo"
-        eyebrow="Clientes y grupos"
+        title={tt('cust.newGroup')}
+        eyebrow={tt('cust.form.eyebrow')}
         formId="new-group-form"
-        submitLabel="Guardar grupo"
-        summaryLeft={`${selectedPlayerNamesForGroup.length} ${
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('grp.new.submit')}
+        summaryLeft={
           areAllFemaleNames(selectedPlayerNamesForGroup)
-            ? selectedPlayerNamesForGroup.length === 1
-              ? 'jugadora seleccionada'
-              : 'jugadoras seleccionadas'
-            : selectedPlayerNamesForGroup.length === 1
-              ? 'jugador seleccionado'
-              : 'jugadores seleccionados'
-        }`}
+            ? tt(selectedPlayerNamesForGroup.length === 1 ? 'grp.new.selF1' : 'grp.new.selF', { count: selectedPlayerNamesForGroup.length })
+            : tt(selectedPlayerNamesForGroup.length === 1 ? 'grp.new.selM1' : 'grp.new.selM', { count: selectedPlayerNamesForGroup.length })
+        }
         summaryRight={
           newGroupCategory === 'level'
-            ? `Nivel ${formatLevelEs(newGroupMinLevel)} – ${formatLevelEs(newGroupMaxLevel)}`
+            ? tt('cust.levelRange', { min: fmtLevel(newGroupMinLevel), max: fmtLevel(newGroupMaxLevel) })
             : undefined
         }
       >
         <form id="new-group-form" onSubmit={handleCreateGroupSubmit} className="space-y-4">
           <div className={ADMIN_FORM_SECTION_CLASS}>
-            <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos del grupo</h3>
+            <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{tt('grp.new.section')}</h3>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nombre del Grupo / Lista *
+                {tt('grp.new.name')}
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ej: Nivel 3,50 a 4,00, Escuela Tardes, Jugadores Sede Narón..."
+                placeholder={tt('grp.new.namePh')}
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
@@ -1851,23 +1894,23 @@ export const AdminCustomers: React.FC<{
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Categoría del Grupo
+                  {tt('grp.new.category')}
                 </label>
                 <select
                   value={newGroupCategory}
                   onChange={(e) => setNewGroupCategory(e.target.value as any)}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="level">Nivel ELO / Partidos</option>
-                  <option value="academy">Escuela / Academia</option>
-                  <option value="venue">Sede / Ubicación</option>
-                  <option value="social">Competición / Social</option>
+                  <option value="level">{tt('grp.new.catLevel')}</option>
+                  <option value="academy">{tt('grp.new.catAcademy')}</option>
+                  <option value="venue">{tt('grp.new.catVenue')}</option>
+                  <option value="social">{tt('grp.new.catSocial')}</option>
                 </select>
               </div>
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Rango de Nivel (Min - Max)
+                  {tt('grp.new.range')}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -1903,13 +1946,13 @@ export const AdminCustomers: React.FC<{
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Descripción / Objetivo de la Lista
+                {tt('grp.new.desc')}
               </label>
               <textarea
                 rows={2}
                 value={newGroupDescription}
                 onChange={(e) => setNewGroupDescription(e.target.value)}
-                placeholder="Describe el propósito del grupo para las convocatorias..."
+                placeholder={tt('grp.new.descPh')}
                 className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
               />
             </div>
@@ -1919,7 +1962,7 @@ export const AdminCustomers: React.FC<{
           <div className={ADMIN_FORM_SECTION_CLASS}>
             <div className="flex items-center justify-between gap-2">
               <label className={`${ADMIN_FORM_SECTION_TITLE_CLASS} mb-0`}>
-                Socios incluidos ({selectedPlayerNamesForGroup.length})
+                {tt('grp.new.included', { count: selectedPlayerNamesForGroup.length })}
               </label>
               <button
                 type="button"
@@ -1933,8 +1976,8 @@ export const AdminCustomers: React.FC<{
                 className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
               >
                 {selectedPlayerNamesForGroup.length === customerList.length
-                  ? 'Deseleccionar todos'
-                  : 'Seleccionar todos'}
+                  ? tt('grp.new.deselectAll')
+                  : tt('grp.new.selectAll')}
               </button>
             </div>
 
@@ -1973,11 +2016,11 @@ export const AdminCustomers: React.FC<{
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[10px] tabular-nums px-2 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                        Nivel {formatLevelEs(player.level)}
+                        {tt('cust.level', { level: fmtLevel(player.level) })}
                       </span>
                       {player.isMember && (
                         <span className="text-[10px] font-bold text-slate-500">
-                          {getMemberRoleLabel(player.name)}
+                          {roleLabel(player.name)}
                         </span>
                       )}
                     </div>
@@ -1993,10 +2036,15 @@ export const AdminCustomers: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(isConvocatoriaModalOpen && liveSelectedGroup)}
         onClose={() => setIsConvocatoriaModalOpen(false)}
-        title="Enviar notificación al grupo"
+        title={tt('grp.notif.title')}
         subtitle={
           liveSelectedGroup
-            ? `Destinatario: ${liveSelectedGroup.name} (${liveSelectedGroup.memberCount} ${liveSelectedGroup.memberCount === 1 ? 'miembro' : 'miembros'})`
+            ? tt('grp.notif.subtitle', {
+                name: liveSelectedGroup.name,
+                members: tt(liveSelectedGroup.memberCount === 1 ? 'grp.memberOne' : 'grp.memberMany', {
+                  count: liveSelectedGroup.memberCount,
+                }),
+              })
             : undefined
         }
       >
@@ -2004,13 +2052,13 @@ export const AdminCustomers: React.FC<{
           <form onSubmit={handleSendConvocatoriaSubmit} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Tipo de Convocatoria
+                {tt('grp.notif.type')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'match', label: 'Partida Abierta' },
-                  { id: 'class', label: 'Clase / Escuela' },
-                  { id: 'general', label: 'Aviso del Club' },
+                  { id: 'match', label: tt('grp.notif.match') },
+                  { id: 'class', label: tt('grp.notif.class') },
+                  { id: 'general', label: tt('grp.notif.general') },
                 ].map((tOption) => (
                   <button
                     key={tOption.id}
@@ -2030,7 +2078,7 @@ export const AdminCustomers: React.FC<{
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Asunto / Titular de la Convocatoria *
+                {tt('grp.notif.subject')}
               </label>
               <input
                 type="text"
@@ -2043,7 +2091,7 @@ export const AdminCustomers: React.FC<{
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Mensaje Detallado
+                {tt('grp.notif.message')}
               </label>
               <textarea
                 rows={3}
@@ -2056,7 +2104,7 @@ export const AdminCustomers: React.FC<{
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Enlace Directo de Reserva o Pago Individual
+                {tt('grp.notif.url')}
               </label>
               <input
                 type="text"
@@ -2069,7 +2117,7 @@ export const AdminCustomers: React.FC<{
             {/* Canales */}
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Canales de Notificación Simultáneos
+                {tt('grp.notif.channels')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
@@ -2081,7 +2129,7 @@ export const AdminCustomers: React.FC<{
                     }}
                     size="sm"
                   />
-                  <span className="text-[11px] font-bold">App Push</span>
+                  <span className="text-[11px] font-bold">{tt('grp.notif.chPush')}</span>
                 </label>
 
                 <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
@@ -2093,7 +2141,7 @@ export const AdminCustomers: React.FC<{
                     }}
                     size="sm"
                   />
-                  <span className="text-[11px] font-bold">Email Club</span>
+                  <span className="text-[11px] font-bold">{tt('grp.notif.chEmail')}</span>
                 </label>
 
                 <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
@@ -2105,7 +2153,7 @@ export const AdminCustomers: React.FC<{
                     }}
                     size="sm"
                   />
-                  <span className="text-[11px] font-bold">WhatsApp Web</span>
+                  <span className="text-[11px] font-bold">{tt('grp.notif.chWa')}</span>
                 </label>
               </div>
             </div>
@@ -2115,7 +2163,7 @@ export const AdminCustomers: React.FC<{
               <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200">
                 <MessageCircle className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                 <span className="text-[11px] font-bold">
-                  ¿Quieres enviarlo también por WhatsApp Web?
+                  {tt('grp.notif.waPrompt')}
                 </span>
               </div>
               <button
@@ -2123,13 +2171,16 @@ export const AdminCustomers: React.FC<{
                 onClick={handleWhatsAppShare}
                 className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-[11px] transition shrink-0 cursor-pointer"
               >
-                Abrir WhatsApp
+                {tt('grp.notif.waOpen')}
               </button>
             </div>
 
             <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-              Tanto el envío al grupo ({liveSelectedGroup.memberCount}{' '}
-              {liveSelectedGroup.memberCount === 1 ? 'miembro' : 'miembros'}) como el envío de prueba (1 destinatario) quedan registrados al momento en el historial del grupo.
+              {tt('grp.notif.note', {
+                members: tt(liveSelectedGroup.memberCount === 1 ? 'grp.memberOne' : 'grp.memberMany', {
+                  count: liveSelectedGroup.memberCount,
+                }),
+              })}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
@@ -2138,7 +2189,7 @@ export const AdminCustomers: React.FC<{
                 onClick={() => setIsConvocatoriaModalOpen(false)}
                 className={ADMIN_BTN_SECONDARY}
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="button"
@@ -2146,14 +2197,14 @@ export const AdminCustomers: React.FC<{
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 dark:bg-[#8B5CF6]/20 dark:hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/35 text-[#0B1A2D] dark:text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Bell className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                <span>Envío de prueba</span>
+                <span>{tt('grp.notif.sendTest')}</span>
               </button>
               <button
                 type="submit"
                 className={ADMIN_BTN_PRIMARY}
               >
                 <Send className="w-4 h-4 shrink-0" />
-                <span>Enviar al grupo</span>
+                <span>{tt('grp.notif.sendGroup')}</span>
               </button>
             </div>
           </form>
@@ -2164,13 +2215,15 @@ export const AdminCustomers: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(isGroupMembersModalOpen && liveSelectedGroup)}
         onClose={() => setIsGroupMembersModalOpen(false)}
-        title={liveSelectedGroup?.name || 'Detalle del grupo'}
+        title={liveSelectedGroup?.name || tt('grp.det.defaultTitle')}
         subtitle={
           liveSelectedGroup
             ? liveSelectedGroup.playerNames.length > 0 &&
               liveSelectedGroup.playerNames.every(isFemalePlayerName)
-              ? `${liveSelectedGroup.memberCount} jugadoras registradas en la lista`
-              : `${liveSelectedGroup.memberCount} ${liveSelectedGroup.memberCount === 1 ? 'miembro registrado' : 'miembros registrados'} en la lista`
+              ? tt('grp.det.subF', { count: liveSelectedGroup.memberCount })
+              : tt(liveSelectedGroup.memberCount === 1 ? 'grp.det.subM1' : 'grp.det.subM', {
+                  count: liveSelectedGroup.memberCount,
+                })
             : undefined
         }
       >
@@ -2187,7 +2240,7 @@ export const AdminCustomers: React.FC<{
                   groupMembersTab === 'current' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                Miembros ({liveSelectedGroup.memberCount})
+                {tt('grp.det.tabMembers', { count: liveSelectedGroup.memberCount })}
               </button>
               <button
                 type="button"
@@ -2198,7 +2251,7 @@ export const AdminCustomers: React.FC<{
                   groupMembersTab === 'history' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                Notificaciones ({selectedGroupNotifications.length})
+                {tt('grp.det.tabHistory', { count: selectedGroupNotifications.length })}
               </button>
               <button
                 type="button"
@@ -2209,7 +2262,7 @@ export const AdminCustomers: React.FC<{
                   groupMembersTab === 'bulk' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                Añadir / Quitar
+                {tt('grp.det.tabBulk')}
               </button>
             </AdminHorizontalScroll>
 
@@ -2218,7 +2271,10 @@ export const AdminCustomers: React.FC<{
               <div className="space-y-2 text-xs">
                 {liveSelectedGroup.playerNames.length < liveSelectedGroup.memberCount && (
                   <p className="px-3 py-2 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                    Mostrando {liveSelectedGroup.playerNames.length} perfiles con ficha de los {liveSelectedGroup.memberCount} miembros totales del grupo.
+                    {tt('grp.det.partialNote', {
+                      shown: liveSelectedGroup.playerNames.length,
+                      total: liveSelectedGroup.memberCount,
+                    })}
                   </p>
                 )}
                 <div className="divide-y divide-slate-200/70 dark:divide-white/10 max-h-72 overflow-y-auto pr-1">
@@ -2244,13 +2300,14 @@ export const AdminCustomers: React.FC<{
 
                         <div className="flex items-center gap-2">
                           <span className="px-2.5 py-0.5 rounded-full tabular-nums font-bold text-[11px] bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45">
-                            Niv {customer ? formatLevelEs(customer.level) : '3,80'}
+                            {tt('cust.levelShort', { level: customer ? fmtLevel(customer.level) : fmtLevel(3.8) })}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleBulkRemoveMembersFromGroup([name])}
                             className="w-9 h-9 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Quitar del grupo"
+                            title={tt('grp.det.removeTitle')}
+                            aria-label={tt('grp.det.removeTitle')}
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -2270,13 +2327,17 @@ export const AdminCustomers: React.FC<{
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                     <div className="min-w-0">
                       <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                        {selectedGroupNotifications.length}{' '}
-                        {selectedGroupNotifications.length === 1 ? 'notificación registrada' : 'notificaciones registradas'}
-                        {testCount > 0 ? ` · ${testCount} de prueba` : ''}
+                        {tt(selectedGroupNotifications.length === 1 ? 'grp.det.histCount1' : 'grp.det.histCount', {
+                          count: selectedGroupNotifications.length,
+                        })}
+                        {testCount > 0 ? tt('grp.det.histTest', { count: testCount }) : ''}
                       </div>
                       <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                        Tamaño actual del grupo: {liveSelectedGroup.memberCount}{' '}
-                        {liveSelectedGroup.memberCount === 1 ? 'miembro' : 'miembros'}
+                        {tt('grp.det.currentSize', {
+                          members: tt(liveSelectedGroup.memberCount === 1 ? 'grp.memberOne' : 'grp.memberMany', {
+                            count: liveSelectedGroup.memberCount,
+                          }),
+                        })}
                       </div>
                     </div>
                     <button
@@ -2288,7 +2349,7 @@ export const AdminCustomers: React.FC<{
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
                     >
                       <Send className="w-3 h-3 shrink-0" />
-                      <span>Nueva</span>
+                      <span>{tt('grp.det.newNotif')}</span>
                     </button>
                   </div>
 
@@ -2296,10 +2357,10 @@ export const AdminCustomers: React.FC<{
                     <div className="py-8 px-4 rounded-[16px] border border-dashed border-[#E5E7EB] dark:border-[#1A314D] text-center space-y-2">
                       <Bell className="w-6 h-6 text-[#64748B] dark:text-slate-400 mx-auto opacity-70" />
                       <p className="font-bold text-[#0B1A2D] dark:text-white">
-                        Aún no se han enviado notificaciones a este grupo
+                        {tt('grp.det.noNotifs')}
                       </p>
                       <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                        Los envíos al grupo y los envíos de prueba quedarán registrados aquí.
+                        {tt('grp.det.noNotifsDesc')}
                       </p>
                     </div>
                   ) : (
@@ -2319,7 +2380,7 @@ export const AdminCustomers: React.FC<{
                                   </strong>
                                   {isTest && (
                                     <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/35 text-[10px] font-bold text-[#0B1A2D] dark:text-white shrink-0">
-                                      Envío de prueba
+                                      {tt('grp.testSendBadge')}
                                     </span>
                                   )}
                                 </div>
@@ -2352,10 +2413,10 @@ export const AdminCustomers: React.FC<{
                                 <Users className="w-3 h-3 shrink-0" />
                                 <span>
                                   {isTest
-                                    ? `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'destinatario' : 'destinatarios'} · prueba (grupo: ${liveSelectedGroup.memberCount})`
+                                    ? `${tt(conv.recipientsCount === 1 ? 'grp.recipientOne' : 'grp.recipientMany', { count: conv.recipientsCount })} · ${tt('grp.testBadge')} (${liveSelectedGroup.memberCount})`
                                     : matchesCurrentCount
-                                      ? `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'miembro' : 'miembros'}`
-                                      : `${conv.recipientsCount} env. · grupo actual: ${liveSelectedGroup.memberCount}`}
+                                      ? tt(conv.recipientsCount === 1 ? 'grp.memberOne' : 'grp.memberMany', { count: conv.recipientsCount })
+                                      : tt('grp.sentCurrent', { sent: conv.recipientsCount, now: liveSelectedGroup.memberCount })}
                                 </span>
                               </span>
                             </div>
@@ -2377,13 +2438,13 @@ export const AdminCustomers: React.FC<{
                     type="text"
                     value={bulkMemberSearch}
                     onChange={(e) => setBulkMemberSearch(e.target.value)}
-                    placeholder="Buscar por nombre o teléfono"
+                    placeholder={tt('grp.det.bulkSearch')}
                     className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Seleccionados para acción: <strong className="tabular-nums">{selectedBulkMemberNames.length}</strong></span>
+                  <span>{tt('grp.det.selectedForAction')} <strong className="tabular-nums">{selectedBulkMemberNames.length}</strong></span>
                   <div className="space-x-2">
                     <button
                       type="button"
@@ -2395,7 +2456,7 @@ export const AdminCustomers: React.FC<{
                       }}
                       className="text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline cursor-pointer"
                     >
-                      Seleccionar todos
+                      {tt('grp.new.selectAll')}
                     </button>
                     <span>·</span>
                     <button
@@ -2403,7 +2464,7 @@ export const AdminCustomers: React.FC<{
                       onClick={() => setSelectedBulkMemberNames([])}
                       className="text-slate-400 hover:underline cursor-pointer"
                     >
-                      Deseleccionar
+                      {tt('grp.det.deselect')}
                     </button>
                   </div>
                 </div>
@@ -2438,7 +2499,7 @@ export const AdminCustomers: React.FC<{
                             />
                             <div className="truncate">
                               <span className="font-bold text-[#0B1A2D] dark:text-white block truncate">{cust.name}</span>
-                              <span className="text-[10px] text-slate-400 tabular-nums">{cust.phone} · Nivel {formatLevelEs(cust.level)}</span>
+                              <span className="text-[10px] text-slate-400 tabular-nums">{cust.phone} · {tt('cust.level', { level: fmtLevel(cust.level) })}</span>
                             </div>
                           </div>
 
@@ -2447,7 +2508,7 @@ export const AdminCustomers: React.FC<{
                               ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
                               : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                           }`}>
-                            {isAlreadyInGroup ? 'En el grupo' : 'No incluido'}
+                            {isAlreadyInGroup ? tt('grp.det.inGroup') : tt('grp.det.notIncluded')}
                           </span>
                         </label>
                       );
@@ -2463,7 +2524,7 @@ export const AdminCustomers: React.FC<{
                     className={`flex-1 ${ADMIN_BTN_PRIMARY} disabled:opacity-40`}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Añadir al grupo ({selectedBulkMemberNames.length})</span>
+                    <span>{tt('grp.det.addBtn', { count: selectedBulkMemberNames.length })}</span>
                   </button>
 
                   <button
@@ -2473,7 +2534,7 @@ export const AdminCustomers: React.FC<{
                     className="flex-1 min-h-[44px] py-2 px-3 rounded-full bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Quitar ({selectedBulkMemberNames.length})</span>
+                    <span>{tt('grp.det.removeBtn', { count: selectedBulkMemberNames.length })}</span>
                   </button>
                 </div>
               </div>
@@ -2490,7 +2551,7 @@ export const AdminCustomers: React.FC<{
                 className={ADMIN_BTN_PRIMARY}
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Notificar</span>
+                <span>{tt('grp.det.notifyBtn')}</span>
               </button>
               <div className="flex items-center gap-1.5">
                 <button
@@ -2501,8 +2562,8 @@ export const AdminCustomers: React.FC<{
                     handleOpenEditGroup(target);
                   }}
                   className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
-                  title="Editar grupo"
-                  aria-label="Editar grupo"
+                  title={tt('grp.det.editAria')}
+                  aria-label={tt('grp.det.editAria')}
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -2514,8 +2575,8 @@ export const AdminCustomers: React.FC<{
                     setGroupToDelete(target);
                   }}
                   className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
-                  title="Eliminar grupo"
-                  aria-label="Eliminar grupo"
+                  title={tt('grp.det.deleteAria')}
+                  aria-label={tt('grp.det.deleteAria')}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -2524,7 +2585,7 @@ export const AdminCustomers: React.FC<{
                   onClick={() => setIsGroupMembersModalOpen(false)}
                   className={ADMIN_BTN_SECONDARY}
                 >
-                  Cerrar
+                  {tt('grp.det.close')}
                 </button>
               </div>
             </div>
@@ -2538,13 +2599,13 @@ export const AdminCustomers: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(editingCustomer)}
         onClose={() => setEditingCustomer(null)}
-        title="Editar Socio / Cliente"
+        title={tt('cust.edit.title')}
       >
         {editingCustomer && (
           <form onSubmit={handleSaveEditCustomer} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nombre Completo
+                {tt('cust.edit.fullName')}
               </label>
               <input
                 type="text"
@@ -2558,7 +2619,7 @@ export const AdminCustomers: React.FC<{
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Email
+                  {tt('cust.edit.email')}
                 </label>
                 <input
                   type="email"
@@ -2571,7 +2632,7 @@ export const AdminCustomers: React.FC<{
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Teléfono
+                  {tt('cust.edit.phone')}
                 </label>
                 <input
                   type="tel"
@@ -2586,21 +2647,21 @@ export const AdminCustomers: React.FC<{
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Tipo de Usuario
+                  {tt('cust.edit.userType')}
                 </label>
                 <select
                   value={editCustomerForm.isMember ? 'member' : 'non_member'}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, isMember: e.target.value === 'member' })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="member">Socio del Club</option>
-                  <option value="non_member">No socio (Externo)</option>
+                  <option value="member">{tt('cust.memberClubM')}</option>
+                  <option value="non_member">{tt('cust.memberExt')}</option>
                 </select>
               </div>
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Nº de Socio
+                  {tt('cust.edit.memberNum')}
                 </label>
                 <input
                   type="text"
@@ -2615,14 +2676,14 @@ export const AdminCustomers: React.FC<{
             <div className="space-y-3.5">
               <AdminPlayerLevelSelector
                 id="edit-customer-level"
-                label="Nivel oficial (1,00 - 7,00)"
+                label={tt('cust.form.levelLabel')}
                 value={editCustomerForm.level}
                 onChange={(next) => setEditCustomerForm({ ...editCustomerForm, level: next })}
               />
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Saldo Monedero (€)
+                  {tt('cust.edit.balance')}
                 </label>
                 <input
                   type="number"
@@ -2637,30 +2698,30 @@ export const AdminCustomers: React.FC<{
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Posición en Pista
+                  {tt('cust.edit.position')}
                 </label>
                 <select
                   value={editCustomerForm.position}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, position: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Revés">Revés</option>
-                  <option value="Drive">Drive</option>
-                  <option value="Ambas">Ambas</option>
+                  <option value="Revés">{tt('cust.posReves')}</option>
+                  <option value="Drive">{tt('cust.posDrive')}</option>
+                  <option value="Ambas">{tt('cust.posBoth')}</option>
                 </select>
               </div>
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Mano Hábil
+                  {tt('cust.edit.hand')}
                 </label>
                 <select
                   value={editCustomerForm.hand}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, hand: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Diestro">Diestro</option>
-                  <option value="Zurdo">Zurdo</option>
+                  <option value="Diestro">{tt('cust.handRightM')}</option>
+                  <option value="Zurdo">{tt('cust.handLeftM')}</option>
                 </select>
               </div>
             </div>
@@ -2671,14 +2732,14 @@ export const AdminCustomers: React.FC<{
                 onClick={() => setEditingCustomer(null)}
                 className={ADMIN_BTN_SECONDARY}
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="submit"
                 className={ADMIN_BTN_PRIMARY}
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Guardar Cambios</span>
+                <span>{tt('cust.edit.save')}</span>
               </button>
             </div>
           </form>
@@ -2692,28 +2753,29 @@ export const AdminCustomers: React.FC<{
         isOpen={Boolean(customerToDelete)}
         onClose={() => setCustomerToDelete(null)}
         onConfirm={handleConfirmDeleteCustomer}
-        title={customerToDelete ? `¿Eliminar ficha de ${customerToDelete.name}?` : ''}
-        description="Esta acción es irreversible. Se eliminará el registro de socio/socia, historial de cuotas y monedero de forma permanente."
+        title={customerToDelete ? tt('cust.del.title', { name: customerToDelete.name }) : ''}
+        description={tt('cust.del.desc')}
         confirmLabel={
           customerToDelete
-            ? `Sí, eliminar ${getMemberRoleLabel(customerToDelete.name, { lowercase: true })}`
-            : 'Sí, eliminar'
+            ? tt('cust.del.confirm', { role: roleLabel(customerToDelete.name).toLowerCase() })
+            : tt('cust.del.confirm', { role: '' }).trim()
         }
+        cancelLabel={tt('common.cancel')}
         tone="danger"
         detailContent={
           customerToDelete ? (
             <div className="space-y-1 text-left">
               <div className="flex justify-between">
-                <span className="text-slate-500">{getMemberRoleLabel(customerToDelete.name)}:</span>{' '}
+                <span className="text-slate-500">{roleLabel(customerToDelete.name)}:</span>{' '}
                 <span className="font-bold text-[#0B1A2D] dark:text-white">{customerToDelete.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Número:</span>{' '}
+                <span className="text-slate-500">{tt('cust.del.number')}</span>{' '}
                 <span className="tabular-nums font-bold">{customerToDelete.memberNum}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Saldo pendiente:</span>{' '}
-                <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">{formatEuro(customerToDelete.balance)}</span>
+                <span className="text-slate-500">{tt('cust.del.balance')}</span>{' '}
+                <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">{fmtCurrency(customerToDelete.balance)}</span>
               </div>
             </div>
           ) : undefined
@@ -2726,13 +2788,13 @@ export const AdminCustomers: React.FC<{
       <AdminTaskSheet
         isOpen={Boolean(editingGroup)}
         onClose={() => setEditingGroup(null)}
-        title="Editar Grupo de Jugadores"
+        title={tt('grp.edit.title')}
       >
         {editingGroup && (
           <form onSubmit={handleSaveEditGroup} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Nombre del Grupo
+                {tt('grp.edit.name')}
               </label>
               <input
                 type="text"
@@ -2745,23 +2807,23 @@ export const AdminCustomers: React.FC<{
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Categoría
+                {tt('grp.edit.category')}
               </label>
               <select
                 value={editGroupForm.category}
                 onChange={(e) => setEditGroupForm({ ...editGroupForm, category: e.target.value as any })}
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="level">Nivel ELO / Matchmaking</option>
-                <option value="academy">Escuela / Alumnos</option>
-                <option value="venue">Sede / Ubicación</option>
-                <option value="social">Competición / Social</option>
+                <option value="level">{tt('grp.new.catLevel')}</option>
+                <option value="academy">{tt('grp.new.catAcademy')}</option>
+                <option value="venue">{tt('grp.new.catVenue')}</option>
+                <option value="social">{tt('grp.new.catSocial')}</option>
               </select>
             </div>
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                Descripción
+                {tt('grp.edit.desc')}
               </label>
               <textarea
                 rows={2}
@@ -2774,7 +2836,7 @@ export const AdminCustomers: React.FC<{
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Nivel Mínimo ELO
+                  {tt('grp.edit.minLevel')}
                 </label>
                 <input
                   type="number"
@@ -2788,7 +2850,7 @@ export const AdminCustomers: React.FC<{
               </div>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  Nivel Máximo ELO
+                  {tt('grp.edit.maxLevel')}
                 </label>
                 <input
                   type="number"
@@ -2808,14 +2870,14 @@ export const AdminCustomers: React.FC<{
                 onClick={() => setEditingGroup(null)}
                 className={ADMIN_BTN_SECONDARY}
               >
-                Cancelar
+                {tt('common.cancel')}
               </button>
               <button
                 type="submit"
                 className={ADMIN_BTN_PRIMARY}
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Guardar Cambios</span>
+                <span>{tt('cust.edit.save')}</span>
               </button>
             </div>
           </form>
@@ -2829,9 +2891,10 @@ export const AdminCustomers: React.FC<{
         isOpen={Boolean(groupToDelete)}
         onClose={() => setGroupToDelete(null)}
         onConfirm={handleConfirmDeleteGroup}
-        title={groupToDelete ? `¿Eliminar el grupo "${groupToDelete.name}"?` : ''}
-        description="Esta acción eliminará el grupo de convocatoria y su lista de distribución. Los socios no serán eliminados de la base de datos."
-        confirmLabel="Sí, eliminar grupo"
+        title={groupToDelete ? tt('grp.del.title', { name: groupToDelete.name }) : ''}
+        description={tt('grp.del.desc')}
+        confirmLabel={tt('grp.del.confirm')}
+        cancelLabel={tt('common.cancel')}
         tone="danger"
       />
 
