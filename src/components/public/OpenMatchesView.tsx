@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatLevelEs } from '../../lib/format';
@@ -15,9 +15,14 @@ import {
   Check,
   AlertCircle,
   Lock,
+  MapPin,
 } from 'lucide-react';
 
-export const OpenMatchesView: React.FC = () => {
+interface OpenMatchesViewProps {
+  selectedVenueIds?: string[];
+}
+
+export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueIds }) => {
   const {
     openMatches,
     createOpenMatch,
@@ -25,6 +30,7 @@ export const OpenMatchesView: React.FC = () => {
     leaveOpenMatch,
     currentUser,
     courts,
+    venues,
     currentTenant,
     triggerDemoToast,
   } = useApp();
@@ -46,13 +52,46 @@ export const OpenMatchesView: React.FC = () => {
   // Pay Share Modal Form State
   const [payShareMethod, setPayShareMethod] = useState<'wallet' | 'card'>('wallet');
 
+  const resolveVenueLabel = (
+    venueId?: string,
+    venueShortName?: string,
+    venueName?: string
+  ): string => {
+    const matched = venueId ? venues.find((v) => v.id === venueId) : undefined;
+    if (matched?.shortName) return matched.shortName;
+    if (venueShortName) return venueShortName;
+    if (venueName) return venueName.split('·')[0].trim();
+    if (matched?.name) return matched.name.split('·')[0].trim();
+    return currentTenant.shortName || currentTenant.name;
+  };
+
+  const hasMultiVenueFilter = Array.isArray(selectedVenueIds);
+  const cleanName = (n?: string) => (n || '').split(' (')[0].trim().toLocaleLowerCase();
+  const currentCleanName = cleanName(currentUser.name);
+
   // New match form state
-  const tenantSanMateoCourts = courts.filter(
-    (c) =>
-      (!c.tenantId || c.tenantId === currentTenant.id) &&
-      (currentTenant.settings.isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo')
+  const availableMatchCourts = useMemo(() => {
+    const tenantCourts = courts.filter((c) => !c.tenantId || c.tenantId === currentTenant.id);
+    if (hasMultiVenueFilter) {
+      if (selectedVenueIds.length === 0) return tenantCourts.length > 0 ? tenantCourts : courts;
+      return tenantCourts.filter((c) => c.venueId && selectedVenueIds.includes(c.venueId));
+    }
+    return tenantCourts.filter(
+      (c) => currentTenant.settings.isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo'
+    );
+  }, [courts, currentTenant.id, currentTenant.settings.isMultiVenue, hasMultiVenueFilter, selectedVenueIds]);
+
+  const [selectedCourtId, setSelectedCourtId] = useState(
+    availableMatchCourts[0]?.id || courts[0]?.id || 'court-1'
   );
-  const [selectedCourtId, setSelectedCourtId] = useState(tenantSanMateoCourts[0]?.id || courts[0]?.id || 'court-1');
+
+  useEffect(() => {
+    if (availableMatchCourts.length === 0) return;
+    if (!availableMatchCourts.some((c) => c.id === selectedCourtId)) {
+      setSelectedCourtId(availableMatchCourts[0].id);
+    }
+  }, [availableMatchCourts, selectedCourtId]);
+
   const [matchDate, setMatchDate] = useState(() => new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [matchTime, setMatchTime] = useState('19:30');
   const [minLevel, setMinLevel] = useState(3.5);
@@ -68,19 +107,27 @@ export const OpenMatchesView: React.FC = () => {
   const [matchMode] = useState<'friendly' | 'competitive'>('competitive');
 
   const filteredMatches = openMatches.filter((m) => {
-    if (!currentTenant.settings.isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') return false;
+    if (hasMultiVenueFilter) {
+      if (m.tenantId && m.tenantId !== currentTenant.id) return false;
+      if (selectedVenueIds.length > 0 && (!m.venueId || !selectedVenueIds.includes(m.venueId))) {
+        return false;
+      }
+    } else if (!currentTenant.settings.isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') {
+      return false;
+    }
     if (levelFilter === 'iniciacion' && m.maxLevel > 3.25) return false;
     if (levelFilter === 'intermedio' && (m.minLevel < 3.0 || m.maxLevel > 4.5)) return false;
     if (levelFilter === 'avanzado' && m.minLevel < 4.0) return false;
 
     if (statusFilter === 'open' && m.players.length >= 4) return false;
-    if (statusFilter === 'mine' && !m.players.some((p) => p.name === currentUser.name)) return false;
+    if (statusFilter === 'mine' && !m.players.some((p) => cleanName(p.name) === currentCleanName)) return false;
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchCourt = m.courtName.toLowerCase().includes(q);
+      const matchVenue = resolveVenueLabel(m.venueId, m.venueShortName, m.venueName).toLowerCase().includes(q);
       const matchPlayer = m.players.some((p) => p.name.toLowerCase().includes(q));
-      if (!matchCourt && !matchPlayer) return false;
+      if (!matchCourt && !matchVenue && !matchPlayer) return false;
     }
 
     return true;
@@ -88,10 +135,14 @@ export const OpenMatchesView: React.FC = () => {
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const court = courts.find((c) => c.id === selectedCourtId) || courts[0];
+    const court = availableMatchCourts.find((c) => c.id === selectedCourtId) || availableMatchCourts[0] || courts[0];
+    const matchedVenue = court?.venueId ? venues.find((v) => v.id === court.venueId) : undefined;
     const startISO = `${matchDate}T${matchTime}:00Z`;
 
     createOpenMatch({
+      venueId: court?.venueId,
+      venueName: matchedVenue?.name,
+      venueShortName: matchedVenue?.shortName || resolveVenueLabel(court?.venueId),
       courtId: court.id,
       courtName: court.name,
       creatorName: currentUser.name,
@@ -352,8 +403,12 @@ export const OpenMatchesView: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Date & Time */}
-                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
+                {/* Venue, Date & Time */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>{resolveVenueLabel(m.venueId, m.venueShortName, m.venueName)}</span>
+                  </div>
                   <div className="flex items-center gap-1.5 font-mono tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                     <span>{formatDateDdMmYyyy(m.startTime)}</span>
@@ -512,6 +567,16 @@ export const OpenMatchesView: React.FC = () => {
             </div>
           );
         })}
+        {filteredMatches.length === 0 && (
+          <div className="md:col-span-2 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              No hay partidas que coincidan con tu filtro
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Prueba a cambiar de sede o crea una partida nueva.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* MODAL 1: JOIN MATCH */}
@@ -524,7 +589,7 @@ export const OpenMatchesView: React.FC = () => {
                   Reservar Plaza en Partida
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
-                  {selectedMatchForJoin.courtName} · {formatDateDdMmYyyy(selectedMatchForJoin.startTime)} · {formatTime24h(selectedMatchForJoin.startTime, true)}
+                  {resolveVenueLabel(selectedMatchForJoin.venueId, selectedMatchForJoin.venueShortName, selectedMatchForJoin.venueName)} · {selectedMatchForJoin.courtName} · {formatDateDdMmYyyy(selectedMatchForJoin.startTime)} · {formatTime24h(selectedMatchForJoin.startTime, true)}
                 </p>
               </div>
               <button
@@ -761,8 +826,9 @@ export const OpenMatchesView: React.FC = () => {
           <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-6 sm:p-7 space-y-5 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5">
               <div>
-                <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                  Ficha Oficial de Partida Play!
+                <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span>{resolveVenueLabel(selectedMatchForDetail.venueId, selectedMatchForDetail.venueShortName, selectedMatchForDetail.venueName)}</span>
                 </div>
                 <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white mt-0.5">
                   {selectedMatchForDetail.courtName}
@@ -902,9 +968,9 @@ export const OpenMatchesView: React.FC = () => {
                   onChange={(e) => setSelectedCourtId(e.target.value)}
                   className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-semibold"
                 >
-                  {courts.map((c) => (
+                  {availableMatchCourts.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.surface})
+                      {c.name} · {resolveVenueLabel(c.venueId)} ({c.surface})
                     </option>
                   ))}
                 </select>

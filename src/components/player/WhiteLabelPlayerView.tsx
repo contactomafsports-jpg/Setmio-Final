@@ -31,6 +31,7 @@ import {
   CheckCircle2,
   MapPin,
   CalendarCheck,
+  Check,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
 import { OpenMatchesView } from '../public/OpenMatchesView';
@@ -88,6 +89,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     tournaments,
     courts,
     venues,
+    isMultiVenue,
     triggerDemoToast,
     setCurrentView,
     logoutOrExitDemo,
@@ -115,6 +117,86 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const [newFriendName, setNewFriendName] = useState('');
   const [newFriendLevel, setNewFriendLevel] = useState('3.75');
   const [newFriendPos, setNewFriendPos] = useState<'Drive' | 'Revés' | 'Ambas'>('Drive');
+
+  // Player multi-venue filter (persisted per club in localStorage; empty array = "Todas las sedes")
+  const concreteVenues = useMemo(
+    () => venues.filter((v) => v.id !== 'all'),
+    [venues]
+  );
+  const showVenueSelector = isMultiVenue && concreteVenues.length > 1;
+  const venueStorageKey = `wl_player_venues_${currentTenant.id}`;
+
+  const readStoredVenueIds = (key: string, validIds: Set<string>): string[] => {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      const filtered = parsed.filter((id): id is string => typeof id === 'string' && validIds.has(id));
+      return filtered.length >= validIds.size ? [] : filtered;
+    } catch {
+      return [];
+    }
+  };
+
+  const [selectedVenueIds, setSelectedVenueIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    return readStoredVenueIds(venueStorageKey, new Set(concreteVenues.map((v) => v.id)));
+  });
+
+  // Sync valid stored venue selection when switching clubs or venue list changes
+  const prevVenueKeyRef = useRef(venueStorageKey);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const validIds = new Set(concreteVenues.map((v) => v.id));
+    if (prevVenueKeyRef.current !== venueStorageKey) {
+      prevVenueKeyRef.current = venueStorageKey;
+      setSelectedVenueIds(readStoredVenueIds(venueStorageKey, validIds));
+      return;
+    }
+    setSelectedVenueIds((prev) => {
+      if (prev.length === 0) return prev;
+      const pruned = prev.filter((id) => validIds.has(id));
+      if (pruned.length >= validIds.size) return [];
+      return pruned.length === prev.length ? prev : pruned;
+    });
+  }, [venueStorageKey, concreteVenues]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(venueStorageKey, JSON.stringify(selectedVenueIds));
+    } catch {
+      // ignore quota/storage errors
+    }
+  }, [venueStorageKey, selectedVenueIds]);
+
+  const effectiveVenueFilter = useMemo(
+    () => (showVenueSelector ? selectedVenueIds : []),
+    [showVenueSelector, selectedVenueIds]
+  );
+  const matchesSelectedVenue = (venueId?: string) =>
+    effectiveVenueFilter.length === 0 || (venueId ? effectiveVenueFilter.includes(venueId) : true);
+
+  const toggleVenueSelection = (venueId: string) => {
+    if (venueId === 'all') {
+      setSelectedVenueIds([]);
+      return;
+    }
+    setSelectedVenueIds((prev) => {
+      const exists = prev.includes(venueId);
+      const next = exists ? prev.filter((id) => id !== venueId) : [...prev, venueId];
+      if (next.length === 0 || next.length >= concreteVenues.length) {
+        return [];
+      }
+      return next;
+    });
+  };
+
+  const shortVenueChipLabel = (shortName?: string, name?: string) => {
+    const raw = (shortName || name || '').split('·')[0].trim();
+    return raw.replace(/^sede\s+/i, '').trim() || raw;
+  };
 
   const prevScopeRef = useRef(`${activeDemoAccount}:${currentUser.id}:${currentTenant.id}`);
   useEffect(() => {
@@ -244,6 +326,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     const nowMs = Date.now();
     const myBookings = bookings
       .filter((b) => !b.tenantId || b.tenantId === currentTenant.id)
+      .filter((b) => matchesSelectedVenue(b.venueId))
       .filter(
         (b) =>
           b.creatorId === currentUser.id ||
@@ -253,6 +336,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
     const myMatches = openMatches
       .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
+      .filter((m) => matchesSelectedVenue(m.venueId))
       .filter(
         (m) =>
           cleanPerson(m.creatorName) === normalizedName ||
@@ -299,7 +383,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     upcoming.sort((a, b) => a.startMs - b.startMs);
     past.sort((a, b) => b.startMs - a.startMs);
     return { upcomingItems: upcoming, pastItems: past };
-  }, [bookings, openMatches, currentTenant.id, currentUser.id, normalizedName, venues]);
+  }, [bookings, openMatches, currentTenant.id, currentUser.id, normalizedName, venues, effectiveVenueFilter]);
 
   const nextActivity = upcomingItems[0] || null;
 
@@ -307,17 +391,19 @@ export const WhiteLabelPlayerView: React.FC = () => {
     () =>
       openMatches
         .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
+        .filter((m) => matchesSelectedVenue(m.venueId))
         .find((m) => m.players.some((p) => cleanPerson(p.name) === normalizedName && !p.paid)),
-    [openMatches, currentTenant.id, normalizedName]
+    [openMatches, currentTenant.id, normalizedName, effectiveVenueFilter]
   );
 
-  // Strictly single-club open matches (never show rival clubs inside a white-label portal)
+  // Strictly single-club open matches filtered by player-selected venues
   const clubOpenMatches = useMemo(() => {
     return openMatches
       .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
+      .filter((m) => matchesSelectedVenue(m.venueId))
       .filter((m) => m.status === 'open' && m.players.length < 4)
       .slice(0, 3);
-  }, [openMatches, currentTenant.id]);
+  }, [openMatches, currentTenant.id, effectiveVenueFilter]);
 
   const clubProducts = useMemo(
     () => products.filter((p) => !p.tenantId || p.tenantId === currentTenant.id),
@@ -500,6 +586,71 @@ export const WhiteLabelPlayerView: React.FC = () => {
           </nav>
         </div>
       </div>
+
+      {/* Persistent Multi-Venue Selector (shown on play/booking/match views for multi-venue clubs) */}
+      {showVenueSelector &&
+        (activeTab === 'overview' ||
+          activeTab === 'booking' ||
+          activeTab === 'matches' ||
+          activeTab === 'my-bookings') && (
+          <div className="bg-white/80 dark:bg-[#0B1A2D]/80 border-b border-[#E5E7EB]/85 dark:border-[#1A314D]">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label={pt('venues.ariaLabel')}
+                className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 sm:pb-0 -mx-1 px-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleVenueSelection('all')}
+                  aria-pressed={selectedVenueIds.length === 0}
+                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border transition cursor-pointer ${
+                    selectedVenueIds.length === 0
+                      ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+                      : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)]/50 dark:hover:border-[var(--club-emphasis-dark)]/50'
+                  }`}
+                >
+                  {selectedVenueIds.length === 0 && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{pt('venues.all')}</span>
+                </button>
+
+                {concreteVenues.map((venue) => {
+                  const isSelected = selectedVenueIds.includes(venue.id);
+                  return (
+                    <button
+                      key={venue.id}
+                      type="button"
+                      onClick={() => toggleVenueSelection(venue.id)}
+                      aria-pressed={isSelected}
+                      className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+                          : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)]/50 dark:hover:border-[var(--club-emphasis-dark)]/50'
+                      }`}
+                    >
+                      {isSelected ? (
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <MapPin className="w-3.5 h-3.5 shrink-0 opacity-65" />
+                      )}
+                      <span>{shortVenueChipLabel(venue.shortName, venue.name)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedVenueIds.length > 0 && (
+                <div className="flex items-center gap-2 shrink-0 text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                  <span className="tabular-nums">
+                    {selectedVenueIds.length === 1
+                      ? pt('venues.selectedOne')
+                      : pt('venues.selectedMany', { count: selectedVenueIds.length })}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
@@ -787,6 +938,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             </span>
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+                            <span className={`inline-flex items-center gap-1 font-semibold ${emphasisTextClass}`}>
+                              <MapPin className="w-3 h-3 shrink-0" />
+                              <span>{resolveVenueLabel(match.venueId, match.venueShortName, match.venueName)}</span>
+                            </span>
+                            <span aria-hidden="true">·</span>
                             <span>{pt('home.levelMeta', { level: `${formatLevel(match.minLevel)}–${formatLevel(match.maxLevel)}` })}</span>
                             <span aria-hidden="true">·</span>
                             <span className={`font-semibold ${emphasisTextClass}`}>
@@ -879,7 +1035,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         {/* RESERVAR */}
         {activeTab === 'booking' && (
           <div className="animate-in fade-in duration-150">
-            <BookingFlow />
+            <BookingFlow selectedVenueIds={effectiveVenueFilter} />
           </div>
         )}
 
@@ -1086,7 +1242,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         {/* PARTIDAS */}
         {activeTab === 'matches' && (
           <div className="animate-in fade-in duration-150">
-            <OpenMatchesView />
+            <OpenMatchesView selectedVenueIds={effectiveVenueFilter} />
           </div>
         )}
 
