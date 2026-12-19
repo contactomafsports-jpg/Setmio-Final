@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
-import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
+import { cleanCourtDisplayName, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { findScheduleOverlaps, getAdminMemberRoleLabel } from '../../lib/demoMetrics';
 import {
   adminT,
@@ -227,7 +227,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       triggerDemoToast(
         mt('nm.toastUpdatedTitle'),
         mt('nm.toastUpdatedDesc', {
-          court: cleanCourtDisplayName(court?.name || editingMatch.courtName),
+          court: cleanCourtDisplayName(court?.name || editingMatch.courtName, adminLanguage),
           date: formatAdminDate(adminLanguage, matchDate),
           time: formatAdminTime(adminLanguage, matchTime),
           duration: matchDuration,
@@ -333,7 +333,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   const currentVenueObj =
     activeVenues.find((v) => v.id === (modalVenueId || currentCourtObj?.venueId)) || activeVenues[0];
   const venueLabel = cleanVenueShortName(currentVenueObj?.shortName || currentVenueObj?.name, currentVenueObj?.id);
-  const courtLabel = cleanCourtDisplayName(currentCourtObj?.name);
+  const courtLabel = cleanCourtDisplayName(currentCourtObj?.name, adminLanguage);
 
   const formBody = (
       <form
@@ -487,7 +487,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                     .filter((v) => v.id !== 'all')
                     .map((v) => (
                       <option key={v.id} value={v.id}>
-                        {v.name}
+                        {localizeVenueName(v.name, adminLanguage)}
                       </option>
                     ))}
                 </select>
@@ -508,7 +508,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   const cvShort = cleanVenueShortName(cv?.shortName || cv?.name, c.venueId);
                   return (
                     <option key={c.id} value={c.id}>
-                      {cvShort} · {cleanCourtDisplayName(c.name)} ({c.courtType || 'indoor'})
+                      {cvShort} · {cleanCourtDisplayName(c.name, adminLanguage)} ({c.courtType || 'indoor'})
                     </option>
                   );
                 })}

@@ -39,7 +39,7 @@ import {
   Euro,
   Wallet,
 } from 'lucide-react';
-import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { getInitials } from './modalShared';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -2313,7 +2313,7 @@ export const AdminSchool: React.FC = () => {
         count: vacantCount,
         name: group.name,
         coach: group.coachName,
-        court: group.courtName,
+        court: localizeCourtName(group.courtName, adminLanguage),
         schedule: scheduleLabel,
       })
     );
@@ -2796,7 +2796,7 @@ export const AdminSchool: React.FC = () => {
                   </h1>
 
                   <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
-                    {translateSchoolWeekday(selectedSessionDetail.dayOfWeek, adminLanguage)} · {formatSchoolDate(selectedSessionDetail.date, adminLanguage)} · {selectedSessionDetail.time} · {selectedSessionDetail.courtName}
+                    {translateSchoolWeekday(selectedSessionDetail.dayOfWeek, adminLanguage)} · {formatSchoolDate(selectedSessionDetail.date, adminLanguage)} · {selectedSessionDetail.time} · {localizeCourtName(selectedSessionDetail.courtName, adminLanguage)}
                   </p>
                 </div>
 
@@ -2846,7 +2846,7 @@ export const AdminSchool: React.FC = () => {
                     {tt('school.session.courtAccess')}
                   </div>
                   <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
-                    {selectedSessionDetail.courtName}
+                    {localizeCourtName(selectedSessionDetail.courtName, adminLanguage)}
                   </div>
                   <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-2 font-mono font-bold flex-wrap">
                     <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === selectedSessionDetail.id ? '4821#' : '••••'}</span>{' '}
@@ -3131,8 +3131,8 @@ export const AdminSchool: React.FC = () => {
 
               <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
                 {isSingleClass && singleClassInfo
-                  ? `${selectedGroupDetail.coachName} · ${singleClassInfo.fullDateTime} · ${selectedGroupDetail.courtName}`
-                  : `${selectedGroupDetail.coachName} · ${selectedGroupDetail.schedule} · ${selectedGroupDetail.courtName}`}
+                  ? `${selectedGroupDetail.coachName} · ${singleClassInfo.fullDateTime} · ${localizeCourtName(selectedGroupDetail.courtName, adminLanguage)}`
+                  : `${selectedGroupDetail.coachName} · ${selectedGroupDetail.schedule} · ${localizeCourtName(selectedGroupDetail.courtName, adminLanguage)}`}
               </p>
             </div>
 
@@ -3338,7 +3338,7 @@ export const AdminSchool: React.FC = () => {
                       {tt('school.session.court')}
                     </div>
                     <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                      {selectedGroupDetail.courtName}
+                      {localizeCourtName(selectedGroupDetail.courtName, adminLanguage)}
                     </div>
                     <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-2 font-mono font-bold flex-wrap">
                       <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
@@ -3443,7 +3443,7 @@ export const AdminSchool: React.FC = () => {
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">
                       {tt('school.session.courtAccessFull')}
                     </div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{selectedGroupDetail.courtName}</div>
+                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{localizeCourtName(selectedGroupDetail.courtName, adminLanguage)}</div>
                     <div className="text-[10.5px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-2 font-mono font-bold flex-wrap">
                       <span>{tt('school.session.pinLabel')} {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>{' '}
                       <button
@@ -3803,7 +3803,7 @@ export const AdminSchool: React.FC = () => {
                                 <span className="tabular-nums">{formatSchoolDate(session.date, adminLanguage)}</span>
                               </div>
                               <div className="text-[11.5px] font-medium tabular-nums text-[#64748B] dark:text-slate-400 break-words">
-                                {session.time} · {session.courtName}
+                                {session.time} · {localizeCourtName(session.courtName, adminLanguage)}
                               </div>
                             </div>
                           </div>
@@ -4358,7 +4358,7 @@ export const AdminSchool: React.FC = () => {
                               grp.type === 'single_class'
                                 ? getSingleClassDisplayInfo(grp, adminLanguage).fullDateTime
                                 : grp.schedule,
-                            court: grp.courtName,
+                            court: localizeCourtName(grp.courtName, adminLanguage),
                             count: grp.students.length,
                           })}
                         </div>
@@ -4397,7 +4397,7 @@ export const AdminSchool: React.FC = () => {
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
                             {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
                           </span>
-                          <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{sess.courtName}</span>
+                          <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{localizeCourtName(sess.courtName, adminLanguage)}</span>
                         </div>
                         <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug break-words">
                           {sess.topic}
@@ -4432,7 +4432,7 @@ export const AdminSchool: React.FC = () => {
                             <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">
                               {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
                             </td>
-                            <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-[#B7F229] font-bold">{sess.courtName}</td>
+                            <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-[#B7F229] font-bold">{localizeCourtName(sess.courtName, adminLanguage)}</td>
                             <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
                             <td className="py-2.5 px-3 text-right">
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
@@ -4619,7 +4619,9 @@ export const AdminSchool: React.FC = () => {
                 value: venueScopedCourses.length,
                 hint: isAllVenues
                   ? tt('school.kpi.allVenues')
-                  : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || tt('school.kpi.activeVenue'),
+                  : realVenues.find((v) => v.id === effectiveVenueId)?.shortName
+                    ? localizeVenueName(realVenues.find((v) => v.id === effectiveVenueId)?.shortName, adminLanguage)
+                    : tt('school.kpi.activeVenue'),
                 icon: GraduationCap,
               },
               {
@@ -4781,7 +4783,7 @@ export const AdminSchool: React.FC = () => {
                                 </div>
                                 <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
                                   <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                                  <span className="truncate">{group.courtName}</span>
+                                  <span className="truncate">{localizeCourtName(group.courtName, adminLanguage)}</span>
                                 </div>
                               </div>
                             </div>
@@ -4799,7 +4801,7 @@ export const AdminSchool: React.FC = () => {
                           </div>
                           <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
                             <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                            <span className="truncate">{group.courtName}</span>
+                            <span className="truncate">{localizeCourtName(group.courtName, adminLanguage)}</span>
                           </div>
                         </div>
                       )}
@@ -5420,7 +5422,7 @@ export const AdminSchool: React.FC = () => {
                             </span>
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                            {sess.time} · {sess.courtName}
+                            {sess.time} · {localizeCourtName(sess.courtName, adminLanguage)}
                           </div>
                           <p className="text-[11px] text-[#64748B] dark:text-slate-300 leading-snug break-words">
                             {sess.topic}
@@ -5479,7 +5481,7 @@ export const AdminSchool: React.FC = () => {
                               <td className="py-3 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                                 {sess.groupName}
                               </td>
-                              <td className="py-3 px-4">{sess.courtName}</td>
+                              <td className="py-3 px-4">{localizeCourtName(sess.courtName, adminLanguage)}</td>
                               <td className="py-3 px-4 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
                               <td className="py-3 px-4 text-right">
                                 <button
@@ -5608,7 +5610,7 @@ export const AdminSchool: React.FC = () => {
               >
                 {venueCourts.map((court) => (
                   <option key={court.id} value={court.name}>
-                    {court.name}
+                    {localizeCourtName(court.name, adminLanguage)}
                   </option>
                 ))}
               </select>
@@ -5813,7 +5815,7 @@ export const AdminSchool: React.FC = () => {
               >
                 {venueCourts.map((court) => (
                   <option key={court.id} value={court.name}>
-                    {court.name}
+                    {localizeCourtName(court.name, adminLanguage)}
                   </option>
                 ))}
               </select>
@@ -6048,7 +6050,7 @@ export const AdminSchool: React.FC = () => {
               <div className="flex items-center justify-between text-[12px] text-[#64748B] dark:text-slate-300 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                 <span>
                   {tt('school.notify.coachPrefix')}{' '}
-                  <strong className="text-[#0B1A2D] dark:text-white">{notifyGroupSchoolItem.coachName}</strong> ({notifyGroupSchoolItem.courtName})
+                  <strong className="text-[#0B1A2D] dark:text-white">{notifyGroupSchoolItem.coachName}</strong> ({localizeCourtName(notifyGroupSchoolItem.courtName, adminLanguage)})
                 </span>
                 <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
                   {tt('school.notify.perSession', { price: fmtMoney(notifyGroupSchoolItem.memberFee) })}
@@ -6515,7 +6517,7 @@ export const AdminSchool: React.FC = () => {
             <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
               {tt('school.absence.singleSummary', {
                 datetime: getSingleClassDisplayInfo(selectedGroupDetail, adminLanguage).fullDateTime,
-                court: selectedGroupDetail.courtName,
+                court: localizeCourtName(selectedGroupDetail.courtName, adminLanguage),
               })}
             </div>
           )}
@@ -6802,7 +6804,7 @@ export const AdminSchool: React.FC = () => {
               >
                 {venueCourts.map((court) => (
                   <option key={court.id} value={court.name}>
-                    {court.name}
+                    {localizeCourtName(court.name, adminLanguage)}
                   </option>
                 ))}
               </select>
@@ -6889,7 +6891,7 @@ export const AdminSchool: React.FC = () => {
             </div>
           ) : selectedGroupDetail?.type === 'single_class' ? (
             <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
-              {getSingleClassDisplayInfo(selectedGroupDetail, adminLanguage).fullDateTime} · {selectedGroupDetail.courtName}
+              {getSingleClassDisplayInfo(selectedGroupDetail, adminLanguage).fullDateTime} · {localizeCourtName(selectedGroupDetail.courtName, adminLanguage)}
             </div>
           ) : null}
 

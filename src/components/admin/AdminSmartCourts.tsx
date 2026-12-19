@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { cleanVenueShortName, localizeCourtName } from '../../lib/bookingStatus';
 import {
   Zap,
   Lock,
@@ -40,6 +40,7 @@ export const AdminSmartCourts: React.FC = () => {
     venues,
     selectedVenueId,
     isConsolidatedView,
+    adminLanguage,
   } = useApp();
 
   const [filterType, setFilterType] = useState<'all' | 'light_relay' | 'pin_pad_lock'>('all');
@@ -221,7 +222,7 @@ export const AdminSmartCourts: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <span className="font-extrabold text-[#0B1A2D] dark:text-white truncate">{dev.courtName}</span>
+                    <span className="font-extrabold text-[#0B1A2D] dark:text-white truncate">{localizeCourtName(dev.courtName, adminLanguage)}</span>
                     {isMultiVenueActive && isAllVenuesSelected && getVenueLabelForCourt(dev.courtId) && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                         <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
@@ -436,7 +437,7 @@ export const AdminSmartCourts: React.FC = () => {
                 const vLabel = getVenueLabelForCourt(c.id);
                 return (
                   <option key={c.id} value={c.id}>
-                    {c.name}{isMultiVenueActive && vLabel ? ` — ${vLabel}` : ''}
+                    {localizeCourtName(c.name, adminLanguage)}{isMultiVenueActive && vLabel ? ` — ${vLabel}` : ''}
                   </option>
                 );
               })}

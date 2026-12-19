@@ -277,7 +277,7 @@ export const ClubDashboard: React.FC = () => {
         venueName: b.venueName || venueObj?.name,
         venueShortName: cleanVenueShortName(b.venueShortName || venueObj?.shortName, resolvedVenueId),
         courtId: b.courtId,
-        courtName: cleanCourtDisplayName(b.courtName || court?.name),
+        courtName: cleanCourtDisplayName(b.courtName || court?.name, adminLanguage),
         courtType: court?.courtType || 'Indoor Cristal Pro',
         sport: bDate !== todayIso ? formatAdminDate(adminLanguage, bDate) : '',
         timeSlot: `${formatAdminTime(adminLanguage, startHm)}–${formatAdminTime(adminLanguage, endHm)}`,

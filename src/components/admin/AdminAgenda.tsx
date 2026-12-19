@@ -366,7 +366,7 @@ export const AdminAgenda: React.FC = () => {
       venueName: b.venueName || venueObj?.name,
       venueShortName: b.venueShortName || venueObj?.shortName,
       courtId: b.courtId,
-      courtName: cleanCourtDisplayName(b.courtName || court?.name),
+      courtName: cleanCourtDisplayName(b.courtName || court?.name, adminLanguage),
       courtType: court?.courtType || 'Indoor Cristal Pro',
       startTime: b.startTime,
       endTime: b.endTime,
@@ -390,7 +390,7 @@ export const AdminAgenda: React.FC = () => {
           : b.isSplitPayment
           ? adminT(adminLanguage, 'dialog.category.match')
           : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', {
-              court: cleanCourtDisplayName(b.courtName || court?.name),
+              court: cleanCourtDisplayName(b.courtName || court?.name, adminLanguage),
             })),
       sport: adminT(adminLanguage, 'agenda.drawer.sportDefault'),
       mode: b.mode || 'friendly',
@@ -610,7 +610,7 @@ export const AdminAgenda: React.FC = () => {
 
                 {displayedCourts.map((court) => {
                   const venueInfo = getVenueBadgeInfo(court.venueId);
-                  const shortCourt = cleanCourtDisplayName(court.name);
+                  const shortCourt = cleanCourtDisplayName(court.name, adminLanguage);
                   const surfaceShort = getShortSurfaceLabel(court.courtType, adminLanguage);
 
                   return (
@@ -721,11 +721,11 @@ export const AdminAgenda: React.FC = () => {
                             aria-label={
                               slotDisabled
                                 ? adminT(adminLanguage, 'agenda.slotPastAria', {
-                                    court: cleanCourtDisplayName(court.name),
+                                    court: cleanCourtDisplayName(court.name, adminLanguage),
                                     slot: formatAdminTime(adminLanguage, slot),
                                   })
                                 : adminT(adminLanguage, 'agenda.slotBookAria', {
-                                    court: cleanCourtDisplayName(court.name),
+                                    court: cleanCourtDisplayName(court.name, adminLanguage),
                                     slot: formatAdminTime(adminLanguage, slot),
                                   })
                             }
@@ -1062,7 +1062,7 @@ export const AdminAgenda: React.FC = () => {
       <AdminTaskSheet
         isOpen={Boolean(selectedCourtInfo && selectedCourtStats)}
         onClose={() => setSelectedCourtInfo(null)}
-        title={selectedCourtInfo ? cleanCourtDisplayName(selectedCourtInfo.name) : adminT(adminLanguage, 'dialog.court')}
+        title={selectedCourtInfo ? cleanCourtDisplayName(selectedCourtInfo.name, adminLanguage) : adminT(adminLanguage, 'dialog.court')}
         subtitle={
           selectedCourtInfo && selectedCourtStats
             ? `${selectedCourtStats.venueLabel} · ${formatAdminCurrency(adminLanguage, selectedCourtInfo.hourlyRate, currency)}/h`
@@ -1101,7 +1101,7 @@ export const AdminAgenda: React.FC = () => {
             <div className="relative h-36 w-full rounded-[18px] bg-[#0B1A2D] overflow-hidden">
               <SetmioMediaSlot
                 src={selectedCourtInfo.photoUrl}
-                alt={cleanCourtDisplayName(selectedCourtInfo.name)}
+                alt={cleanCourtDisplayName(selectedCourtInfo.name, adminLanguage)}
                 fallbackType="court"
                 courtType={selectedCourtInfo.courtType}
                 isPanoramic={selectedCourtInfo.isPanoramic}

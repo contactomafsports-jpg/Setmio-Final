@@ -452,7 +452,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
   const selectedVenueObj = activeVenues.find((v) => v.id === formVenueId) || activeVenues[0];
   const venueLabel = cleanVenueShortName(selectedVenueObj?.shortName || selectedVenueObj?.name, formVenueId);
-  const courtLabel = cleanCourtDisplayName(currentCourt?.name);
+  const courtLabel = cleanCourtDisplayName(currentCourt?.name, adminLanguage);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -468,7 +468,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       nextErrors.court = mt('nb.error.noCourt');
     } else if (currentCourtConflict && editStatus !== 'canceled') {
       nextErrors.court = mt('nb.error.courtBusy', {
-        court: cleanCourtDisplayName(currentCourt.name),
+        court: cleanCourtDisplayName(currentCourt.name, adminLanguage),
         range: currentCourtConflict.rangeLabel,
       });
     }
@@ -552,7 +552,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       triggerDemoToast(
         mt('nb.toast.updated'),
         mt('nb.toast.detail', {
-          court: cleanCourtDisplayName(currentCourt.name),
+          court: cleanCourtDisplayName(currentCourt.name, adminLanguage),
           date: formatAdminDate(adminLanguage, formDate),
           time: formatAdminTime(adminLanguage, formTime),
           duration: formDuration,
@@ -718,7 +718,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     triggerDemoToast(
       clientType === 'block' ? mt('nb.toast.blocked') : mt('nb.toast.confirmed'),
       mt('nb.toast.detail', {
-        court: cleanCourtDisplayName(currentCourt.name),
+        court: cleanCourtDisplayName(currentCourt.name, adminLanguage),
         date: formatAdminDate(adminLanguage, formDate),
         time: formatAdminTime(adminLanguage, formTime),
         duration: formDuration,
@@ -1151,7 +1151,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               >
                 {availableCourts.map((court) => {
                   const conflict = courtConflictsById[court.id];
-                  const label = cleanCourtDisplayName(court.name);
+                  const label = cleanCourtDisplayName(court.name, adminLanguage);
                   const courtVenue = activeVenues.find((v) => v.id === (court.venueId || formVenueId));
                   const courtVenueShort = cleanVenueShortName(courtVenue?.shortName || courtVenue?.name, court.venueId);
                   return (
@@ -1260,7 +1260,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       }}
                       className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-rose-200 dark:border-rose-500/40 text-[12px] font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] transition cursor-pointer"
                     >
-                      {cleanCourtDisplayName(freeCourt.name)} ({formatAdminCurrency(adminLanguage, freeCourt.hourlyRate)}/h)
+                      {cleanCourtDisplayName(freeCourt.name, adminLanguage)} ({formatAdminCurrency(adminLanguage, freeCourt.hourlyRate)}/h)
                     </button>
                   ))}
                 </div>

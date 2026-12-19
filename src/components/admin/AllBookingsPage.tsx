@@ -518,7 +518,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       venueName: b.venueName,
       venueShortName: cleanVenueShortName(b.venueShortName || b.venueName, resolvedVenueId),
       courtId: b.courtId,
-      courtName: b.courtName || court?.name || adminT(adminLanguage, 'dialog.court'),
+      courtName: cleanCourtDisplayName(b.courtName || court?.name, adminLanguage),
       startTime: b.startTime,
       endTime: b.endTime,
       timeSlot,
@@ -535,7 +535,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         (b.isSplitPayment
           ? adminT(adminLanguage, 'dialog.category.match')
           : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', {
-              court: cleanCourtDisplayName(b.courtName || court?.name),
+              court: cleanCourtDisplayName(b.courtName || court?.name, adminLanguage),
             })),
       sport: adminT(adminLanguage, 'agenda.drawer.sportDefault'),
       mode: b.mode || 'competitive',
@@ -562,7 +562,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     return bookings
       .filter((b) => {
         const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || 'venue-san-mateo';
-        const bCourtName = cleanCourtDisplayName(b.courtName).toLowerCase();
+        const bCourtName = cleanCourtDisplayName(b.courtName, adminLanguage).toLowerCase();
         const bVenueShort = cleanVenueShortName(b.venueShortName || b.venueName, bVenue).toLowerCase();
         const matchesSearch =
           !term ||
@@ -1124,7 +1124,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                 <option value="all">{adminT(adminLanguage, 'allBookings.filter.allCourts')}</option>
                 {draftAvailableCourts.map((court) => {
                   const venueName = cleanVenueShortName(undefined, court.venueId);
-                  const courtShort = cleanCourtDisplayName(court.name);
+                  const courtShort = cleanCourtDisplayName(court.name, adminLanguage);
                   return (
                     <option key={court.id} value={court.id}>
                       {draftVenueId === 'all' ? `${venueName} · ${courtShort}` : courtShort}

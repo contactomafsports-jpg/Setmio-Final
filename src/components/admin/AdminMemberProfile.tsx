@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { useApp } from '../../context/AppContext';
 import { Booking, CustomerItem, Invoice, POSTransactionItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, formatNumberEs, getTodayIso } from '../../lib/format';
-import { cleanCourtDisplayName, cleanVenueShortName, resolvePaymentStatus } from '../../lib/bookingStatus';
+import { cleanCourtDisplayName, cleanVenueShortName, localizeVenueName, resolvePaymentStatus } from '../../lib/bookingStatus';
 import {
   computeCustomerLedgerStats,
   formatHandLabelByGender,
@@ -131,6 +131,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     triggerDemoToast,
     posTransactions,
     topUpCustomerWallet,
+    adminLanguage,
   } = useApp();
 
   // Resolver registro actualizado del cliente
@@ -347,7 +348,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         kind: 'recibo',
         id: `rec-${b.id}`,
         number: `REC-${b.id.slice(-5).toUpperCase()}`,
-        title: `Recibo · Reserva ${cleanCourtDisplayName(b.courtName)}`,
+        title: `Recibo · Reserva ${cleanCourtDisplayName(b.courtName, adminLanguage)}`,
         subtitle: `${currentTenant.name} · Comprobante de cliente`,
         issueDate: mov.dateLabel,
         statusLabel: isCanceled ? 'Cancelada' : isPaid ? 'Cobrado' : 'Pendiente de cobro',
@@ -371,7 +372,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         items: [
           {
             id: b.id,
-            description: `Reserva ${cleanCourtDisplayName(b.courtName)} (${extractTimeHmSafe(b.startTime)})`,
+            description: `Reserva ${cleanCourtDisplayName(b.courtName, adminLanguage)} (${extractTimeHmSafe(b.startTime)})`,
             subtitle: participant ? 'Cuota jugador' : 'Reserva completa',
             quantity: 1,
             unitPrice: amount,
@@ -395,7 +396,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         id: `tx-doc-${tx.id}`,
         number: mov.kind === 'topup' ? `REC-${tx.id}` : tx.id,
         title: mov.kind === 'topup' ? `Recibo de recarga · ${tx.concept}` : `Ticket TPV · ${tx.concept}`,
-        subtitle: `${currentTenant.name}${tx.venueName ? ` · ${tx.venueName}` : ''}`,
+        subtitle: `${currentTenant.name}${tx.venueName ? ` · ${localizeVenueName(tx.venueName, adminLanguage)}` : ''}`,
         issueDate: `${mov.dateLabel} · ${tx.time}`,
         statusLabel: mov.statusLabel,
         statusTone: 'paid',
@@ -907,7 +908,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words">
-                              {cleanCourtDisplayName(b.courtName)}
+                              {cleanCourtDisplayName(b.courtName, adminLanguage)}
                             </div>
                             <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
                               {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}–{endHm}
@@ -979,7 +980,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     );
                     const matchTitle = `${
                       m.mode === 'competitive' ? 'Partida competitiva' : 'Partida amistosa'
-                    } · ${cleanCourtDisplayName(m.courtName)}`;
+                    } · ${cleanCourtDisplayName(m.courtName, adminLanguage)}`;
                     const isFull = m.players.length >= 4;
                     const matchStatusLabel =
                       m.status === 'canceled'

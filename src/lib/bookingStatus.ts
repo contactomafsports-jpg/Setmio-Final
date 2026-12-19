@@ -231,6 +231,27 @@ export function resolvePaymentStatus(
   };
 }
 
+export function localizeCourtName(courtName?: string, lang?: string | null): string {
+  const courtWord = lang ? adminT(lang, 'dialog.court', undefined, 'Pista') : 'Pista';
+  if (!courtName) return courtWord;
+  if (!lang || lang === 'es' || lang === 'gl') return courtName;
+  const courtsWord = adminT(lang, 'dialog.courts', undefined, 'Pistas');
+  return courtName
+    .replace(/\bPistas\b/g, courtsWord)
+    .replace(/\bpistas\b/g, courtsWord.toLowerCase())
+    .replace(/\bPista\b/g, courtWord)
+    .replace(/\bpista\b/g, courtWord.toLowerCase());
+}
+
+export function localizeVenueName(venueName?: string, lang?: string | null): string {
+  const venueWord = lang ? adminT(lang, 'venue.venueWord', undefined, 'Sede') : 'Sede';
+  if (!venueName) return venueWord;
+  if (!lang || lang === 'es' || lang === 'gl') return venueName;
+  return venueName
+    .replace(/\bSede\b/g, venueWord)
+    .replace(/\bsede\b/g, venueWord.toLowerCase());
+}
+
 export function cleanVenueShortName(name?: string, venueId?: string): string {
   if (venueId === 'venue-san-mateo') return 'Narón';
   if (venueId === 'venue-coruna') return 'A Coruña';
@@ -238,14 +259,18 @@ export function cleanVenueShortName(name?: string, venueId?: string): string {
   if (venueId === 'venue-vigo') return 'Vigo';
   if (!name) return 'Narón';
   let clean = name.replace(/\s*\((?:Central|Centro)\)/gi, '').replace(/\bCentral\b/gi, '').trim();
-  clean = clean.replace(/^Sede\s+/i, '').replace(/·.*$/, '').trim();
+  clean = clean
+    .replace(/^(?:Sede|Venue|Unidade|Anläggning)\s+/i, '')
+    .replace(/·.*$/, '')
+    .trim();
   if (!clean || clean.toLowerCase() === 'san mateo') return 'Narón';
   return clean;
 }
 
-export function cleanCourtDisplayName(courtName?: string): string {
-  if (!courtName) return 'Pista';
-  return courtName.split('—')[0].trim();
+export function cleanCourtDisplayName(courtName?: string, lang?: string | null): string {
+  if (!courtName) return lang ? adminT(lang, 'dialog.court', undefined, 'Pista') : 'Pista';
+  const short = courtName.split('—')[0].trim();
+  return localizeCourtName(short, lang);
 }
 
 export function buildClubAdminPath(subRoute: string, tenantSlug: string = 'sanmateo'): string {

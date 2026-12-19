@@ -3,7 +3,7 @@ import { ClubVenue, useApp } from '../../context/AppContext';
 import { DiscountCoupon, ClassVoucher, VenueSettingsOverride } from '../../types/database';
 import { getRelativeIsoDate } from '../../lib/format';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import {
   ADMIN_CATALOG_LANGUAGES,
   AdminLanguageCode,
@@ -1350,7 +1350,7 @@ export const AdminSettings: React.FC = () => {
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                          {v.shortName || v.name}
+                          {localizeVenueName(v.shortName || v.name, adminLanguage)}
                         </span>
                         {v.isMain && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
@@ -1433,7 +1433,7 @@ export const AdminSettings: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <span className="font-bold text-[#0B1A2D] dark:text-white">
-                          {v.shortName || v.name}
+                          {localizeVenueName(v.shortName || v.name, adminLanguage)}
                         </span>
                         <span className="text-[#64748B] dark:text-slate-400 ml-2">{v.city}</span>
                       </div>
@@ -2401,7 +2401,7 @@ export const AdminSettings: React.FC = () => {
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#0B1A2D] dark:text-white font-semibold">
-                        <span>{blk.courtName}</span>
+                        <span>{localizeCourtName(blk.courtName, adminLanguage)}</span>
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                           {' '}·{' '}
                         </span>
@@ -3525,7 +3525,7 @@ export const AdminSettings: React.FC = () => {
                 .filter((c) => !c.tenantId || c.tenantId === currentTenant.id)
                 .map((c) => (
                   <option key={c.id} value={c.name}>
-                    {c.name} ({c.courtType})
+                    {localizeCourtName(c.name, adminLanguage)} ({c.courtType})
                   </option>
                 ))}
             </select>

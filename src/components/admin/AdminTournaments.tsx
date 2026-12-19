@@ -82,7 +82,7 @@ import {
   formatAdminNumber,
   getAdminLocaleTag,
 } from '../../lib/adminI18n';
-import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { areAllFemaleNames, getAdminMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
 import padelCompetitionBannerImg from '../../assets/images/padel_competition_banner_1797432147237.jpg';
@@ -1862,7 +1862,7 @@ export const AdminTournaments: React.FC = () => {
     const matchedVenue = realVenues.find(
       (v) => v.id === (selectedTournament as { venueId?: string }).venueId
     );
-    const venueLabel = matchedVenue?.shortName || selectedTournament.venueName || currentTenant.name;
+    const venueLabel = localizeVenueName(matchedVenue?.shortName || selectedTournament.venueName || currentTenant.name, adminLanguage);
     const text = `${selectedTournament.title} (${selectedTournament.dates}) · ${venueLabel}`;
     if (channel === 'copy' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
@@ -2215,7 +2215,7 @@ export const AdminTournaments: React.FC = () => {
       (v) => v.id === (selectedTournament as { venueId?: string }).venueId
     );
     const resolvedVenueName =
-      matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
+      localizeVenueName(matchedVenue?.name || selectedTournament.venueName || currentTenant.name, adminLanguage);
     const feeScope = getTournamentFeeScopeText(selectedTournament.entryFeeScope, adminLanguage);
     const welcomeText = hasTournamentWelcomePack(selectedTournament.welcomePack)
       ? localizeTournamentDemoField(selectedTournament, 'welcome', adminLanguage).trim()
@@ -3052,7 +3052,7 @@ export const AdminTournaments: React.FC = () => {
                                   </span>
                                 </span>
                               ) : (
-                                <span>{tournament.venueName || currentTenant.name}</span>
+                                <span>{localizeVenueName(tournament.venueName || currentTenant.name, adminLanguage)}</span>
                               )}
                               <span>
                                 {tt(
@@ -3774,7 +3774,7 @@ export const AdminTournaments: React.FC = () => {
               (v) => v.id === (selectedTournament as { venueId?: string }).venueId
             );
             const resolvedVenueFullName =
-              matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
+              localizeVenueName(matchedVenue?.name || selectedTournament.venueName || currentTenant.name, adminLanguage);
             const isFemaleCompResumen =
               selectedTournament.categories.length > 0 &&
               selectedTournament.categories.every((c) => getCategoryGenderRestriction(c.name) === 'female');
@@ -4736,7 +4736,7 @@ export const AdminTournaments: React.FC = () => {
                                     >
                                       <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums border-b border-[#E5E7EB] dark:border-[#1A314D] pb-2">
                                         <span className="text-[#64748B] dark:text-slate-400 font-medium truncate">
-                                          {matchDateLabel} · {m.courtName || tt('tourn.draw.courtFallback')}
+                                          {matchDateLabel} · {m.courtName ? localizeCourtName(m.courtName, adminLanguage) : tt('tourn.draw.courtFallback')}
                                         </span>
                                         <span
                                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
@@ -5048,7 +5048,7 @@ export const AdminTournaments: React.FC = () => {
 
                                           <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
                                             <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold truncate">
-                                              <span className="truncate">{m.courtName || tt('tourn.draw.viewDetail')}</span>
+                                              <span className="truncate">{m.courtName ? localizeCourtName(m.courtName, adminLanguage) : tt('tourn.draw.viewDetail')}</span>
                                               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                                             </span>
                                             <button
@@ -5238,7 +5238,7 @@ export const AdminTournaments: React.FC = () => {
 
                                           <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
                                             <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold truncate">
-                                              <span className="truncate">{m.courtName || tt('tourn.draw.viewDetail')}</span>
+                                              <span className="truncate">{m.courtName ? localizeCourtName(m.courtName, adminLanguage) : tt('tourn.draw.viewDetail')}</span>
                                               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                                             </span>
                                             <button
@@ -5435,7 +5435,7 @@ export const AdminTournaments: React.FC = () => {
 
                                       <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
                                         <span className="text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] font-semibold flex items-center gap-1 truncate">
-                                          <span className="truncate">{m.courtName || tt('tourn.draw.viewDetailActa')}</span>
+                                          <span className="truncate">{m.courtName ? localizeCourtName(m.courtName, adminLanguage) : tt('tourn.draw.viewDetailActa')}</span>
                                           <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                                         </span>
                                         <button
@@ -5595,7 +5595,7 @@ export const AdminTournaments: React.FC = () => {
                                       </div>
                                     </div>
                                     <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
-                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{m.courtName}</span>
+                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{localizeCourtName(m.courtName, adminLanguage)}</span>
                                       <button
                                         type="button"
                                         onClick={(e) => {
@@ -5688,7 +5688,7 @@ export const AdminTournaments: React.FC = () => {
                                       </div>
                                     </div>
                                     <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
-                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{m.courtName}</span>
+                                      <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{localizeCourtName(m.courtName, adminLanguage)}</span>
                                       <button
                                         type="button"
                                         onClick={(e) => {
@@ -5782,7 +5782,7 @@ export const AdminTournaments: React.FC = () => {
                                     </div>
                                   </div>
                                   <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
-                                    <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{m.courtName}</span>
+                                    <span className="text-[#64748B] dark:text-slate-400 font-semibold truncate">{localizeCourtName(m.courtName, adminLanguage)}</span>
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -6089,7 +6089,7 @@ export const AdminTournaments: React.FC = () => {
                                     </span>
                                     <span className="inline-flex items-center gap-1 min-w-0">
                                       <MapPin className="w-3.5 h-3.5 shrink-0" />
-                                      <span className="break-words">{m.courtName || tt('tourn.match.courtTbd')}</span>
+                                      <span className="break-words">{m.courtName ? localizeCourtName(m.courtName, adminLanguage) : tt('tourn.match.courtTbd')}</span>
                                     </span>
                                   </div>
                                   <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
@@ -6114,7 +6114,7 @@ export const AdminTournaments: React.FC = () => {
               (v) => v.id === (selectedTournament as { venueId?: string }).venueId
             );
             const resolvedVenueName =
-              matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
+              localizeVenueName(matchedVenue?.name || selectedTournament.venueName || currentTenant.name, adminLanguage);
             const paymentChannelSummary =
               selectedTournament.paymentMethod === 'online'
                 ? tt('tourn.sum.payOnline')
@@ -7006,7 +7006,7 @@ export const AdminTournaments: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200 font-semibold">
                     <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                    <span>{m.courtName || tt('tourn.match.courtConfirm')}</span>
+                    <span>{m.courtName ? localizeCourtName(m.courtName, adminLanguage) : tt('tourn.match.courtConfirm')}</span>
                   </div>
                 </div>
               </div>
@@ -7179,7 +7179,7 @@ export const AdminTournaments: React.FC = () => {
                   <div>
                     <span className="text-[#64748B] dark:text-slate-400 block">{tt('tourn.sum.venue')}</span>
                     <span className="font-bold text-[#0B1A2D] dark:text-white">
-                      {selectedTournament.venueName || currentTenant.name}
+                      {localizeVenueName(selectedTournament.venueName || currentTenant.name, adminLanguage)}
                     </span>
                   </div>
                 </div>

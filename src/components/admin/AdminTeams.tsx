@@ -26,7 +26,7 @@ import {
   Globe,
   ArrowLeft,
 } from 'lucide-react';
-import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { formatLevelEs, getRelativeIsoDate } from '../../lib/format';
 import { isFemalePlayerName } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -908,6 +908,7 @@ export const AdminTeams: React.FC = () => {
     courts,
     saveScrollSnapshot,
     consumeScrollSnapshot,
+    adminLanguage,
   } = useApp();
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
@@ -2568,7 +2569,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         {tr.positionMode === 'fixed' ? 'Posiciones Fijas' : 'Modo Recomendado'}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs border border-[#B7F229]/30">
-                        {tr.courtName}
+                        {localizeCourtName(tr.courtName, adminLanguage)}
                       </span>
                     </div>
                   </div>
@@ -3316,7 +3317,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               >
                 {(courts || []).map((c: { id: string; name: string; surface?: string }) => (
                   <option key={c.id} value={c.name}>
-                    {c.name} {c.surface ? `(${c.surface})` : ''}
+                    {localizeCourtName(c.name, adminLanguage)} {c.surface ? `(${c.surface})` : ''}
                   </option>
                 ))}
               </select>
@@ -3867,7 +3868,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               >
                 {realVenues.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name}
+                    {localizeVenueName(v.name, adminLanguage)}
                   </option>
                 ))}
               </select>

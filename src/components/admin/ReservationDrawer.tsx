@@ -44,6 +44,8 @@ import {
   buildClubAdminPath,
   cleanCourtDisplayName,
   cleanVenueShortName,
+  localizeCourtName,
+  localizeVenueName,
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
@@ -302,7 +304,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     setIsDeleteConfirmOpen(false);
     triggerDemoToast(
       rt('rd.delete.toastTitle'),
-      rt('rd.delete.toastBody', { name: reservation.creatorName, court: reservation.courtName }),
+      rt('rd.delete.toastBody', { name: reservation.creatorName, court: localizeCourtName(reservation.courtName, activeLang) }),
       'info'
     );
     onClose();
@@ -431,11 +433,13 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const pricePerPlayer = participants[0]?.amount ?? (participants.length > 0 ? totalCourtPrice / participants.length : totalCourtPrice);
   const matchMode: 'friendly' | 'competitive' = reservation.mode || 'friendly';
-  const venueDisplayName =
+  const venueDisplayName = localizeVenueName(
     reservation.venueName ||
-    (reservation.venueId ? venues.find((v) => v.id === reservation.venueId)?.name : null) ||
-    currentTenant.name ||
-    'Centro de Pádel San Mateo';
+      (reservation.venueId ? venues.find((v) => v.id === reservation.venueId)?.name : null) ||
+      currentTenant.name ||
+      'Centro de Pádel San Mateo',
+    activeLang
+  );
 
   // Club Cancellation Policies
   const cancellationWindowHours =
@@ -479,7 +483,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
         club: currentTenant.name,
         date: formattedExplicitDate,
         time: cleanTimeSlot,
-        court: reservation.courtName,
+        court: localizeCourtName(reservation.courtName, activeLang),
         venue: venueDisplayName,
         pin: pinCode,
       })
@@ -492,7 +496,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       rt('rd.wa.contact', {
         name: reservation.creatorName,
         club: currentTenant.name,
-        court: reservation.courtName,
+        court: localizeCourtName(reservation.courtName, activeLang),
         time: cleanTimeSlot,
       })
     );
@@ -509,7 +513,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     setPosPendingCharge({
       id: reservation.id,
       concept: rt('rd.tpv.conceptFull', {
-        court: reservation.courtName,
+        court: localizeCourtName(reservation.courtName, activeLang),
         type: hasPartialPayment ? rt('rd.tpv.typeRemaining') : rt('rd.tpv.typeFull'),
       }),
       amount: remainingToCharge,
@@ -519,7 +523,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     });
     triggerDemoToast(
       rt('rd.tpv.toastTitle'),
-      rt('rd.tpv.toastBooking', { court: reservation.courtName, amount: fmtMoney(remainingToCharge) }),
+      rt('rd.tpv.toastBooking', { court: localizeCourtName(reservation.courtName, activeLang), amount: fmtMoney(remainingToCharge) }),
       'success'
     );
     onClose();
@@ -530,7 +534,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     setPosPendingCharge({
       id: reservation.id,
       concept: rt('rd.tpv.conceptFull', {
-        court: reservation.courtName,
+        court: localizeCourtName(reservation.courtName, activeLang),
         type: hasPartialPayment ? rt('rd.tpv.typeRemaining') : rt('rd.tpv.typeFull'),
       }),
       amount: remainingToCharge,
@@ -555,7 +559,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     const shareAmount = p.amount || pricePerPlayer;
     setPosPendingCharge({
       id: `${reservation.id}-${index}`,
-      concept: rt('rd.tpv.conceptShare', { court: reservation.courtName, name: p.name }),
+      concept: rt('rd.tpv.conceptShare', { court: localizeCourtName(reservation.courtName, activeLang), name: p.name }),
       amount: shareAmount,
       reservationId: reservation.id,
       participantIndex: index,
@@ -632,7 +636,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const timelineEvents: Array<{ label: string; detail: string }> = [
     {
       label: rt('rd.history.registered'),
-      detail: `${reservation.creatorName} · ${cleanCourtDisplayName(reservation.courtName)}`,
+      detail: `${reservation.creatorName} · ${cleanCourtDisplayName(reservation.courtName, activeLang)}`,
     },
     ...(isPast
       ? [{ label: rt('rd.history.slotDone'), detail: `${formattedExplicitDate} · ${cleanTimeSlot}` }]
@@ -661,7 +665,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     (isPaid ? rt('rd.payment.onlineWallet') : rt('rd.payment.pendingPos'));
 
   const isPage = variant === 'page';
-  const courtShort = cleanCourtDisplayName(reservation.courtName);
+  const courtShort = cleanCourtDisplayName(reservation.courtName, activeLang);
   const venueShort = cleanVenueShortName(venueDisplayName, reservation.venueId);
 
   const showOperationalStatusBadge =
@@ -760,7 +764,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             >
               {courts.map((c) => (
                 <option key={c.id} value={c.name}>
-                  {c.name} ({fmtMoney(c.hourlyRate)}/h)
+                  {localizeCourtName(c.name, activeLang)} ({fmtMoney(c.hourlyRate)}/h)
                 </option>
               ))}
             </select>
@@ -1239,7 +1243,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 kind: 'ticket',
                 id: reservation.id,
                 number: `RES-${reservation.id.slice(-6).toUpperCase()}`,
-                title: rt('rd.ticket.title', { court: reservation.courtName }),
+                title: rt('rd.ticket.title', { court: localizeCourtName(reservation.courtName, activeLang) }),
                 subtitle: rt('rd.ticket.subtitle', { venue: venueDisplayName }),
                 issueDate: `${formattedExplicitDate} · ${cleanTimeSlot}`,
                 statusLabel: isPaid ? rt('rd.ticket.collected') : rt('rd.pending'),
@@ -1269,7 +1273,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     : [
                         {
                           id: reservation.id,
-                          description: `${reservation.courtName} (${cleanTimeSlot})`,
+                          description: `${localizeCourtName(reservation.courtName, activeLang)} (${cleanTimeSlot})`,
                           quantity: 1,
                           unitPrice: totalCourtPrice,
                           total: totalCourtPrice,
@@ -1292,7 +1296,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           onClose={() => setIsDeleteConfirmOpen(false)}
           onConfirm={handleConfirmDelete}
           title={rt('rd.delete.title')}
-          description={rt('rd.delete.desc', { name: reservation.creatorName, court: reservation.courtName })}
+          description={rt('rd.delete.desc', { name: reservation.creatorName, court: localizeCourtName(reservation.courtName, activeLang) })}
           confirmLabel={rt('rd.delete.confirm')}
           tone="danger"
         />
@@ -1309,7 +1313,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           detailContent={
             <div className="space-y-2">
               <div className="font-bold text-[#0B1A2D] dark:text-white">
-                {reservation.courtName} · {venueDisplayName}
+                {localizeCourtName(reservation.courtName, activeLang)} · {venueDisplayName}
               </div>
               <div className="text-[#64748B] dark:text-slate-400 tabular-nums">
                 {formattedExplicitDate} · {cleanTimeSlot} · {fmtMoney(baseTargetAmount)}
@@ -1414,7 +1418,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   >
                     {courts.map((c) => (
                       <option key={c.id} value={c.name}>
-                        {c.name} ({fmtMoney(c.hourlyRate)}/h)
+                        {localizeCourtName(c.name, activeLang)} ({fmtMoney(c.hourlyRate)}/h)
                       </option>
                     ))}
                   </select>
@@ -1861,7 +1865,7 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
     venueName: booking.venueName || venueObj?.name,
     venueShortName: booking.venueShortName || venueObj?.shortName,
     courtId: booking.courtId,
-    courtName: cleanCourtDisplayName(booking.courtName || court?.name),
+    courtName: cleanCourtDisplayName(booking.courtName || court?.name, adminLanguage),
     courtType: court?.courtType || 'Indoor Cristal Pro',
     startTime: booking.startTime,
     endTime: booking.endTime,
@@ -1884,7 +1888,7 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
         ? adminT(adminLanguage, 'rd.detail.academyTitle')
         : booking.isSplitPayment
         ? adminT(adminLanguage, 'rd.detail.openPadelTitle')
-        : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', { court: cleanCourtDisplayName(booking.courtName || court?.name) })),
+        : adminT(adminLanguage, 'agenda.drawer.defaultBookingTitle', { court: cleanCourtDisplayName(booking.courtName || court?.name, adminLanguage) })),
     sport: adminT(adminLanguage, 'agenda.drawer.sportDefault'),
     mode: booking.mode || 'friendly',
     gender: booking.gender || 'mixed',

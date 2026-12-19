@@ -67,7 +67,7 @@ import {
   useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity, getTodayIso, getRelativeIsoDate } from '../../lib/format';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import {
   computeBookingPaymentBreakdown,
   extractBookingDateIso,
@@ -147,6 +147,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     triggerDemoToast,
     getAccessibleVenues,
     selectedVenueId,
+    adminLanguage,
   } = useApp();
 
   const concreteVenues = useMemo(
@@ -390,7 +391,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
             >
               {concreteVenues.map((v) => (
                 <option key={`prod-form-venue-${v.id}`} value={v.id}>
-                  {v.shortName || v.name}
+                  {localizeVenueName(v.shortName || v.name, adminLanguage)}
                 </option>
               ))}
             </select>
@@ -1020,6 +1021,7 @@ export const AdminCafePOS: React.FC<{
     customers,
     updateCustomer,
     t,
+    adminLanguage,
   } = useApp();
 
   const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
@@ -1920,7 +1922,7 @@ export const AdminCafePOS: React.FC<{
   const handleAssignFullBooking = (booking: Booking) => {
     const itemProd: CafeProduct = {
       id: `booking-${booking.id}-${Date.now()}`,
-      name: `Reserva ${booking.courtName} (${booking.startTime.split('T')[1]?.slice(0, 5) || ''}) — Pago Total`,
+      name: `Reserva ${localizeCourtName(booking.courtName, adminLanguage)} (${booking.startTime.split('T')[1]?.slice(0, 5) || ''}) — Pago Total`,
       price: booking.totalPrice,
       category: 'Reserva Pista',
       active: true,
@@ -1940,14 +1942,14 @@ export const AdminCafePOS: React.FC<{
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Reserva Asignada a TPV', `Pista ${booking.courtName} (${formatEuro(booking.totalPrice)}) añadida al ticket actual.`, 'success');
+    triggerDemoToast('Reserva Asignada a TPV', `${localizeCourtName(booking.courtName, adminLanguage)} (${formatEuro(booking.totalPrice)}) añadida al ticket actual.`, 'success');
   };
 
   // Assign Split Participant to Cart
   const handleAssignParticipant = (booking: Booking, p: { name: string; amount: number; paid: boolean }) => {
     const itemProd: CafeProduct = {
       id: `split-${booking.id}-${p.name}-${Date.now()}`,
-      name: `Reserva ${booking.courtName} — Cuota ${p.name} (1/4)`,
+      name: `Reserva ${localizeCourtName(booking.courtName, adminLanguage)} — Cuota ${p.name} (1/4)`,
       price: p.amount || booking.totalPrice / 4,
       category: 'Reserva Pista',
       active: true,
@@ -4065,9 +4067,12 @@ export const AdminCafePOS: React.FC<{
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
-                      {venues.find((v) => v.id === arqueoVenueFilter)?.shortName ||
-                        venues.find((v) => v.id === arqueoVenueFilter)?.name ||
-                        'Sede Narón'}
+                      {localizeVenueName(
+                        venues.find((v) => v.id === arqueoVenueFilter)?.shortName ||
+                          venues.find((v) => v.id === arqueoVenueFilter)?.name ||
+                          'Sede Narón',
+                        adminLanguage
+                      )}
                     </span>
                     {concreteVenues.length > 1 && (
                       <ChevronDown
@@ -4111,7 +4116,7 @@ export const AdminCafePOS: React.FC<{
                     >
                       <div className="flex items-center gap-2 truncate">
                         <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{venue.name}</span>
+                        <span className="truncate">{localizeVenueName(venue.name, adminLanguage)}</span>
                       </div>
                       {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
@@ -4544,7 +4549,7 @@ export const AdminCafePOS: React.FC<{
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-bold text-[#0B1A2D] dark:text-white text-xs">
-                                {b.courtName} ({startH})
+                                {localizeCourtName(b.courtName, adminLanguage)} ({startH})
                               </span>
                               {isAllPosVenues && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap">

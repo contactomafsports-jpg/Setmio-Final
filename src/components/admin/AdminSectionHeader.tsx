@@ -8,7 +8,7 @@ import {
   formatAdminTime,
   translateAdminPageTitle,
 } from '../../lib/adminI18n';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, localizeVenueName } from '../../lib/bookingStatus';
 import {
   AdminCollapsibleTitle,
   computeIsHeaderTitleCollapsed,
@@ -251,7 +251,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           >
             <span className="flex items-center gap-2 truncate">
               <Building2 className="w-3.5 h-3.5 opacity-70 shrink-0" />
-              <span className="truncate">{venue.shortName || venue.name}</span>
+              <span className="truncate">{localizeVenueName(venue.shortName || venue.name, adminLanguage)}</span>
             </span>
             {isSelected && <Check className="w-4 h-4 shrink-0" />}
           </button>
@@ -299,7 +299,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             <span className="truncate max-w-[165px] sm:max-w-[220px] whitespace-nowrap">
               {effectiveConsolidated
                 ? adminT(adminLanguage, 'venue.allVenues')
-                : effectiveVenueObj?.shortName || effectiveVenueObj?.name || adminT(adminLanguage, 'venue.venueWord')}
+                : localizeVenueName(effectiveVenueObj?.shortName || effectiveVenueObj?.name, adminLanguage)}
             </span>
             <ChevronDown
               className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
@@ -311,7 +311,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           <span className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
             <span className="truncate max-w-[160px] sm:max-w-[200px]">
-              {effectiveVenueObj?.shortName || effectiveVenueObj?.name || adminT(adminLanguage, 'venue.venueWord')}
+              {localizeVenueName(effectiveVenueObj?.shortName || effectiveVenueObj?.name, adminLanguage)}
             </span>
           </span>
         )}

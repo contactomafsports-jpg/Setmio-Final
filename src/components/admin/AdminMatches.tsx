@@ -45,7 +45,7 @@ import {
   useScrollResetOnOpen,
 } from './AdminUI';
 import { getTodayIso } from '../../lib/format';
-import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName, localizeCourtName } from '../../lib/bookingStatus';
 import {
   areAllFemaleNames,
   extractBookingDateIso,
@@ -712,7 +712,7 @@ export const AdminMatches: React.FC = () => {
             date: formatAdminDate(adminLanguage, matchDate),
             time: formatAdminTime(adminLanguage, matchTime),
             duration: matchDuration,
-            court: court.name,
+            court: localizeCourtName(court.name, adminLanguage),
             price: formatAdminCurrency(adminLanguage, slotPrice),
           }),
           type: 'match',
@@ -760,14 +760,14 @@ export const AdminMatches: React.FC = () => {
       mt('matches.toast.createdTitle'),
       notifiedPlayerNames.length > 0
         ? mt('matches.toast.createdNotified', {
-            court: court.name,
+            court: localizeCourtName(court.name, adminLanguage),
             duration: matchDuration,
             names: notifiedPlayerNames.join(', '),
           })
         : isClubCreator && adminCreationMode === 'empty'
-          ? mt('matches.toast.createdOpen', { court: court.name, duration: matchDuration })
+          ? mt('matches.toast.createdOpen', { court: localizeCourtName(court.name, adminLanguage), duration: matchDuration })
           : mt('matches.toast.createdGeneric', {
-              court: court.name,
+              court: localizeCourtName(court.name, adminLanguage),
               duration: matchDuration,
               gender: mt(`matches.gender.${gender}`),
             }),
@@ -865,7 +865,7 @@ export const AdminMatches: React.FC = () => {
             date: formatAdminDate(adminLanguage, matchDate),
             time: formatAdminTime(adminLanguage, matchTime),
             duration: matchDuration,
-            court: court.name,
+            court: localizeCourtName(court.name, adminLanguage),
             price: formatAdminCurrency(adminLanguage, slotPrice),
           }),
           type: 'match',
@@ -909,12 +909,12 @@ export const AdminMatches: React.FC = () => {
       mt('matches.toast.createdTitle'),
       notifiedPlayerNames.length > 0
         ? mt('matches.toast.createdNotifiedShort', {
-            court: court.name,
+            court: localizeCourtName(court.name, adminLanguage),
             duration: matchDuration,
             names: notifiedPlayerNames.join(', '),
           })
         : mt('matches.toast.createdConfigureGroup', {
-            court: court.name,
+            court: localizeCourtName(court.name, adminLanguage),
             duration: matchDuration,
           }),
       'success'
@@ -1002,7 +1002,7 @@ export const AdminMatches: React.FC = () => {
         mt('matches.toast.playerAddedTitle'),
         mt('matches.toast.playerAddedDesc', {
           name: finalName,
-          court: selectedMatchForAdd.courtName,
+          court: localizeCourtName(selectedMatchForAdd.courtName, adminLanguage),
           price: formatAdminCurrency(adminLanguage, customFee),
         }),
         'success'
@@ -1093,7 +1093,7 @@ export const AdminMatches: React.FC = () => {
       mt('matches.toast.reqCreatedDesc', {
         name: reqPlayerName,
         level: formatAdminLevel(adminLanguage, reqPlayerLevel),
-        court: slotRequestTargetMatch.courtName,
+        court: localizeCourtName(slotRequestTargetMatch.courtName, adminLanguage),
       }),
       'success'
     );
@@ -1232,7 +1232,7 @@ export const AdminMatches: React.FC = () => {
     setConvocatoriaCustomSubject(
       mt(openSlots === 1 ? 'matches.share.subjectOne' : 'matches.share.subjectMany', {
         count: openSlots,
-        court: match.courtName,
+        court: localizeCourtName(match.courtName, adminLanguage),
       })
     );
     setConvocatoriaCustomMessage(
@@ -1241,7 +1241,7 @@ export const AdminMatches: React.FC = () => {
         max: formatAdminLevel(adminLanguage, match.maxLevel),
         date: dateFormatted,
         time: timeFormatted,
-        court: match.courtName,
+        court: localizeCourtName(match.courtName, adminLanguage),
         count: openSlots,
         price: formatAdminCurrency(adminLanguage, match.pricePerPlayer),
       })
@@ -1312,7 +1312,7 @@ export const AdminMatches: React.FC = () => {
     setHubSubject(
       mt(openSlots === 1 ? 'matches.share.subjectOne' : 'matches.share.subjectMany', {
         count: openSlots,
-        court: match.courtName,
+        court: localizeCourtName(match.courtName, adminLanguage),
       })
     );
     setHubMessage(
@@ -1321,7 +1321,7 @@ export const AdminMatches: React.FC = () => {
         max: formatAdminLevel(adminLanguage, match.maxLevel),
         date: dateFormatted,
         time: timeFormatted,
-        court: match.courtName,
+        court: localizeCourtName(match.courtName, adminLanguage),
         count: openSlots,
         price: formatAdminCurrency(adminLanguage, match.pricePerPlayer),
       })
@@ -1472,8 +1472,8 @@ export const AdminMatches: React.FC = () => {
               <AdminCollapsibleTitle
                 variant="detalle"
                 eyebrow={mt('matches.eyebrowOpenMatch')}
-                title={liveDetailMatch.courtName}
-                compactTitle={liveDetailMatch.courtName}
+                title={localizeCourtName(liveDetailMatch.courtName, adminLanguage)}
+                compactTitle={localizeCourtName(liveDetailMatch.courtName, adminLanguage)}
                 onBack={closeMatchDetail}
                 badge={
                   <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${matchStatusToneClass}`}>
@@ -1515,7 +1515,7 @@ export const AdminMatches: React.FC = () => {
                       {mt('matches.detail.court')}
                     </dt>
                     <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words">
-                      {liveDetailMatch.courtName}
+                      {localizeCourtName(liveDetailMatch.courtName, adminLanguage)}
                     </dd>
                   </div>
                   <div className="min-w-0">
@@ -1828,7 +1828,7 @@ export const AdminMatches: React.FC = () => {
                       const url = `https://${clubHostname}/partida/${m.id}`;
                       const text = mt('matches.detail.whatsappText', {
                         club: currentTenant.name.toUpperCase(),
-                        court: m.courtName,
+                        court: localizeCourtName(m.courtName, adminLanguage),
                         date: dateStr,
                         time: timeStr,
                         min: formatAdminLevel(adminLanguage, m.minLevel),
@@ -1844,7 +1844,7 @@ export const AdminMatches: React.FC = () => {
                       }
                       triggerDemoToast(
                         mt('matches.detail.whatsappReadyTitle'),
-                        mt('matches.detail.whatsappReadyDesc', { court: m.courtName }),
+                        mt('matches.detail.whatsappReadyDesc', { court: localizeCourtName(m.courtName, adminLanguage) }),
                         'success'
                       );
                     }}
@@ -2266,9 +2266,9 @@ export const AdminMatches: React.FC = () => {
                 <div className="space-y-1 min-w-0">
                   <h2
                     className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition"
-                    title={m.courtName}
+                    title={localizeCourtName(m.courtName, adminLanguage)}
                   >
-                    {m.courtName}
+                    {localizeCourtName(m.courtName, adminLanguage)}
                   </h2>
                   <div className="flex items-center gap-2 min-w-0">
                     <p
@@ -2632,7 +2632,7 @@ export const AdminMatches: React.FC = () => {
         subtitle={
           selectedMatchForAdd
             ? mt('matches.addModal.subtitle', {
-                court: selectedMatchForAdd.courtName,
+                court: localizeCourtName(selectedMatchForAdd.courtName, adminLanguage),
                 min: formatAdminLevel(adminLanguage, selectedMatchForAdd.minLevel),
                 max: formatAdminLevel(adminLanguage, selectedMatchForAdd.maxLevel),
               })
@@ -2864,7 +2864,7 @@ export const AdminMatches: React.FC = () => {
         subtitle={
           slotRequestTargetMatch
             ? mt('matches.reqModal.subtitle', {
-                court: slotRequestTargetMatch.courtName,
+                court: localizeCourtName(slotRequestTargetMatch.courtName, adminLanguage),
                 min: formatAdminLevel(adminLanguage, slotRequestTargetMatch.minLevel),
                 max: formatAdminLevel(adminLanguage, slotRequestTargetMatch.maxLevel),
               })
@@ -2969,7 +2969,7 @@ export const AdminMatches: React.FC = () => {
               >
                 {courts.map((court) => (
                   <option key={court.id} value={court.id}>
-                    {court.name} ({court.courtType})
+                    {localizeCourtName(court.name, adminLanguage)} ({court.courtType})
                   </option>
                 ))}
               </select>
@@ -3138,7 +3138,7 @@ export const AdminMatches: React.FC = () => {
         detailContent={
           matchToDelete ? (
             <div className="text-rose-700 dark:text-rose-300 tabular-nums">
-              <strong>{matchToDelete.courtName}</strong> · {formatAdminTime(adminLanguage, matchToDelete.startTime)} ({formatAdminDate(adminLanguage, matchToDelete.startTime)}) · {formatAdminPlayersCount(matchToDelete.players.map((p) => p.name), adminLanguage)}
+              <strong>{localizeCourtName(matchToDelete.courtName, adminLanguage)}</strong> · {formatAdminTime(adminLanguage, matchToDelete.startTime)} ({formatAdminDate(adminLanguage, matchToDelete.startTime)}) · {formatAdminPlayersCount(matchToDelete.players.map((p) => p.name), adminLanguage)}
             </div>
           ) : undefined
         }
@@ -3161,7 +3161,7 @@ export const AdminMatches: React.FC = () => {
                 <span className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>
-                    {notifyGroupMatch.courtName} · {formatAdminDateShort(adminLanguage, notifyGroupMatch.startTime)} · {formatAdminTime(adminLanguage, notifyGroupMatch.startTime)}
+                    {localizeCourtName(notifyGroupMatch.courtName, adminLanguage)} · {formatAdminDateShort(adminLanguage, notifyGroupMatch.startTime)} · {formatAdminTime(adminLanguage, notifyGroupMatch.startTime)}
                   </span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-[10px] tabular-nums">
@@ -3422,7 +3422,7 @@ export const AdminMatches: React.FC = () => {
         title={mt('matches.hub.title')}
         subtitle={
           shareNotifyMatch
-            ? `${shareNotifyMatch.courtName} · Play! #${shareNotifyMatch.id.slice(-6).toUpperCase()}`
+            ? `${localizeCourtName(shareNotifyMatch.courtName, adminLanguage)} · Play! #${shareNotifyMatch.id.slice(-6).toUpperCase()}`
             : undefined
         }
       >

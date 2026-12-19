@@ -59,7 +59,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
   const noSocioPrice = match.pricePerPlayer;
 
   const matchedCourt = courts.find((c) => c.id === match.courtId || c.name === match.courtName);
-  const courtDisplay = cleanCourtDisplayName(match.courtName || matchedCourt?.name);
+  const courtDisplay = cleanCourtDisplayName(match.courtName || matchedCourt?.name, adminLanguage);
   const resolvedVenueId = match.venueId || matchedCourt?.venueId;
   const matchedVenue = resolvedVenueId
     ? venues.find((v) => v.id === resolvedVenueId)

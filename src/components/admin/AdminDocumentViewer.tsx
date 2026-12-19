@@ -22,6 +22,8 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { adminT } from '../../lib/adminI18n';
+import { localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { formatEuro } from '../../lib/format';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
 
@@ -247,7 +249,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
   onSyncVerifactu,
   extraFooterSlot,
 }) => {
-  const { currentTenant, triggerDemoToast } = useApp();
+  const { currentTenant, triggerDemoToast, adminLanguage } = useApp();
   const [sharePanelOpen, setSharePanelOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<{
     type: 'download' | 'share';
@@ -514,7 +516,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   {documentData.venueName && (
                     <>
                       <span>·</span>
-                      <span>{documentData.venueName}</span>
+                      <span>{localizeVenueName(documentData.venueName, adminLanguage)}</span>
                     </>
                   )}
                 </div>
@@ -663,10 +665,10 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 {/* Metadatos arbitrales */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Pista</span>
+                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">{adminT(adminLanguage, 'dialog.court')}</span>
                     <span className="font-bold inline-flex items-center gap-1 mt-0.5">
                       <MapPin className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      {documentData.acta.courtName}
+                      {localizeCourtName(documentData.acta.courtName, adminLanguage)}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">

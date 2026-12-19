@@ -38,7 +38,7 @@ import {
   Wallet,
   Clock,
 } from 'lucide-react';
-import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { AdminMemberProfile } from './AdminMemberProfile';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -78,6 +78,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
     selectedVenueId,
     triggerDemoToast,
     t,
+    adminLanguage,
   } = useApp();
 
   const concreteVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
@@ -287,7 +288,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
               >
                 {concreteVenues.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.shortName || v.name}
+                    {localizeVenueName(v.shortName || v.name, adminLanguage)}
                   </option>
                 ))}
               </select>

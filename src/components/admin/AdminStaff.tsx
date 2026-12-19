@@ -46,7 +46,7 @@ import {
   useScrollResetOnOpen,
 } from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
-import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { getRoleLabelEs } from '../../lib/adminNavigation';
 import { getInitials } from './modalShared';
 
@@ -375,6 +375,7 @@ export const AdminStaff: React.FC<{
     setAdminTab,
     saveScrollSnapshot,
     consumeScrollSnapshot,
+    adminLanguage,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'directorio' | 'turnos' | 'asignaciones' | 'auditoria'>('directorio');
@@ -1072,7 +1073,7 @@ export const AdminStaff: React.FC<{
                   <>
                     <span className="inline-flex items-center gap-1">
                       <Building2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>{selectedStaffDetail.venueName}</span>
+                      <span>{localizeVenueName(selectedStaffDetail.venueName, adminLanguage)}</span>
                     </span>
                     {selectedStaffDetail.certifications && (
                       <>
@@ -1433,7 +1434,7 @@ export const AdminStaff: React.FC<{
                                 {formatDateDdMmYyyy(shift.date)} · <span className="text-[#0B1A2D] dark:text-[#B7F229]">{shift.startTime} - {shift.endTime}</span>
                               </div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words">
-                                {shift.venueName}
+                                {localizeVenueName(shift.venueName, adminLanguage)}
                               </div>
                             </div>
                             <span
@@ -1500,7 +1501,7 @@ export const AdminStaff: React.FC<{
                                 {shift.startTime} - {shift.endTime}
                               </td>
                               <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                                {shift.venueName}
+                                {localizeVenueName(shift.venueName, adminLanguage)}
                               </td>
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
@@ -1813,7 +1814,7 @@ export const AdminStaff: React.FC<{
                         <div className="mt-1.5 flex flex-wrap items-center gap-1">
                           <span
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap max-w-full"
-                            title={staff.venueName}
+                            title={localizeVenueName(staff.venueName, adminLanguage)}
                           >
                             <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
                             <span className="truncate">
@@ -2415,7 +2416,7 @@ export const AdminStaff: React.FC<{
               >
                 {realVenues.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name} ({v.shortName})
+                    {localizeVenueName(v.name, adminLanguage)} ({localizeVenueName(v.shortName, adminLanguage)})
                   </option>
                 ))}
               </select>
@@ -2667,7 +2668,7 @@ export const AdminStaff: React.FC<{
                     }}
                     size="sm"
                   />
-                  <span>{v.shortName || v.name}</span>
+                  <span>{localizeVenueName(v.shortName || v.name, adminLanguage)}</span>
                 </label>
               );
             })}

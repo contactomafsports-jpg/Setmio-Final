@@ -58,7 +58,7 @@ import {
   useAdminShell,
 } from './AdminUI';
 import { formatEuro, formatNumberEs } from '../../lib/format';
-import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface ShopOrder {
@@ -322,6 +322,7 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
     getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
+    adminLanguage,
   } = useApp();
 
   const realVenues = useMemo(
@@ -601,7 +602,7 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
             >
               {realVenues.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.shortName || v.name}
+                  {localizeVenueName(v.shortName || v.name, adminLanguage)}
                 </option>
               ))}
             </select>
@@ -791,6 +792,7 @@ export const AdminShopOrders: React.FC<{
     setEditingShopProductId,
     saveScrollSnapshot,
     consumeScrollSnapshot,
+    adminLanguage,
   } = useApp();
   const { isSidebarCollapsed } = useAdminShell();
   const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
@@ -1790,7 +1792,7 @@ export const AdminShopOrders: React.FC<{
                 <div className="divide-y divide-slate-100 dark:divide-[#1A314D] text-xs">
                   {venueStockRows.map((v) => (
                     <div key={v.id} className="py-2.5 flex items-center justify-between gap-3">
-                      <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">{v.name}</span>
+                      <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">{localizeVenueName(v.name, adminLanguage)}</span>
                       <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white shrink-0">
                         {v.units} uds
                       </span>
@@ -3275,7 +3277,7 @@ export const AdminShopOrders: React.FC<{
                     : selectedOrderDetail.status === 'cancelado'
                     ? 'neutral'
                     : 'pending',
-                venueName: selectedOrderDetail.venueName || 'Sede Narón',
+                venueName: localizeVenueName(selectedOrderDetail.venueName || 'Sede Narón', adminLanguage),
                 paymentMethodLabel:
                   selectedOrderDetail.paymentMethod === 'card'
                     ? 'Tarjeta / TPV'
@@ -3360,7 +3362,7 @@ export const AdminShopOrders: React.FC<{
                 >
                   {realVenues.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.shortName || v.name}
+                      {localizeVenueName(v.shortName || v.name, adminLanguage)}
                     </option>
                   ))}
                 </select>

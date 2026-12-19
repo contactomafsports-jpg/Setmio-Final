@@ -145,7 +145,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
       : booking.startTime.slice(0, 10)
     : '';
 
-  const courtLabel = cleanCourtDisplayName(booking.courtName);
+  const courtLabel = cleanCourtDisplayName(booking.courtName, activeLang);
   const venueLabel = cleanVenueShortName(
     booking.venueShortName || booking.venueName,
     booking.venueId

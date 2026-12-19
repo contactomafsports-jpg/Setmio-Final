@@ -41,7 +41,7 @@ import {
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
-import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
 import { getSetmioCourtPlaceholder } from './SetmioMediaSlot';
 
 interface AdminCourtsManagementProps {
@@ -65,6 +65,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     venues,
     selectedVenueId,
     isConsolidatedView,
+    adminLanguage,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'courts' | 'logs'>(
@@ -373,7 +374,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         <div className="relative h-44 sm:h-48 w-full bg-slate-950 overflow-hidden">
           <img
             src={court.photoUrl || fallbackImg}
-            alt={court.name}
+            alt={localizeCourtName(court.name, adminLanguage)}
             referrerPolicy="no-referrer"
             onError={(e) => {
               e.currentTarget.onerror = null;
@@ -421,7 +422,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           {/* Nombre de la pista */}
           <div className="absolute bottom-3 left-3 right-28 text-white min-w-0">
-            <h3 className="text-base font-bold tracking-tight break-words leading-snug">{court.name}</h3>
+            <h3 className="text-base font-bold tracking-tight break-words leading-snug">{localizeCourtName(court.name, adminLanguage)}</h3>
             <div className="text-xs text-slate-300 truncate">{court.surface}</div>
           </div>
         </div>
@@ -1008,7 +1009,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               >
                 {realVenues.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name}
+                    {localizeVenueName(v.name, adminLanguage)}
                   </option>
                 ))}
               </select>
@@ -1266,7 +1267,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 const label = getVenueLabel(c.venueId, c.venueName);
                 return (
                   <option key={c.id} value={c.id}>
-                    {c.name} {isMultiVenueActive && label ? `— ${label}` : ''}
+                    {localizeCourtName(c.name, adminLanguage)} {isMultiVenueActive && label ? `— ${label}` : ''}
                   </option>
                 );
               })}
@@ -1294,9 +1295,9 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         detailContent={
           deletingCourt ? (
             <div className="space-y-0.5">
-              <div className="font-bold text-[#0B1A2D] dark:text-white">{deletingCourt.name}</div>
+              <div className="font-bold text-[#0B1A2D] dark:text-white">{localizeCourtName(deletingCourt.name, adminLanguage)}</div>
               {deletingCourt.venueName && (
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">{deletingCourt.venueName}</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">{localizeVenueName(deletingCourt.venueName, adminLanguage)}</div>
               )}
             </div>
           ) : undefined

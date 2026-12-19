@@ -2186,8 +2186,8 @@ export const TOURNAMENTS_I18N: Record<AdminLanguageCode, Record<string, string>>
     'tourn.viewBtn': 'Ver competição',
 
     'tourn.kpi.total': 'Total',
-    'tourn.kpi.allVenues': 'Todas as sedes',
-    'tourn.kpi.activeVenue': 'Sede ativa',
+    'tourn.kpi.allVenues': 'Todas as unidades',
+    'tourn.kpi.activeVenue': 'Unidade ativa',
     'tourn.kpi.open': 'Abertas',
     'tourn.kpi.openHint': 'Inscrição aberta',
     'tourn.kpi.playersMale': 'Jogadores',
@@ -2349,7 +2349,7 @@ export const TOURNAMENTS_I18N: Record<AdminLanguageCode, Record<string, string>>
     'tourn.sum.format': 'Formato',
     'tourn.sum.officialBall': 'Bola oficial',
     'tourn.sum.cardTitle': 'Ficha da competição',
-    'tourn.sum.venue': 'Sede',
+    'tourn.sum.venue': 'Unidade',
     'tourn.sum.compFormat': 'Formato de competição',
     'tourn.sum.officialBallColon': 'Bola oficial: {ball}',
     'tourn.sum.entryPrice': 'Preço de inscrição',
@@ -2661,7 +2661,7 @@ export const TOURNAMENTS_I18N: Record<AdminLanguageCode, Record<string, string>>
     'tourn.poster.sharedTitle': 'Cartaz partilhado',
 
     'tourn.doc.title': 'Regulamento Oficial · {title}',
-    'tourn.doc.issuerLabel': 'Sede organizadora',
+    'tourn.doc.issuerLabel': 'Unidade organizadora',
     'tourn.doc.issuerFallback': 'Comité oficial de competição do clube',
     'tourn.doc.recipientLabel': 'Divisão / Ranking',
     'tourn.doc.recipientFallback': 'Circuito Oficial do Clube',
