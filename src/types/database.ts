@@ -443,6 +443,7 @@ export interface PlayerGroupConvocatoria {
   recipientsCount: number;
   sentAt: string;
   channels: ('push' | 'email' | 'whatsapp')[];
+  isTest?: boolean;
 }
 
 export interface TournamentSponsor {

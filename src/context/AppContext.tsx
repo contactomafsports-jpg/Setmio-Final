@@ -3191,7 +3191,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v4', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v3', INITIAL_PLAYER_GROUPS));
-  const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
+  const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => {
+    const loaded = readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS);
+    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_GROUP_CONVOCATORIAS;
+    const loadedIds = new Set(loaded.map((c) => c.id));
+    const missingSeed = INITIAL_GROUP_CONVOCATORIAS.filter((c) => !loadedIds.has(c.id));
+    return missingSeed.length > 0 ? [...loaded, ...missingSeed] : loaded;
+  });
   const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
   useEffect(() => saveDemoState('setmio_demo_shop_products_v2', products), [products]);
 
@@ -4306,10 +4312,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const sendGroupConvocatoria = (convocatoria: Omit<PlayerGroupConvocatoria, 'id' | 'tenantId' | 'sentAt'>) => {
-    const now = 'Ahora mismo';
+    const nowDate = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const now = `${pad(nowDate.getDate())}/${pad(nowDate.getMonth() + 1)}/${nowDate.getFullYear()} · ${pad(nowDate.getHours())}:${pad(nowDate.getMinutes())}`;
     const newConv: PlayerGroupConvocatoria = {
       ...convocatoria,
-      id: `cnv-${Date.now().toString().slice(-5)}`,
+      id: `cnv-${Date.now().toString().slice(-6)}`,
       tenantId: currentTenant.id,
       sentAt: now,
     };
@@ -4318,22 +4326,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveDemoState('setmio_demo_group_convocatorias_v2', next);
       return next;
     });
-    setPlayerGroups((prev) => {
-      const next = prev.map((g) =>
-        g.id === convocatoria.groupId
-          ? {
-              ...g,
-              lastConvocatoriaAt: now,
-              lastConvocatoriaSubject: convocatoria.title,
-            }
-          : g
-      );
-      saveDemoState('setmio_demo_player_groups_v3', next);
-      return next;
-    });
+    if (!convocatoria.isTest) {
+      setPlayerGroups((prev) => {
+        const next = prev.map((g) =>
+          g.id === convocatoria.groupId
+            ? {
+                ...g,
+                lastConvocatoriaAt: now,
+                lastConvocatoriaSubject: convocatoria.title,
+              }
+            : g
+        );
+        saveDemoState('setmio_demo_player_groups_v3', next);
+        return next;
+      });
+    }
     triggerDemoToast(
-      'Convocatoria Lanzada',
-      `Convocatoria enviada con éxito a ${convocatoria.groupName} (${convocatoria.recipientsCount} jugadores notificados con enlace directo).`,
+      convocatoria.isTest ? 'Envío de prueba registrado' : 'Convocatoria Lanzada',
+      convocatoria.isTest
+        ? `Notificación de prueba para ${convocatoria.groupName} (${convocatoria.recipientsCount} ${convocatoria.recipientsCount === 1 ? 'destinatario' : 'destinatarios'}) guardada en el historial.`
+        : `Convocatoria enviada con éxito a ${convocatoria.groupName} (${convocatoria.recipientsCount} ${convocatoria.recipientsCount === 1 ? 'miembro notificado' : 'miembros notificados'} con enlace directo).`,
       'success'
     );
   };

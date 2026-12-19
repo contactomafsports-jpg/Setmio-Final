@@ -624,8 +624,8 @@ export const AdminCustomers: React.FC<{
     maxLevel: '4.00',
   });
 
-  // Estado para gestión masiva de miembros en un grupo
-  const [groupMembersTab, setGroupMembersTab] = useState<'current' | 'bulk'>('current');
+  // Estado para gestión masiva de miembros e historial de notificaciones en un grupo
+  const [groupMembersTab, setGroupMembersTab] = useState<'current' | 'bulk' | 'history'>('current');
   const [bulkMemberSearch, setBulkMemberSearch] = useState('');
   const [selectedBulkMemberNames, setSelectedBulkMemberNames] = useState<string[]>([]);
 
@@ -1072,38 +1072,74 @@ export const AdminCustomers: React.FC<{
     restoreCustomersOriginScroll();
   };
 
+  const formatNotificationChannels = (channels: PlayerGroupConvocatoria['channels']) => {
+    const labels: Record<'push' | 'email' | 'whatsapp', string> = {
+      push: 'App Push',
+      email: 'Email',
+      whatsapp: 'WhatsApp',
+    };
+    const safeChannels: ('push' | 'email' | 'whatsapp')[] =
+      channels && channels.length > 0 ? channels : ['push'];
+    const unique = Array.from(new Set(safeChannels));
+    return unique.map((ch) => labels[ch]).join(' + ');
+  };
+
+  const liveSelectedGroup = selectedGroupForAction
+    ? playerGroups.find((g) => g.id === selectedGroupForAction.id) || selectedGroupForAction
+    : null;
+
+  const selectedGroupNotifications = liveSelectedGroup
+    ? groupConvocatorias.filter((c) => c.groupId === liveSelectedGroup.id)
+    : [];
+
   const handleOpenConvocatoriaModal = (group: PlayerGroup) => {
-    setSelectedGroupForAction(group);
-    setConvocatoriaSubject(`🏆 Convocatoria ${currentTenant.shortName}: Plazas para ${group.name}`);
+    const live = playerGroups.find((g) => g.id === group.id) || group;
+    setSelectedGroupForAction(live);
+    setConvocatoriaSubject(`Convocatoria ${currentTenant.shortName}: Plazas para ${live.name}`);
     setConvocatoriaMessage(
-      `¡Hola! Tenemos plazas disponibles en el club para jugadores de ${group.name}. Reserva tu plaza y confirma antes de que se agoten.`
+      `¡Hola! Tenemos plazas disponibles en el club para jugadores de ${live.name}. Reserva tu plaza y confirma antes de que se agoten.`
     );
-    setConvocatoriaType(group.category === 'academy' ? 'class' : 'match');
+    setConvocatoriaType(live.category === 'academy' ? 'class' : 'match');
     setConvocatoriaUrl(`https://${clubHostname}/partidas`);
     setConvocatoriaChannels(['push', 'email', 'whatsapp']);
     setIsConvocatoriaModalOpen(true);
   };
 
-  const handleSendConvocatoriaSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedGroupForAction) return;
+  const submitGroupNotification = (isTest: boolean) => {
+    if (!liveSelectedGroup) return;
     if (!convocatoriaSubject.trim()) {
-      triggerDemoToast('Asunto Requerido', 'Indica un asunto para la convocatoria.', 'warning');
+      triggerDemoToast('Asunto requerido', 'Indica un asunto para la notificación.', 'warning');
+      return;
+    }
+    if (convocatoriaChannels.length === 0) {
+      triggerDemoToast('Canal requerido', 'Selecciona al menos un canal de envío.', 'warning');
       return;
     }
 
     sendGroupConvocatoria({
-      groupId: selectedGroupForAction.id,
-      groupName: selectedGroupForAction.name,
+      groupId: liveSelectedGroup.id,
+      groupName: liveSelectedGroup.name,
       type: convocatoriaType,
       title: convocatoriaSubject.trim(),
-      message: convocatoriaMessage.trim(),
+      message: convocatoriaMessage.trim() || convocatoriaSubject.trim(),
       actionUrl: convocatoriaUrl.trim(),
-      recipientsCount: selectedGroupForAction.memberCount,
+      recipientsCount: isTest ? 1 : liveSelectedGroup.memberCount,
       channels: convocatoriaChannels,
+      isTest,
     });
 
     setIsConvocatoriaModalOpen(false);
+    setGroupMembersTab('history');
+    setIsGroupMembersModalOpen(true);
+  };
+
+  const handleSendConvocatoriaSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitGroupNotification(false);
+  };
+
+  const handleSendTestConvocatoria = () => {
+    submitGroupNotification(true);
   };
 
   const handleWhatsAppShare = () => {
@@ -1655,6 +1691,7 @@ export const AdminCustomers: React.FC<{
                         type="button"
                         onClick={() => {
                           setSelectedGroupForAction(group);
+                          setGroupMembersTab('current');
                           setIsGroupMembersModalOpen(true);
                         }}
                         className="w-full min-h-[78px] px-3.5 py-3 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer group active:scale-[0.99]"
@@ -1724,29 +1761,44 @@ export const AdminCustomers: React.FC<{
                   </div>
 
                   <div className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
-                    {groupConvocatorias.map((conv) => (
-                      <div key={conv.id} className="py-3 flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <strong className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                              {conv.title}
-                            </strong>
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[10px] text-slate-600 dark:text-slate-300 font-bold shrink-0">
-                              {conv.groupName} ({conv.recipientsCount} socios)
+                    {groupConvocatorias.map((conv) => {
+                      const matchedGroup = playerGroups.find((g) => g.id === conv.groupId);
+                      const isTest = Boolean(conv.isTest);
+                      const recipientSummary = isTest
+                        ? `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'destinatario' : 'destinatarios'} · Prueba`
+                        : matchedGroup && matchedGroup.memberCount !== conv.recipientsCount
+                          ? `${conv.recipientsCount} env. · ahora ${matchedGroup.memberCount}`
+                          : `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'miembro' : 'miembros'}`;
+
+                      return (
+                        <div key={conv.id} className="py-3 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <strong className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                                {conv.title}
+                              </strong>
+                              {isTest && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[10px] text-[#0B1A2D] dark:text-white font-bold shrink-0">
+                                  Prueba
+                                </span>
+                              )}
+                              <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[10px] text-slate-600 dark:text-slate-300 font-bold shrink-0">
+                                {conv.groupName} ({recipientSummary})
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                              {conv.message}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="text-[11px] tabular-nums text-slate-400 block">{conv.sentAt}</span>
+                            <span className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">
+                              {formatNotificationChannels(conv.channels)}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
-                            {conv.message}
-                          </p>
                         </div>
-                        <div className="text-right shrink-0">
-                          <span className="text-[11px] tabular-nums text-slate-400 block">{conv.sentAt}</span>
-                          <span className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                            Push + WhatsApp
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1938,16 +1990,16 @@ export const AdminCustomers: React.FC<{
 
       {/* MODAL 2: LANZAR CONVOCATORIA INSTANTÁNEA (SUSTITUTO DE WHATSAPP) */}
       <AdminTaskSheet
-        isOpen={Boolean(isConvocatoriaModalOpen && selectedGroupForAction)}
+        isOpen={Boolean(isConvocatoriaModalOpen && liveSelectedGroup)}
         onClose={() => setIsConvocatoriaModalOpen(false)}
-        title="Lanzar Convocatoria a Grupo"
+        title="Enviar notificación al grupo"
         subtitle={
-          selectedGroupForAction
-            ? `Destinatario: ${selectedGroupForAction.name} (${selectedGroupForAction.memberCount} socios)`
+          liveSelectedGroup
+            ? `Destinatario: ${liveSelectedGroup.name} (${liveSelectedGroup.memberCount} ${liveSelectedGroup.memberCount === 1 ? 'miembro' : 'miembros'})`
             : undefined
         }
       >
-        {selectedGroupForAction && (
+        {liveSelectedGroup && (
           <form onSubmit={handleSendConvocatoriaSubmit} className="space-y-4">
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
@@ -2074,7 +2126,12 @@ export const AdminCustomers: React.FC<{
               </button>
             </div>
 
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
+            <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+              Tanto el envío al grupo ({liveSelectedGroup.memberCount}{' '}
+              {liveSelectedGroup.memberCount === 1 ? 'miembro' : 'miembros'}) como el envío de prueba (1 destinatario) quedan registrados al momento en el historial del grupo.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => setIsConvocatoriaModalOpen(false)}
@@ -2083,11 +2140,19 @@ export const AdminCustomers: React.FC<{
                 Cancelar
               </button>
               <button
+                type="button"
+                onClick={handleSendTestConvocatoria}
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 dark:bg-[#8B5CF6]/20 dark:hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/35 text-[#0B1A2D] dark:text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                <span>Envío de prueba</span>
+              </button>
+              <button
                 type="submit"
                 className={ADMIN_BTN_PRIMARY}
               >
-                <Send className="w-4 h-4" />
-                <span>Lanzar Convocatoria</span>
+                <Send className="w-4 h-4 shrink-0" />
+                <span>Enviar al grupo</span>
               </button>
             </div>
           </form>
@@ -2096,21 +2161,21 @@ export const AdminCustomers: React.FC<{
 
       {/* MODAL 3: VER Y GESTIONAR MIEMBROS DEL GRUPO (CON GESTIÓN MASIVA) */}
       <AdminTaskSheet
-        isOpen={Boolean(isGroupMembersModalOpen && selectedGroupForAction)}
+        isOpen={Boolean(isGroupMembersModalOpen && liveSelectedGroup)}
         onClose={() => setIsGroupMembersModalOpen(false)}
-        title={selectedGroupForAction?.name || 'Miembros del grupo'}
+        title={liveSelectedGroup?.name || 'Detalle del grupo'}
         subtitle={
-          selectedGroupForAction
-            ? selectedGroupForAction.playerNames.length > 0 &&
-              selectedGroupForAction.playerNames.every(isFemalePlayerName)
-              ? `${selectedGroupForAction.memberCount} jugadoras registradas en la lista`
-              : `${selectedGroupForAction.memberCount} jugadores registrados en la lista`
+          liveSelectedGroup
+            ? liveSelectedGroup.playerNames.length > 0 &&
+              liveSelectedGroup.playerNames.every(isFemalePlayerName)
+              ? `${liveSelectedGroup.memberCount} jugadoras registradas en la lista`
+              : `${liveSelectedGroup.memberCount} ${liveSelectedGroup.memberCount === 1 ? 'miembro registrado' : 'miembros registrados'} en la lista`
             : undefined
         }
       >
-        {selectedGroupForAction && (
+        {liveSelectedGroup && (
           <div className="space-y-4">
-            {/* Sub-tabs: Lista Actual vs Gestión Masiva */}
+            {/* Sub-tabs: Miembros Actuales | Añadir / Quitar | Notificaciones */}
             <AdminHorizontalScroll fadeSurface="card" activeKey={groupMembersTab} trackClassName="flex items-center gap-2">
               <button
                 type="button"
@@ -2121,7 +2186,18 @@ export const AdminCustomers: React.FC<{
                   groupMembersTab === 'current' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                Miembros Actuales ({selectedGroupForAction.playerNames.length})
+                Miembros ({liveSelectedGroup.memberCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={groupMembersTab === 'history'}
+                onClick={() => setGroupMembersTab('history')}
+                className={`${ADMIN_CHIP_BASE} ${
+                  groupMembersTab === 'history' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                }`}
+              >
+                Notificaciones ({selectedGroupNotifications.length})
               </button>
               <button
                 type="button"
@@ -2132,15 +2208,20 @@ export const AdminCustomers: React.FC<{
                   groupMembersTab === 'bulk' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                Añadir / Quitar en Lote
+                Añadir / Quitar
               </button>
             </AdminHorizontalScroll>
 
             {/* TAB 1: Lista de Miembros Actuales */}
             {groupMembersTab === 'current' && (
               <div className="space-y-2 text-xs">
+                {liveSelectedGroup.playerNames.length < liveSelectedGroup.memberCount && (
+                  <p className="px-3 py-2 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                    Mostrando {liveSelectedGroup.playerNames.length} perfiles con ficha de los {liveSelectedGroup.memberCount} miembros totales del grupo.
+                  </p>
+                )}
                 <div className="divide-y divide-slate-200/70 dark:divide-white/10 max-h-72 overflow-y-auto pr-1">
-                  {selectedGroupForAction.playerNames.map((name, idx) => {
+                  {liveSelectedGroup.playerNames.map((name, idx) => {
                     const customer = customerList.find((c) => c.name === name);
                     return (
                       <div key={idx} className="py-2.5 flex items-center justify-between">
@@ -2179,6 +2260,112 @@ export const AdminCustomers: React.FC<{
                 </div>
               </div>
             )}
+
+            {/* TAB HISTORIAL: Notificaciones enviadas al grupo */}
+            {groupMembersTab === 'history' && (() => {
+              const testCount = selectedGroupNotifications.filter((c) => c.isTest).length;
+              return (
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                        {selectedGroupNotifications.length}{' '}
+                        {selectedGroupNotifications.length === 1 ? 'notificación registrada' : 'notificaciones registradas'}
+                        {testCount > 0 ? ` · ${testCount} de prueba` : ''}
+                      </div>
+                      <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                        Tamaño actual del grupo: {liveSelectedGroup.memberCount}{' '}
+                        {liveSelectedGroup.memberCount === 1 ? 'miembro' : 'miembros'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsGroupMembersModalOpen(false);
+                        handleOpenConvocatoriaModal(liveSelectedGroup);
+                      }}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                    >
+                      <Send className="w-3 h-3 shrink-0" />
+                      <span>Nueva</span>
+                    </button>
+                  </div>
+
+                  {selectedGroupNotifications.length === 0 ? (
+                    <div className="py-8 px-4 rounded-[16px] border border-dashed border-[#E5E7EB] dark:border-[#1A314D] text-center space-y-2">
+                      <Bell className="w-6 h-6 text-[#64748B] dark:text-slate-400 mx-auto opacity-70" />
+                      <p className="font-bold text-[#0B1A2D] dark:text-white">
+                        Aún no se han enviado notificaciones a este grupo
+                      </p>
+                      <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                        Los envíos al grupo y los envíos de prueba quedarán registrados aquí.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D] max-h-80 overflow-y-auto pr-1">
+                      {selectedGroupNotifications.map((conv) => {
+                        const isTest = Boolean(conv.isTest);
+                        const matchesCurrentCount = conv.recipientsCount === liveSelectedGroup.memberCount;
+                        const channelLabels = formatNotificationChannels(conv.channels);
+
+                        return (
+                          <div key={conv.id} className="py-3 first:pt-1 space-y-2">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <strong className="font-bold text-[13px] text-[#0B1A2D] dark:text-white leading-snug">
+                                    {conv.title}
+                                  </strong>
+                                  {isTest && (
+                                    <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/35 text-[10px] font-bold text-[#0B1A2D] dark:text-white shrink-0">
+                                      Envío de prueba
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11.5px] text-[#64748B] dark:text-slate-300 leading-relaxed line-clamp-2">
+                                  {conv.message}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#64748B] dark:text-slate-400 tabular-nums">
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                  <Clock className="w-3 h-3 shrink-0" />
+                                  <span>{conv.sentAt}</span>
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[10.5px] whitespace-nowrap">
+                                  {channelLabels}
+                                </span>
+                              </div>
+
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums border ${
+                                  isTest
+                                    ? 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white'
+                                    : matchesCurrentCount
+                                      ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border-[#B7F229]/45 text-[#0B1A2D] dark:text-[#B7F229]'
+                                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                                }`}
+                              >
+                                <Users className="w-3 h-3 shrink-0" />
+                                <span>
+                                  {isTest
+                                    ? `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'destinatario' : 'destinatarios'} · prueba (grupo: ${liveSelectedGroup.memberCount})`
+                                    : matchesCurrentCount
+                                      ? `${conv.recipientsCount} ${conv.recipientsCount === 1 ? 'miembro' : 'miembros'}`
+                                      : `${conv.recipientsCount} env. · grupo actual: ${liveSelectedGroup.memberCount}`}
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* TAB 2: Gestión y Selección Múltiple de Miembros */}
             {groupMembersTab === 'bulk' && (
@@ -2224,7 +2411,7 @@ export const AdminCustomers: React.FC<{
                   {customerList
                     .filter((c) => !bulkMemberSearch || c.name.toLowerCase().includes(bulkMemberSearch.toLowerCase()))
                     .map((cust) => {
-                      const isAlreadyInGroup = selectedGroupForAction.playerNames.includes(cust.name);
+                      const isAlreadyInGroup = liveSelectedGroup.playerNames.includes(cust.name);
                       const isChecked = selectedBulkMemberNames.includes(cust.name);
 
                       return (
@@ -2295,8 +2482,9 @@ export const AdminCustomers: React.FC<{
               <button
                 type="button"
                 onClick={() => {
+                  const target = liveSelectedGroup;
                   setIsGroupMembersModalOpen(false);
-                  handleOpenConvocatoriaModal(selectedGroupForAction);
+                  handleOpenConvocatoriaModal(target);
                 }}
                 className={ADMIN_BTN_PRIMARY}
               >
@@ -2307,7 +2495,7 @@ export const AdminCustomers: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    const target = selectedGroupForAction;
+                    const target = liveSelectedGroup;
                     setIsGroupMembersModalOpen(false);
                     handleOpenEditGroup(target);
                   }}
@@ -2320,7 +2508,7 @@ export const AdminCustomers: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    const target = selectedGroupForAction;
+                    const target = liveSelectedGroup;
                     setIsGroupMembersModalOpen(false);
                     setGroupToDelete(target);
                   }}
