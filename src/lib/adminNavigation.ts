@@ -194,38 +194,10 @@ export function getAdminNavConfig(
 
     secondaryItems = [
       {
-        id: 'courts_management',
-        label: adminT(language, 'page.courts.title'),
-        icon: Layers,
-        desc: adminT(language, 'nav.courts.desc'),
-        isPrimary: false,
-      },
-      {
         id: 'customers',
         label: adminT(language, 'nav.customers.label'),
         icon: Users,
         desc: adminT(language, 'nav.customers.desc'),
-        isPrimary: false,
-      },
-      {
-        id: 'tournaments',
-        label: adminT(language, 'nav.tournaments.label'),
-        icon: Trophy,
-        desc: adminT(language, 'nav.tournaments.desc'),
-        isPrimary: false,
-      },
-      {
-        id: 'shop',
-        label: adminT(language, 'nav.shop_orders.label'),
-        icon: ShoppingBag,
-        desc: adminT(language, 'nav.shop_orders.desc'),
-        isPrimary: false,
-      },
-      {
-        id: 'ai_agent',
-        label: adminT(language, 'nav.ai_agent.label'),
-        icon: Bot,
-        desc: adminT(language, 'nav.ai_agent.desc'),
         isPrimary: false,
       },
     ];

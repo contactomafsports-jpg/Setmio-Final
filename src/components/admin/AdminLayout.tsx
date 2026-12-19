@@ -92,8 +92,16 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     return () => window.removeEventListener('keydown', handleKey);
   }, [isProfileModalOpen]);
 
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage);
+
   useEffect(() => {
     const root = document.documentElement;
+    if (navConfig.isReception) {
+      root.style.removeProperty('--color-primary');
+      root.style.removeProperty('--color-secondary');
+      root.style.removeProperty('--color-accent');
+      return;
+    }
     const branding = currentTenant.branding;
     root.style.setProperty('--color-primary', branding?.primaryColor || '#0B1A2D');
     root.style.setProperty('--color-secondary', branding?.secondaryColor || '#64748B');
@@ -103,9 +111,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
       root.style.removeProperty('--color-secondary');
       root.style.removeProperty('--color-accent');
     };
-  }, [currentTenant.branding]);
-
-  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage);
+  }, [currentTenant.branding, navConfig.isReception]);
   const activeClubLanguages = getClubActiveLanguages(currentTenant);
   const isClubAdmin = currentTenant?.type === 'PADEL_CLUB';
   const {
@@ -206,7 +212,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               <SetmioLogo variant="symbol" size="sm" />
               <div className="min-w-0">
                 <div className="font-extrabold text-xs text-[#0B1A2D] dark:text-white truncate tracking-tight">
-                  {isReception ? 'Recepción' : roleTitle}
+                  {isReception ? 'Setmio · Recepción' : roleTitle}
                 </div>
                 <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase tracking-wider truncate">
                   {isReception ? 'Mostrador operativo' : roleSubtitle}
@@ -529,7 +535,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           return true;
         }}
         title={adminT(adminLanguage, 'nav.more')}
-        subtitle={adminT(adminLanguage, 'nav.moreModulesTitle')}
+        subtitle={navConfig.isReception ? 'Mostrador operativo' : adminT(adminLanguage, 'nav.moreModulesTitle')}
       >
         <div className={ADMIN_DIVIDER_LIST_CLASS}>
           {moreListItems.map((tab) => {
@@ -877,8 +883,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
 };
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
-  const { adminTab, currentTenant, currentUser, isMultiVenue, venues } = useApp();
-  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
+  const { adminTab, currentTenant, currentUser, isMultiVenue, venues, adminLanguage } = useApp();
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage);
   const primaryTabIds = navConfig.primaryItems.slice(0, 4).map((item) => item.id);
 
   return (

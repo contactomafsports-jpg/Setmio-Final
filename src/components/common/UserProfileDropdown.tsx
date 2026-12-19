@@ -184,6 +184,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
   const displayUserName = isClubAdminVariant
     ? formatAdminUserDisplayName(currentUser.name, currentUser.role, adminLanguage)
+    : variant === 'coach' && currentTenant?.type === 'PADEL_CLUB'
+    ? formatAdminUserDisplayName(currentUser.name, currentUser.role, 'es')
     : currentUser.name;
 
   const userInitials = currentUser.name

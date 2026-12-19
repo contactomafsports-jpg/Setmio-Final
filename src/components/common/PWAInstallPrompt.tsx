@@ -15,7 +15,10 @@ export const PWAInstallPrompt: React.FC = () => {
   });
   const [hasScrolledPastHero, setHasScrolledPastHero] = useState(false);
 
-  const isPublicCorporate = isCorporateLanding && currentView === 'public';
+  const isPublicCorporate =
+    (isCorporateLanding && currentView === 'public') ||
+    currentView === 'admin' ||
+    currentView === 'coach';
 
   useEffect(() => {
     if (!isPublicCorporate) {

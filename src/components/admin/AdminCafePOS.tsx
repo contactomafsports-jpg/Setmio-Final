@@ -3668,32 +3668,34 @@ export const AdminCafePOS: React.FC<{
               ]}
             />
 
-            <div className="space-y-1.5 pt-1">
-              <label
-                htmlFor="pos-payment-filter-date"
-                className={ADMIN_FORM_LABEL_CLASS}
-              >
-                {pt('pos.payments.filterDateSpecific')}
-              </label>
-              <input
-                id="pos-payment-filter-date"
-                type="date"
-                value={
-                  draftPaymentDate === 'today'
-                    ? getTodayIso()
-                    : draftPaymentDate === 'yesterday'
-                    ? getRelativeIsoDate(-1)
-                    : draftPaymentDate === 'all'
-                    ? ''
-                    : draftPaymentDate
-                }
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setDraftPaymentDate(val || 'all');
-                }}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
-            </div>
+            {!isReception && (
+              <div className="space-y-1.5 pt-1">
+                <label
+                  htmlFor="pos-payment-filter-date"
+                  className={ADMIN_FORM_LABEL_CLASS}
+                >
+                  {pt('pos.payments.filterDateSpecific')}
+                </label>
+                <input
+                  id="pos-payment-filter-date"
+                  type="date"
+                  value={
+                    draftPaymentDate === 'today'
+                      ? getTodayIso()
+                      : draftPaymentDate === 'yesterday'
+                      ? getRelativeIsoDate(-1)
+                      : draftPaymentDate === 'all'
+                      ? ''
+                      : draftPaymentDate
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDraftPaymentDate(val || 'all');
+                  }}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            )}
           </div>
         </AdminFilterFormPage>
       )}

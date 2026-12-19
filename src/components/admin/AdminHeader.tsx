@@ -11,7 +11,7 @@ import {
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { OfficialFlag } from '../common/OfficialFlag';
-import { getAdminNavConfig } from '../../lib/adminNavigation';
+import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
 import { adminT, getClubActiveLanguages } from '../../lib/adminI18n';
 import { getDemoRoleOptions } from '../../lib/demoRoles';
 import { SetmioLogo } from '../common/SetmioLogo';
@@ -62,6 +62,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues, adminLanguage);
   const { isReception } = navConfig;
+  const canOpenAiAgent = canAccessAdminTab('ai_agent', navConfig);
   const activeClubLanguages = getClubActiveLanguages(currentTenant);
 
   const scopedRoleOptions = getDemoRoleOptions({
@@ -265,16 +266,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* Notificaciones */}
         <NotificationsPopover variant="admin" />
 
-        {/* Acceso directo al chat de gestión del Agente IA */}
-        <button
-          type="button"
-          onClick={openAdminAiChat}
-          className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer relative shrink-0 text-[#8B5CF6] hover:bg-[#8B5CF6]/10 active:scale-95"
-          title={adminT(adminLanguage, 'nav.ai_agent.label')}
-          aria-label={adminT(adminLanguage, 'nav.openAiAgent')}
-        >
-          <Sparkles className="w-[18px] h-[18px]" />
-        </button>
+        {/* Acceso directo al chat de gestión del Agente IA (solo roles autorizados) */}
+        {canOpenAiAgent && (
+          <button
+            type="button"
+            onClick={openAdminAiChat}
+            className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer relative shrink-0 text-[#8B5CF6] hover:bg-[#8B5CF6]/10 active:scale-95"
+            title={adminT(adminLanguage, 'nav.ai_agent.label')}
+            aria-label={adminT(adminLanguage, 'nav.openAiAgent')}
+          >
+            <Sparkles className="w-[18px] h-[18px]" />
+          </button>
+        )}
 
         {/* Cuenta / Perfil (único lugar del header donde se muestra club/cuenta) */}
         <UserProfileDropdown

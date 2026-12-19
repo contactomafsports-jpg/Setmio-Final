@@ -132,6 +132,25 @@ export function App() {
       blockedRedirectKeyRef.current = null;
       return;
     }
+    if (currentTenant.type === 'PADEL_CLUB' && currentUser?.role === 'COACH') {
+      const guardKey = `COACH:${window.location.pathname}`;
+      setCurrentView('coach');
+      if (typeof window !== 'undefined') {
+        const coachHomePath = `/club/${currentTenant.slug}/profesor`;
+        if (window.location.pathname !== coachHomePath) {
+          window.history.replaceState({}, '', coachHomePath);
+        }
+      }
+      if (blockedRedirectKeyRef.current !== guardKey) {
+        blockedRedirectKeyRef.current = guardKey;
+        triggerDemoToast(
+          'Acceso restringido',
+          'Esta sección no está disponible para el perfil de profesor.',
+          'warning'
+        );
+      }
+      return;
+    }
     if (!canAccessAdminTab(adminTab, adminNavConfig)) {
       const guardKey = `${currentUser?.role || 'anon'}:${adminTab}`;
       setAdminTab('dashboard');
@@ -159,7 +178,9 @@ export function App() {
     adminNavConfig,
     currentUser?.role,
     currentTenant.slug,
+    currentTenant.type,
     setAdminTab,
+    setCurrentView,
     triggerDemoToast,
   ]);
 
@@ -285,13 +306,19 @@ export function App() {
       return;
     }
     if (currentView === 'coach') {
+      const coachPersona = currentUser?.name?.split(' (')[0] || 'Laura Senra';
       document.title =
         currentTenant.type === 'PADEL_CLUB'
-          ? `Setmio — Panel de Profesor (${clubName})`
+          ? `Setmio — Profesor · ${coachPersona} (${clubName})`
           : `Setmio Coach — ${clubName}`;
       return;
     }
     if (currentView === 'admin') {
+      if (currentTenant.type === 'PADEL_CLUB' && currentUser?.role === 'RECEPTION') {
+        const receptionPersona = currentUser?.name?.split(' (')[0] || 'Iván Gómez';
+        document.title = `Setmio — Recepción · ${receptionPersona} (${clubName})`;
+        return;
+      }
       document.title = isAdminBrandRole
         ? `Setmio Pro — ${clubName}`
         : `${clubName} — Gestión del Club`;
@@ -305,6 +332,7 @@ export function App() {
     currentTenant?.name,
     currentTenant?.type,
     currentUser?.role,
+    currentUser?.name,
     publicPage,
     adminTab,
     routePath,
@@ -421,7 +449,7 @@ export function App() {
           else if (remaining.includes('/pistas') || remaining.includes('/domotica')) setAdminTab('courts_management');
           else if (remaining.includes('/tpv/productos/nuevo') || remaining.includes('/pos/productos/nuevo')) setAdminTab('new_cafe_product');
           else if (remaining.includes('/tpv') || remaining.includes('/pos') || remaining.includes('/caja')) setAdminTab('pos_cafe');
-          else if (remaining.includes('/facturacion')) setAdminTab('invoicing');
+          else if (remaining.includes('/facturacion') || remaining.includes('/ingresos')) setAdminTab('invoicing');
           else if (remaining.includes('/escuela')) setAdminTab('academy');
           else if (remaining.includes('/torneos') || remaining.includes('/competiciones')) setAdminTab('tournaments');
           else if (remaining.includes('/tienda/productos/nuevo')) setAdminTab('new_product');
@@ -707,6 +735,8 @@ export function App() {
       if (
         pathname === '/gestion/facturacion' ||
         pathname === '/admin/facturacion' ||
+        pathname === '/gestion/ingresos' ||
+        pathname === '/admin/ingresos' ||
         pathname === '/admin/pagos' ||
         pathname === '/gestion/pagos' ||
         pathname.startsWith('/admin/facturacion/') ||
@@ -1284,8 +1314,8 @@ export function App() {
     </AppErrorBoundary>
   )}
 
-      {/* 3. Floating AI Agent (Draggable, session memory, tenant branded) */}
-      {currentView !== 'admin' && <DraggableAIAgent />}
+      {/* 3. Floating AI Agent (Draggable, session memory, tenant branded on public/player views) */}
+      {currentView !== 'admin' && currentView !== 'coach' && <DraggableAIAgent />}
 
       {/* 4. WhatsApp Floating CTA button */}
       <WhatsAppFloat />

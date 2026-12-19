@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { NotificationItem } from '../../types/database';
 import { adminT, localizeAdminDemoText } from '../../lib/adminI18n';
+import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
 import {
   Bell,
   CheckCheck,
@@ -32,7 +33,35 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     setCurrentView,
     setAdminTab,
     adminLanguage,
+    currentTenant,
+    currentUser,
+    isMultiVenue,
+    getAccessibleVenues,
   } = useApp();
+
+  const navConfig = getAdminNavConfig(
+    currentTenant,
+    currentUser,
+    isMultiVenue,
+    getAccessibleVenues(),
+    variant === 'admin' ? adminLanguage : undefined
+  );
+  const isClubStaffCoach = variant === 'coach' && currentTenant.type === 'PADEL_CLUB';
+  const canOpenSettings =
+    variant === 'player' ||
+    (!isClubStaffCoach && canAccessAdminTab('settings', navConfig));
+  const resolveNotifOrigin = (notif: NotificationItem) =>
+    (notif.originSection || (
+      notif.type === 'booking' ? 'agenda' :
+      notif.type === 'match' ? 'matches' :
+      notif.type === 'tournament' ? 'tournaments' :
+      notif.type === 'payment' ? 'pos_cafe' :
+      'agenda'
+    )) as any;
+  const canJumpToNotification = (notif: NotificationItem) => {
+    if (isClubStaffCoach) return false;
+    return canAccessAdminTab(resolveNotifOrigin(notif), navConfig);
+  };
 
   const nt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
     variant === 'admin'
@@ -384,22 +413,24 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
               )}
             </div>
 
-            {/* Footer: Acceso a Preferencias de Notificación */}
-            <div className="p-2.5 border-t border-slate-100 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] flex items-center justify-between shrink-0">
-              <button
-                type="button"
-                onClick={handleOpenPreferences}
-                className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 ${variant === 'admin' ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-[#0B1A2D] dark:text-slate-200 hover:border-[#B7F229] dark:hover:text-[#B7F229] transition text-xs font-bold cursor-pointer shadow-2xs`}
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>
-                  {variant === 'player'
-                    ? nt('notif.configurePlayer')
-                    : nt('notif.configureClub')}
-                </span>
-                <ExternalLink className="w-3 h-3 opacity-60" />
-              </button>
-            </div>
+            {/* Footer: Acceso a Preferencias de Notificación (solo roles autorizados) */}
+            {canOpenSettings && (
+              <div className="p-2.5 border-t border-slate-100 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] flex items-center justify-between shrink-0">
+                <button
+                  type="button"
+                  onClick={handleOpenPreferences}
+                  className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 ${variant === 'admin' ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-[#0B1A2D] dark:text-slate-200 hover:border-[#B7F229] dark:hover:text-[#B7F229] transition text-xs font-bold cursor-pointer shadow-2xs`}
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>
+                    {variant === 'player'
+                      ? nt('notif.configurePlayer')
+                      : nt('notif.configureClub')}
+                  </span>
+                  <ExternalLink className="w-3 h-3 opacity-60" />
+                </button>
+              </div>
+            )}
           </div>
         </>
       )}
@@ -532,14 +563,16 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   {nt('dialog.close')}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleDirectAction(selectedNotification)}
-                  className={`w-full sm:w-auto px-6 py-2.5 ${variant === 'admin' ? 'min-h-[48px] rounded-full' : 'rounded-xl'} bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95`}
-                >
-                  <span>{getActionInfo(selectedNotification).label}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </button>
+                {canJumpToNotification(selectedNotification) && (
+                  <button
+                    type="button"
+                    onClick={() => handleDirectAction(selectedNotification)}
+                    className={`w-full sm:w-auto px-6 py-2.5 ${variant === 'admin' ? 'min-h-[48px] rounded-full' : 'rounded-xl'} bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95`}
+                  >
+                    <span>{getActionInfo(selectedNotification).label}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                )}
               </div>
             </div>
           </div>,
