@@ -22,6 +22,18 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/branding/setmio-icon-192.png" />
     <link rel="preload" as="image" href="/media/hero.jpg" fetchpriority="high" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <style>
+      #setmio-boot-cover { display: none; }
+      html.setmio-boot, html.setmio-boot body { background-color: #0B1A2D !important; }
+      html.setmio-boot #setmio-boot-cover {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background-color: #0B1A2D;
+        pointer-events: none;
+      }
+    </style>
     <script>
       (function () {
         try {
@@ -33,8 +45,14 @@
             root.classList.add('dark');
           }
           var path = window.location.pathname || '/';
-          var isHome = path === '/' || /^\/(es|gl|en|pt|fr|de|it|ca|eu|va|ar)\/?$/.test(path);
-          var preloadHref = isHome || isDark
+          var isHome = path === '/' || /^\/(es|es-AR|gl|en|pt|fr|de|it|ca|eu|va|ar)\/?$/.test(path);
+          var isStandalone =
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true;
+          if (isHome || isStandalone) {
+            root.classList.add('setmio-boot');
+          }
+          var preloadHref = isHome || isStandalone || isDark
             ? '/branding/setmio-horizontal-white.png'
             : '/branding/setmio-horizontal-navy.png';
           var link = document.createElement('link');
@@ -48,7 +66,7 @@
     </script>
   </head>
   <body class="bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white antialiased selection:bg-[#B7F229] selection:text-[#0B1A2D] transition-colors duration-200">
-    <div id="root"></div>
+    <div id="root"><div id="setmio-boot-cover" aria-hidden="true"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

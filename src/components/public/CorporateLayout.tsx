@@ -200,11 +200,17 @@ export function CorporateLayout({
   const isHomeRoute = !isAuthRoute && publicPage === 'home';
   const [introStage] = useState<PublicIntroStage>(() => resolveInitialPublicIntro(isHomeRoute));
   const [showSplash, setShowSplash] = useState<boolean>(() => introStage === 'splash');
-  const handleSplashDone = useCallback(() => setShowSplash(false), []);
+  const handleSplashDone = useCallback(() => {
+    setShowSplash(false);
+    document.documentElement.classList.remove('setmio-boot');
+  }, []);
 
   useEffect(() => {
     markPublicIntroPlayed();
-  }, []);
+    if (!showSplash) {
+      document.documentElement.classList.remove('setmio-boot');
+    }
+  }, [showSplash]);
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
   const isDemoRoute =
