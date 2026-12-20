@@ -32,6 +32,7 @@ import {
   MapPin,
   CalendarCheck,
   Check,
+  Plus,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
 import { OpenMatchesView } from '../public/OpenMatchesView';
@@ -78,6 +79,90 @@ const INITIAL_CLUB_FRIENDS: ClubFriend[] = [
   { id: 'f-david', name: 'David Castro', level: 3.75, position: 'Ambas', matchesTogether: 7, status: 'in_match' },
   { id: 'f-diego', name: 'Diego Soto', level: 3.9, position: 'Drive', matchesTogether: 6, status: 'offline' },
 ];
+
+const PlayerHorizontalScroll: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  trackClassName?: string;
+  ariaLabel?: string;
+  role?: string;
+  surfaceClass?: 'bar' | 'page';
+}> = ({
+  children,
+  className = '',
+  trackClassName = '',
+  ariaLabel,
+  role,
+  surfaceClass = 'bar',
+}) => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+
+  const updateFades = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 4);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    updateFades();
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => updateFades();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateFades);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', updateFades);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      ro?.disconnect();
+      window.removeEventListener('resize', updateFades);
+    };
+  }, [children]);
+
+  const fadeLeft =
+    surfaceClass === 'page'
+      ? 'from-[#F5F7F8] via-[#F5F7F8]/95 via-40% to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95'
+      : 'from-white via-white/95 via-40% to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95';
+  const fadeRight =
+    surfaceClass === 'page'
+      ? 'from-[#F5F7F8] via-[#F5F7F8]/95 via-40% to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95'
+      : 'from-white via-white/95 via-40% to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95';
+
+  return (
+    <div className={`relative min-w-0 flex-1 ${className}`}>
+      <div
+        ref={scrollRef}
+        role={role}
+        aria-label={ariaLabel}
+        className={`overflow-x-auto hide-scrollbar overscroll-x-contain ${trackClassName}`}
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r ${fadeLeft} transition-opacity duration-150 ${
+          canLeft ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l ${fadeRight} flex items-center justify-end pr-0.5 transition-opacity duration-150 ${
+          canRight ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <span className="w-5 h-5 rounded-full flex items-center justify-center bg-white/95 dark:bg-[#0E2239]/95 border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 shadow-2xs">
+          <ChevronRight className="w-3 h-3 stroke-[2.2]" />
+        </span>
+      </div>
+    </div>
+  );
+};
 
 export const WhiteLabelPlayerView: React.FC = () => {
   const {
@@ -277,6 +362,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
     window.addEventListener('popstate', syncFromPath);
     return () => window.removeEventListener('popstate', syncFromPath);
   }, []);
+
+  const [failedProductIds, setFailedProductIds] = useState<Record<string, boolean>>({});
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
 
   const pt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
     playerT(adminLanguage, key, params, fallback);
@@ -480,8 +568,16 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
   const roleSubtitle = isStudentTenant ? pt('banner.studentRole') : pt('banner.playerRole');
 
-  const primaryBtnClass =
-    'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] hover:opacity-92 transition active:scale-[0.98] cursor-pointer';
+  // Admin-aligned button hierarchy: primary lime stays IDENTICAL in light & dark modes
+  const primaryActionBtnClass =
+    'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border border-[var(--club-accent)] hover:brightness-95 transition active:scale-[0.98] cursor-pointer';
+  const secondaryNavyBtnClass =
+    'bg-[var(--club-brand-dark)] hover:brightness-110 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-white border border-[var(--club-brand-dark)] dark:border-[#1A314D] transition active:scale-[0.98] cursor-pointer';
+  const secondaryOutlineBtnClass =
+    'bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] transition active:scale-[0.98] cursor-pointer';
+  const activeTabChipClass =
+    'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)] transition cursor-pointer';
+  const primaryBtnClass = primaryActionBtnClass;
   const emphasisTextClass =
     'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
   const iconTintClass =
@@ -521,6 +617,15 @@ export const WhiteLabelPlayerView: React.FC = () => {
     activeTab === 'profile' ||
     activeTab === 'notifications';
 
+  const activeDockIndex = moreSheetOpen
+    ? 4
+    : isSecondaryTabActive
+      ? 4
+      : Math.max(
+          0,
+          mobileDockTabs.findIndex((t) => t.id === activeTab)
+        );
+
   const filteredFriends = friends.filter((f) => {
     const matchesSearch = f.name.toLowerCase().includes(friendSearch.toLowerCase());
     const matchesPos = friendPos === 'all' || f.position === friendPos;
@@ -534,7 +639,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     <div
       data-club-whitelabel="true"
       style={getClubThemeCssVars(currentTenant.branding)}
-      className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10 transition-colors duration-200 w-full max-w-full overflow-x-hidden"
+      className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10 transition-colors duration-200 w-full max-w-full overflow-x-hidden"
     >
       {/* Discreet preview chrome bar (outside the player app UI) */}
       <aside
@@ -651,18 +756,19 @@ export const WhiteLabelPlayerView: React.FC = () => {
         </div>
       </div>
 
-      {/* Persistent Multi-Venue Selector (shown on play/booking/match views for multi-venue clubs) */}
+      {/* Persistent Multi-Venue Selector with scroll-edge fade gradients */}
       {showVenueSelector &&
         (activeTab === 'overview' ||
           activeTab === 'booking' ||
           activeTab === 'matches' ||
           activeTab === 'my-bookings') && (
-          <div className="bg-white/80 dark:bg-[#0B1A2D]/80 border-b border-[#E5E7EB]/85 dark:border-[#1A314D]">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div
+          <div className="bg-white dark:bg-[#0B1A2D] border-b border-[#E5E7EB]/85 dark:border-[#1A314D]">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2.5">
+              <PlayerHorizontalScroll
                 role="group"
-                aria-label={pt('venues.ariaLabel')}
-                className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 sm:pb-0 -mx-1 px-1"
+                ariaLabel={pt('venues.ariaLabel')}
+                surfaceClass="bar"
+                trackClassName="flex items-center gap-1.5 pr-8"
               >
                 <button
                   type="button"
@@ -670,8 +776,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   aria-pressed={selectedVenueIds.length === 0}
                   className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border transition cursor-pointer ${
                     selectedVenueIds.length === 0
-                      ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
-                      : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)]/50 dark:hover:border-[var(--club-emphasis-dark)]/50'
+                      ? activeTabChipClass
+                      : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[var(--club-emphasis-dark)]/50'
                   }`}
                 >
                   {selectedVenueIds.length === 0 && <Check className="w-3.5 h-3.5 shrink-0" />}
@@ -688,8 +794,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       aria-pressed={isSelected}
                       className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border transition cursor-pointer ${
                         isSelected
-                          ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
-                          : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)]/50 dark:hover:border-[var(--club-emphasis-dark)]/50'
+                          ? activeTabChipClass
+                          : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[var(--club-emphasis-dark)]/50'
                       }`}
                     >
                       {isSelected ? (
@@ -701,11 +807,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </button>
                   );
                 })}
-              </div>
+              </PlayerHorizontalScroll>
 
               {selectedVenueIds.length > 0 && (
-                <div className="flex items-center gap-2 shrink-0 text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                  <span className="tabular-nums">
+                <div className="hidden sm:flex items-center gap-2 shrink-0 text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                  <span>
                     {selectedVenueIds.length === 1
                       ? pt('venues.selectedOne')
                       : pt('venues.selectedMany', { count: selectedVenueIds.length })}
@@ -718,25 +824,85 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
-        {/* INICIO — Play-first, low-density consumer home */}
+        {/* INICIO — Admin-aligned consumer home: crisp greeting, 1 lime CTA + navy pill + 4 circular actions, compact next booking card */}
         {activeTab === 'overview' && (
-          <div className="space-y-6 animate-in fade-in duration-150">
-            {/* Compact Greeting */}
-            <header className="space-y-1">
-              <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight">
-                {pt('home.greeting', { name: firstName })}
-              </h1>
-              <p className="text-[13.5px] font-medium text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
-                <span>{clubName}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{pt('home.levelMeta', { level: formatLevel(currentUser.playLevel) })}</span>
-              </p>
+          <div className="space-y-6 sm:space-y-7 animate-in fade-in duration-150">
+            {/* Greeting header matching ClubDashboard */}
+            <header className="flex items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                  {clubName}
+                </div>
+                <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight">
+                  {pt('home.greeting', { name: firstName })}
+                </h1>
+                <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {pt('home.levelMeta', { level: formatLevel(currentUser.playLevel) })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTab('my-bookings')}
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+                title={pt('nav.myBookings')}
+                aria-label={pt('nav.myBookings')}
+              >
+                <CalendarCheck className="w-5 h-5" />
+              </button>
             </header>
 
-            {/* Pending Split Payment Reminder (only shown if player has an unpaid share) */}
+            {/* Acciones rápidas: exact admin hierarchy (1 lime CTA + 1 navy secondary + 4 circular shortcuts) */}
+            <section className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigateTab('booking')}
+                  className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full font-bold text-[14px] tracking-tight whitespace-nowrap ${primaryActionBtnClass}`}
+                >
+                  <Plus className="w-4 h-4 stroke-2 shrink-0" />
+                  <span>{pt('home.bookCourt')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('matches')}
+                  className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full font-bold text-[14px] tracking-tight whitespace-nowrap ${secondaryNavyBtnClass}`}
+                >
+                  <Users className="w-4 h-4 shrink-0 text-[var(--club-emphasis-dark)]" />
+                  <span>{pt('home.openMatches')}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-4 gap-3 text-center pt-1">
+                {[
+                  { id: 'academy' as const, icon: GraduationCap, label: pt('nav.school') },
+                  { id: 'shop' as const, icon: ShoppingBag, label: pt('nav.shop') },
+                  { id: 'my-bookings' as const, icon: CalendarCheck, label: pt('nav.myBookings') },
+                  { id: 'tournaments' as const, icon: Trophy, label: pt('nav.tournaments') },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTab(item.id)}
+                      className="flex flex-col items-center group cursor-pointer select-none min-w-0"
+                    >
+                      <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-150 group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                        <Icon className="w-6 h-6" strokeWidth={1.9} />
+                      </div>
+                      <span className="text-[12px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-1.5 tracking-tight truncate max-w-full">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Pending Split Payment Reminder */}
             {userPendingMatch && (
-              <section className="rounded-[20px] bg-amber-50 dark:bg-amber-950/35 border border-amber-300/80 dark:border-amber-700/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1 min-w-0">
+              <section className="rounded-[20px] bg-amber-50 dark:bg-amber-950/35 border border-amber-300/80 dark:border-amber-700/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0">
                   <div className="text-[13px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                     <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{pt('home.pendingPaymentTitle')}</span>
@@ -752,9 +918,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigateTab('matches')}
-                  className={`min-h-[44px] px-5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 ${primaryBtnClass}`}
+                  className={`min-h-[40px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 ${secondaryNavyBtnClass}`}
                 >
-                  <CreditCard className="w-4 h-4 shrink-0" />
+                  <CreditCard className="w-3.5 h-3.5 shrink-0 text-[var(--club-emphasis-dark)]" />
                   <span className="tabular-nums">
                     {pt('home.payShare', { amount: formatMoney(getMatchPerPlayerPrice(userPendingMatch)) })}
                   </span>
@@ -762,138 +928,135 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </section>
             )}
 
-            {/* Focal Anchor: Highlighted Next Booking or Next Match (with date, time, court, venue) */}
+            {/* Compact Dark Navy Next Booking / Next Match Card (zero empty half) */}
             {nextActivity ? (
               nextActivity.kind === 'booking' ? (
-                <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 space-y-5 shadow-[0_10px_30px_rgba(11,26,45,0.14)]">
+                <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)]">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
                       <CalendarCheck className="w-4 h-4 shrink-0" />
                       <span>{pt('home.nextBooking')}</span>
                     </div>
-                    <span className="text-[11px] font-bold text-white/85">
+                    <span className="text-[11px] font-semibold text-white/80">
                       {nextActivity.booking.status === 'pending'
                         ? pt('home.nextBookingPending')
                         : pt('home.nextBookingActive')}
                     </span>
                   </div>
 
-                  <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${showVenueSelector ? 'sm:grid-cols-2 lg:grid-cols-5' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.court')}</div>
-                      <div className="text-[16px] font-extrabold text-white mt-0.5 leading-snug">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-[18px] font-extrabold text-white leading-tight truncate">
                         {nextActivity.booking.courtName}
                       </div>
-                    </div>
-                    {showVenueSelector && (
-                      <div>
-                        <div className="text-xs text-white/65">{pt('home.venue')}</div>
-                        <div className="text-[14px] font-bold text-white/95 mt-1 leading-snug flex items-start gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--club-emphasis-dark)]" />
-                          <span className="truncate">{nextActivity.venueLabel}</span>
-                        </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
+                        <span className="font-mono font-semibold text-[var(--club-emphasis-dark)]">
+                          {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
+                        </span>
+                        {showVenueSelector && (
+                          <>
+                            <span aria-hidden="true" className="text-white/35">·</span>
+                            <span className="inline-flex items-center gap-1 text-white/85 truncate">
+                              <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
+                              <span>{nextActivity.venueLabel}</span>
+                            </span>
+                          </>
+                        )}
                       </div>
-                    )}
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.schedule')}</div>
-                      <div className="text-[14px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
-                        {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
-                      </div>
                     </div>
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.perPlayer')}</div>
-                      <div className="text-[16px] font-extrabold font-mono tabular-nums text-white mt-0.5">
+                    <div className="text-right shrink-0">
+                      <div className="text-[20px] font-extrabold font-mono tabular-nums text-white leading-none">
                         {formatMoney(getBookingPerPlayerPrice(nextActivity.booking))}
                       </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.pin')}</div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="font-mono font-extrabold text-base tabular-nums tracking-wider text-white">
-                          {showUpcomingPin ? (nextActivity.booking.accessPin || '4829#') : '••••'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowUpcomingPin((prev) => !prev)}
-                          className="min-h-[30px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
-                          aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
-                        >
-                          {showUpcomingPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          <span>{showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}</span>
-                        </button>
-                      </div>
+                      <div className="text-[11px] text-white/65 mt-1">{pt('home.perPlayer')}</div>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => navigateTab('my-bookings')}
-                      className="text-xs font-semibold text-white/85 hover:text-white underline-offset-4 hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
-                    >
-                      <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
-                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowDetailPin(false);
-                        setBookingDetail(nextActivity.booking);
-                      }}
-                      className="min-h-[42px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer shrink-0 active:scale-[0.98]"
-                    >
-                      <span>{pt('home.viewBooking')}</span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                    </button>
+                  <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-white/65">{pt('home.pin')}:</span>
+                      <span className="font-mono font-extrabold text-[13px] tabular-nums tracking-wider text-white">
+                        {showUpcomingPin ? (nextActivity.booking.accessPin || '4829#') : '••••'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowUpcomingPin((prev) => !prev)}
+                        className="min-h-[28px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
+                        aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
+                      >
+                        {showUpcomingPin ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        <span>{showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => navigateTab('my-bookings')}
+                        className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDetailPin(false);
+                          setBookingDetail(nextActivity.booking);
+                        }}
+                        className="min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                      >
+                        <span>{pt('home.viewBooking')}</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    </div>
                   </div>
                 </section>
               ) : (
-                <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 space-y-5 shadow-[0_10px_30px_rgba(11,26,45,0.14)]">
+                <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)]">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
                       <Users className="w-4 h-4 shrink-0" />
                       <span>{pt('home.nextMatch')}</span>
                     </div>
-                    <span className="text-[11px] font-bold text-white/85">
+                    <span className="text-[11px] font-semibold text-white/80">
                       {pt('home.nextMatchJoined')}
                     </span>
                   </div>
 
-                  <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${showVenueSelector ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.court')}</div>
-                      <div className="text-[16px] font-extrabold text-white mt-0.5 leading-snug">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-[18px] font-extrabold text-white leading-tight truncate">
                         {nextActivity.match.courtName}
                       </div>
-                    </div>
-                    {showVenueSelector && (
-                      <div>
-                        <div className="text-xs text-white/65">{pt('home.venue')}</div>
-                        <div className="text-[14px] font-bold text-white/95 mt-1 leading-snug flex items-start gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--club-emphasis-dark)]" />
-                          <span className="truncate">{nextActivity.venueLabel}</span>
-                        </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
+                        <span className="font-mono font-semibold text-[var(--club-emphasis-dark)]">
+                          {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
+                        </span>
+                        {showVenueSelector && (
+                          <>
+                            <span aria-hidden="true" className="text-white/35">·</span>
+                            <span className="inline-flex items-center gap-1 text-white/85 truncate">
+                              <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
+                              <span>{nextActivity.venueLabel}</span>
+                            </span>
+                          </>
+                        )}
                       </div>
-                    )}
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.schedule')}</div>
-                      <div className="text-[14px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
-                        {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
-                      </div>
                     </div>
-                    <div>
-                      <div className="text-xs text-white/65">{pt('home.perPlayer')}</div>
-                      <div className="text-[16px] font-extrabold font-mono tabular-nums text-white mt-0.5">
+                    <div className="text-right shrink-0">
+                      <div className="text-[20px] font-extrabold font-mono tabular-nums text-white leading-none">
                         {formatMoney(getMatchPerPlayerPrice(nextActivity.match))}
                       </div>
+                      <div className="text-[11px] text-white/65 mt-1">{pt('home.perPlayer')}</div>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="pt-3 border-t border-white/12 flex items-center justify-between gap-2.5">
                     <button
                       type="button"
                       onClick={() => navigateTab('my-bookings')}
-                      className="text-xs font-semibold text-white/85 hover:text-white underline-offset-4 hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
+                      className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
                     >
                       <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
                       <ChevronRight className="w-3.5 h-3.5 shrink-0" />
@@ -901,7 +1064,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigateTab('matches')}
-                      className="min-h-[42px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer shrink-0 active:scale-[0.98]"
+                      className="min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                     >
                       <span>{pt('home.viewMatch')}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -910,84 +1073,36 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </section>
               )
             ) : (
-              <section className="rounded-[24px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <h2 className="text-xl font-extrabold text-white tracking-tight">
+              <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <h2 className="text-[17px] font-extrabold text-white tracking-tight">
                     {pt('home.noBookingTitle')}
                   </h2>
-                  <p className="text-[13px] text-white/75 max-w-md">
+                  <p className="text-[12.5px] text-white/75">
                     {pt('home.noBookingDesc')}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => navigateTab('booking')}
-                    className="min-h-[44px] px-5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-xs inline-flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4 shrink-0" />
-                    <span>{pt('home.bookCourt')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTab('matches')}
-                    className="min-h-[44px] px-4 rounded-full bg-white/12 hover:bg-white/20 text-white font-bold text-xs inline-flex items-center justify-center transition cursor-pointer"
-                  >
-                    <span>{pt('home.openMatches')}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('matches')}
+                  className="min-h-[38px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <span>{pt('home.openMatches')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
               </section>
             )}
 
-            {/* Direct Action Pair: Book a Court + Open Matches */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <button
-                type="button"
-                onClick={() => navigateTab('booking')}
-                className={`rounded-[20px] p-5 text-left flex items-center justify-between gap-4 min-h-[84px] ${primaryBtnClass}`}
-              >
-                <div className="space-y-0.5 min-w-0">
-                  <div className="text-[16px] font-extrabold tracking-tight">
-                    {pt('home.bookCourt')}
-                  </div>
-                  <div className="text-xs opacity-80">
-                    {pt('home.bookCourtDesc')}
-                  </div>
-                </div>
-                <div className="w-11 h-11 rounded-full bg-white/15 dark:bg-black/10 flex items-center justify-center shrink-0">
-                  <Calendar className="w-5 h-5" />
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigateTab('matches')}
-                className="rounded-[20px] p-5 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)]/50 dark:hover:border-[var(--club-emphasis-dark)]/50 text-left flex items-center justify-between gap-4 min-h-[84px] transition cursor-pointer active:scale-[0.99]"
-              >
-                <div className="space-y-0.5 min-w-0">
-                  <div className="text-[16px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
-                    {pt('home.openMatches')}
-                  </div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400">
-                    {pt('home.openMatchesDesc')}
-                  </div>
-                </div>
-                <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${iconTintClass}`}>
-                  <Users className="w-5 h-5" />
-                </div>
-              </button>
-            </div>
-
-            {/* Upcoming Open Matches at THIS club (hairline list, no stacked KPI boxes) */}
+            {/* Upcoming Open Matches list (admin hairline list density) */}
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3 px-0.5">
-                <h2 className="text-[17px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                <h2 className="text-[19px] leading-snug font-bold tracking-tight text-[#0B1A2D] dark:text-white">
                   {pt('home.upcomingMatchesTitle')}
                 </h2>
                 <button
                   type="button"
                   onClick={() => navigateTab('matches')}
-                  className={`text-xs font-bold inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0 ${emphasisTextClass}`}
+                  className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <span>{pt('home.viewAllMatches')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -996,7 +1111,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
               <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
                 {clubOpenMatches.length === 0 ? (
-                  <div className="p-6 text-center space-y-2">
+                  <div className="p-6 text-center">
                     <p className="text-[13px] text-[#64748B] dark:text-slate-400">
                       {pt('home.noMatches')}
                     </p>
@@ -1007,11 +1122,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     return (
                       <div
                         key={match.id}
-                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-4 flex items-center justify-between gap-3"
                       >
-                        <div className="space-y-1 min-w-0">
+                        <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] font-bold text-[#0B1A2D] dark:text-white">
-                            <span>{match.courtName}</span>
+                            <span className="truncate">{match.courtName}</span>
                             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                             <span className="tabular-nums font-semibold text-[13px]">
                               {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)}
@@ -1035,19 +1150,19 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                          <div className="text-right">
-                            <span className="font-mono font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white">
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="text-right leading-tight hidden sm:block">
+                            <span className="block font-mono font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white">
                               {formatMoney(getMatchPerPlayerPrice(match))}
                             </span>
-                            <span className="text-[11px] text-[#64748B] dark:text-slate-400 ml-1">
+                            <span className="block text-[10.5px] text-[#64748B] dark:text-slate-400">
                               {pt('home.perPlayer')}
                             </span>
                           </div>
                           <button
                             type="button"
                             onClick={() => navigateTab('matches')}
-                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 whitespace-nowrap ${secondaryOutlineBtnClass}`}
                           >
                             {pt('home.joinMatch')}
                           </button>
@@ -1056,61 +1171,6 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     );
                   })
                 )}
-              </div>
-            </section>
-
-            {/* Clean Consumer Club Shortcuts (hairline rows, NO stat panels) */}
-            <section className="space-y-3">
-              <h2 className="text-[17px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white px-0.5">
-                {pt('home.shortcutsTitle')}
-              </h2>
-
-              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                {[
-                  {
-                    id: 'academy' as const,
-                    icon: GraduationCap,
-                    title: pt('home.shortcutSchool'),
-                    desc: pt('home.shortcutSchoolDesc'),
-                  },
-                  {
-                    id: 'shop' as const,
-                    icon: ShoppingBag,
-                    title: pt('home.shortcutShop'),
-                    desc: pt('home.shortcutShopDesc'),
-                  },
-                  {
-                    id: 'stats' as const,
-                    icon: Activity,
-                    title: pt('home.shortcutActivity'),
-                    desc: pt('home.shortcutActivityDesc'),
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => navigateTab(item.id)}
-                      className="w-full min-h-[68px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-white/[0.04] transition cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconTintClass}`}>
-                          <Icon className="w-[18px] h-[18px]" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {item.title}
-                          </div>
-                          <div className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                            {item.desc}
-                          </div>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                    </button>
-                  );
-                })}
               </div>
             </section>
           </div>
@@ -1144,7 +1204,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     onClick={() => setMyBookingsFilter('upcoming')}
                     className={`min-h-[34px] px-3.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
                       myBookingsFilter === 'upcoming'
-                        ? primaryBtnClass
+                        ? activeTabChipClass
                         : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
@@ -1155,7 +1215,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     onClick={() => setMyBookingsFilter('past')}
                     className={`min-h-[34px] px-3.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
                       myBookingsFilter === 'past'
-                        ? primaryBtnClass
+                        ? activeTabChipClass
                         : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
@@ -1265,7 +1325,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                                 setShowDetailPin(false);
                                 setBookingDetail(b);
                               }}
-                              className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                              className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
                             >
                               {pt('bookings.viewDetail')}
                             </button>
@@ -1327,7 +1387,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => navigateTab('matches')}
-                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
                           >
                             {pt('home.viewMatch')}
                           </button>
@@ -1451,25 +1511,36 @@ export const WhiteLabelPlayerView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {clubProducts.map((product) => {
                 const memberPrice = product.price * 0.85;
+                const imgFailed = Boolean(failedProductIds[product.id]);
                 return (
                   <article
                     key={product.id}
                     className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between"
                   >
                     <div>
-                      <div className="aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden">
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
+                      <div className="aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden flex items-center justify-center">
+                        {imgFailed ? (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#64748B] dark:text-slate-400 px-4 text-center">
+                            <ShoppingBag className="w-7 h-7 opacity-60" />
+                            <span className="text-xs font-semibold line-clamp-1">{product.brand}</span>
+                          </div>
+                        ) : (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedProductIds((prev) => ({ ...prev, [product.id]: true }))
+                            }
+                            className="w-full h-full object-cover"
+                          />
+                        )}
                       </div>
-                      <div className="p-4 space-y-1.5">
+                      <div className="p-3.5 sm:p-4 space-y-1">
                         <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
                           {product.brand} · {pt(`shop.cat.${product.category}`, undefined, product.category)}
                         </div>
-                        <h3 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 leading-snug">
+                        <h3 className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 leading-snug">
                           {product.name}
                         </h3>
                         <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 leading-relaxed">
@@ -1478,7 +1549,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="px-4 py-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+                    <div className="px-3.5 sm:px-4 py-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
                       <div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 line-through tabular-nums">
                           {formatMoney(product.price)}
@@ -1497,7 +1568,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             'success'
                           );
                         }}
-                        className={`min-h-[40px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                        className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryNavyBtnClass}`}
                       >
                         {pt('shop.reserve')}
                       </button>
@@ -1534,7 +1605,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     onClick={() => setTournamentFilter(sub.id)}
                     className={`min-h-[34px] px-3 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
                       tournamentFilter === sub.id
-                        ? primaryBtnClass
+                        ? activeTabChipClass
                         : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
@@ -1628,7 +1699,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         'success'
                       )
                     }
-                    className={`min-h-[40px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                    className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
                   >
                     Confirmar
                   </button>
@@ -1754,7 +1825,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     onClick={() => setFriendPos(pos)}
                     className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition cursor-pointer ${
                       friendPos === pos
-                        ? `${primaryBtnClass} border-transparent`
+                        ? activeTabChipClass
                         : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                     }`}
                   >
@@ -1803,7 +1874,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             );
                             navigateTab('matches');
                           }}
-                          className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold ${primaryBtnClass}`}
+                          className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold ${secondaryOutlineBtnClass}`}
                         >
                           Invitar
                         </button>
@@ -1845,44 +1916,72 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
       </main>
 
-      {/* Mobile 5-slot Bottom Dock (Admin-aligned geometry, club palette) */}
+      {/* Floating Pill Mobile Dock (exact match to Admin PrivateMobileNav, shown on ALL player pages) */}
       <nav
         aria-label="Navegación inferior"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center"
+        className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md lg:hidden pointer-events-none"
       >
-        {mobileDockTabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
+        <div className="pointer-events-auto relative rounded-full bg-[var(--club-brand-dark)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
+          {/* Sliding active lime pill */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-1 pointer-events-none grid grid-cols-5"
+          >
+            <div
+              style={{
+                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                transform: `translateX(${(isRtl ? -1 : 1) * activeDockIndex * 100}%)`,
+              }}
+              className="h-full w-full rounded-full bg-[var(--club-accent)] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none"
+            />
+          </div>
+
+          <div className="relative z-10 grid grid-cols-5 items-center">
+            {mobileDockTabs.map((tab, idx) => {
+              const Icon = tab.icon;
+              const isActive = activeDockIndex === idx;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => navigateTab(tab.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+                    isActive
+                      ? 'text-[var(--club-accent-ink)] font-bold'
+                      : 'text-white/80 hover:text-white font-medium'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isActive ? 'scale-105' : 'scale-100'
+                    }`}
+                  />
+                  <span className="whitespace-nowrap truncate max-w-full">{tab.label}</span>
+                </button>
+              );
+            })}
+
             <button
-              key={tab.id}
               type="button"
-              onClick={() => navigateTab(tab.id)}
-              className={`min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition cursor-pointer ${
-                active
-                  ? `${emphasisTextClass} font-bold`
-                  : 'text-[#64748B] dark:text-slate-400 font-medium'
+              onClick={() => setMoreSheetOpen(true)}
+              aria-expanded={moreSheetOpen}
+              aria-label={pt('nav.moreTitle')}
+              className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+                activeDockIndex === 4
+                  ? 'text-[var(--club-accent-ink)] font-bold'
+                  : 'text-white/80 hover:text-white font-medium'
               }`}
             >
-              <Icon className="w-[21px] h-[21px]" />
-              <span className="text-[11px] leading-none truncate max-w-full">{tab.label}</span>
+              <MoreHorizontal
+                className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  activeDockIndex === 4 ? 'scale-105' : 'scale-100'
+                }`}
+              />
+              <span className="whitespace-nowrap">{pt('nav.more')}</span>
             </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => setMoreSheetOpen(true)}
-          className={`min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition cursor-pointer ${
-            moreSheetOpen || isSecondaryTabActive
-              ? `${emphasisTextClass} font-bold`
-              : 'text-[#64748B] dark:text-slate-400 font-medium'
-          }`}
-          aria-label={pt('nav.moreTitle')}
-        >
-          <MoreHorizontal className="w-[21px] h-[21px]" />
-          <span className="text-[11px] leading-none truncate max-w-full">{pt('nav.more')}</span>
-        </button>
+          </div>
+        </div>
       </nav>
 
       {/* "Más" Bottom Sheet (Mobile) */}

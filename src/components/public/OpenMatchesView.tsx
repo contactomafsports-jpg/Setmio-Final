@@ -18,6 +18,12 @@ import {
   MapPin,
 } from 'lucide-react';
 
+const MATCH_WEEKDAYS_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const MATCH_MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+const toLocalIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 interface OpenMatchesViewProps {
   selectedVenueIds?: string[];
   playerFriendly?: boolean;
@@ -310,26 +316,65 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
     );
   };
 
+  const createDateOptions = useMemo(() => {
+    const base = new Date();
+    base.setHours(0, 0, 0, 0);
+    return Array.from({ length: 10 }, (_, idx) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() + idx);
+      return {
+        iso: toLocalIso(d),
+        weekday: idx === 0 ? 'Hoy' : MATCH_WEEKDAYS_SHORT[(d.getDay() + 6) % 7],
+        day: d.getDate(),
+        month: MATCH_MONTHS_SHORT[d.getMonth()],
+      };
+    });
+  }, []);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
+    <div
+      className={
+        playerFriendly
+          ? 'space-y-5 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 pb-4'
+          : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200'
+      }
+    >
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-[#1A314D]">
-        <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-            Partidas abiertas · Pago por plaza
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-            Partidas Abiertas en {currentTenant.shortName}
+      <div
+        className={
+          playerFriendly
+            ? 'flex flex-col sm:flex-row sm:items-center justify-between gap-3.5'
+            : 'flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-[#1A314D]'
+        }
+      >
+        <div className={playerFriendly ? 'space-y-1' : 'space-y-2 max-w-2xl'}>
+          {!playerFriendly && (
+            <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+              Partidas abiertas · Pago por plaza
+            </div>
+          )}
+          <h1
+            className={
+              playerFriendly
+                ? 'text-[24px] sm:text-[28px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight leading-tight'
+                : 'text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight'
+            }
+          >
+            {playerFriendly ? 'Partidas abiertas' : `Partidas Abiertas en ${currentTenant.shortName}`}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Únete a partidas equilibradas por nivel, paga solo tu plaza y disfruta del pádel sin complicaciones.
+          <p className={playerFriendly ? 'text-[13px] text-[#64748B] dark:text-slate-400' : 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed'}>
+            {playerFriendly
+              ? 'Únete a una partida de tu nivel y paga solo tu plaza.'
+              : 'Únete a partidas equilibradas por nivel, paga solo tu plaza y disfruta del pádel sin complicaciones.'}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowCreateModal(true)}
-          className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs flex items-center gap-2 transition cursor-pointer self-start md:self-auto shrink-0"
+          className={`min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--club-accent)] border border-[var(--club-accent)] hover:brightness-95 text-[var(--club-accent-ink)] font-bold flex items-center justify-center gap-2 transition cursor-pointer shrink-0 ${
+            playerFriendly ? 'w-full sm:w-auto text-[13px]' : 'text-xs self-start md:self-auto'
+          }`}
         >
           <Plus className="w-4 h-4" />
           <span>Crear Partida</span>
@@ -337,22 +382,30 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
       </div>
 
       {/* Filters & Search */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs overflow-x-auto scrollbar-none">
+      <div className={`flex flex-col lg:flex-row items-stretch lg:items-center justify-between ${playerFriendly ? 'gap-3' : 'gap-4'}`}>
+        <div
+          className={`flex items-center gap-1 p-1 rounded-full text-xs overflow-x-auto scrollbar-none ${
+            playerFriendly
+              ? 'bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
+              : 'bg-slate-100 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]'
+          }`}
+        >
           {[
-            { id: 'all', label: 'Todos los niveles' },
-            { id: 'iniciacion', label: 'Iniciación (<3.25)' },
-            { id: 'intermedio', label: 'Intermedio (3.0-4.5)' },
-            { id: 'avanzado', label: 'Avanzado (>4.0)' },
+            { id: 'all', label: playerFriendly ? 'Todos' : 'Todos los niveles' },
+            { id: 'iniciacion', label: playerFriendly ? 'Iniciación' : 'Iniciación (<3.25)' },
+            { id: 'intermedio', label: playerFriendly ? 'Intermedio' : 'Intermedio (3.0-4.5)' },
+            { id: 'avanzado', label: playerFriendly ? 'Avanzado' : 'Avanzado (>4.0)' },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setLevelFilter(tab.id as typeof levelFilter)}
-              className={`min-h-[36px] px-4 py-1.5 rounded-full font-semibold transition whitespace-nowrap cursor-pointer ${
+              className={`min-h-[36px] px-4 py-1.5 rounded-full font-bold transition whitespace-nowrap cursor-pointer ${
                 levelFilter === tab.id
-                  ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                  ? playerFriendly
+                    ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)]'
+                    : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
+                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
             >
               {tab.label}
@@ -368,17 +421,19 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
               placeholder="Buscar por pista o jugador..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-medium"
+              className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-medium"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setStatusFilter((prev) => (prev === 'mine' ? 'all' : 'mine'))}
-            className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
               statusFilter === 'mine'
-                ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
-                : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
+                ? playerFriendly
+                  ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)]'
+                  : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
+                : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
             }`}
           >
             Mis Partidas
@@ -387,7 +442,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
       </div>
 
       {/* Matches Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ${playerFriendly ? 'gap-3.5' : 'gap-6'}`}>
         {filteredMatches.map((m) => {
           const isFull = m.players.length >= 4;
           const openSlots = Math.max(0, 4 - m.players.length);
@@ -397,12 +452,14 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
           return (
             <div
               key={m.id}
-              className={`rounded-2xl bg-white dark:bg-[#0E2239] border p-6 flex flex-col justify-between space-y-5 transition ${
+              className={`bg-white dark:bg-[#0E2239] border flex flex-col justify-between transition ${
+                playerFriendly ? 'rounded-[20px] p-4 sm:p-5 space-y-4' : 'rounded-2xl p-6 space-y-5'
+              } ${
                 isPendingMyPayment
                   ? 'border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] ring-1 ring-[var(--club-emphasis-light)]/30 dark:ring-[var(--club-emphasis-dark)]/30'
                   : userInMatch
-                  ? 'border-[var(--club-primary)] dark:border-[var(--club-accent)]'
-                  : 'border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
+                  ? 'border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                  : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
               }`}
             >
               <div className="space-y-4">
@@ -570,7 +627,11 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedMatchForPayShare(m)}
-                          className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                          className={`min-h-[38px] px-4 rounded-full font-bold text-xs transition flex items-center gap-1.5 cursor-pointer ${
+                            playerFriendly
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-[#071220] text-white border border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] dark:text-[var(--club-accent)] hover:opacity-90'
+                              : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                          }`}
                         >
                           <CreditCard className="w-3.5 h-3.5" />
                           <span className="font-mono tabular-nums">Pagar ({formatEuro(getMatchPrice(m))})</span>
@@ -580,7 +641,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleLeave(m.id)}
-                        className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
+                        className="min-h-[38px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
                         title="Desapuntarme de este partido"
                       >
                         Salir
@@ -590,7 +651,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleJoinWaitingList(m)}
-                      className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#132A45] font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
+                      className="min-h-[38px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#132A45] font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
                     >
                       Lista de espera
                     </button>
@@ -598,7 +659,11 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedMatchForJoin(m)}
-                      className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                      className={`min-h-[38px] px-4 rounded-full font-bold text-xs transition flex items-center gap-1.5 cursor-pointer ${
+                        playerFriendly
+                          ? 'bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-dark)] dark:bg-[#0E2239] dark:border-[#1A314D] hover:opacity-90 dark:hover:bg-[#132A45]'
+                          : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                      }`}
                     >
                       <span>Reservar plaza</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -1037,32 +1102,91 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                    Fecha
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={matchDate}
-                    onChange={(e) => setMatchDate(e.target.value)}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
-                  />
+              {playerFriendly ? (
+                <div className="space-y-3">
+                  <div>
+                    <span className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                      Fecha
+                    </span>
+                    <div className="relative">
+                      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pr-6 pb-0.5">
+                        {createDateOptions.map((opt) => {
+                          const active = matchDate === opt.iso;
+                          return (
+                            <button
+                              key={opt.iso}
+                              type="button"
+                              onClick={() => setMatchDate(opt.iso)}
+                              className={`shrink-0 min-w-[52px] min-h-[54px] px-2 py-1.5 rounded-2xl border flex flex-col items-center justify-center transition cursor-pointer ${
+                                active
+                                  ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                              }`}
+                            >
+                              <span className={`text-[9px] font-bold uppercase ${active ? 'opacity-85' : 'text-[#64748B] dark:text-slate-400'}`}>
+                                {opt.weekday}
+                              </span>
+                              <span className="text-[14px] font-extrabold font-mono tabular-nums leading-tight">
+                                {opt.day}
+                              </span>
+                              <span className={`text-[9px] uppercase ${active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-500'}`}>
+                                {opt.month}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white dark:from-[#0E2239] to-transparent"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                      Hora de inicio
+                    </label>
+                    <select
+                      value={matchTime}
+                      onChange={(e) => setMatchTime(e.target.value)}
+                      className="w-full min-h-[40px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
+                    >
+                      {['09:00', '10:30', '12:00', '13:30', '15:30', '17:00', '18:30', '19:30', '20:00', '21:30'].map((t) => (
+                        <option key={t} value={t}>
+                          {t} h
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                    Hora de Inicio
-                  </label>
-                  <input
-                    type="time"
-                    required
-                    value={matchTime}
-                    onChange={(e) => setMatchTime(e.target.value)}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
-                  />
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                      Fecha
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={matchDate}
+                      onChange={(e) => setMatchDate(e.target.value)}
+                      className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                      Hora de Inicio
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={matchTime}
+                      onChange={(e) => setMatchTime(e.target.value)}
+                      className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import {
@@ -9,8 +9,285 @@ import {
   ShieldCheck,
   CreditCard,
   MapPin,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { formatDateDdMmYyyy, formatEuro, formatTime24h } from '../../lib/format';
+
+const WEEKDAYS_SHORT_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const MONTHS_SHORT_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS_LONG_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+const toIsoDateLocal = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const parseIsoDateLocal = (iso: string): Date => {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return new Date();
+  return new Date(y, m - 1, d);
+};
+
+interface PlayerDatePickerProps {
+  value: string;
+  onChange: (isoDate: string) => void;
+}
+
+const PlayerDatePicker: React.FC<PlayerDatePickerProps> = ({ value, onChange }) => {
+  const [showCalendar, setShowCalendar] = useState(false);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const todayIso = useMemo(() => toIsoDateLocal(new Date()), []);
+  const selectedDateObj = useMemo(() => parseIsoDateLocal(value), [value]);
+
+  const [viewYear, setViewYear] = useState(() => selectedDateObj.getFullYear());
+  const [viewMonth, setViewMonth] = useState(() => selectedDateObj.getMonth());
+
+  useEffect(() => {
+    setViewYear(selectedDateObj.getFullYear());
+    setViewMonth(selectedDateObj.getMonth());
+  }, [selectedDateObj]);
+
+  const upcomingDays = useMemo(() => {
+    const base = new Date();
+    base.setHours(0, 0, 0, 0);
+    return Array.from({ length: 14 }, (_, idx) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() + idx);
+      const iso = toIsoDateLocal(d);
+      const weekdayIdx = (d.getDay() + 6) % 7;
+      return {
+        iso,
+        weekday: idx === 0 ? 'Hoy' : WEEKDAYS_SHORT_ES[weekdayIdx],
+        day: d.getDate(),
+        monthShort: MONTHS_SHORT_ES[d.getMonth()],
+        showMonth: idx === 0 || d.getDate() === 1,
+      };
+    });
+  }, []);
+
+  const updateScrollHints = () => {
+    const el = stripRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    updateScrollHints();
+    const el = stripRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollHints, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateScrollHints);
+      ro.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', updateScrollHints);
+      ro?.disconnect();
+    };
+  }, []);
+
+  const calendarCells = useMemo(() => {
+    const firstOfMonth = new Date(viewYear, viewMonth, 1);
+    const startOffset = (firstOfMonth.getDay() + 6) % 7;
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const cells: Array<{ iso: string; day: number; disabled: boolean } | null> = [];
+    for (let i = 0; i < startOffset; i++) cells.push(null);
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = toIsoDateLocal(new Date(viewYear, viewMonth, day));
+      cells.push({ iso, day, disabled: iso < todayIso });
+    }
+    return cells;
+  }, [viewYear, viewMonth, todayIso]);
+
+  const handlePrevMonth = () => {
+    const now = new Date();
+    const minYear = now.getFullYear();
+    const minMonth = now.getMonth();
+    if (viewYear < minYear || (viewYear === minYear && viewMonth <= minMonth)) return;
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const isCurrentOrEarlierMonth = (() => {
+    const now = new Date();
+    return viewYear < now.getFullYear() || (viewYear === now.getFullYear() && viewMonth <= now.getMonth());
+  })();
+
+  const formattedSelected = `${selectedDateObj.getDate()} ${MONTHS_SHORT_ES[selectedDateObj.getMonth()]}`;
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+          Día · <span className="text-[#0B1A2D] dark:text-white font-bold tabular-nums">{formattedSelected}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowCalendar((prev) => !prev)}
+          className={`min-h-[32px] px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
+            showCalendar
+              ? 'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:bg-slate-200/70 dark:hover:bg-[#132A45]'
+          }`}
+          aria-expanded={showCalendar}
+        >
+          <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+          <span>{showCalendar ? 'Ocultar mes' : 'Calendario'}</span>
+        </button>
+      </div>
+
+      {/* Scrollable 14-day strip with edge fade gradients */}
+      <div className="relative">
+        <div
+          ref={stripRef}
+          className="flex items-stretch gap-2 overflow-x-auto scrollbar-none py-0.5 pr-2"
+          role="listbox"
+          aria-label="Seleccionar día"
+        >
+          {upcomingDays.map((item) => {
+            const active = value === item.iso;
+            return (
+              <button
+                key={item.iso}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => onChange(item.iso)}
+                className={`shrink-0 min-w-[56px] min-h-[64px] px-2.5 py-2 rounded-2xl border flex flex-col items-center justify-center transition cursor-pointer ${
+                  active
+                    ? 'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wide ${
+                    active ? 'opacity-85' : 'text-[#64748B] dark:text-slate-400'
+                  }`}
+                >
+                  {item.weekday}
+                </span>
+                <span className="text-[17px] font-extrabold font-mono tabular-nums leading-tight mt-0.5">
+                  {item.day}
+                </span>
+                {item.showMonth ? (
+                  <span className={`text-[9px] font-semibold uppercase leading-none mt-0.5 ${active ? 'opacity-80' : 'text-[#64748B] dark:text-slate-500'}`}>
+                    {item.monthShort}
+                  </span>
+                ) : (
+                  <span className="h-[9px] mt-0.5" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {canScrollLeft && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white dark:from-[#0E2239] to-transparent"
+          />
+        )}
+        {canScrollRight && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white dark:from-[#0E2239] to-transparent"
+          />
+        )}
+      </div>
+
+      {/* Expandable custom monthly calendar grid */}
+      {showCalendar && (
+        <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3 animate-in fade-in duration-150">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              disabled={isCurrentOrEarlierMonth}
+              aria-label="Mes anterior"
+              className={`w-8 h-8 rounded-full flex items-center justify-center border border-[#E5E7EB] dark:border-[#1A314D] transition ${
+                isCurrentOrEarlierMonth
+                  ? 'opacity-35 cursor-not-allowed text-[#64748B]'
+                  : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white cursor-pointer hover:bg-slate-100 dark:hover:bg-[#132A45]'
+              }`}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-xs font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {MONTHS_LONG_ES[viewMonth]} {viewYear}
+            </span>
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              aria-label="Mes siguiente"
+              className="w-8 h-8 rounded-full bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-[#132A45] transition"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {WEEKDAYS_SHORT_ES.map((wd) => (
+              <div key={wd} className="text-[10px] font-bold text-[#64748B] dark:text-slate-500 uppercase py-1">
+                {wd.slice(0, 2)}
+              </div>
+            ))}
+            {calendarCells.map((cell, idx) => {
+              if (!cell) return <div key={`empty-${idx}`} className="h-9" />;
+              const isSelected = value === cell.iso;
+              const isToday = cell.iso === todayIso;
+              return (
+                <button
+                  key={cell.iso}
+                  type="button"
+                  disabled={cell.disabled}
+                  onClick={() => {
+                    onChange(cell.iso);
+                    setShowCalendar(false);
+                  }}
+                  className={`h-9 rounded-full text-xs font-mono tabular-nums font-bold flex flex-col items-center justify-center transition ${
+                    cell.disabled
+                      ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
+                      : isSelected
+                      ? 'bg-[var(--club-brand-dark)] text-white dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] cursor-pointer'
+                      : isToday
+                      ? 'border border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] bg-white dark:bg-[#0E2239] cursor-pointer'
+                      : 'text-[#0B1A2D] dark:text-slate-200 hover:bg-white dark:hover:bg-[#132A45] cursor-pointer'
+                  }`}
+                >
+                  {cell.day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface BookingFlowProps {
   selectedVenueIds?: string[];
@@ -158,9 +435,19 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
+    <div
+      className={
+        playerFriendly
+          ? 'text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 pb-4'
+          : 'min-h-[calc(100dvh-4rem)] max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200'
+      }
+    >
       {confirmedBooking ? (
-        <div className="max-w-xl mx-auto rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-8 sm:p-10 text-center space-y-6 animate-in zoom-in-95 duration-200">
+        <div
+          className={`max-w-xl mx-auto bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-center space-y-5 animate-in zoom-in-95 duration-200 ${
+            playerFriendly ? 'rounded-[20px] p-5 sm:p-7' : 'rounded-2xl p-8 sm:p-10 space-y-6 border-slate-200/80'
+          }`}
+        >
           <div className="w-14 h-14 rounded-2xl bg-[var(--club-accent)] text-[var(--club-accent-ink)] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
@@ -248,86 +535,128 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
           </div>
         </div>
       ) : (
-        <div className="space-y-10">
-          <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-              {playerFriendly
-                ? `Reservas online · ${currentTenant.shortName}`
-                : `Sistema de Reservas Online · ${currentTenant.shortName}`}
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-              Reserva tu Pista en {currentTenant.shortName}
+        <div className={playerFriendly ? 'space-y-5' : 'space-y-10'}>
+          <div className={playerFriendly ? 'space-y-1' : 'max-w-2xl space-y-2'}>
+            {!playerFriendly && (
+              <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                Sistema de Reservas Online · {currentTenant.shortName}
+              </div>
+            )}
+            <h1
+              className={
+                playerFriendly
+                  ? 'text-[24px] sm:text-[28px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight leading-tight'
+                  : 'text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight'
+              }
+            >
+              {playerFriendly ? 'Reservar pista' : `Reserva tu Pista en ${currentTenant.shortName}`}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className={playerFriendly ? 'text-[13px] text-[#64748B] dark:text-slate-400' : 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed'}>
               {playerFriendly
-                ? 'Confirmación al momento, código para entrar a la pista y opción de pagar solo tu parte o la pista completa.'
+                ? 'Confirmación al momento y opción de pagar solo tu parte o la pista completa.'
                 : 'Confirmación inmediata, código PIN de acceso y pago flexible individual o dividido.'}
             </p>
           </div>
 
-          <form onSubmit={handleConfirmReservation} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <form onSubmit={handleConfirmReservation} className={`grid grid-cols-1 lg:grid-cols-12 items-start ${playerFriendly ? 'gap-4 lg:gap-6' : 'gap-8'}`}>
             {/* Step 1, 2, 3 & 4 */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className={`lg:col-span-8 ${playerFriendly ? 'space-y-4' : 'space-y-6'}`}>
               {/* Date & Duration pickers */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
+              <div className={`bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] ${playerFriendly ? 'p-4 sm:p-5 rounded-[20px] space-y-4' : 'p-6 rounded-2xl border-slate-200/80 space-y-5'}`}>
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <CalendarIcon className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-                  <span>1. Selecciona Fecha y Duración</span>
+                  <span>{playerFriendly ? '1. Fecha y duración' : '1. Selecciona Fecha y Duración'}</span>
                 </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5 font-semibold">
-                      Día
-                    </label>
-                    <input
-                      type="date"
-                      value={selectedDate}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="w-full min-h-[42px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3.5 py-2 text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-mono tabular-nums font-semibold"
-                    />
-                  </div>
+                {playerFriendly ? (
+                  <div className="space-y-4">
+                    <PlayerDatePicker value={selectedDate} onChange={setSelectedDate} />
 
-                  <div>
-                    <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5 font-semibold">
-                      Duración
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDuration(60)}
-                        className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-full border transition cursor-pointer ${
-                          duration === 60
-                            ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
-                            : 'bg-slate-50 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
-                        }`}
-                      >
-                        60 Minutos
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDuration(90)}
-                        className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-full border transition cursor-pointer ${
-                          duration === 90
-                            ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
-                            : 'bg-slate-50 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
-                        }`}
-                      >
-                        90 Minutos
-                      </button>
+                    <div>
+                      <span className="block text-xs text-[#64748B] dark:text-slate-400 mb-2 font-semibold">
+                        Duración
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDuration(60)}
+                          className={`min-h-[42px] py-2 px-3 text-xs font-bold rounded-full border transition cursor-pointer ${
+                            duration === 60
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:bg-slate-200/70 dark:hover:bg-[#132A45]'
+                          }`}
+                        >
+                          60 min
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDuration(90)}
+                          className={`min-h-[42px] py-2 px-3 text-xs font-bold rounded-full border transition cursor-pointer ${
+                            duration === 90
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:bg-slate-200/70 dark:hover:bg-[#132A45]'
+                          }`}
+                        >
+                          90 min
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5 font-semibold">
+                        Día
+                      </label>
+                      <input
+                        type="date"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        className="w-full min-h-[42px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3.5 py-2 text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-mono tabular-nums font-semibold"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5 font-semibold">
+                        Duración
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDuration(60)}
+                          className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-full border transition cursor-pointer ${
+                            duration === 60
+                              ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
+                              : 'bg-slate-50 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                          }`}
+                        >
+                          60 Minutos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDuration(90)}
+                          className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-full border transition cursor-pointer ${
+                            duration === 90
+                              ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
+                              : 'bg-slate-50 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                          }`}
+                        >
+                          90 Minutos
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Court Selector */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
+              <div className={`bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] ${playerFriendly ? 'p-4 sm:p-5 rounded-[20px] space-y-3.5' : 'p-6 rounded-2xl border-slate-200/80 space-y-5'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-                    <span>2. Elige Pista</span>
+                    <span>{playerFriendly ? '2. Elige pista' : '2. Elige Pista'}</span>
                   </h3>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
                     {activeCourts.length} {activeCourts.length === 1 ? 'pista' : 'pistas'}
                   </span>
                 </div>
@@ -339,7 +668,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                       : 'No hay pistas disponibles ahora mismo.'}
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 ${playerFriendly ? 'gap-2.5' : 'gap-3'}`}>
                     {activeCourts.map((court) => {
                       const isSelected = selectedCourt?.id === court.id;
                       const venueLabel = resolveCourtVenue(court.venueId).shortName;
@@ -348,40 +677,44 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                           key={court.id}
                           type="button"
                           onClick={() => setSelectedCourtId(court.id)}
-                          className={`text-left min-h-[68px] p-4 rounded-2xl border transition flex items-center justify-between gap-3 cursor-pointer ${
+                          className={`text-left border transition flex items-center justify-between gap-3 cursor-pointer ${
+                            playerFriendly ? 'min-h-[60px] px-4 py-3 rounded-[16px]' : 'min-h-[68px] p-4 rounded-2xl'
+                          } ${
                             isSelected
-                              ? 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-white'
-                              : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] text-white'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className={`text-xs font-bold truncate ${isSelected ? 'text-white' : 'text-[#0B1A2D] dark:text-white'}`}>
+                            <div className={`text-[13px] font-bold truncate ${isSelected ? 'text-white' : 'text-[#0B1A2D] dark:text-white'}`}>
                               {court.name}
                             </div>
-                            <div className={`text-[11px] mt-0.5 truncate ${isSelected ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
-                              {court.surface}
-                            </div>
-                            {showVenueUI && (
-                              <div className={`text-[11px] mt-1 inline-flex items-center gap-1 font-medium ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
-                                <MapPin className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{venueLabel}</span>
+                            {playerFriendly ? (
+                              <div className={`text-[11px] mt-0.5 truncate ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                                {court.surface}
+                                {showVenueUI ? ` · ${venueLabel}` : ''}
                               </div>
+                            ) : (
+                              <>
+                                <div className={`text-[11px] mt-0.5 truncate ${isSelected ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
+                                  {court.surface}
+                                </div>
+                                {showVenueUI && (
+                                  <div className={`text-[11px] mt-1 inline-flex items-center gap-1 font-medium ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
+                                    <MapPin className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">{venueLabel}</span>
+                                  </div>
+                                )}
+                              </>
                             )}
                           </div>
                           <div className="text-right shrink-0">
-                            <div className={`text-xs font-mono tabular-nums font-bold ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
+                            <div className={`text-[13px] font-mono tabular-nums font-extrabold ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
                               {formatEuro(playerFriendly ? (court.hourlyRate * multiplier) / 4 : court.hourlyRate * multiplier)}
                             </div>
-                            <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>
-                              {playerFriendly
-                                ? `por jugador · ${duration} min`
-                                : `${duration} min`}
+                            <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                              {playerFriendly ? '/ jug.' : `${duration} min`}
                             </div>
-                            {playerFriendly && (
-                              <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300/80' : 'text-slate-400/90'}`}>
-                                Pista: {formatEuro(court.hourlyRate * multiplier)}
-                              </div>
-                            )}
                           </div>
                         </button>
                       );
@@ -391,14 +724,17 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
               </div>
 
               {/* Time Slots Grid */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
-                <div className="space-y-1">
+              <div className={`bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] ${playerFriendly ? 'p-4 sm:p-5 rounded-[20px] space-y-3.5' : 'p-6 rounded-2xl border-slate-200/80 space-y-5'}`}>
+                <div className="space-y-0.5">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-                    <span>3. Horario Disponible (<span className="font-mono tabular-nums">{formatDateDdMmYyyy(selectedDate)}</span>)</span>
+                    <span>
+                      {playerFriendly ? '3. Elige hora' : '3. Horario Disponible'}{' '}
+                      (<span className="font-mono tabular-nums">{formatDateDdMmYyyy(selectedDate)}</span>)
+                    </span>
                   </h3>
                   {selectedCourt && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                       <span>{selectedCourt.name}</span>
                       {showVenueUI && (
                         <>
@@ -413,7 +749,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {timeSlots.map((slot) => {
                     const taken = isSlotTaken(slot);
                     const isSelected = selectedSlot === slot;
@@ -423,12 +759,14 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                         type="button"
                         disabled={taken}
                         onClick={() => setSelectedSlot(slot)}
-                        className={`min-h-[42px] py-2.5 px-2 rounded-full text-xs font-mono tabular-nums font-semibold text-center transition ${
+                        className={`min-h-[42px] py-2.5 px-2 rounded-full text-xs font-mono tabular-nums font-bold text-center transition ${
                           taken
-                            ? 'bg-slate-100 dark:bg-[#071220]/60 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed border border-slate-200/80 dark:border-[#1A314D]'
+                            ? 'bg-slate-100 dark:bg-[#071220]/60 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed border border-[#E5E7EB] dark:border-[#1A314D]'
                             : isSelected
-                            ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold border border-[var(--club-accent)] cursor-pointer'
-                            : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] cursor-pointer'
+                            ? playerFriendly
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] cursor-pointer'
+                              : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold border border-[var(--club-accent)] cursor-pointer'
+                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] cursor-pointer'
                         }`}
                       >
                         {slot}
@@ -439,7 +777,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
               </div>
 
               {/* Split Payment & Participants */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
+              <div className={`bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] ${playerFriendly ? 'p-4 sm:p-5 rounded-[20px] space-y-4' : 'p-6 rounded-2xl border-slate-200/80 space-y-5'}`}>
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Users className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
@@ -526,8 +864,8 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
 
             {/* Right Summary Sidebar */}
             <div className="lg:col-span-4">
-              <div className="sticky top-28 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-6 space-y-5">
-                <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5">
+              <div className={`sticky top-28 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] ${playerFriendly ? 'rounded-[20px] p-4 sm:p-5 space-y-4' : 'rounded-2xl border-slate-200/80 p-6 space-y-5'}`}>
+                <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3">
                   Resumen de Reserva
                 </h3>
 
@@ -566,7 +904,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] flex justify-between items-baseline">
+                <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] flex justify-between items-baseline">
                   <div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">A pagar hoy</div>
                     <div className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -580,7 +918,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] py-3 px-4 rounded-full bg-[var(--club-accent)] hover:opacity-90 font-bold text-[var(--club-accent-ink)] text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[var(--club-accent)] border border-[var(--club-accent)] hover:brightness-95 font-bold text-[var(--club-accent-ink)] text-[14px] flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>Confirmar y Reservar Pista</span>
