@@ -144,7 +144,7 @@ const AnimatedWhiteIntroLogo: React.FC = () => {
           className={`${layerImgClass} setmio-logo-letter`}
           style={{
             clipPath: `inset(0% ${(100 - rightPct).toFixed(2)}% 0% ${leftPct.toFixed(2)}%)`,
-            animationDelay: `${620 + idx * 88}ms`,
+            animationDelay: `${720 + idx * 105}ms`,
           }}
         />
       ))}
@@ -187,7 +187,7 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
       return;
     }
     setActiveEntrance(entrance);
-    const ms = entrance === 'full' ? 1900 : 340;
+    const ms = entrance === 'full' ? 2360 : 340;
     const timer = window.setTimeout(() => setActiveEntrance('none'), ms);
     return () => window.clearTimeout(timer);
   }, [entrance]);
@@ -271,11 +271,12 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
 };
 
 /**
- * Pantalla inicial de 3 segundos sobre azul marino oficial (#0B1A2D) en claro y oscuro.
+ * Pantalla inicial de 3,4 segundos sobre azul marino oficial (#0B1A2D) en claro y oscuro.
  * Solo en la primera carga de la sesión en Inicio o al abrir la app instalada.
- * 0–1,86 s: caída amplia, rebote principal, segundo micro-rebote y letras escalonadas.
- * 1,86–2,30 s: pausa breve con el logo completo y zoom-out muy sutil.
- * 2,30–3,00 s (700 ms): el fondo azul se funde sobre el hero ya compuesto mientras el
+ * 0–2,32 s: entrada suave del icono, tres rebotes decrecientes (principal, medio y micro)
+ * de la pelota lima y letras con fundido escalonado fino.
+ * 2,32–2,70 s: pausa breve con el logo completo y zoom-out muy sutil.
+ * 2,70–3,40 s (700 ms): el fondo azul se funde sobre el hero ya compuesto mientras el
  * logo vuela y escala con precisión de píxel hasta su posición exacta en la barra superior.
  */
 export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
@@ -319,9 +320,9 @@ export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDo
         });
       }
       setExiting(true);
-    }, 2300);
+    }, 2700);
 
-    const doneTimer = window.setTimeout(() => onDone(), 3000);
+    const doneTimer = window.setTimeout(() => onDone(), 3400);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
