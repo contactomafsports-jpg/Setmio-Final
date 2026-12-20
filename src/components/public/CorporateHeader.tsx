@@ -22,6 +22,7 @@ interface CorporateHeaderProps {
   onOpenAuth?: () => void;
   onOpenRegister?: () => void;
   logoEntrance?: PublicLogoEntranceMode;
+  hideLogo?: boolean;
 }
 
 const renderLangFlag = (code: PublicLanguageCode) => {
@@ -200,6 +201,7 @@ export function CorporateHeader({
   onOpenAuth,
   onOpenRegister,
   logoEntrance = 'none',
+  hideLogo = false,
 }: CorporateHeaderProps) {
   const {
     corporateTheme,
@@ -433,8 +435,12 @@ export function CorporateHeader({
           {/* Brand Logo */}
           <a
             href="/"
+            data-public-header-logo="true"
             onClick={(e) => navigate('/', 'home', e)}
-            className="flex items-center cursor-pointer focus:outline-none shrink-0"
+            className={`flex items-center cursor-pointer focus:outline-none shrink-0 ${
+              hideLogo ? 'opacity-0' : 'opacity-100'
+            }`}
+            style={{ transitionProperty: 'none' }}
             title={common.nav.backToHome}
             aria-label={common.nav.backToHome}
           >

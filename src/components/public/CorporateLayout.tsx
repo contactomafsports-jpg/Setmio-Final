@@ -232,6 +232,7 @@ export function CorporateLayout({
             onOpenAuth={onOpenAuth}
             onOpenRegister={onOpenRegister}
             logoEntrance={headerLogoEntrance}
+            hideLogo={showSplash}
           />
         )}
         <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>

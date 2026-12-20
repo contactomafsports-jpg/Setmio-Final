@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export type PublicLogoEntranceMode = 'full' | 'reload' | 'none';
 export type PublicIntroStage = 'splash' | 'reload' | 'none';
@@ -144,7 +144,7 @@ const AnimatedWhiteIntroLogo: React.FC = () => {
           className={`${layerImgClass} setmio-logo-letter`}
           style={{
             clipPath: `inset(0% ${(100 - rightPct).toFixed(2)}% 0% ${leftPct.toFixed(2)}%)`,
-            animationDelay: `${590 + idx * 82}ms`,
+            animationDelay: `${620 + idx * 88}ms`,
           }}
         />
       ))}
@@ -187,7 +187,7 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
       return;
     }
     setActiveEntrance(entrance);
-    const ms = entrance === 'full' ? 1800 : 340;
+    const ms = entrance === 'full' ? 1900 : 340;
     const timer = window.setTimeout(() => setActiveEntrance('none'), ms);
     return () => window.clearTimeout(timer);
   }, [entrance]);
@@ -271,17 +271,57 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
 };
 
 /**
- * Pantalla inicial breve (~2,4 s) sobre azul marino oficial (#0B1A2D) en claro y oscuro.
+ * Pantalla inicial de 3 segundos sobre azul marino oficial (#0B1A2D) en claro y oscuro.
  * Solo en la primera carga de la sesión en Inicio o al abrir la app instalada.
- * Pelota lima con recorrido amplio, rebote principal, segundo micro-rebote, zoom-out
- * muy sutil del conjunto y pausa breve del logo completo antes del fundido al hero.
+ * 0–1,86 s: caída amplia, rebote principal, segundo micro-rebote y letras escalonadas.
+ * 1,86–2,30 s: pausa breve con el logo completo y zoom-out muy sutil.
+ * 2,30–3,00 s (700 ms): el fondo azul se funde sobre el hero ya compuesto mientras el
+ * logo vuela y escala con precisión de píxel hasta su posición exacta en la barra superior.
  */
 export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+  const logoRef = useRef<HTMLDivElement>(null);
   const [exiting, setExiting] = useState(false);
+  const [exitStyle, setExitStyle] = useState<React.CSSProperties>({
+    transform: 'translate3d(0px, 0px, 0px) scale(1)',
+    transformOrigin: 'top left',
+  });
 
   useEffect(() => {
-    const exitTimer = window.setTimeout(() => setExiting(true), 2040);
-    const doneTimer = window.setTimeout(() => onDone(), 2400);
+    const exitTimer = window.setTimeout(() => {
+      const sourceEl = logoRef.current;
+      const targetEl = document.querySelector<HTMLElement>('[data-public-header-logo="true"]');
+      if (sourceEl && targetEl) {
+        const s = sourceEl.getBoundingClientRect();
+        const t = targetEl.getBoundingClientRect();
+        if (s.width > 0 && t.width > 0) {
+          const dx = t.left - s.left;
+          const dy = t.top - s.top;
+          const scale = t.width / s.width;
+          setExitStyle({
+            transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0px) scale(${scale.toFixed(5)})`,
+            transformOrigin: 'top left',
+            transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)',
+          });
+        } else {
+          setExitStyle({
+            transform: 'translate3d(0px, 0px, 0px) scale(0.95)',
+            opacity: 0,
+            transformOrigin: 'center center',
+            transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 700ms cubic-bezier(0.22, 1, 0.36, 1)',
+          });
+        }
+      } else {
+        setExitStyle({
+          transform: 'translate3d(0px, 0px, 0px) scale(0.95)',
+          opacity: 0,
+          transformOrigin: 'center center',
+          transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 700ms cubic-bezier(0.22, 1, 0.36, 1)',
+        });
+      }
+      setExiting(true);
+    }, 2300);
+
+    const doneTimer = window.setTimeout(() => onDone(), 3000);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
@@ -292,14 +332,22 @@ export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDo
     <div
       role="presentation"
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#0B1A2D] px-6 transition-opacity duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:hidden ${
-        exiting ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+      className={`fixed inset-0 z-[100] flex items-center justify-center px-6 motion-reduce:hidden ${
+        exiting ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
     >
+      {/* Fondo azul de marca independiente: se funde 700 ms dejando aparecer el hero ya compuesto */}
       <div
-        className={`transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          exiting ? 'scale-[0.98]' : 'scale-100'
+        className={`absolute inset-0 bg-[#0B1A2D] transition-opacity duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          exiting ? 'opacity-0' : 'opacity-100'
         }`}
+      />
+
+      {/* Logo en vuelo compartido: viaja nítido (opacity: 1) hasta el rectángulo exacto de la barra superior */}
+      <div
+        ref={logoRef}
+        className="relative z-10 flex items-center will-change-transform"
+        style={exitStyle}
       >
         <div className="setmio-intro-camera">
           <PublicSetmioLogo size="splash" theme="dark" entrance="full" />
