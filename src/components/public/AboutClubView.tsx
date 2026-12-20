@@ -13,7 +13,20 @@ import {
 } from 'lucide-react';
 
 export const AboutClubView: React.FC = () => {
-  const { currentTenant, setPublicPage } = useApp();
+  const { currentTenant, courts, venues, isMultiVenue, setPublicPage } = useApp();
+  const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
+  const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
+  const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const scopedCourts = courts.filter(
+    (c) =>
+      (!c.tenantId || c.tenantId === currentTenant.id) &&
+      (showVenueUI || !c.venueId || c.venueId === primaryVenueId)
+  );
+  const indoorCount = scopedCourts.filter((c) => c.courtType === 'indoor').length;
+  const outdoorCount = scopedCourts.filter((c) => c.courtType === 'outdoor' || c.courtType === 'covered').length;
+  const singleCount = scopedCourts.filter((c) => c.isSingle).length;
+  const courtsSummary = `${scopedCourts.length} pistas: ${indoorCount} indoor, ${outdoorCount} exterior${outdoorCount === 1 ? '' : 'es'}${singleCount > 0 ? ` (${singleCount} individual)` : ''}${showVenueUI ? ` · ${concreteVenues.length} sedes` : ''}`;
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] space-y-20 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
@@ -95,7 +108,7 @@ export const AboutClubView: React.FC = () => {
                 <div className="absolute bottom-5 left-5 right-5 text-xs">
                   <div className="font-bold text-white text-sm">{currentTenant.shortName}</div>
                   <div className="text-[var(--club-emphasis-dark)] font-medium text-xs mt-0.5">
-                    8 pistas, 4 indoor, 3 outdoor (1 individual)
+                    {courtsSummary}
                   </div>
                 </div>
               </div>
@@ -111,7 +124,7 @@ export const AboutClubView: React.FC = () => {
             Nuestras Instalaciones
           </div>
           <h2 className="text-2xl sm:text-4xl font-bold text-[#0B1A2D] dark:text-white tracking-tight text-balance">
-            8 pistas, 4 indoor, 3 outdoor (1 individual)
+            {courtsSummary}
           </h2>
           <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
             Instalaciones acondicionadas para jugar los 365 días del año con la máxima visibilidad, iluminación LED de competición y vestuarios climatizados.
@@ -125,7 +138,7 @@ export const AboutClubView: React.FC = () => {
             </div>
             <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Pistas Cubiertas (Indoor)</h3>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              4 pistas indoor con 11 metros de altura libre, césped oficial y ausencia total de condensación o viento.
+              {indoorCount} pistas indoor con 11 metros de altura libre, césped oficial y ausencia total de condensación o viento.
             </p>
           </div>
 
@@ -135,7 +148,7 @@ export const AboutClubView: React.FC = () => {
             </div>
             <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Pistas Outdoor & Individual</h3>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              3 pistas outdoor de alta visibilidad, incluyendo una pista individual reglamentaria 1 vs 1 ideal para entrenamientos técnicos intensivos.
+              {outdoorCount} pista{outdoorCount === 1 ? '' : 's'} outdoor de alta visibilidad{singleCount > 0 ? `, además de ${singleCount} pista individual reglamentaria 1 vs 1 para entrenamientos técnicos` : ''}.
             </p>
           </div>
 

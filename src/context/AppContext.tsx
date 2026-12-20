@@ -1882,7 +1882,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [currentTenantId, setCurrentTenantId] = useState<string>(() => {
     if (initialRoute.clubSlug) {
-      const match = [INITIAL_TENANT, ...ADDITIONAL_DEMO_TENANTS].find((t) => t.slug === initialRoute.clubSlug);
+      const match =
+        tenants.find((t) => t.slug === initialRoute.clubSlug) ||
+        [INITIAL_TENANT, ...ADDITIONAL_DEMO_TENANTS].find((t) => t.slug === initialRoute.clubSlug);
       if (match) return match.id;
     }
     return 'tenant-san-mateo-01';

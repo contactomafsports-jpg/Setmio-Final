@@ -36,9 +36,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
   const {
     currentTenant,
     currentUser,
+    courts,
+    venues,
     publicPage,
     setPublicPage,
     setCurrentView,
+    enterWhiteLabelPlayerPreview,
     cart,
     theme,
     toggleTheme,
@@ -49,6 +52,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
     isMultiVenue,
     t,
   } = useApp();
+
+  const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
+  const primaryVenueId = (concreteVenues.find((v) => v.isMain) || concreteVenues[0])?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const scopedCourtsCount = courts.filter(
+    (c) =>
+      (!c.tenantId || c.tenantId === currentTenant.id) &&
+      (showVenueUI || !c.venueId || c.venueId === primaryVenueId)
+  ).length;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
@@ -382,7 +394,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                   <div className="text-left">
                     <div className="leading-tight">Reservar Pista</div>
                     <div className="text-[11px] opacity-80 font-medium">
-                      8 pistas en {currentTenant.city}
+                      {showVenueUI
+                        ? `${scopedCourtsCount} pistas en ${concreteVenues.length} sedes`
+                        : `${scopedCourtsCount} pistas en ${currentTenant.city}`}
                     </div>
                   </div>
                 </div>
@@ -477,7 +491,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    setCurrentView('player');
+                    enterWhiteLabelPlayerPreview();
                   }}
                   className="py-2.5 px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >

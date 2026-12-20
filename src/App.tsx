@@ -100,6 +100,7 @@ export function App() {
     authenticatedAdminEmail,
     navigateToCorporate,
     isWhiteLabelPlayerPreview,
+    setIsWhiteLabelPlayerPreview,
     language,
     isMultiVenue,
     setIsMultiVenueMode,
@@ -473,8 +474,9 @@ export function App() {
           return;
         }
 
-        // Si la ruta restante corresponde a portal de jugador
+        // Si la ruta restante corresponde a portal de jugador marca blanca del club
         if (remaining.startsWith('/app') || remaining.startsWith('/jugador')) {
+          setIsWhiteLabelPlayerPreview(true);
           setCurrentView('player');
           return;
         }
@@ -503,6 +505,8 @@ export function App() {
           'contacto': 'contact',
           'reservar': 'booking',
           'quienes-somos': 'club',
+          'club': 'club',
+          'legal': 'legal',
         };
         if (clubPublicPages[cleanRemaining]) {
           setCurrentView('public');

@@ -11,7 +11,15 @@ import {
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { currentTenant, setPublicPage, setCurrentView, t } = useApp();
+  const { currentTenant, courts, venues, isMultiVenue, setPublicPage, setCurrentView, t } = useApp();
+  const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
+  const primaryVenueId = (concreteVenues.find((v) => v.isMain) || concreteVenues[0])?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const scopedCourtsCount = courts.filter(
+    (c) =>
+      (!c.tenantId || c.tenantId === currentTenant.id) &&
+      (showVenueUI || !c.venueId || c.venueId === primaryVenueId)
+  ).length;
 
   const primaryHex = currentTenant.branding?.primaryColor || '#0B1A2D';
   const accentHex = currentTenant.branding?.accentColor || '#B7F229';
@@ -72,9 +80,11 @@ export const Footer: React.FC = () => {
             </div>
 
             <p className="leading-relaxed text-xs max-w-sm" style={{ color: mutedColor }}>
-              {currentTenant.branding.footerDescription ||
-                currentTenant.branding.heroSubtitle ||
-                'Club deportivo de pádel en Narón con reservas online, escuela federada y tienda técnica.'}
+              {showVenueUI && (!currentTenant.branding.footerDescription || /8 pistas|ferrolterra/i.test(currentTenant.branding.footerDescription))
+                ? `Club deportivo de pádel en ${currentTenant.region} con ${scopedCourtsCount} pistas repartidas en ${concreteVenues.length} sedes, reservas online, escuela federada y tienda técnica.`
+                : currentTenant.branding.footerDescription ||
+                  currentTenant.branding.heroSubtitle ||
+                  `Club deportivo de pádel en ${currentTenant.city} con ${scopedCourtsCount} pistas, reservas online, escuela federada y tienda técnica.`}
             </p>
 
             <div className="space-y-2 text-xs" style={{ color: primaryInk }}>

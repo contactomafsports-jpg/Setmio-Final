@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { SAN_MATEO_MEDIA, INITIAL_COACHES, INITIAL_ACADEMY_GROUPS } from '../../data/initialData';
+import { SAN_MATEO_MEDIA } from '../../data/initialData';
 import { DEMO_TEAMS } from './TeamsView';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
 import { getContrastTextColor, hexToRgba, getClubFontStack, getClubThemeCssVars } from '../../lib/clubTheme';
@@ -81,6 +81,9 @@ export const HomeView: React.FC = () => {
   const {
     currentTenant,
     courts,
+    venues,
+    coaches,
+    academyGroups,
     tournaments,
     products,
     openMatches,
@@ -110,6 +113,7 @@ export const HomeView: React.FC = () => {
 
   // Courts filter
   const [courtFilter, setCourtFilter] = useState<'all' | 'indoor' | 'outdoor' | 'single'>('all');
+  const [selectedCourtVenueId, setSelectedCourtVenueId] = useState<string>('all');
 
   // Shop filter & pagination
   const [shopCategory, setShopCategory] = useState<'all' | 'palas' | 'zapatillas' | 'accesorios'>('all');
@@ -126,24 +130,62 @@ export const HomeView: React.FC = () => {
   const [contactConsent, setContactConsent] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
-  // Scoped club courts & open matches
+  // Venue scoping (single-venue shows ONLY primary venue with zero other-locality leakage)
+  const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
+  const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
+  const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const effectiveCourtVenueId = showVenueUI ? selectedCourtVenueId : 'all';
+
+  const resolveVenueShortLabel = (venueId?: string, fallbackName?: string) => {
+    if (venueId) {
+      const found = concreteVenues.find((v) => v.id === venueId);
+      if (found) return found.shortName;
+    }
+    if (fallbackName) return fallbackName.split('·')[0].trim();
+    return primaryVenue?.shortName || currentTenant.city;
+  };
+
+  // Reset venue selector if switching back to single-venue
+  useEffect(() => {
+    if (!showVenueUI && selectedCourtVenueId !== 'all') {
+      setSelectedCourtVenueId('all');
+    }
+  }, [showVenueUI, selectedCourtVenueId]);
+
+  // Scoped club courts, academy, coaches, open matches & tournaments
   const clubCourts = courts.filter(
     (c) =>
       (!c.tenantId || c.tenantId === currentTenant.id) &&
-      (isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo')
+      (showVenueUI || !c.venueId || c.venueId === primaryVenueId)
   );
 
-  const filteredCourts = clubCourts.filter((c) => {
+  const venueFilteredCourts =
+    effectiveCourtVenueId === 'all'
+      ? clubCourts
+      : clubCourts.filter((c) => c.venueId === effectiveCourtVenueId);
+
+  const filteredCourts = venueFilteredCourts.filter((c) => {
     if (courtFilter === 'indoor') return c.courtType === 'indoor';
     if (courtFilter === 'outdoor') return c.courtType === 'outdoor' || c.courtType === 'covered';
     if (courtFilter === 'single') return c.isSingle;
     return true;
   });
 
+  const clubIndoorTotal = clubCourts.filter((c) => c.courtType === 'indoor').length;
+  const clubOutdoorTotal = clubCourts.filter((c) => c.courtType === 'outdoor' || c.courtType === 'covered').length;
+
+  const visibleAcademyGroups = academyGroups.filter(
+    (g) => showVenueUI || !g.venueId || g.venueId === primaryVenueId
+  );
+  const visibleCoaches = coaches.filter(
+    (c) => showVenueUI || !c.venueId || c.venueId === primaryVenueId
+  );
+
   const nowTs = Date.now();
   const upcomingOpenMatches = openMatches
     .filter((m) => {
-      if (!isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') return false;
+      if (!showVenueUI && m.venueId && m.venueId !== primaryVenueId) return false;
       const startTs = new Date(m.startTime).getTime();
       return isNaN(startTs) ? true : startTs >= nowTs - 3600 * 1000;
     })
@@ -151,6 +193,7 @@ export const HomeView: React.FC = () => {
     .slice(0, 4);
 
   const activeTournaments = tournaments.filter((tItem) => {
+    if (!showVenueUI && tItem.venueId && tItem.venueId !== primaryVenueId) return false;
     if (tItem.status === 'completed') return false;
     if (tItem.registrationDeadline) {
       const deadlineTs = new Date(tItem.registrationDeadline).getTime();
@@ -300,113 +343,221 @@ export const HomeView: React.FC = () => {
   const renderSectionByType = (type: PageBlock['type']) => {
     switch (type) {
       case 'courts_grid': {
-        const meta = blockMeta(
+        const selectedVenueObj =
+          effectiveCourtVenueId !== 'all'
+            ? concreteVenues.find((v) => v.id === effectiveCourtVenueId)
+            : undefined;
+        const venueIndoorCount = venueFilteredCourts.filter((c) => c.courtType === 'indoor').length;
+        const venueOutdoorCount = venueFilteredCourts.filter(
+          (c) => c.courtType === 'outdoor' || c.courtType === 'covered'
+        ).length;
+        const courtBreakdown =
+          venueOutdoorCount > 0
+            ? `${venueIndoorCount} indoor y ${venueOutdoorCount} exterior${venueOutdoorCount === 1 ? '' : 'es'}`
+            : `${venueIndoorCount} indoor climatizadas`;
+        const dynamicCourtsTitle = showVenueUI
+          ? selectedVenueObj
+            ? `Nuestras ${venueFilteredCourts.length} Pistas en ${selectedVenueObj.shortName}`
+            : `Nuestras ${venueFilteredCourts.length} Pistas en ${concreteVenues.length} Sedes`
+          : `Nuestras ${venueFilteredCourts.length} Pistas en ${currentTenant.city}`;
+        const dynamicCourtsSubtitle = showVenueUI
+          ? selectedVenueObj
+            ? `${courtBreakdown} en ${selectedVenueObj.shortName} con césped oficial Mondo e iluminación LED.`
+            : `${courtBreakdown} repartidas entre nuestras ${concreteVenues.length} sedes con césped oficial Mondo e iluminación LED.`
+          : `${courtBreakdown} con césped oficial Mondo e iluminación LED.`;
+        const rawCourtsMeta = blockMeta(
           'courts_grid',
-          'Nuestras 8 Pistas en Narón',
-          '7 pistas indoor climatizadas y 1 pista exterior con césped oficial Mondo e iluminación LED.'
+          dynamicCourtsTitle,
+          dynamicCourtsSubtitle
         );
+        const isDefaultCourtsTitle = /^Nuestras\s+\d+\s+Pistas/i.test(rawCourtsMeta.title);
+        const isDefaultCourtsSubtitle = /^\d+\s+pistas\s+indoor/i.test(rawCourtsMeta.subtitle);
+        const courtsTitle = isDefaultCourtsTitle ? dynamicCourtsTitle : rawCourtsMeta.title;
+        const courtsSubtitle = isDefaultCourtsSubtitle ? dynamicCourtsSubtitle : rawCourtsMeta.subtitle;
+
         return (
           <RevealSection key="courts_grid" id="instalaciones" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-              <div className="space-y-2.5 max-w-2xl">
-                <div
-                  className="text-xs font-bold uppercase tracking-[0.14em]"
-                  style={{ color: accentHex }}
-                >
-                  Instalaciones Oficiales
+            <div className="space-y-6 mb-10">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-2.5 max-w-2xl">
+                  <div
+                    className="text-xs font-bold uppercase tracking-[0.14em]"
+                    style={{ color: accentHex }}
+                  >
+                    {showVenueUI
+                      ? selectedVenueObj
+                        ? selectedVenueObj.shortName
+                        : `${concreteVenues.length} Sedes Oficiales`
+                      : 'Instalaciones Oficiales'}
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white text-balance"
+                  >
+                    {courtsTitle}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 leading-relaxed">
+                    {courtsSubtitle}
+                  </p>
                 </div>
-                <h2
-                  style={{ fontFamily: fontStack.heading }}
-                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white text-balance"
+
+                {/* Type filter tabs */}
+                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full self-start">
+                  {[
+                    { id: 'all', label: `Todas (${venueFilteredCourts.length})` },
+                    { id: 'indoor', label: `Indoor (${venueIndoorCount})` },
+                    { id: 'outdoor', label: `Exterior (${venueOutdoorCount})` },
+                    { id: 'single', label: 'Individual' },
+                  ].map((tab) => {
+                    const active = courtFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setCourtFilter(tab.id as any)}
+                        style={active ? { backgroundColor: primaryHex, color: getContrastTextColor(primaryHex) } : undefined}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'shadow-2xs'
+                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Venue selector (multi-venue only) */}
+              {showVenueUI && (
+                <div
+                  role="group"
+                  aria-label="Filtrar pistas por sede"
+                  className="flex flex-wrap items-center gap-2"
                 >
-                  {meta.title}
-                </h2>
-                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 leading-relaxed">
-                  {meta.subtitle}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCourtVenueId('all')}
+                    aria-pressed={effectiveCourtVenueId === 'all'}
+                    style={
+                      effectiveCourtVenueId === 'all'
+                        ? { backgroundColor: accentHex, color: accentInk }
+                        : undefined
+                    }
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                      effectiveCourtVenueId === 'all'
+                        ? 'border-transparent'
+                        : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    Todas las sedes ({clubCourts.length})
+                  </button>
+                  {concreteVenues.map((venue) => {
+                    const count = clubCourts.filter((c) => c.venueId === venue.id).length;
+                    const active = effectiveCourtVenueId === venue.id;
+                    return (
+                      <button
+                        key={venue.id}
+                        type="button"
+                        onClick={() => setSelectedCourtVenueId(venue.id)}
+                        aria-pressed={active}
+                        style={
+                          active
+                            ? { backgroundColor: accentHex, color: accentInk }
+                            : undefined
+                        }
+                        className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                          active
+                            ? 'border-transparent font-bold'
+                            : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                        }`}
+                      >
+                        <MapPin className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {venue.shortName} ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {filteredCourts.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {filteredCourts.map((court) => (
+                  <article
+                    key={court.id}
+                    className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25 group"
+                  >
+                    <div>
+                      <div className="relative aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
+                        <img
+                          src={court.photoUrl || SAN_MATEO_MEDIA.indoor}
+                          alt={court.name}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transform-none"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/70 via-transparent to-transparent" />
+                        <span
+                          className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0B1A2D]/85 text-white border border-white/15"
+                        >
+                          {court.courtType === 'indoor' ? 'Indoor' : 'Exterior'}
+                        </span>
+                        <span
+                          className="absolute bottom-3 right-3 font-mono tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-full"
+                          style={{ backgroundColor: accentHex, color: accentInk }}
+                        >
+                          {formatEuro(court.hourlyRate)}/h
+                        </span>
+                      </div>
+
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                          {court.name}
+                        </h3>
+                        {showVenueUI && (
+                          <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                            <MapPin className="w-3 h-3 shrink-0" style={{ color: accentHex }} />
+                            <span className="truncate">{resolveVenueShortLabel(court.venueId, court.venueName)}</span>
+                          </div>
+                        )}
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-1">
+                          {court.surface}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 pb-4 pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                      <span className="text-[#64748B] dark:text-slate-400 font-medium">
+                        {court.isSingle ? '2 jugadores' : court.isPanoramic ? 'Cristal panorámico' : '4 jugadores'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleBookCourt(court.id)}
+                        className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer"
+                      >
+                        <span>Reservar</span>
+                        <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="p-8 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-center space-y-3">
+                <p className="text-sm font-semibold text-[#0B1A2D] dark:text-white">
+                  No hay pistas con este filtro{selectedVenueObj ? ` en ${selectedVenueObj.shortName}` : ''}.
                 </p>
-              </div>
-
-              {/* Filter tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full self-start">
-                {[
-                  { id: 'all', label: `Todas (${clubCourts.length})` },
-                  { id: 'indoor', label: `Indoor (${clubCourts.filter((c) => c.courtType === 'indoor').length})` },
-                  { id: 'outdoor', label: `Exterior (${clubCourts.filter((c) => c.courtType === 'outdoor').length})` },
-                  { id: 'single', label: 'Individual' },
-                ].map((tab) => {
-                  const active = courtFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setCourtFilter(tab.id as any)}
-                      style={active ? { backgroundColor: primaryHex, color: getContrastTextColor(primaryHex) } : undefined}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'shadow-2xs'
-                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {filteredCourts.map((court) => (
-                <article
-                  key={court.id}
-                  className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25 group"
+                <button
+                  type="button"
+                  onClick={() => setCourtFilter('all')}
+                  className="px-4 py-2 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-white dark:hover:bg-[#0B1A2D] transition cursor-pointer"
                 >
-                  <div>
-                    <div className="relative aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
-                      <img
-                        src={court.photoUrl || SAN_MATEO_MEDIA.indoor}
-                        alt={court.name}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transform-none"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/70 via-transparent to-transparent" />
-                      <span
-                        className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0B1A2D]/85 text-white border border-white/15"
-                      >
-                        {court.courtType === 'indoor' ? 'Indoor' : 'Exterior'}
-                      </span>
-                      <span
-                        className="absolute bottom-3 right-3 font-mono tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-full"
-                        style={{ backgroundColor: accentHex, color: accentInk }}
-                      >
-                        {formatEuro(court.hourlyRate)}/h
-                      </span>
-                    </div>
-
-                    <div className="p-4 space-y-1.5">
-                      <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                        {court.name}
-                      </h3>
-                      <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-1">
-                        {court.surface}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="px-4 pb-4 pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] flex items-center justify-between text-xs">
-                    <span className="text-[#64748B] dark:text-slate-400 font-medium">
-                      {court.isSingle ? '2 jugadores' : court.isPanoramic ? 'Cristal panorámico' : '4 jugadores'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleBookCourt(court.id)}
-                      className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer"
-                    >
-                      <span>Reservar</span>
-                      <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  Ver todas las pistas
+                </button>
+              </div>
+            )}
           </RevealSection>
         );
       }
@@ -570,7 +721,7 @@ export const HomeView: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Groups */}
               <div className="lg:col-span-7 space-y-4">
-                {INITIAL_ACADEMY_GROUPS.map((group) => {
+                {visibleAcademyGroups.map((group) => {
                   const openSpots = Math.max(0, group.maxStudents - group.currentStudents);
                   return (
                     <div
@@ -587,6 +738,14 @@ export const HomeView: React.FC = () => {
                           </span>
                         </div>
                         <div className="text-xs text-[#64748B] dark:text-slate-400">
+                          {showVenueUI && (
+                            <>
+                              <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                                {resolveVenueShortLabel(group.venueId, group.venueName)}
+                              </span>
+                              {' · '}
+                            </>
+                          )}
                           {group.schedule} · Entrenador: <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{group.coachName}</span>
                         </div>
                       </div>
@@ -621,7 +780,7 @@ export const HomeView: React.FC = () => {
                   Equipo Técnico Titulado
                 </div>
                 <div className="space-y-3.5">
-                  {INITIAL_COACHES.map((coach) => {
+                  {visibleCoaches.map((coach) => {
                     const initials = coach.name
                       .split(' ')
                       .map((n) => n[0])
@@ -641,7 +800,9 @@ export const HomeView: React.FC = () => {
                               {coach.name}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
-                              {coach.roleTitle}
+                              {showVenueUI
+                                ? `${resolveVenueShortLabel(coach.venueId, coach.venueName)} · ${coach.roleTitle}`
+                                : coach.roleTitle}
                             </div>
                           </div>
                         </div>
@@ -766,7 +927,9 @@ export const HomeView: React.FC = () => {
         const meta = blockMeta(
           'tournaments_banner',
           'Torneos y Circuitos Activos',
-          'Cuadros eliminatorios de fin de semana en Narón con categorías masculinas, femeninas y mixtas.',
+          showVenueUI
+            ? `Cuadros eliminatorios de fin de semana en nuestras ${concreteVenues.length} sedes con categorías masculinas, femeninas y mixtas.`
+            : `Cuadros eliminatorios de fin de semana en ${currentTenant.city} con categorías masculinas, femeninas y mixtas.`,
           'Inscribir Pareja'
         );
         return (
@@ -846,6 +1009,12 @@ export const HomeView: React.FC = () => {
                             <h3 className="text-2xl font-bold text-[#0B1A2D] dark:text-white">
                               {tItem.title}
                             </h3>
+                            {showVenueUI && tItem.venueName && (
+                              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
+                                <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: accentHex }} />
+                                <span>{resolveVenueShortLabel(tItem.venueId, tItem.venueName)}</span>
+                              </div>
+                            )}
                             <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
                               {tItem.description}
                             </p>
@@ -927,7 +1096,9 @@ export const HomeView: React.FC = () => {
         const meta = blockMeta(
           'open_matches_preview',
           'Partidos Abiertos Play!',
-          'Únete por nivel ELO a una partida activa en Narón o abre un partido nuevo.',
+          showVenueUI
+            ? `Únete por nivel a una partida activa en cualquiera de nuestras ${concreteVenues.length} sedes o abre un partido nuevo.`
+            : `Únete por nivel a una partida activa en ${currentTenant.city} o abre un partido nuevo.`,
           'Ver Partidos Abiertos'
         );
         return (
@@ -1002,6 +1173,12 @@ export const HomeView: React.FC = () => {
                           <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                             {match.courtName}
                           </h3>
+                          {showVenueUI && (
+                            <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-0.5">
+                              <MapPin className="w-3 h-3 shrink-0" style={{ color: accentHex }} />
+                              <span>{resolveVenueShortLabel(match.venueId, match.venueShortName || match.venueName)}</span>
+                            </div>
+                          )}
                           <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
                             Nivel {match.minLevel.toFixed(2)} – {match.maxLevel.toFixed(2)} · {match.durationMinutes} min
                           </p>
@@ -1068,7 +1245,7 @@ export const HomeView: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
               <div className="space-y-2 max-w-2xl">
                 <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
-                  Pro Shop Narón
+                  {showVenueUI ? `Pro Shop · ${concreteVenues.length} Sedes` : `Pro Shop ${currentTenant.city}`}
                 </div>
                 <h2
                   style={{ fontFamily: fontStack.heading }}
@@ -1393,7 +1570,9 @@ export const HomeView: React.FC = () => {
                     {locationHeading}
                   </h2>
                   <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
-                    {currentTenant.address}
+                    {showVenueUI
+                      ? `${concreteVenues.length} sedes activas: ${concreteVenues.map((v) => v.shortName).join(' · ')}.`
+                      : currentTenant.address}
                   </p>
                 </div>
 
@@ -1444,7 +1623,11 @@ export const HomeView: React.FC = () => {
                 <svg
                   viewBox="0 0 640 360"
                   className="absolute inset-0 w-full h-full opacity-90"
-                  aria-label="Plano de ubicación Centro de Pádel San Mateo en Narón"
+                  aria-label={
+                    showVenueUI
+                      ? `Plano de sedes de ${currentTenant.name}`
+                      : `Plano de ubicación ${currentTenant.name} en ${currentTenant.city}`
+                  }
                 >
                   <rect width="640" height="360" fill="#0B1A2D" />
                   {/* Grid roads */}
@@ -1487,7 +1670,7 @@ export const HomeView: React.FC = () => {
                     43.5245° N · 8.1728° W
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-[#0E2239]/90 border border-[#1A314D]">
-                    Narón, A Coruña
+                    {showVenueUI ? `${concreteVenues.length} sedes · ${currentTenant.region}` : `${currentTenant.city}, ${currentTenant.region}`}
                   </span>
                 </div>
 
@@ -1865,7 +2048,10 @@ export const HomeView: React.FC = () => {
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {currentTenant.name} · {branding.badgeText || `${currentTenant.city}`}
+                {currentTenant.name} ·{' '}
+                {showVenueUI
+                  ? `${concreteVenues.length} sedes en ${currentTenant.region}`
+                  : branding.badgeText || `${currentTenant.city}`}
               </span>
             </div>
 
@@ -1873,12 +2059,16 @@ export const HomeView: React.FC = () => {
               style={{ fontFamily: fontStack.heading }}
               className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-white text-balance"
             >
-              {branding.heroTitle || 'Tu club de pádel indoor en Narón.'}
+              {showVenueUI && (!branding.heroTitle || /narón/i.test(branding.heroTitle))
+                ? `Tu red de pistas de pádel en ${currentTenant.region}.`
+                : branding.heroTitle || `Tu club de pádel indoor en ${currentTenant.city}.`}
             </h1>
 
             <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
-              {branding.heroSubtitle ||
-                '8 pistas oficiales (7 cubiertas y 1 exterior) con acceso inteligente por PIN, luz LED automática, partidos Play! y escuela federada.'}
+              {showVenueUI && (!branding.heroSubtitle || /8 pistas/i.test(branding.heroSubtitle))
+                ? `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) en ${concreteVenues.length} sedes con acceso por PIN, partidos Play! y escuela federada.`
+                : branding.heroSubtitle ||
+                  `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) con acceso por PIN, luz LED automática, partidos Play! y escuela federada.`}
             </p>
 
             {/* Exactly 2 distinct CTAs */}
@@ -1910,8 +2100,12 @@ export const HomeView: React.FC = () => {
           {/* 3 Clean Metrics Bar — Responsive grid with zero truncation */}
           <div className="pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 text-xs items-end">
             <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-bold text-white">8 pistas</div>
-              <div className="text-slate-300 mt-0.5">7 interior climatizadas, 1 exterior</div>
+              <div className="text-lg sm:text-xl font-bold text-white">
+                {clubCourts.length} pistas{showVenueUI ? ` · ${concreteVenues.length} sedes` : ''}
+              </div>
+              <div className="text-slate-300 mt-0.5">
+                {clubIndoorTotal} indoor climatizadas, {clubOutdoorTotal} exterior{clubOutdoorTotal === 1 ? '' : 'es'}
+              </div>
             </div>
             <div className="min-w-0">
               <div className="text-lg sm:text-xl font-bold" style={{ color: accentHex }}>

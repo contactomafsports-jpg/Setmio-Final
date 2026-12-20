@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Coach, AcademyGroup } from '../../types/database';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
@@ -10,13 +10,52 @@ import {
   X,
   GraduationCap,
   Video,
+  MapPin,
 } from 'lucide-react';
 import { formatEuro } from '../../lib/format';
 
 export const AcademyView: React.FC = () => {
-  const { currentTenant, coaches, academyGroups, triggerDemoToast } = useApp();
+  const { currentTenant, coaches, academyGroups, venues, isMultiVenue, triggerDemoToast } = useApp();
   const [selectedGroup, setSelectedGroup] = useState<AcademyGroup | null>(null);
   const [selectedCoach, setSelectedCoach] = useState<Coach | null>(null);
+  const [selectedVenueId, setSelectedVenueId] = useState<string>('all');
+
+  const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
+  const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
+  const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const effectiveVenueId = showVenueUI ? selectedVenueId : 'all';
+
+  useEffect(() => {
+    if (!showVenueUI && selectedVenueId !== 'all') {
+      setSelectedVenueId('all');
+    }
+  }, [showVenueUI, selectedVenueId]);
+
+  const resolveVenueLabel = (venueId?: string, fallbackName?: string) => {
+    if (venueId) {
+      const found = concreteVenues.find((v) => v.id === venueId);
+      if (found) return found.shortName;
+    }
+    if (fallbackName) return fallbackName.split('·')[0].trim();
+    return primaryVenue?.shortName || currentTenant.city;
+  };
+
+  const scopedCoaches = coaches.filter(
+    (c) => showVenueUI || !c.venueId || c.venueId === primaryVenueId
+  );
+  const scopedGroups = academyGroups.filter(
+    (g) => showVenueUI || !g.venueId || g.venueId === primaryVenueId
+  );
+
+  const visibleCoaches =
+    effectiveVenueId === 'all'
+      ? scopedCoaches
+      : scopedCoaches.filter((c) => c.venueId === effectiveVenueId);
+  const visibleGroups =
+    effectiveVenueId === 'all'
+      ? scopedGroups
+      : scopedGroups.filter((g) => g.venueId === effectiveVenueId);
 
   // Enrollment form state
   const [studentName, setStudentName] = useState('');
@@ -59,17 +98,59 @@ export const AcademyView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
       {/* Header */}
-      <div className="max-w-3xl space-y-3">
-        <div className="text-xs font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] uppercase tracking-[0.14em] flex items-center gap-1.5">
-          <GraduationCap className="w-4 h-4" />
-          <span>Formación Oficial Federada</span>
+      <div className="space-y-6">
+        <div className="max-w-3xl space-y-3">
+          <div className="text-xs font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] uppercase tracking-[0.14em] flex items-center gap-1.5">
+            <GraduationCap className="w-4 h-4" />
+            <span>Formación Oficial Federada</span>
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
+            Escuela de {currentTenant.name}
+          </h1>
+          <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
+            Metodología integral desarrollada por técnicos titulados. Grupos reducidos de máximo 4 alumnos con objetivos de juego reales, preparación física y torneos internos mensuales.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
-          Escuela de {currentTenant.name}
-        </h1>
-        <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
-          Metodología integral desarrollada por técnicos titulados. Grupos reducidos de máximo 4 alumnos con objetivos de juego reales, preparación física y torneos internos mensuales.
-        </p>
+
+        {showVenueUI && (
+          <div
+            role="group"
+            aria-label="Filtrar escuela por sede"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedVenueId('all')}
+              aria-pressed={effectiveVenueId === 'all'}
+              className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                effectiveVenueId === 'all'
+                  ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-transparent'
+                  : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+              }`}
+            >
+              Todas las sedes
+            </button>
+            {concreteVenues.map((venue) => {
+              const active = effectiveVenueId === venue.id;
+              return (
+                <button
+                  key={venue.id}
+                  type="button"
+                  onClick={() => setSelectedVenueId(venue.id)}
+                  aria-pressed={active}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    active
+                      ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-transparent font-bold'
+                      : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                  }`}
+                >
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span>{venue.shortName}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Methodology Highlight */}
@@ -119,56 +200,66 @@ export const AcademyView: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {coaches.map((coach) => (
-            <div
-              key={coach.id}
-              className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col justify-between group"
-            >
-              <div className="relative h-60 overflow-hidden bg-[var(--club-brand-dark)]">
-                <img
-                  src={coach.photoUrl || playerPadelImg}
-                  alt={coach.name}
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    e.currentTarget.src = playerPadelImg;
-                  }}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#071220] via-[#071220]/30 to-transparent" />
-                <div className="absolute top-3.5 right-3.5 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-[var(--club-emphasis-dark)] text-xs font-mono tabular-nums font-bold border border-[var(--club-brand-border)]">
-                  <Star className="w-3.5 h-3.5 fill-current" />
-                  <span>{coach.rating.toFixed(2)}</span>
-                </div>
-                <div className="absolute bottom-3.5 left-4 text-xs text-white">
-                  <div className="font-bold text-base">{coach.name}</div>
-                  <div className="text-[var(--club-emphasis-dark)] text-[11px] font-semibold">{coach.roleTitle}</div>
-                </div>
-              </div>
-
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{coach.bio}</p>
-
-                <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400 text-[10px] font-mono uppercase block">Clase 1a1</span>
-                    <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
-                      {formatEuro(coach.hourlyRate)}/h
+        {visibleCoaches.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {visibleCoaches.map((coach) => (
+              <div
+                key={coach.id}
+                className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col justify-between group"
+              >
+                <div className="relative h-60 overflow-hidden bg-[var(--club-brand-dark)]">
+                  <img
+                    src={coach.photoUrl || playerPadelImg}
+                    alt={coach.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = playerPadelImg;
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#071220] via-[#071220]/30 to-transparent" />
+                  <div className="absolute top-3.5 right-3.5 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-[var(--club-emphasis-dark)] text-xs font-mono tabular-nums font-bold border border-[var(--club-brand-border)]">
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    <span>{coach.rating.toFixed(2)}</span>
+                  </div>
+                  <div className="absolute bottom-3.5 left-4 text-xs text-white">
+                    <div className="font-bold text-base">{coach.name}</div>
+                    <div className="text-[var(--club-emphasis-dark)] text-[11px] font-semibold">
+                      {showVenueUI
+                        ? `${resolveVenueLabel(coach.venueId, coach.venueName)} · ${coach.roleTitle}`
+                        : coach.roleTitle}
                     </div>
                   </div>
+                </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCoach(coach)}
-                    className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer"
-                  >
-                    Pedir Clase
-                  </button>
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{coach.bio}</p>
+
+                  <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400 text-[10px] font-mono uppercase block">Clase 1a1</span>
+                      <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
+                        {formatEuro(coach.hourlyRate)}/h
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCoach(coach)}
+                      className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer"
+                    >
+                      Pedir Clase
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-6 rounded-2xl bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs text-slate-500 dark:text-slate-400">
+            No hay técnicos asignados directamente a esta sede ahora mismo. Consulta otra sede o solicita información en recepción.
+          </div>
+        )}
       </div>
 
       {/* Academy Groups */}
@@ -186,7 +277,7 @@ export const AcademyView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {academyGroups.map((g) => {
+          {visibleGroups.map((g) => {
             const isFull = g.currentStudents >= g.maxStudents;
             return (
               <div
@@ -204,6 +295,12 @@ export const AcademyView: React.FC = () => {
                   </div>
 
                   <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white">{g.name}</h3>
+                  {showVenueUI && (
+                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{resolveVenueLabel(g.venueId, g.venueName)}</span>
+                    </div>
+                  )}
                   <div className="text-xs text-slate-600 dark:text-slate-300">
                     Profesor: <strong className="text-[#0B1A2D] dark:text-white">{g.coachName}</strong>
                   </div>
