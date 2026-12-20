@@ -144,7 +144,7 @@ const AnimatedWhiteIntroLogo: React.FC = () => {
           className={`${layerImgClass} setmio-logo-letter`}
           style={{
             clipPath: `inset(0% ${(100 - rightPct).toFixed(2)}% 0% ${leftPct.toFixed(2)}%)`,
-            animationDelay: `${520 + idx * 68}ms`,
+            animationDelay: `${590 + idx * 82}ms`,
           }}
         />
       ))}
@@ -187,7 +187,7 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
       return;
     }
     setActiveEntrance(entrance);
-    const ms = entrance === 'full' ? 1350 : 340;
+    const ms = entrance === 'full' ? 1800 : 340;
     const timer = window.setTimeout(() => setActiveEntrance('none'), ms);
     return () => window.clearTimeout(timer);
   }, [entrance]);
@@ -271,17 +271,17 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
 };
 
 /**
- * Pantalla inicial breve (~1,8 s) sobre azul marino oficial (#0B1A2D) en claro y oscuro.
+ * Pantalla inicial breve (~2,4 s) sobre azul marino oficial (#0B1A2D) en claro y oscuro.
  * Solo en la primera carga de la sesión en Inicio o al abrir la app instalada.
- * Muestra el logo oficial blanco centrado con la caída y rebote único de la pelota lima
- * (sin duplicar bola en ningún fotograma) y se desvanece suavemente sobre el hero.
+ * Pelota lima con recorrido amplio, rebote principal, segundo micro-rebote, zoom-out
+ * muy sutil del conjunto y pausa breve del logo completo antes del fundido al hero.
  */
 export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    const exitTimer = window.setTimeout(() => setExiting(true), 1440);
-    const doneTimer = window.setTimeout(() => onDone(), 1800);
+    const exitTimer = window.setTimeout(() => setExiting(true), 2040);
+    const doneTimer = window.setTimeout(() => onDone(), 2400);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
@@ -298,10 +298,12 @@ export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDo
     >
       <div
         className={`transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          exiting ? 'scale-[0.97]' : 'scale-100'
+          exiting ? 'scale-[0.98]' : 'scale-100'
         }`}
       >
-        <PublicSetmioLogo size="splash" theme="dark" entrance="full" />
+        <div className="setmio-intro-camera">
+          <PublicSetmioLogo size="splash" theme="dark" entrance="full" />
+        </div>
       </div>
     </div>
   );
