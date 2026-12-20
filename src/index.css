@@ -79,56 +79,108 @@ body { margin: 0; min-width: 320px; background: var(--color-background); color: 
 .dark { color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-  .animate-hero-scroll-arrow, .animate-hero-media-settle, .setmio-logo-enter-full, .setmio-logo-enter-reload { animation: none !important; opacity: 1 !important; transform: none !important; }
-  .setmio-logo-lime-track, .setmio-logo-lime-sweep { display: none !important; animation: none !important; }
+  .animate-hero-scroll-arrow,
+  .animate-hero-media-settle,
+  .setmio-logo-enter-reload,
+  .setmio-logo-mark-in,
+  .setmio-logo-ball-bounce,
+  .setmio-logo-letter { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .setmio-ball-shadow-light, .setmio-ball-shadow-dark { display: none !important; animation: none !important; }
 }
 
 @keyframes float-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .animate-float-in { animation: float-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes hero-media-settle { from { transform: scale(1.06); } to { transform: scale(1); } }
 .animate-hero-media-settle { animation: hero-media-settle 1300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes setmio-logo-enter-full {
-  0% { opacity: 0.25; transform: scale(0.95); }
-  52% { opacity: 1; transform: scale(1.015); }
-  100% { opacity: 1; transform: scale(1); }
-}
-.setmio-logo-enter-full {
-  transform-origin: left center;
-  animation: setmio-logo-enter-full 960ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-[dir="rtl"] .setmio-logo-enter-full { transform-origin: right center; }
 @keyframes setmio-logo-enter-reload {
-  0% { opacity: 0.35; }
+  0% { opacity: 0.4; }
   100% { opacity: 1; }
 }
 .setmio-logo-enter-reload {
   animation: setmio-logo-enter-reload 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes setmio-logo-lime-sweep {
-  0% { opacity: 0; transform: translateX(-115%) skewX(-18deg); }
-  22% { opacity: 1; }
-  72% { opacity: 0.85; }
-  100% { opacity: 0; transform: translateX(115%) skewX(-18deg); }
+@keyframes setmio-logo-mark-in {
+  0% { opacity: 0; transform: translateY(2px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
-.setmio-logo-lime-sweep {
-  background: linear-gradient(
-    90deg,
-    rgba(183, 242, 41, 0) 0%,
-    rgba(183, 242, 41, 0.42) 48%,
-    rgba(183, 242, 41, 0.58) 54%,
-    rgba(183, 242, 41, 0) 100%
-  );
-  filter: blur(4px);
-  animation: setmio-logo-lime-sweep 1020ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.setmio-logo-mark-in {
+  animation: setmio-logo-mark-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
 }
-.dark .setmio-logo-lime-sweep {
-  background: linear-gradient(
-    90deg,
-    rgba(183, 242, 41, 0) 0%,
-    rgba(183, 242, 41, 0.32) 48%,
-    rgba(183, 242, 41, 0.48) 54%,
-    rgba(183, 242, 41, 0) 100%
-  );
+@keyframes setmio-logo-ball-bounce {
+  0% {
+    opacity: 0;
+    transform: translateY(-94%) scale(0.95, 1.05);
+    animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(-82%) scale(0.96, 1.04);
+    animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(0%) scale(1.02, 0.98);
+    animation-timing-function: ease-out;
+  }
+  44% {
+    opacity: 1;
+    transform: translateY(0%) scale(1.16, 0.85);
+    animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+  51% {
+    opacity: 1;
+    transform: translateY(-14%) scale(0.95, 1.05);
+    animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-40%) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+  87% {
+    opacity: 1;
+    transform: translateY(0%) scale(1.05, 0.95);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  95% {
+    opacity: 1;
+    transform: translateY(0%) scale(1, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%) scale(1, 1);
+  }
+}
+.setmio-logo-ball-bounce {
+  will-change: transform, opacity;
+  animation: setmio-logo-ball-bounce 1180ms both;
+}
+@keyframes setmio-ball-shadow-pulse {
+  0%, 18% { opacity: 0; transform: scaleX(0.35); }
+  38% { opacity: 0.55; transform: scaleX(0.95); }
+  44% { opacity: 0.72; transform: scaleX(1.18); }
+  54% { opacity: 0.18; transform: scaleX(0.6); }
+  68% { opacity: 0.08; transform: scaleX(0.45); }
+  87% { opacity: 0.38; transform: scaleX(0.92); }
+  96%, 100% { opacity: 0; transform: scaleX(0.8); }
+}
+.setmio-ball-shadow-light {
+  background: radial-gradient(ellipse at center, rgba(11, 26, 45, 0.42) 0%, rgba(11, 26, 45, 0) 72%);
+  transform-origin: center center;
+  animation: setmio-ball-shadow-pulse 1180ms ease-out both;
+}
+.setmio-ball-shadow-dark {
+  background: radial-gradient(ellipse at center, rgba(183, 242, 41, 0.38) 0%, rgba(183, 242, 41, 0) 72%);
+  transform-origin: center center;
+  animation: setmio-ball-shadow-pulse 1180ms ease-out both;
+}
+@keyframes setmio-logo-letter {
+  0% { opacity: 0; transform: translateY(2px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.setmio-logo-letter {
+  will-change: opacity, transform;
+  animation: setmio-logo-letter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes dialog-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .animate-dialog-enter { animation: dialog-enter 200ms ease-out both; }

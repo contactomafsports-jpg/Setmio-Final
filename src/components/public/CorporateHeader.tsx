@@ -167,7 +167,7 @@ const renderLangFlag = (code: PublicLanguageCode) => {
 let hasPlayedLogoIntroInMemory = false;
 const LOGO_INTRO_SESSION_KEY = 'setmio_intro_played';
 
-function resolveLogoEntranceMode(): PublicLogoEntranceMode {
+function resolveLogoEntranceMode(initialPage: PublicPage): PublicLogoEntranceMode {
   if (typeof window === 'undefined') return 'none';
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'none';
   if (hasPlayedLogoIntroInMemory) return 'none';
@@ -178,7 +178,7 @@ function resolveLogoEntranceMode(): PublicLogoEntranceMode {
   } catch {
     // Ignore storage access errors
   }
-  return 'full';
+  return initialPage === 'home' ? 'full' : 'reload';
 }
 
 type HeroHeaderStage = 'top' | 'blur' | 'solid';
@@ -235,7 +235,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const solutionsRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
 
-  const [logoEntrance] = useState<PublicLogoEntranceMode>(() => resolveLogoEntranceMode());
+  const [logoEntrance] = useState<PublicLogoEntranceMode>(() =>
+    resolveLogoEntranceMode(publicPage)
+  );
 
   useEffect(() => {
     hasPlayedLogoIntroInMemory = true;
