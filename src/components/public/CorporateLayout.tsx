@@ -33,6 +33,8 @@ function getActiveDockIndex(page: PublicPage, pathname: string): number {
     clean.startsWith('/registro') ||
     clean === '/login' ||
     clean === '/recuperar-contrasena' ||
+    clean === '/nueva-contrasena' ||
+    clean === '/restablecer-contrasena' ||
     page === 'blog' ||
     page === 'article' ||
     page === 'contact' ||
@@ -40,6 +42,7 @@ function getActiveDockIndex(page: PublicPage, pathname: string): number {
     page === 'legal' ||
     page === 'login' ||
     page === 'forgot_password' ||
+    page === 'reset_password' ||
     page.startsWith('register_') ||
     page === 'not_found'
   ) {
@@ -173,7 +176,11 @@ export function CorporateLayout({
 }: CorporateLayoutProps) {
   const { publicPage } = useApp();
   const checkAuthPath = (path: string) =>
-    path === '/login' || path === '/recuperar-contrasena' || path.startsWith('/registro');
+    path === '/login' ||
+    path === '/recuperar-contrasena' ||
+    path === '/nueva-contrasena' ||
+    path === '/restablecer-contrasena' ||
+    path.startsWith('/registro');
 
   const [pathname, setPathname] = useState(() =>
     typeof window === 'undefined' ? '/' : window.location.pathname

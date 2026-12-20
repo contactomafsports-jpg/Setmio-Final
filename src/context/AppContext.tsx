@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Tenant,
   UserRole,
@@ -194,6 +194,7 @@ export type PublicPage =
   | 'register_step_4'
   | 'login'
   | 'forgot_password'
+  | 'reset_password'
   | 'not_found'
   | 'player_profile'
   | 'club'
@@ -225,6 +226,8 @@ const PUBLIC_ROUTES: Record<string, PublicPage> = {
   '/registro/paso-4': 'register_step_4',
   '/login': 'login',
   '/recuperar-contrasena': 'forgot_password',
+  '/nueva-contrasena': 'reset_password',
+  '/restablecer-contrasena': 'reset_password',
   '/soluciones': 'solutions',
   '/soluciones/clubes': 'solution_clubs',
   '/soluciones/escuelas': 'solution_schools',
@@ -293,6 +296,7 @@ const routeForPage: Record<PublicPage, string> = {
   register_step_4: '/registro/paso-4',
   login: '/login',
   forgot_password: '/recuperar-contrasena',
+  reset_password: '/nueva-contrasena',
   not_found: '/404',
 };
 
@@ -452,11 +456,122 @@ export const getLastActiveRoute = (): PersistedRouteState | null => {
   }
 };
 
+const DEFAULT_RECOVERY_EXPIRED_MSG =
+  'El enlace de recuperación ha caducado o ya se ha utilizado. Solicita un nuevo correo para restablecer tu contraseña.';
+
+export interface RecoveryUrlInfo {
+  isResetPath: boolean;
+  hasRecoveryType: boolean;
+  hasAuthCode: boolean;
+  hasCallbackTokens: boolean;
+  hasError: boolean;
+  errorMessage: string | null;
+  shouldOpenResetPage: boolean;
+}
+
+export function inspectRecoveryUrl(): RecoveryUrlInfo {
+  if (typeof window === 'undefined') {
+    return {
+      isResetPath: false,
+      hasRecoveryType: false,
+      hasAuthCode: false,
+      hasCallbackTokens: false,
+      hasError: false,
+      errorMessage: null,
+      shouldOpenResetPage: false,
+    };
+  }
+
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  const isResetPath =
+    normalizedPath === '/nueva-contrasena' || normalizedPath === '/restablecer-contrasena';
+
+  const searchParams = new URLSearchParams(window.location.search);
+  const rawHash = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  const hashParams = new URLSearchParams(rawHash);
+
+  const type = hashParams.get('type') || searchParams.get('type');
+  const hasRecoveryType = type === 'recovery';
+  const hasAuthCode = Boolean(searchParams.get('code'));
+  const hasAccessToken = Boolean(
+    hashParams.get('access_token') || searchParams.get('access_token')
+  );
+  const hasCallbackTokens = hasAuthCode || hasAccessToken;
+
+  const errorParam = hashParams.get('error') || searchParams.get('error');
+  const errorCode = (
+    hashParams.get('error_code') ||
+    searchParams.get('error_code') ||
+    ''
+  ).toLowerCase();
+  const errorDesc = (
+    hashParams.get('error_description') ||
+    searchParams.get('error_description') ||
+    ''
+  ).toLowerCase();
+
+  const isAuthError =
+    Boolean(errorParam) &&
+    (isResetPath ||
+      errorCode === 'otp_expired' ||
+      errorCode === 'otp_disabled' ||
+      errorCode === 'flow_state_expired' ||
+      errorCode === 'flow_state_not_found' ||
+      errorParam === 'access_denied' ||
+      errorDesc.includes('expired') ||
+      errorDesc.includes('invalid'));
+
+  let errorMessage: string | null = null;
+  if (isAuthError) {
+    errorMessage = DEFAULT_RECOVERY_EXPIRED_MSG;
+  }
+
+  return {
+    isResetPath,
+    hasRecoveryType,
+    hasAuthCode,
+    hasCallbackTokens,
+    hasError: isAuthError,
+    errorMessage,
+    shouldOpenResetPage: isResetPath || hasRecoveryType || isAuthError,
+  };
+}
+
+export function hasRecoveryParamsInLocation(): boolean {
+  const info = inspectRecoveryUrl();
+  return info.hasRecoveryType || info.hasError;
+}
+
+const cleanRecoveryUrlPath = () => {
+  if (typeof window === 'undefined') return;
+  const currentLang = new URLSearchParams(window.location.search).get('lang');
+  const target = currentLang
+    ? `/nueva-contrasena?lang=${encodeURIComponent(currentLang)}`
+    : '/nueva-contrasena';
+  if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== target) {
+    window.history.replaceState({}, '', target);
+  }
+};
+
 const readRoute = () => {
   if (typeof window === 'undefined') {
     return {
       view: 'public' as MainView,
       page: 'home' as PublicPage,
+      admin: 'dashboard' as AdminTab,
+      player: 'dashboard' as PlayerTab,
+      clubSlug: null as string | null,
+      isCorporate: true,
+    };
+  }
+
+  const recoveryInfo = inspectRecoveryUrl();
+  if (recoveryInfo.shouldOpenResetPage) {
+    return {
+      view: 'public' as MainView,
+      page: 'reset_password' as PublicPage,
       admin: 'dashboard' as AdminTab,
       player: 'dashboard' as PlayerTab,
       clubSlug: null as string | null,
@@ -476,6 +591,9 @@ const readRoute = () => {
     '/setmio-pro',
     '/registro',
     '/login',
+    '/recuperar-contrasena',
+    '/nueva-contrasena',
+    '/restablecer-contrasena',
     '/contacto',
     '/precios',
     '/blog',
@@ -1047,7 +1165,12 @@ interface AppContextType {
   authSessionChecked: boolean;
   hasSupabaseSession: boolean;
   authenticatedAdminEmail: string | null;
+  isPasswordRecovery: boolean;
+  passwordRecoveryError: string | null;
+  clearPasswordRecoveryError: () => void;
   loginUser: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+  updatePasswordAndEnter: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
   switchUserRole: (role: UserRole) => void;
   logoutOrExitDemo: () => void;
   isSuperadmin: boolean;
@@ -2470,11 +2593,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.removeEventListener('popstate', onPopState);
   }, [tenants, consumeScrollSnapshot]);
 
+  const initialRecoveryRef = useRef<RecoveryUrlInfo | null>(null);
+  if (initialRecoveryRef.current === null) {
+    initialRecoveryRef.current = inspectRecoveryUrl();
+  }
+  const initialRecovery = initialRecoveryRef.current;
+
   const [authSessionChecked, setAuthSessionChecked] = useState<boolean>(
     () => !isSupabaseConfigured || !supabase
   );
   const [hasSupabaseSession, setHasSupabaseSession] = useState<boolean>(false);
   const [authenticatedAdminEmail, setAuthenticatedAdminEmail] = useState<string | null>(null);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(
+    () => initialRecovery.hasRecoveryType || (initialRecovery.isResetPath && initialRecovery.hasCallbackTokens)
+  );
+  const isPasswordRecoveryRef = useRef<boolean>(
+    initialRecovery.hasRecoveryType || (initialRecovery.isResetPath && initialRecovery.hasCallbackTokens)
+  );
+  const [passwordRecoveryError, setPasswordRecoveryError] = useState<string | null>(
+    () => (initialRecovery.hasError ? initialRecovery.errorMessage : null)
+  );
+
+  const clearPasswordRecoveryError = useCallback(() => {
+    setPasswordRecoveryError(null);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (initialRecovery.hasError) {
+      cleanRecoveryUrlPath();
+    }
+  }, [initialRecovery.hasError]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2483,7 +2632,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const currentPath = window.location.pathname;
       const normalizedCurrentPath = currentPath.replace(/\/+$/, '') || '/';
       const hasModuleDetailSlug = /^\/(modulos|funcionalidades)\/[^/]+/.test(normalizedCurrentPath);
+      const preserveRecoveryCallback =
+        publicPage === 'reset_password' &&
+        (inspectRecoveryUrl().hasCallbackTokens || normalizedCurrentPath === '/restablecer-contrasena');
       if (
+        !preserveRecoveryCallback &&
         normalizedCurrentPath !== '/registro' &&
         normalizedCurrentPath !== '/login' &&
         normalizedCurrentPath !== corporatePath &&
@@ -2896,11 +3049,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const hydrateSession = async () => {
       try {
-        const { data } = await sb.auth.getSession();
+        const { data, error } = await sb.auth.getSession();
+        if (error && isPasswordRecoveryRef.current) {
+          isPasswordRecoveryRef.current = false;
+          setIsPasswordRecovery(false);
+          setPasswordRecoveryError(DEFAULT_RECOVERY_EXPIRED_MSG);
+          cleanRecoveryUrlPath();
+          setHasSupabaseSession(false);
+          setAuthenticatedAdminEmail(null);
+          setAuthSessionChecked(true);
+          return;
+        }
+        if (data.session?.user && isPasswordRecoveryRef.current) {
+          setIsCorporateLanding(true);
+          setCurrentViewState('public');
+          setPublicPageState('reset_password');
+          cleanRecoveryUrlPath();
+          await syncFromUser(data.session.user, false);
+          return;
+        }
+        if (!data.session?.user && isPasswordRecoveryRef.current) {
+          isPasswordRecoveryRef.current = false;
+          setIsPasswordRecovery(false);
+          setPasswordRecoveryError(DEFAULT_RECOVERY_EXPIRED_MSG);
+          cleanRecoveryUrlPath();
+          setHasSupabaseSession(false);
+          setAuthenticatedAdminEmail(null);
+          setAuthSessionChecked(true);
+          return;
+        }
         await syncFromUser(data.session?.user ?? null, true);
       } catch (err) {
         console.error('Error al restaurar sesión de Supabase:', err);
         if (isMounted) {
+          if (isPasswordRecoveryRef.current) {
+            isPasswordRecoveryRef.current = false;
+            setIsPasswordRecovery(false);
+            setPasswordRecoveryError(DEFAULT_RECOVERY_EXPIRED_MSG);
+            cleanRecoveryUrlPath();
+          }
           setHasSupabaseSession(false);
           setAuthenticatedAdminEmail(null);
           setAuthSessionChecked(true);
@@ -2912,7 +3099,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const { data: authListener } = sb.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        isPasswordRecoveryRef.current = true;
+        setIsPasswordRecovery(true);
+        setPasswordRecoveryError(null);
+        setIsCorporateLanding(true);
+        setCurrentViewState('public');
+        setPublicPageState('reset_password');
+        cleanRecoveryUrlPath();
+        void syncFromUser(session?.user ?? null, false);
+        return;
+      }
       if (event === 'SIGNED_OUT') {
+        isPasswordRecoveryRef.current = false;
+        setIsPasswordRecovery(false);
         setHasSupabaseSession(false);
         setAuthenticatedAdminEmail(null);
         clearAdminSession();
@@ -2921,6 +3121,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
       if (!session?.user) {
+        if (isPasswordRecoveryRef.current) {
+          return;
+        }
         setHasSupabaseSession(false);
         setAuthenticatedAdminEmail(null);
         setAuthSessionChecked(true);
@@ -2934,6 +3137,163 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authListener.subscription.unsubscribe();
     };
   }, [applyAuthenticatedProfile]);
+
+  const requestPasswordReset = async (
+    email: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return { success: false, error: 'Introduce un correo electrónico válido.' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'El envío de correos de recuperación requiere Supabase Auth configurado.',
+      };
+    }
+    try {
+      const redirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/nueva-contrasena`
+          : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo,
+      });
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (error.status === 429 || msg.includes('rate limit') || msg.includes('security purposes')) {
+          return {
+            success: false,
+            error: 'Has solicitado varios correos seguidos. Espera un minuto antes de volver a intentarlo.',
+          };
+        }
+        if (msg.includes('invalid') && msg.includes('email')) {
+          return { success: false, error: 'Introduce un correo electrónico válido.' };
+        }
+        return {
+          success: false,
+          error: 'No se pudo enviar el correo de recuperación en este momento. Inténtalo de nuevo.',
+        };
+      }
+      return { success: true };
+    } catch {
+      return {
+        success: false,
+        error: 'No se pudo conectar con Supabase Auth. Inténtalo de nuevo.',
+      };
+    }
+  };
+
+  const updatePasswordAndEnter = async (
+    newPassword: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!newPassword || newPassword.length < 6) {
+      return {
+        success: false,
+        error: 'La nueva contraseña debe tener al menos 6 caracteres.',
+      };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'No se pudo conectar con Supabase Auth.',
+      };
+    }
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (
+          msg.includes('auth session missing') ||
+          msg.includes('session_not_found') ||
+          msg.includes('session expired') ||
+          msg.includes('not logged in') ||
+          msg.includes('jwt')
+        ) {
+          isPasswordRecoveryRef.current = false;
+          setIsPasswordRecovery(false);
+          setPasswordRecoveryError(DEFAULT_RECOVERY_EXPIRED_MSG);
+          return { success: false, error: DEFAULT_RECOVERY_EXPIRED_MSG };
+        }
+        if (msg.includes('different from the old') || msg.includes('same password')) {
+          return {
+            success: false,
+            error: 'La nueva contraseña debe ser diferente de la anterior.',
+          };
+        }
+        if (msg.includes('at least') || msg.includes('weak')) {
+          return {
+            success: false,
+            error: 'Elige una contraseña más segura (al menos 6 caracteres).',
+          };
+        }
+        return {
+          success: false,
+          error: 'No se pudo guardar la nueva contraseña. Inténtalo de nuevo.',
+        };
+      }
+
+      const activeUser = data.user ?? (await supabase.auth.getUser()).data.user;
+      if (!activeUser) {
+        isPasswordRecoveryRef.current = false;
+        setIsPasswordRecovery(false);
+        setPasswordRecoveryError(DEFAULT_RECOVERY_EXPIRED_MSG);
+        return { success: false, error: DEFAULT_RECOVERY_EXPIRED_MSG };
+      }
+
+      const userEmail = (activeUser.email || '').trim().toLowerCase();
+      const isAdmin = userEmail === 'contactomafsports@gmail.com';
+      isPasswordRecoveryRef.current = false;
+      setIsPasswordRecovery(false);
+      setPasswordRecoveryError(null);
+      setHasSupabaseSession(true);
+      setAuthenticatedAdminEmail(isAdmin ? userEmail : null);
+      setAuthSessionChecked(true);
+      cleanRecoveryUrlPath();
+
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('role, sede_id, full_name')
+        .eq('id', activeUser.id)
+        .single();
+
+      if (profileError && !isAdmin) {
+        console.error('Error al obtener perfil:', profileError);
+      }
+
+      applyAuthenticatedProfile({
+        userId: activeUser.id,
+        email: userEmail,
+        fullName:
+          (profileData?.full_name as string | undefined) ||
+          (typeof activeUser.user_metadata?.full_name === 'string'
+            ? activeUser.user_metadata.full_name
+            : undefined),
+        role: isAdmin
+          ? 'superadmin'
+          : (profileData?.role as string | undefined) ||
+            (typeof activeUser.user_metadata?.role === 'string'
+              ? activeUser.user_metadata.role
+              : 'player'),
+        sedeId: profileData?.sede_id as string | undefined,
+        navigateToView: true,
+      });
+
+      triggerDemoToast(
+        'Contraseña actualizada',
+        'Has guardado tu nueva contraseña y tu sesión ya está activa.',
+        'success'
+      );
+      return { success: true };
+    } catch {
+      return {
+        success: false,
+        error: 'No se pudo actualizar la contraseña. Inténtalo de nuevo.',
+      };
+    }
+  };
 
   const loginUser = async (
     email: string,
@@ -5698,7 +6058,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         authSessionChecked,
         hasSupabaseSession,
         authenticatedAdminEmail,
+        isPasswordRecovery,
+        passwordRecoveryError,
+        clearPasswordRecoveryError,
         loginUser,
+        requestPasswordReset,
+        updatePasswordAndEnter,
         switchUserRole,
         logoutOrExitDemo,
         isSuperadmin,

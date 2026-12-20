@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp, PublicPage, getLastActiveRoute, getSavedAdminSession, clearAdminSession } from './context/AppContext';
+import {
+  useApp,
+  PublicPage,
+  getLastActiveRoute,
+  getSavedAdminSession,
+  clearAdminSession,
+  hasRecoveryParamsInLocation,
+} from './context/AppContext';
 import { RoleSelectorModal } from './components/common/RoleSelectorModal';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
@@ -293,6 +300,7 @@ export function App() {
         register_step_4: regCopy.pageTitleTemplate.replace('{step}', '4'),
         login: common.pageTitles.login,
         forgot_password: common.pageTitles.forgot_password,
+        reset_password: 'Nueva contraseña — Setmio',
         not_found: common.pageTitles.fallback,
       };
 
@@ -353,6 +361,8 @@ export function App() {
       '/registro/paso-4': 'register_step_4',
       '/login': 'login',
       '/recuperar-contrasena': 'forgot_password',
+      '/nueva-contrasena': 'reset_password',
+      '/restablecer-contrasena': 'reset_password',
       '/soluciones': 'solutions',
       '/soluciones/clubes': 'solution_clubs',
       '/soluciones/escuelas': 'solution_schools',
@@ -391,6 +401,14 @@ export function App() {
 
       // Arranque predeterminado: La aplicación debe cargar por defecto en la página de inicio de la web pública de Setmio
       if (pathname === '/' || pathname === '') {
+        if (hasRecoveryParamsInLocation()) {
+          setAuthOpen(false);
+          setRegistrationOpen(false);
+          setIsCorporateLanding(true);
+          setCurrentView('public');
+          setPublicPage('reset_password');
+          return;
+        }
         setIsCorporateLanding(true);
         setCurrentView('public');
         setPublicPage('home');
@@ -1119,6 +1137,8 @@ export function App() {
         return <LoginPage mode="login" />;
       case 'forgot_password':
         return <LoginPage mode="forgot_password" />;
+      case 'reset_password':
+        return <LoginPage mode="reset_password" />;
       case 'not_found':
         return <NotFoundPage onGoHome={goHome} />;
       case 'pricing':

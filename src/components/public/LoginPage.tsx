@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { SetmioLogo } from '../common/SetmioLogo';
@@ -20,32 +30,64 @@ function withPreservedLang(path: string): string {
 }
 
 interface LoginPageProps {
-  mode?: 'login' | 'forgot_password';
+  mode?: 'login' | 'forgot_password' | 'reset_password';
   onClose?: () => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose }) => {
-  const { loginUser, triggerDemoToast, setPublicPage } = useApp();
+  const {
+    loginUser,
+    requestPasswordReset,
+    updatePasswordAndEnter,
+    isPasswordRecovery,
+    passwordRecoveryError,
+    clearPasswordRecoveryError,
+    hasSupabaseSession,
+    authSessionChecked,
+    triggerDemoToast,
+    setPublicPage,
+  } = useApp();
   const { publicLanguage: language } = usePublicLanguage();
   const copy = getPagesCopy(language).login;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [recoverySent, setRecoverySent] = useState(false);
 
+  const isResetMode = mode === 'reset_password';
+  const isForgotMode = mode === 'forgot_password';
+  const isCheckingRecovery = isResetMode && !authSessionChecked && !passwordRecoveryError;
+  const isExpiredOrInvalidRecovery =
+    isResetMode &&
+    (Boolean(passwordRecoveryError) ||
+      (authSessionChecked && !hasSupabaseSession && !isPasswordRecovery));
+
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.title = mode === 'forgot_password' ? copy.forgotPageTitle : copy.loginPageTitle;
+      document.title = isResetMode
+        ? 'Nueva contraseña — Setmio'
+        : isForgotMode
+          ? copy.forgotPageTitle
+          : copy.loginPageTitle;
     }
     setAuthError(null);
     setRecoverySent(false);
-  }, [mode, copy.forgotPageTitle, copy.loginPageTitle]);
+    setNewPassword('');
+    setConfirmPassword('');
+  }, [mode, isResetMode, isForgotMode, copy.forgotPageTitle, copy.loginPageTitle]);
 
   const navigateRoute = (path: string, page: Parameters<typeof setPublicPage>[0]) => {
+    if (page !== 'reset_password') {
+      clearPasswordRecoveryError();
+    }
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', withPreservedLang(path));
       window.dispatchEvent(new PopStateEvent('popstate'));
@@ -74,15 +116,73 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
     }
   };
 
-  const handleRecoverySubmit = (e: React.FormEvent) => {
+  const handleRecoverySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setRecoverySent(true);
-    triggerDemoToast(copy.recoveryToastTitle, copy.recoveryToastDesc, 'success');
+    setAuthError(null);
+    setLoading(true);
+    try {
+      const result = await requestPasswordReset(email);
+      if (!result.success) {
+        setAuthError(result.error || 'No se pudo enviar el correo de recuperación.');
+        return;
+      }
+      setRecoverySent(true);
+      triggerDemoToast(copy.recoveryToastTitle, copy.recoveryToastDesc, 'success');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNewPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+
+    if (newPassword.length < 6) {
+      setAuthError('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setAuthError('Las contraseñas no coinciden. Revisa ambos campos.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await updatePasswordAndEnter(newPassword);
+      if (!result.success) {
+        setAuthError(result.error || 'No se pudo guardar la nueva contraseña.');
+        return;
+      }
+      onClose?.();
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputIconClass =
     'w-full min-h-[46px] ps-10 pe-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+
+  const passwordInputClass =
+    'w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+
+  const cardTitle = isResetMode
+    ? isExpiredOrInvalidRecovery
+      ? 'Enlace caducado'
+      : 'Nueva contraseña'
+    : isForgotMode
+      ? copy.forgotTitle
+      : copy.loginTitle;
+
+  const cardSubtitle = isResetMode
+    ? isCheckingRecovery
+      ? 'Validando tu enlace de recuperación...'
+      : isExpiredOrInvalidRecovery
+        ? 'No podemos abrir este enlace para cambiar tu contraseña.'
+        : 'Crea una contraseña nueva para entrar directamente en tu cuenta.'
+    : isForgotMode
+      ? copy.forgotSub
+      : copy.loginSub;
 
   return (
     <div className="relative isolate min-h-[100dvh] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
@@ -121,10 +221,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
 
             <div className="space-y-1.5">
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
-                {mode === 'forgot_password' ? copy.forgotTitle : copy.loginTitle}
+                {cardTitle}
               </h1>
               <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
-                {mode === 'forgot_password' ? copy.forgotSub : copy.loginSub}
+                {cardSubtitle}
               </p>
             </div>
 
@@ -133,7 +233,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
             )}
           </div>
 
-          {authError && (
+          {authError && !isExpiredOrInvalidRecovery && (
             <div
               role="alert"
               className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
@@ -142,7 +242,133 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
             </div>
           )}
 
-          {mode === 'login' ? (
+          {isResetMode ? (
+            isCheckingRecovery ? (
+              <div className="py-6 flex flex-col items-center justify-center gap-3 text-xs text-[#64748B] dark:text-slate-200">
+                <Loader2 className="w-5 h-5 animate-spin text-[#0B1A2D] dark:text-[#B7F229]" />
+                <span>Comprobando el enlace de recuperación...</span>
+              </div>
+            ) : isExpiredOrInvalidRecovery ? (
+              <div className="space-y-4">
+                <div
+                  role="alert"
+                  className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-amber-500/45 dark:border-amber-400/50 flex items-start gap-3 text-xs"
+                >
+                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white">
+                      Este enlace ha caducado o ya se ha utilizado
+                    </div>
+                    <p className="text-[#64748B] dark:text-slate-200 leading-relaxed">
+                      {passwordRecoveryError ||
+                        'Por seguridad, los enlaces de recuperación solo funcionan una vez y durante un tiempo limitado. Solicita un correo nuevo para elegir tu contraseña.'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigateRoute('/recuperar-contrasena', 'forgot_password')}
+                  className="w-full min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Pedir otro correo de recuperación</span>
+                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                </button>
+
+                <div className="text-center">
+                  <a
+                    href="/login"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateRoute('/login', 'login');
+                    }}
+                    className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-2"
+                  >
+                    {copy.backToAccess}
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleNewPasswordSubmit} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="reset-new-password"
+                    className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                  >
+                    Nueva contraseña
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
+                    <input
+                      id="reset-new-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={6}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Mínimo 6 caracteres"
+                      className={passwordInputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={showNewPassword ? copy.hidePasswordAria : copy.showPasswordAria}
+                      className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                    >
+                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reset-confirm-password"
+                    className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                  >
+                    Confirmar contraseña
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
+                    <input
+                      id="reset-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={6}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repite la nueva contraseña"
+                      className={passwordInputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={
+                        showConfirmPassword ? copy.hidePasswordAria : copy.showPasswordAria
+                      }
+                      className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <span>{loading ? 'Guardando...' : 'Guardar contraseña'}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                </button>
+              </form>
+            )
+          ) : mode === 'login' ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
                 <label
@@ -181,7 +407,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
+                    className={passwordInputClass}
                   />
                   <button
                     type="button"
@@ -275,9 +501,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                disabled={loading}
+                className="w-full min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                <span>{copy.recoverySubmit}</span>
+                <span>{loading ? 'Enviando...' : copy.recoverySubmit}</span>
                 <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
               </button>
 
@@ -296,16 +523,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
             </form>
           )}
 
-          <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.12] text-center text-xs text-[#64748B] dark:text-slate-200">
-            {copy.noAccount}{' '}
-            <button
-              type="button"
-              onClick={() => navigateRoute('/registro/paso-1', 'register_step_1')}
-              className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-            >
-              {copy.registerLink}
-            </button>
-          </div>
+          {!isResetMode && (
+            <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.12] text-center text-xs text-[#64748B] dark:text-slate-200">
+              {copy.noAccount}{' '}
+              <button
+                type="button"
+                onClick={() => navigateRoute('/registro/paso-1', 'register_step_1')}
+                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+              >
+                {copy.registerLink}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
