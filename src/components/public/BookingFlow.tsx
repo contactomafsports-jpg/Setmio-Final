@@ -14,9 +14,13 @@ import { formatDateDdMmYyyy, formatEuro, formatTime24h } from '../../lib/format'
 
 interface BookingFlowProps {
   selectedVenueIds?: string[];
+  playerFriendly?: boolean;
 }
 
-export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) => {
+export const BookingFlow: React.FC<BookingFlowProps> = ({
+  selectedVenueIds,
+  playerFriendly = false,
+}) => {
   const {
     currentTenant,
     courts,
@@ -166,7 +170,9 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
               Reserva Confirmada con Éxito
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Tu pista ha quedado bloqueada en el sistema de {currentTenant.name}.
+              {playerFriendly
+                ? `Tu pista ya está reservada en ${currentTenant.shortName || currentTenant.name}.`
+                : `Tu pista ha quedado bloqueada en el sistema de ${currentTenant.name}.`}
             </p>
           </div>
 
@@ -191,17 +197,25 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
               </span>
             </div>
             <div className="flex justify-between py-3">
-              <span className="text-slate-500 dark:text-slate-400">PIN acceso a pista</span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {playerFriendly ? 'Código de entrada' : 'PIN acceso a pista'}
+              </span>
               <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-bold text-sm tracking-widest">
                 {confirmedBooking.accessPin}
               </span>
             </div>
             <div className="flex justify-between py-3">
-              <span className="text-slate-500 dark:text-slate-400">Modalidad de cobro</span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {playerFriendly ? 'Forma de pago' : 'Modalidad de cobro'}
+              </span>
               <span className="text-[#0B1A2D] dark:text-slate-200 font-mono tabular-nums">
                 {confirmedBooking.isSplitPayment
-                  ? `Dividido (4 x ${formatEuro(pricePerPlayer)})`
-                  : `Pago único (${formatEuro(totalPrice)})`}
+                  ? (playerFriendly
+                      ? `Cada uno paga su parte (4 x ${formatEuro(pricePerPlayer)})`
+                      : `Dividido (4 x ${formatEuro(pricePerPlayer)})`)
+                  : (playerFriendly
+                      ? `Pista completa (${formatEuro(totalPrice)})`
+                      : `Pago único (${formatEuro(totalPrice)})`)}
               </span>
             </div>
           </div>
@@ -237,13 +251,17 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
         <div className="space-y-10">
           <div className="max-w-2xl space-y-2">
             <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-              Sistema de Reservas Online · {currentTenant.shortName}
+              {playerFriendly
+                ? `Reservas online · ${currentTenant.shortName}`
+                : `Sistema de Reservas Online · ${currentTenant.shortName}`}
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
               Reserva tu Pista en {currentTenant.shortName}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Confirmación inmediata, código PIN de acceso y pago flexible individual o dividido.
+              {playerFriendly
+                ? 'Confirmación al momento, código para entrar a la pista y opción de pagar solo tu parte o la pista completa.'
+                : 'Confirmación inmediata, código PIN de acceso y pago flexible individual o dividido.'}
             </p>
           </div>
 
@@ -352,11 +370,18 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                           </div>
                           <div className="text-right shrink-0">
                             <div className={`text-xs font-mono tabular-nums font-bold ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
-                              {formatEuro(court.hourlyRate * multiplier)}
+                              {formatEuro(playerFriendly ? (court.hourlyRate * multiplier) / 4 : court.hourlyRate * multiplier)}
                             </div>
                             <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>
-                              {duration} min
+                              {playerFriendly
+                                ? `por jugador · ${duration} min`
+                                : `${duration} min`}
                             </div>
+                            {playerFriendly && (
+                              <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300/80' : 'text-slate-400/90'}`}>
+                                Pista: {formatEuro(court.hourlyRate * multiplier)}
+                              </div>
+                            )}
                           </div>
                         </button>
                       );
@@ -418,15 +443,17 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Users className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-                    <span>4. Modalidad de Pago y Compañeros</span>
+                    <span>{playerFriendly ? '4. Pago y compañeros' : '4. Modalidad de Pago y Compañeros'}</span>
                   </h3>
 
                   <div className="flex items-center gap-2.5 text-xs shrink-0">
-                    <span className="text-slate-600 dark:text-slate-400 font-medium">Pago dividido</span>
+                    <span className="text-slate-600 dark:text-slate-400 font-medium">
+                      {playerFriendly ? 'Pagar solo mi parte' : 'Pago dividido'}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setIsSplitPayment(!isSplitPayment)}
-                      aria-label="Alternar pago dividido"
+                      aria-label={playerFriendly ? 'Activar o desactivar pagar solo mi parte' : 'Alternar pago dividido'}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
                         isSplitPayment ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)]' : 'bg-slate-300 dark:bg-[#1A314D]'
                       }`}
@@ -445,7 +472,15 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                 {isSplitPayment ? (
                   <div className="space-y-4">
                     <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Pagarás ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(pricePerPlayer)}</strong>) y el sistema enviará un enlace de pago al resto de los jugadores.
+                      {playerFriendly ? (
+                        <>
+                          Pagas ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(pricePerPlayer)}</strong>) y enviaremos un enlace de pago a tus compañeros.
+                        </>
+                      ) : (
+                        <>
+                          Pagarás ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(pricePerPlayer)}</strong>) y el sistema enviará un enlace de pago al resto de los jugadores.
+                        </>
+                      )}
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -520,8 +555,14 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
                     <span className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{selectedSlot} h ({duration} min)</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Modo de pago</span>
-                    <span className="text-[#0B1A2D] dark:text-slate-200">{isSplitPayment ? 'Dividido (4 partes)' : 'Pago total'}</span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {playerFriendly ? 'Forma de pago' : 'Modo de pago'}
+                    </span>
+                    <span className="text-[#0B1A2D] dark:text-slate-200">
+                      {isSplitPayment
+                        ? (playerFriendly ? 'Entre 4 jugadores' : 'Dividido (4 partes)')
+                        : (playerFriendly ? 'Pista completa' : 'Pago total')}
+                    </span>
                   </div>
                 </div>
 
@@ -547,7 +588,11 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({ selectedVenueIds }) =>
 
                 <div className="text-[11px] text-center text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
-                  <span>Confirmación inmediata con código PIN de acceso.</span>
+                  <span>
+                    {playerFriendly
+                      ? 'Recibirás al momento tu código para entrar a la pista.'
+                      : 'Confirmación inmediata con código PIN de acceso.'}
+                  </span>
                 </div>
               </div>
             </div>

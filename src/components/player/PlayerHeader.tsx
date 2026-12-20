@@ -15,6 +15,7 @@ interface PlayerHeaderProps {
   onOpenPublicProfile?: () => void;
   onOpenMyBookings?: () => void;
   onOpenLegalModal?: () => void;
+  onOpenShop?: () => void;
 }
 
 export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
@@ -22,6 +23,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
   onOpenPublicProfile,
   onOpenMyBookings,
   onOpenLegalModal,
+  onOpenShop,
 }) => {
   const {
     currentTenant,
@@ -48,14 +50,14 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
       <header
         className={`sticky ${
           hasTopDemoBanner ? 'top-10' : 'top-0'
-        } z-40 h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2.5 transition-colors backdrop-blur-md ${
+        } z-40 h-14 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-2.5 transition-colors backdrop-blur-md ${
           isWhiteLabelPlayerPreview
             ? 'bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
             : 'bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 shadow-xs'
         }`}
       >
         {/* Left: Club brand (white-label) or Setmio Player (neutral B2C) */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           {!isWhiteLabelPlayerPreview && onToggleMobileDrawer && (
             <button
               type="button"
@@ -67,7 +69,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
             </button>
           )}
 
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             {isWhiteLabelPlayerPreview ? (
               <>
                 {logoUrl && !logoError ? (
@@ -83,8 +85,13 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
                     {clubMonogram}
                   </div>
                 )}
-                <span className="font-extrabold text-[15px] sm:text-base tracking-tight text-[#0B1A2D] dark:text-white leading-none truncate">
-                  {currentTenant.type === 'COACH' ? currentTenant.shortName : currentTenant.name}
+                <span className="font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-none">
+                  <span className="sm:hidden text-[14px] whitespace-nowrap">
+                    {currentTenant.shortName || currentTenant.name}
+                  </span>
+                  <span className="hidden sm:inline text-base whitespace-nowrap">
+                    {currentTenant.type === 'COACH' ? currentTenant.shortName : currentTenant.name}
+                  </span>
                 </span>
               </>
             ) : (
@@ -143,7 +150,12 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
         </div>
       </header>
 
-      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        onContinueShopping={onOpenShop}
+        usePlayerCopy={isWhiteLabelPlayerPreview}
+      />
     </>
   );
 };

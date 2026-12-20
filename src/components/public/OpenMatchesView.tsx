@@ -20,9 +20,13 @@ import {
 
 interface OpenMatchesViewProps {
   selectedVenueIds?: string[];
+  playerFriendly?: boolean;
 }
 
-export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueIds }) => {
+export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
+  selectedVenueIds,
+  playerFriendly = false,
+}) => {
   const {
     openMatches,
     createOpenMatch,
@@ -106,11 +110,34 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
   const [minLevel, setMinLevel] = useState(3.5);
   const [maxLevel, setMaxLevel] = useState(4.25);
 
+  const getMatchPrice = (match: OpenMatch): number => {
+    if (!playerFriendly) return match.pricePerPlayer;
+    const court = courts.find((c) => c.id === match.courtId);
+    if (court?.hourlyRate) {
+      const hours = (match.durationMinutes || 90) / 60;
+      return (court.hourlyRate * hours) / 4;
+    }
+    return match.pricePerPlayer;
+  };
+
   const ELO_SCALE = [
     1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 3.75,
     4.0, 4.25, 4.5, 4.75, 5.0, 5.25, 5.5, 5.75, 6.0, 6.25, 6.5, 6.75, 7.0,
   ];
-  const [pricePerPlayer, setPricePerPlayer] = useState(8.0);
+  const [pricePerPlayer, setPricePerPlayer] = useState(() => {
+    if (!playerFriendly) return 8.0;
+    const firstCourt = availableMatchCourts[0] || courts[0];
+    return firstCourt?.hourlyRate ? (firstCourt.hourlyRate * 1.5) / 4 : 9.0;
+  });
+
+  useEffect(() => {
+    if (!playerFriendly) return;
+    const court = availableMatchCourts.find((c) => c.id === selectedCourtId);
+    if (court?.hourlyRate) {
+      setPricePerPlayer((court.hourlyRate * 1.5) / 4);
+    }
+  }, [playerFriendly, selectedCourtId, availableMatchCourts]);
+
   const [creatorPosition, setCreatorPosition] = useState<'drive' | 'reves' | 'both'>('drive');
   const [matchGender, setMatchGender] = useState<'male' | 'female' | 'mixed'>('mixed');
   const [matchMode] = useState<'friendly' | 'competitive'>('competitive');
@@ -224,7 +251,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
     triggerDemoToast(
       joinPayNow ? 'Plaza Reservada y Pagada' : 'Plaza Reservada',
       joinPayNow
-        ? `Has pagado ${formatEuro(selectedMatchForJoin.pricePerPlayer)} (1/4 de pista). Tu plaza en ${selectedMatchForJoin.courtName} está confirmada.`
+        ? `Has pagado ${formatEuro(getMatchPrice(selectedMatchForJoin))}${playerFriendly ? ' (tu parte)' : ' (1/4 de pista)'}. Tu plaza en ${selectedMatchForJoin.courtName} está confirmada.`
         : `Plaza bloqueada en ${selectedMatchForJoin.courtName}. Recuerda pagar antes del inicio en la app o mostrador.`,
       'success'
     );
@@ -247,7 +274,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
     const methodLabel = payShareMethod === 'wallet' ? 'saldo monedero' : 'tarjeta';
     triggerDemoToast(
       'Pago de Plaza Realizado',
-      `Has abonado ${formatEuro(selectedMatchForPayShare.pricePerPlayer)} (tu parte de 1/4) mediante ${methodLabel}. ¡Todo listo para jugar!`,
+      `Has abonado ${formatEuro(getMatchPrice(selectedMatchForPayShare))}${playerFriendly ? ' (tu parte)' : ' (tu parte de 1/4)'} mediante ${methodLabel}. ¡Todo listo para jugar!`,
       'success'
     );
 
@@ -408,9 +435,11 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
 
                   <div className="text-right shrink-0">
                     <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white text-lg">
-                      {formatEuro(m.pricePerPlayer)}
+                      {formatEuro(getMatchPrice(m))}
                     </span>
-                    <span className="block text-[10px] text-slate-500 dark:text-slate-400">/jugador</span>
+                    <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                      {playerFriendly ? 'por jugador' : '/jugador'}
+                    </span>
                   </div>
                 </div>
 
@@ -437,7 +466,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                   <div className="p-3 rounded-xl bg-[var(--club-accent-tint)] border border-[var(--club-emphasis-light)]/30 dark:border-[var(--club-emphasis-dark)]/30 flex items-center gap-2 text-xs">
                     <AlertCircle className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                     <span className="font-semibold text-[#0B1A2D] dark:text-white text-[11px] font-mono tabular-nums">
-                      Pago pendiente de tu plaza: {formatEuro(m.pricePerPlayer)}
+                      Pago pendiente de tu plaza: {formatEuro(getMatchPrice(m))}
                     </span>
                   </div>
                 )}
@@ -544,7 +573,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                           className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
-                          <span className="font-mono tabular-nums">Pagar ({formatEuro(m.pricePerPlayer)})</span>
+                          <span className="font-mono tabular-nums">Pagar ({formatEuro(getMatchPrice(m))})</span>
                         </button>
                       )}
 
@@ -621,9 +650,9 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
 
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1.5">
               <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
-                <span>Tu cuota de pista (1/4)</span>
+                <span>{playerFriendly ? 'Tu parte de la pista' : 'Tu cuota de pista (1/4)'}</span>
                 <span className="font-mono tabular-nums text-base text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                  {formatEuro(selectedMatchForJoin.pricePerPlayer)}
+                  {formatEuro(getMatchPrice(selectedMatchForJoin))}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -673,7 +702,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                     />
                     <div className="flex-1">
                       <strong className="block font-semibold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-                        Pagar ahora mi parte ({formatEuro(selectedMatchForJoin.pricePerPlayer)})
+                        Pagar ahora mi parte ({formatEuro(getMatchPrice(selectedMatchForJoin))})
                       </strong>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         Se descuenta de tu monedero ({formatEuro(24.5)}) o tarjeta.
@@ -732,7 +761,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    Pagar mi Parte (1/4)
+                    {playerFriendly ? 'Pagar mi parte' : 'Pagar mi Parte (1/4)'}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {selectedMatchForPayShare.courtName}
@@ -753,7 +782,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                 Total a Abonar
               </span>
               <div className="text-3xl font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">
-                {formatEuro(selectedMatchForPayShare.pricePerPlayer)}
+                {formatEuro(getMatchPrice(selectedMatchForPayShare))}
               </div>
               <p className="text-[11px] text-slate-500 font-mono tabular-nums">
                 {formatDateDdMmYyyy(selectedMatchForPayShare.startTime)} · {formatTime24h(selectedMatchForPayShare.startTime, true)}
@@ -808,7 +837,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                       Tarjeta / Bizum
                     </strong>
                     <span className="text-[11px] text-slate-500">
-                      Pasarela segura 3D-Secure
+                      {playerFriendly ? 'Pago seguro con tarjeta o Bizum' : 'Pasarela segura 3D-Secure'}
                     </span>
                   </div>
                 </div>
@@ -830,7 +859,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
                   className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
-                  <span className="font-mono tabular-nums">Abonar {formatEuro(selectedMatchForPayShare.pricePerPlayer)}</span>
+                  <span className="font-mono tabular-nums">Abonar {formatEuro(getMatchPrice(selectedMatchForPayShare))}</span>
                 </button>
               </div>
             </form>
@@ -888,7 +917,9 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between font-semibold text-[#0B1A2D] dark:text-slate-200">
                 <span>Jugadores en la partida ({selectedMatchForDetail.players.length}/4)</span>
-                <span className="text-slate-400 text-[11px]">Cobro individual 1/4</span>
+                <span className="text-slate-400 text-[11px]">
+                  {playerFriendly ? 'Cada uno paga su parte' : 'Cobro individual 1/4'}
+                </span>
               </div>
 
               <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] border border-slate-200/80 dark:border-[#1A314D] rounded-xl overflow-hidden">
@@ -931,10 +962,12 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-xs text-slate-600 dark:text-slate-300 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-white">
                 <Lock className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-                <span>Acceso Domótico</span>
+                <span>{playerFriendly ? 'Entrada a la pista' : 'Acceso Domótico'}</span>
               </div>
               <p className="text-[11px]">
-                PIN de acceso activo 10 minutos antes. La domótica encenderá los focos LED automáticamente.
+                {playerFriendly
+                  ? 'Tu código para entrar se activa 10 minutos antes. Las luces se encienden solas.'
+                  : 'PIN de acceso activo 10 minutos antes. La domótica encenderá los focos LED automáticamente.'}
               </p>
             </div>
 
@@ -967,10 +1000,12 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({ selectedVenueI
             <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5">
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white">
-                  Publicar Partida Abierta Play!
+                  {playerFriendly ? 'Publicar partida abierta' : 'Publicar Partida Abierta Play!'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Reserva la pista para 4 jugadores con cobro dividido a 1/4.
+                  {playerFriendly
+                    ? 'Reserva la pista para 4 jugadores; cada uno paga su parte.'
+                    : 'Reserva la pista para 4 jugadores con cobro dividido a 1/4.'}
                 </p>
               </div>
               <button

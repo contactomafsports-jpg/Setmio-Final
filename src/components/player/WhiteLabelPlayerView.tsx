@@ -282,15 +282,35 @@ export const WhiteLabelPlayerView: React.FC = () => {
     playerT(adminLanguage, key, params, fallback);
 
   const localeTag = getAdminLocaleTag(adminLanguage);
-  const formatMoney = (value: number) => {
-    try {
-      return new Intl.NumberFormat(localeTag, {
-        style: 'currency',
-        currency: currentTenant.currency || 'EUR',
-      }).format(value);
-    } catch {
-      return formatEuro(value);
+  const formatMoney = (value: number) => formatEuro(value);
+
+  const getBookingCourtTotal = (booking: Booking): number => {
+    if (typeof booking.totalPrice === 'number' && booking.totalPrice > 0) {
+      return booking.totalPrice;
     }
+    const court = courts.find((c) => c.id === booking.courtId);
+    if (court?.hourlyRate) {
+      const startMs = new Date(booking.startTime).getTime();
+      const endMs = booking.endTime ? new Date(booking.endTime).getTime() : NaN;
+      const hours =
+        !Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs
+          ? (endMs - startMs) / (1000 * 60 * 60)
+          : 1.5;
+      return court.hourlyRate * hours;
+    }
+    return 36;
+  };
+
+  const getBookingPerPlayerPrice = (booking: Booking): number =>
+    getBookingCourtTotal(booking) / 4;
+
+  const getMatchPerPlayerPrice = (match: OpenMatch): number => {
+    const court = courts.find((c) => c.id === match.courtId);
+    if (court?.hourlyRate) {
+      const hours = (match.durationMinutes || 90) / 60;
+      return (court.hourlyRate * hours) / 4;
+    }
+    return match.pricePerPlayer;
   };
 
   const formatLevel = (value: number) => {
@@ -522,7 +542,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
         className="sticky top-0 z-50 h-10 bg-[var(--club-brand-dark)] border-b border-[var(--club-brand-border)] px-3 sm:px-6 text-white flex items-center justify-between gap-2 text-xs"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="font-semibold text-white/90 truncate">{clubName}</span>
+          <span className="font-semibold text-white/90 sm:hidden whitespace-nowrap">
+            {currentTenant.shortName || clubName}
+          </span>
+          <span className="font-semibold text-white/90 hidden sm:inline truncate">{clubName}</span>
           <span className="text-white/40 hidden md:inline" aria-hidden="true">·</span>
           <span className="text-white/75 hidden md:inline truncate">{roleSubtitle}</span>
         </div>
@@ -576,6 +599,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         onOpenPublicProfile={() => setProfileModalOpen(true)}
         onOpenMyBookings={() => navigateTab('my-bookings')}
         onOpenLegalModal={() => setLegalModalOpen(true)}
+        onOpenShop={() => navigateTab('shop')}
       />
 
       {/* Desktop clean pill navigation */}
@@ -732,7 +756,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 >
                   <CreditCard className="w-4 h-4 shrink-0" />
                   <span className="tabular-nums">
-                    {pt('home.payShare', { amount: formatMoney(userPendingMatch.pricePerPlayer) })}
+                    {pt('home.payShare', { amount: formatMoney(getMatchPerPlayerPrice(userPendingMatch)) })}
                   </span>
                 </button>
               </section>
@@ -754,7 +778,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${showVenueSelector ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
+                  <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${showVenueSelector ? 'sm:grid-cols-2 lg:grid-cols-5' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
                     <div>
                       <div className="text-xs text-white/65">{pt('home.court')}</div>
                       <div className="text-[16px] font-extrabold text-white mt-0.5 leading-snug">
@@ -774,6 +798,12 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       <div className="text-xs text-white/65">{pt('home.schedule')}</div>
                       <div className="text-[14px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
                         {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.perPlayer')}</div>
+                      <div className="text-[16px] font-extrabold font-mono tabular-nums text-white mt-0.5">
+                        {formatMoney(getBookingPerPlayerPrice(nextActivity.booking))}
                       </div>
                     </div>
                     <div>
@@ -829,7 +859,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${showVenueSelector ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+                  <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${showVenueSelector ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
                     <div>
                       <div className="text-xs text-white/65">{pt('home.court')}</div>
                       <div className="text-[16px] font-extrabold text-white mt-0.5 leading-snug">
@@ -849,6 +879,12 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       <div className="text-xs text-white/65">{pt('home.schedule')}</div>
                       <div className="text-[14px] font-bold font-mono tabular-nums text-[var(--club-emphasis-dark)] mt-1">
                         {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/65">{pt('home.perPlayer')}</div>
+                      <div className="text-[16px] font-extrabold font-mono tabular-nums text-white mt-0.5">
+                        {formatMoney(getMatchPerPlayerPrice(nextActivity.match))}
                       </div>
                     </div>
                   </div>
@@ -1002,7 +1038,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                           <div className="text-right">
                             <span className="font-mono font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white">
-                              {formatMoney(match.pricePerPlayer)}
+                              {formatMoney(getMatchPerPlayerPrice(match))}
                             </span>
                             <span className="text-[11px] text-[#64748B] dark:text-slate-400 ml-1">
                               {pt('home.perPlayer')}
@@ -1083,7 +1119,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         {/* RESERVAR */}
         {activeTab === 'booking' && (
           <div className="animate-in fade-in duration-150">
-            <BookingFlow selectedVenueIds={effectiveVenueFilter} />
+            <BookingFlow selectedVenueIds={effectiveVenueFilter} playerFriendly />
           </div>
         )}
 
@@ -1215,9 +1251,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           </div>
 
                           <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                            <span className="font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
-                              {formatMoney(b.totalPrice || 28)}
-                            </span>
+                            <div className="text-right leading-tight">
+                              <span className="block font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
+                                {formatMoney(getBookingPerPlayerPrice(b))}
+                              </span>
+                              <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400">
+                                {pt('bookings.perPlayer')}
+                              </span>
+                            </div>
                             <button
                               type="button"
                               onClick={() => {
@@ -1275,9 +1316,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         </div>
 
                         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                          <span className="font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
-                            {formatMoney(m.pricePerPlayer)}
-                          </span>
+                          <div className="text-right leading-tight">
+                            <span className="block font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
+                              {formatMoney(getMatchPerPlayerPrice(m))}
+                            </span>
+                            <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400">
+                              {pt('bookings.perPlayer')}
+                            </span>
+                          </div>
                           <button
                             type="button"
                             onClick={() => navigateTab('matches')}
@@ -1298,7 +1344,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         {/* PARTIDAS */}
         {activeTab === 'matches' && (
           <div className="animate-in fade-in duration-150">
-            <OpenMatchesView selectedVenueIds={effectiveVenueFilter} />
+            <OpenMatchesView selectedVenueIds={effectiveVenueFilter} playerFriendly />
           </div>
         )}
 
@@ -1421,13 +1467,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </div>
                       <div className="p-4 space-y-1.5">
                         <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                          {product.brand} · {product.category}
+                          {product.brand} · {pt(`shop.cat.${product.category}`, undefined, product.category)}
                         </div>
                         <h3 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 leading-snug">
                           {product.name}
                         </h3>
                         <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 leading-relaxed">
-                          {product.description}
+                          {pt(`shop.product.${product.id}.desc`, undefined, product.description)}
                         </p>
                       </div>
                     </div>
@@ -1446,8 +1492,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         onClick={() => {
                           addToCart({ ...product, price: Number(memberPrice.toFixed(2)) }, 1);
                           triggerDemoToast(
-                            'Añadido a tu cesta',
-                            `${product.name} añadido con precio socio.`,
+                            pt('shop.addedTitle'),
+                            pt('shop.addedDesc', { name: product.name }),
                             'success'
                           );
                         }}
@@ -1991,10 +2037,15 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xl font-extrabold font-mono tabular-nums">
-                        {formatMoney(bookingDetail.totalPrice || 28)}
+                      <div className="text-xl font-extrabold font-mono tabular-nums leading-tight">
+                        {formatMoney(getBookingPerPlayerPrice(bookingDetail))}
                       </div>
-                      <div className="text-[11px] text-white/75">Confirmada</div>
+                      <div className="text-[11px] text-white/80 font-medium">
+                        {pt('bookings.perPlayer')}
+                      </div>
+                      <div className="text-[10.5px] text-white/60 font-mono tabular-nums mt-0.5">
+                        {pt('bookings.courtTotal', { total: formatMoney(getBookingCourtTotal(bookingDetail)) })}
+                      </div>
                     </div>
                   </div>
 
