@@ -306,7 +306,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                       required
                       minLength={6}
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (authError) setAuthError(null);
+                      }}
                       placeholder="Mínimo 6 caracteres"
                       className={passwordInputClass}
                     />
@@ -337,7 +340,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                       required
                       minLength={6}
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (authError) setAuthError(null);
+                      }}
                       placeholder="Repite la nueva contraseña"
                       className={passwordInputClass}
                     />
@@ -492,7 +498,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (authError) setAuthError(null);
+                    }}
                     placeholder={copy.emailPlaceholder}
                     className={inputIconClass}
                   />

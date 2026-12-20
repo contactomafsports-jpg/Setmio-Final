@@ -463,6 +463,7 @@ export interface RecoveryUrlInfo {
   isResetPath: boolean;
   hasRecoveryType: boolean;
   hasAuthCode: boolean;
+  tokenHash: string | null;
   hasCallbackTokens: boolean;
   hasError: boolean;
   errorMessage: string | null;
@@ -475,6 +476,7 @@ export function inspectRecoveryUrl(): RecoveryUrlInfo {
       isResetPath: false,
       hasRecoveryType: false,
       hasAuthCode: false,
+      tokenHash: null,
       hasCallbackTokens: false,
       hasError: false,
       errorMessage: null,
@@ -495,10 +497,11 @@ export function inspectRecoveryUrl(): RecoveryUrlInfo {
   const type = hashParams.get('type') || searchParams.get('type');
   const hasRecoveryType = type === 'recovery';
   const hasAuthCode = Boolean(searchParams.get('code'));
+  const tokenHash = searchParams.get('token_hash') || hashParams.get('token_hash');
   const hasAccessToken = Boolean(
     hashParams.get('access_token') || searchParams.get('access_token')
   );
-  const hasCallbackTokens = hasAuthCode || hasAccessToken;
+  const hasCallbackTokens = hasAuthCode || hasAccessToken || Boolean(tokenHash);
 
   const errorParam = hashParams.get('error') || searchParams.get('error');
   const errorCode = (
@@ -532,6 +535,7 @@ export function inspectRecoveryUrl(): RecoveryUrlInfo {
     isResetPath,
     hasRecoveryType,
     hasAuthCode,
+    tokenHash,
     hasCallbackTokens,
     hasError: isAuthError,
     errorMessage,
@@ -2610,6 +2614,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isPasswordRecoveryRef = useRef<boolean>(
     initialRecovery.hasRecoveryType || (initialRecovery.isResetPath && initialRecovery.hasCallbackTokens)
   );
+  const recoveryTokenVerifiedRef = useRef<boolean>(false);
   const [passwordRecoveryError, setPasswordRecoveryError] = useState<string | null>(
     () => (initialRecovery.hasError ? initialRecovery.errorMessage : null)
   );
@@ -3049,6 +3054,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const hydrateSession = async () => {
       try {
+        if (
+          initialRecovery.tokenHash &&
+          initialRecovery.hasRecoveryType &&
+          !recoveryTokenVerifiedRef.current
+        ) {
+          recoveryTokenVerifiedRef.current = true;
+          const { data: otpData, error: otpError } = await sb.auth.verifyOtp({
+            token_hash: initialRecovery.tokenHash,
+            type: 'recovery',
+          });
+          cleanRecoveryUrlPath();
+          if (otpError || !otpData.session?.user) {
+            isPasswordRecoveryRef.current = false;
+            setIsPasswordRecovery(false);
+            setPasswordRecoveryError(DEFAULT_RECOVERY_EXPIRED_MSG);
+            setHasSupabaseSession(false);
+            setAuthenticatedAdminEmail(null);
+            setAuthSessionChecked(true);
+            return;
+          }
+          isPasswordRecoveryRef.current = true;
+          setIsPasswordRecovery(true);
+          setPasswordRecoveryError(null);
+          setIsCorporateLanding(true);
+          setCurrentViewState('public');
+          setPublicPageState('reset_password');
+          await syncFromUser(otpData.session.user, false);
+          return;
+        }
+
         const { data, error } = await sb.auth.getSession();
         if (error && isPasswordRecoveryRef.current) {
           isPasswordRecoveryRef.current = false;

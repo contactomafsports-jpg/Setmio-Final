@@ -186,7 +186,7 @@ export function CorporateLayout({
     typeof window === 'undefined' ? '/' : window.location.pathname
   );
 
-  const [isAuthRoute, setIsAuthRoute] = useState(() => {
+  const [isAuthPath, setIsAuthPath] = useState(() => {
     if (typeof window === 'undefined') return false;
     return checkAuthPath(window.location.pathname);
   });
@@ -195,11 +195,18 @@ export function CorporateLayout({
     const handleRouteChange = () => {
       const nextPath = window.location.pathname;
       setPathname(nextPath);
-      setIsAuthRoute(checkAuthPath(nextPath));
+      setIsAuthPath(checkAuthPath(nextPath));
     };
     window.addEventListener('popstate', handleRouteChange);
     return () => window.removeEventListener('popstate', handleRouteChange);
   }, []);
+
+  const isAuthPage =
+    publicPage === 'login' ||
+    publicPage === 'forgot_password' ||
+    publicPage === 'reset_password' ||
+    publicPage.startsWith('register_');
+  const isAuthRoute = isAuthPath || isAuthPage;
 
   const [cookieBannerOpen, setCookieBannerOpen] = useState(false);
 
@@ -214,10 +221,13 @@ export function CorporateLayout({
 
   useEffect(() => {
     markPublicIntroPlayed();
-    if (!showSplash) {
+    if (!showSplash || isAuthRoute) {
+      if (isAuthRoute && showSplash) {
+        setShowSplash(false);
+      }
       document.documentElement.classList.remove('setmio-boot');
     }
-  }, [showSplash]);
+  }, [showSplash, isAuthRoute]);
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
   const isDemoRoute =
@@ -232,7 +242,7 @@ export function CorporateLayout({
   return (
     <PublicLanguageProvider>
       <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
-        {showSplash && <PublicSetmioIntroSplash onDone={handleSplashDone} />}
+        {showSplash && !isAuthRoute && <PublicSetmioIntroSplash onDone={handleSplashDone} />}
         {!isAuthRoute && (
           <CorporateHeader
             onOpenDemo={onOpenDemo}
