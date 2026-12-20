@@ -4,15 +4,12 @@ import { formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
 import {
   Calendar,
   Check,
-  ChevronRight,
   Clock,
   FileText,
   GraduationCap,
   History,
-  LogOut,
   MapPin,
   MessageCircle,
-  MoreHorizontal,
   Plus,
   Search,
   Trophy,
@@ -72,7 +69,32 @@ interface AssignedSchoolGroup {
   lastNote?: string;
 }
 
-type ClubCoachTab = 'agenda' | 'groups' | 'students' | 'matches' | 'availability';
+type ClubCoachPage = 'agenda' | 'groups' | 'students' | 'matches' | 'availability';
+
+const COACH_PAGE_SUBPATHS: Record<ClubCoachPage, string> = {
+  agenda: '/agenda',
+  groups: '/grupos',
+  students: '/alumnos',
+  matches: '/partidas',
+  availability: '/horarios',
+};
+
+const COACH_PAGE_TITLES: Record<ClubCoachPage, string> = {
+  agenda: 'Agenda y clases',
+  groups: 'Grupos de escuela',
+  students: 'Alumnos',
+  matches: 'Partidas',
+  availability: 'Horarios',
+};
+
+const resolveCoachPageFromPath = (pathname: string): ClubCoachPage => {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  if (clean.endsWith('/grupos')) return 'groups';
+  if (clean.endsWith('/alumnos')) return 'students';
+  if (clean.endsWith('/partidas')) return 'matches';
+  if (clean.endsWith('/horarios')) return 'availability';
+  return 'agenda';
+};
 
 const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   {
@@ -265,7 +287,6 @@ export const ClubCoachPortal: React.FC = () => {
     currentUser,
     customers,
     language,
-    logoutOrExitDemo,
     openMatches,
     triggerDemoToast,
   } = useApp();
@@ -274,14 +295,18 @@ export const ClubCoachPortal: React.FC = () => {
   const coachDisplayName = currentUser?.name?.split(' (')[0] || 'Laura Senra';
   const coachBasePath = `/club/${currentTenant.slug}/profesor`;
 
-  const [activeTab, setActiveTab] = useState<ClubCoachTab>('agenda');
+  const [activePage, setActivePage] = useState<ClubCoachPage>(() =>
+    typeof window !== 'undefined' ? resolveCoachPageFromPath(window.location.pathname) : 'agenda'
+  );
+  const [isTitleCollapsed, setIsTitleCollapsed] = useState(false);
+  const titleSentinelRef = useRef<HTMLDivElement>(null);
+
   const [sessions, setSessions] = useState<ClubCoachSession[]>(INITIAL_CLUB_SESSIONS);
   const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [searchStudent, setSearchStudent] = useState('');
   const [showNewClassModal, setShowNewClassModal] = useState(false);
-  const [showMoreDrawer, setShowMoreDrawer] = useState(false);
 
   // Formulario nueva clase (sin campos económicos)
   const [newType, setNewType] = useState<'individual' | 'pair' | 'group_monthly'>('individual');
@@ -294,19 +319,20 @@ export const ClubCoachPortal: React.FC = () => {
 
   const blockedRouteRef = useRef<string | null>(null);
 
-  const navigateTab = (tab: ClubCoachTab) => {
-    setActiveTab(tab);
-    setShowMoreDrawer(false);
-    const subPaths: Record<ClubCoachTab, string> = {
-      agenda: '',
-      groups: '/grupos',
-      students: '/alumnos',
-      matches: '/partidas',
-      availability: '/horarios',
-    };
-    const target = `${coachBasePath}${subPaths[tab]}`;
-    if (typeof window !== 'undefined' && window.location.pathname !== target) {
-      window.history.pushState({}, '', target);
+  const navigatePage = (page: ClubCoachPage) => {
+    const isSamePage = page === activePage;
+    setActivePage(page);
+    setIsTitleCollapsed(false);
+    const target = `${coachBasePath}${COACH_PAGE_SUBPATHS[page]}`;
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname !== target) {
+        window.history.pushState({}, '', target);
+      }
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: (isSamePage ? 'smooth' : 'instant') as ScrollBehavior,
+      });
     }
   };
 
@@ -326,9 +352,10 @@ export const ClubCoachPortal: React.FC = () => {
         path.includes('/ingresos') ||
         path.includes('/suscripcion')
       ) {
-        setActiveTab('agenda');
-        if (path !== coachBasePath) {
-          window.history.replaceState({}, '', coachBasePath);
+        const agendaPath = `${coachBasePath}${COACH_PAGE_SUBPATHS.agenda}`;
+        setActivePage('agenda');
+        if (path !== agendaPath) {
+          window.history.replaceState({}, '', agendaPath);
         }
         if (blockedRouteRef.current !== path) {
           blockedRouteRef.current = path;
@@ -342,16 +369,44 @@ export const ClubCoachPortal: React.FC = () => {
       }
 
       blockedRouteRef.current = null;
-      if (path.endsWith('/grupos')) setActiveTab('groups');
-      else if (path.endsWith('/alumnos')) setActiveTab('students');
-      else if (path.endsWith('/partidas')) setActiveTab('matches');
-      else if (path.endsWith('/horarios')) setActiveTab('availability');
-      else setActiveTab('agenda');
+      const resolved = resolveCoachPageFromPath(path);
+      setActivePage(resolved);
+      const canonical = `${coachBasePath}${COACH_PAGE_SUBPATHS[resolved]}`;
+      if (path === coachBasePath && path !== canonical) {
+        window.history.replaceState({}, '', canonical);
+      }
     };
     handleUrlSync();
     window.addEventListener('popstate', handleUrlSync);
     return () => window.removeEventListener('popstate', handleUrlSync);
   }, [coachBasePath, triggerDemoToast]);
+
+  // Título de documento específico por página
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = `${COACH_PAGE_TITLES[activePage]} · Setmio — ${currentTenant.shortName}`;
+  }, [activePage, currentTenant.shortName]);
+
+  // Anclaje del título en la barra superior al hacer scroll (mismo umbral h-14 = 56px que AdminHeader)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const updateCollapsed = () => {
+      const el = titleSentinelRef.current;
+      if (!el) {
+        setIsTitleCollapsed(false);
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      setIsTitleCollapsed(rect.bottom <= 56);
+    };
+    updateCollapsed();
+    window.addEventListener('scroll', updateCollapsed, { passive: true });
+    window.addEventListener('resize', updateCollapsed, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateCollapsed);
+      window.removeEventListener('resize', updateCollapsed);
+    };
+  }, [activePage]);
 
   const handleSaveNote = (sessionId: string) => {
     const clean = noteDraft.trim();
@@ -439,14 +494,15 @@ export const ClubCoachPortal: React.FC = () => {
     [openMatches]
   );
 
-  const primaryDockItems: { id: ClubCoachTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+  const dockItems: { id: ClubCoachPage; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
     { id: 'agenda', label: 'Agenda', icon: Calendar },
     { id: 'groups', label: 'Grupos', icon: GraduationCap },
     { id: 'students', label: 'Alumnos', icon: Users },
     { id: 'matches', label: 'Partidas', icon: Trophy },
+    { id: 'availability', label: 'Horarios', icon: Clock },
   ];
 
-  const desktopTabs: { id: ClubCoachTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const desktopTabs: { id: ClubCoachPage; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'agenda', label: 'Agenda y clases', icon: Calendar },
     { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
     { id: 'students', label: 'Alumnos', icon: Users },
@@ -454,143 +510,175 @@ export const ClubCoachPortal: React.FC = () => {
     { id: 'availability', label: 'Horarios', icon: Clock },
   ];
 
-  const activeDockIndex = showMoreDrawer
-    ? 4
-    : (() => {
-        const idx = primaryDockItems.findIndex((i) => i.id === activeTab);
-        return idx >= 0 ? idx : 4;
-      })();
-
+  const activeDockIndex = Math.max(0, dockItems.findIndex((i) => i.id === activePage));
+  const totalGroupSpots = useMemo(
+    () => ASSIGNED_SCHOOL_GROUPS.reduce((acc, g) => acc + g.maxStudents, 0),
+    []
+  );
+  const occupiedGroupSpots = useMemo(
+    () => ASSIGNED_SCHOOL_GROUPS.reduce((acc, g) => acc + g.currentStudents, 0),
+    []
+  );
   const coachInitials = getInitials(coachDisplayName);
+  const currentPageTitle = COACH_PAGE_TITLES[activePage];
 
   return (
-    <div className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-10 font-sans antialiased">
-      {/* Cabecera compacta alineada con el sistema global Setmio */}
-      <header className="sticky top-0 z-40 h-14 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] px-4 sm:px-6 flex items-center">
-        <div className="w-full max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <SetmioLogo variant="symbol" size="sm" theme="dark" withAppIcon className="shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-extrabold text-[#0B1A2D] dark:text-white leading-tight truncate">
-                Setmio · Profesor
+    <div className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-10 font-sans antialiased">
+      {/* Barra superior idéntica a administrador y recepción */}
+      <header
+        data-coach-header="true"
+        className="sticky top-0 z-40 flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shrink-0"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
+          <div className="relative flex items-center min-w-0 h-10 flex-1 overflow-hidden">
+            {!isTitleCollapsed ? (
+              <button
+                key="coach-header-logo"
+                type="button"
+                onClick={() => navigatePage('agenda')}
+                className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
+                title="Ir a agenda"
+                aria-label="Ir a agenda"
+              >
+                <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+              </button>
+            ) : (
+              <div
+                key={`coach-header-title-${activePage}`}
+                className="inline-flex items-center min-w-0 w-full animate-in fade-in duration-150 motion-reduce:animate-none"
+              >
+                <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+                  {currentPageTitle}
+                </span>
               </div>
-              <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 leading-tight truncate">
-                {coachDisplayName} · {currentTenant.shortName}
-              </div>
-            </div>
+            )}
           </div>
+        </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <NotificationsPopover variant="coach" />
-            <UserProfileDropdown variant="coach" />
-          </div>
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <NotificationsPopover variant="coach" />
+          <UserProfileDropdown variant="coach" />
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
-        {/* Hero compacto con métricas integradas sin tarjetas anidadas */}
-        <section className="rounded-[22px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(11,26,45,0.14)]">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {currentUser.avatarUrl ? (
-                <img
-                  src={currentUser.avatarUrl}
-                  alt={coachDisplayName}
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover ring-2 ring-[#B7F229]/65 shrink-0"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#132A45] text-[#B7F229] font-extrabold text-sm flex items-center justify-center ring-2 ring-[#B7F229]/60 select-none shrink-0">
-                  {coachInitials}
-                </div>
-              )}
-              <div className="min-w-0">
-                <h1 className="text-[17px] sm:text-xl font-extrabold text-white leading-tight truncate">
-                  {coachDisplayName}
-                </h1>
-                <p className="text-[11.5px] sm:text-xs text-slate-300 font-medium truncate mt-0.5">
-                  Pistas 1, 2 y 3
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowNewClassModal(true)}
-              className="min-h-[40px] px-3.5 sm:px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4 stroke-[2.25]" />
-              <span className="hidden sm:inline">Programar clase</span>
-              <span className="sm:hidden">Nueva clase</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 pt-3.5 mt-3.5 border-t border-white/12">
-            <div className="text-center min-w-0">
-              <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
-                {sessions.length}
-              </div>
-              <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                Sesiones
-              </div>
-            </div>
-            <div className="text-center min-w-0">
-              <div className="text-lg sm:text-xl font-extrabold tabular-nums text-[#B7F229] leading-none">
-                {completedCount}
-              </div>
-              <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                Impartidas
-              </div>
-            </div>
-            <div className="text-center min-w-0">
-              <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
-                {ASSIGNED_SCHOOL_GROUPS.length}
-              </div>
-              <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                Grupos
-              </div>
-            </div>
-            <div className="text-center min-w-0">
-              <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
-                {CLUB_STUDENTS.length}
-              </div>
-              <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                Alumnos
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Navegación de pestañas SOLO en escritorio/tablet (móvil usa únicamente la barra píldora inferior) */}
-        <nav aria-label="Secciones del profesor" className="hidden md:block">
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+        {/* Navegación SOLO en escritorio/tablet (móvil usa únicamente la barra píldora inferior) */}
+        <nav aria-label="Páginas del profesor" className="hidden md:block">
           <div className={ADMIN_TABS_TRACK}>
-            {desktopTabs.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => navigateTab(id)}
-                className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer ${
-                  activeTab === id ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{label}</span>
-              </button>
-            ))}
+            {desktopTabs.map(({ id, label, icon: Icon }) => {
+              const href = `${coachBasePath}${COACH_PAGE_SUBPATHS[id]}`;
+              return (
+                <a
+                  key={id}
+                  href={href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigatePage(id);
+                  }}
+                  aria-current={activePage === id ? 'page' : undefined}
+                  className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer ${
+                    activePage === id ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{label}</span>
+                </a>
+              );
+            })}
           </div>
         </nav>
 
-        {/* TAB 1: Agenda y clases */}
-        {activeTab === 'agenda' && (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                Agenda y clases
-              </h2>
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">
-                {visibleSessions.length} de {sessions.length}
-              </span>
-            </div>
+        {/* PÁGINA 1: /profesor/agenda */}
+        {activePage === 'agenda' && (
+          <section data-coach-page="agenda" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+            <header className="space-y-3">
+              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                    {coachDisplayName} · {currentTenant.shortName}
+                  </p>
+                  <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Agenda y clases
+                  </h1>
+                </div>
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
+                  {visibleSessions.length} de {sessions.length}
+                </span>
+              </div>
+
+              {/* Hero compacto de Agenda */}
+              <div className="rounded-[22px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(11,26,45,0.14)]">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {currentUser.avatarUrl ? (
+                      <img
+                        src={currentUser.avatarUrl}
+                        alt={coachDisplayName}
+                        className="w-11 h-11 rounded-full object-cover ring-2 ring-[#B7F229]/65 shrink-0"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-full bg-[#132A45] text-[#B7F229] font-extrabold text-sm flex items-center justify-center ring-2 ring-[#B7F229]/60 select-none shrink-0">
+                        {coachInitials}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-[15.5px] font-extrabold text-white leading-tight truncate">
+                        {coachDisplayName}
+                      </div>
+                      <p className="text-[11.5px] text-slate-300 font-medium truncate mt-0.5">
+                        Pistas 1, 2 y 3 · Turno escolar
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowNewClassModal(true)}
+                    className="min-h-[40px] px-3.5 sm:px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.25]" />
+                    <span className="hidden sm:inline">Programar clase</span>
+                    <span className="sm:hidden">Nueva clase</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2 pt-3.5 mt-3.5 border-t border-white/12">
+                  <div className="text-center min-w-0">
+                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
+                      {sessions.length}
+                    </div>
+                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                      Sesiones
+                    </div>
+                  </div>
+                  <div className="text-center min-w-0">
+                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-[#B7F229] leading-none">
+                      {completedCount}
+                    </div>
+                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                      Impartidas
+                    </div>
+                  </div>
+                  <div className="text-center min-w-0">
+                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
+                      {ASSIGNED_SCHOOL_GROUPS.length}
+                    </div>
+                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                      Grupos
+                    </div>
+                  </div>
+                  <div className="text-center min-w-0">
+                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
+                      {CLUB_STUDENTS.length}
+                    </div>
+                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                      Alumnos
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </header>
 
             <AdminHorizontalScroll fadeSurface="page" bleedOnMobile trackClassName="flex items-center gap-1.5">
               {[
@@ -745,17 +833,51 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* TAB 2: Grupos de escuela */}
-        {activeTab === 'groups' && (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                Grupos de escuela asignados
-              </h2>
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">
-                {ASSIGNED_SCHOOL_GROUPS.length} grupos
-              </span>
-            </div>
+        {/* PÁGINA 2: /profesor/grupos */}
+        {activePage === 'groups' && (
+          <section data-coach-page="groups" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+            <header className="space-y-3">
+              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                    {currentTenant.shortName} · Escuela
+                  </p>
+                  <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Grupos de escuela
+                  </h1>
+                </div>
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
+                  {ASSIGNED_SCHOOL_GROUPS.length} grupos
+                </span>
+              </div>
+
+              <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white px-4 py-3.5 grid grid-cols-3 gap-2">
+                <div className="text-center min-w-0">
+                  <div className="text-lg font-extrabold tabular-nums text-white leading-none">
+                    {ASSIGNED_SCHOOL_GROUPS.length}
+                  </div>
+                  <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                    Asignados
+                  </div>
+                </div>
+                <div className="text-center min-w-0 border-x border-white/12">
+                  <div className="text-lg font-extrabold tabular-nums text-[#B7F229] leading-none">
+                    {occupiedGroupSpots}/{totalGroupSpots}
+                  </div>
+                  <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                    Plazas
+                  </div>
+                </div>
+                <div className="text-center min-w-0">
+                  <div className="text-lg font-extrabold tabular-nums text-white leading-none">
+                    {Math.max(0, totalGroupSpots - occupiedGroupSpots)}
+                  </div>
+                  <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
+                    Libres
+                  </div>
+                </div>
+              </div>
+            </header>
 
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
               {ASSIGNED_SCHOOL_GROUPS.map((grp) => (
@@ -808,20 +930,25 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* TAB 3: Alumnos */}
-        {activeTab === 'students' && (
-          <section className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Alumnos asignados
-                </h2>
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums sm:hidden">
-                  {filteredStudents.length}
+        {/* PÁGINA 3: /profesor/alumnos */}
+        {activePage === 'students' && (
+          <section data-coach-page="students" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+            <header className="space-y-3">
+              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                    {currentTenant.shortName} · Seguimiento técnico
+                  </p>
+                  <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Alumnos
+                  </h1>
+                </div>
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
+                  {filteredStudents.length} de {CLUB_STUDENTS.length}
                 </span>
               </div>
 
-              <div className="relative w-full sm:w-72">
+              <div className="relative w-full sm:max-w-sm">
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
                 <input
                   type="text"
@@ -831,7 +958,7 @@ export const ClubCoachPortal: React.FC = () => {
                   className="w-full min-h-[42px] pl-10 pr-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 />
               </div>
-            </div>
+            </header>
 
             {filteredStudents.length === 0 ? (
               <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center text-xs text-[#64748B] dark:text-slate-400">
@@ -905,17 +1032,22 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* TAB 4: Partidas en pista */}
-        {activeTab === 'matches' && (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                Partidas en pista
-              </h2>
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">
+        {/* PÁGINA 4: /profesor/partidas */}
+        {activePage === 'matches' && (
+          <section data-coach-page="matches" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+            <header ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                  {currentTenant.shortName} · En pista
+                </p>
+                <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Partidas
+                </h1>
+              </div>
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
                 {clubMatches.length} partidas
               </span>
-            </div>
+            </header>
 
             {clubMatches.length === 0 ? (
               <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center text-xs text-[#64748B] dark:text-slate-400">
@@ -995,17 +1127,20 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* TAB 5: Horarios */}
-        {activeTab === 'availability' && (
-          <section className="space-y-3">
-            <div className="space-y-0.5">
-              <h2 className="text-[15px] sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                Horarios asignados
-              </h2>
+        {/* PÁGINA 5: /profesor/horarios */}
+        {activePage === 'availability' && (
+          <section data-coach-page="availability" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+            <header ref={titleSentinelRef} className="space-y-1">
+              <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                {currentTenant.shortName} · Cuadrante semanal
+              </p>
+              <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                Horarios
+              </h1>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
                 Franjas en las que {currentTenant.shortName} programa tus clases y grupos de escuela.
               </p>
-            </div>
+            </header>
 
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
               {WEEKLY_SCHEDULE.map((sch) => (
@@ -1199,7 +1334,7 @@ export const ClubCoachPortal: React.FC = () => {
         </div>
       )}
 
-      {/* Barra inferior píldora flotante idéntica a PrivateMobileNav */}
+      {/* Barra inferior píldora flotante idéntica a PrivateMobileNav con las 5 páginas propias */}
       <nav
         aria-label="Navegación móvil del profesor"
         className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md md:hidden pointer-events-none"
@@ -1219,14 +1354,18 @@ export const ClubCoachPortal: React.FC = () => {
           </div>
 
           <div className="relative z-10 grid grid-cols-5 items-center">
-            {primaryDockItems.map((item, idx) => {
+            {dockItems.map((item, idx) => {
               const Icon = item.icon;
               const isActive = activeDockIndex === idx;
+              const href = `${coachBasePath}${COACH_PAGE_SUBPATHS[item.id]}`;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => navigateTab(item.id)}
+                  href={href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigatePage(item.id);
+                  }}
                   aria-current={isActive ? 'page' : undefined}
                   className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
                     isActive
@@ -1241,115 +1380,12 @@ export const ClubCoachPortal: React.FC = () => {
                     strokeWidth={isActive ? 2.25 : 1.85}
                   />
                   <span className="whitespace-nowrap truncate max-w-full">{item.label}</span>
-                </button>
+                </a>
               );
             })}
-
-            <button
-              type="button"
-              onClick={() => setShowMoreDrawer(true)}
-              aria-expanded={showMoreDrawer}
-              aria-label="Más opciones"
-              className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
-                activeDockIndex === 4
-                  ? 'text-[#0B1A2D] font-bold'
-                  : 'text-white/80 hover:text-white font-medium'
-              }`}
-            >
-              <MoreHorizontal
-                className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                  activeDockIndex === 4 ? 'scale-105' : 'scale-100'
-                }`}
-                strokeWidth={activeDockIndex === 4 ? 2.25 : 1.85}
-              />
-              <span className="whitespace-nowrap">Más</span>
-            </button>
           </div>
         </div>
       </nav>
-
-      {/* Menú móvil "Más" limpio con divisiones */}
-      {showMoreDrawer && (
-        <div
-          className="fixed inset-0 z-[70] flex flex-col justify-end bg-[#071220]/70 backdrop-blur-xs md:hidden animate-in fade-in duration-150"
-          onClick={() => setShowMoreDrawer(false)}
-        >
-          <div
-            className="bg-white dark:bg-[#0E2239] rounded-t-[24px] border-t border-[#E5E7EB] dark:border-[#1A314D] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3 max-h-[82dvh] overflow-y-auto"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="w-10 h-1 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto shrink-0" />
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
-                  Más opciones
-                </div>
-                <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 truncate">
-                  {coachDisplayName} · {currentTenant.shortName}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowMoreDrawer(false)}
-                className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center shrink-0 cursor-pointer"
-                aria-label="Cerrar"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-              <button
-                type="button"
-                onClick={() => navigateTab('availability')}
-                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Clock className="w-5 h-5 text-[#8B5CF6] shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Horarios</div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400">Disponibilidad asignada por el club</div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMoreDrawer(false);
-                  setShowNewClassModal(true);
-                }}
-                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Plus className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Programar clase</div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400">Añade una sesión a tu agenda</div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMoreDrawer(false);
-                  logoutOrExitDemo();
-                }}
-                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left text-rose-600 dark:text-rose-400 cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <LogOut className="w-5 h-5 shrink-0" />
-                  <div className="text-sm font-bold">Cerrar sesión</div>
-                </div>
-                <ChevronRight className="w-4 h-4 shrink-0" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

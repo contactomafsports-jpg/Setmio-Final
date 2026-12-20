@@ -50,6 +50,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     variant === 'admin' || isWlPlayer ? adminLanguage : undefined
   );
   const isClubStaffCoach = variant === 'coach' && currentTenant.type === 'PADEL_CLUB';
+  const useAdminChromeSize = variant === 'admin' || isClubStaffCoach;
   const isClubReception = variant === 'admin' && navConfig.isReception;
   const canOpenSettings =
     variant === 'player' ||
@@ -366,13 +367,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           className={`relative ${
-            variant === 'admin' ? 'w-11 h-11' : isWlPlayer ? 'w-10 h-10' : 'w-8 h-8 sm:w-8.5 sm:h-8.5'
+            useAdminChromeSize ? 'w-11 h-11' : isWlPlayer ? 'w-10 h-10' : 'w-8 h-8 sm:w-8.5 sm:h-8.5'
           } flex items-center justify-center shrink-0 rounded-full text-[#0B1A2D] dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer`}
           title={nt('notif.centerTitle')}
           aria-label={nt('notif.openAria')}
           aria-expanded={isOpen}
         >
-          <Bell className={`${variant === 'admin' || isWlPlayer ? 'w-[18px] h-[18px]' : 'w-4 h-4'} shrink-0 text-[#0B1A2D] dark:text-slate-200`} />
+          <Bell className={`${useAdminChromeSize || isWlPlayer ? 'w-[18px] h-[18px]' : 'w-4 h-4'} shrink-0 text-[#0B1A2D] dark:text-slate-200`} />
           {visibleUnreadCount > 0 && (
             <span
               className={`absolute -top-0.5 -right-0.5 min-w-[17px] h-4 px-1 rounded-full font-black text-[9px] flex items-center justify-center leading-none ring-2 ring-white dark:ring-[#0B1A2D] shadow-2xs pointer-events-none animate-in zoom-in-75 duration-150 ${
@@ -396,7 +397,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
               aria-hidden="true"
             />
 
-            <div className={`fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 max-w-sm sm:max-w-none max-h-[calc(100dvh-5.5rem)] ${variant === 'admin' || isWlPlayer ? 'rounded-[22px]' : 'rounded-2xl'} bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-0 z-50 animate-in fade-in-50 zoom-in-95 duration-100 text-xs overflow-hidden flex flex-col`}>
+            <div className={`fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 max-w-sm sm:max-w-none max-h-[calc(100dvh-5.5rem)] ${useAdminChromeSize || isWlPlayer ? 'rounded-[22px]' : 'rounded-2xl'} bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-0 z-50 animate-in fade-in-50 zoom-in-95 duration-100 text-xs overflow-hidden flex flex-col`}>
             {/* Header */}
             <div className="p-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between bg-[#F5F7F8]/80 dark:bg-[#071220]/60 shrink-0">
               <div className="flex items-center gap-2">
@@ -428,7 +429,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   <button
                     type="button"
                     onClick={markNotificationsAsRead}
-                    className={`px-2.5 py-1 ${variant === 'admin' || isWlPlayer ? 'rounded-full min-h-[36px]' : 'rounded-lg'} text-[10px] font-bold ${
+                    className={`px-2.5 py-1 ${useAdminChromeSize || isWlPlayer ? 'rounded-full min-h-[36px]' : 'rounded-lg'} text-[10px] font-bold ${
                       isWlPlayer
                         ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
                         : 'text-[#0B1A2D] dark:text-[#B7F229]'
@@ -443,7 +444,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   type="button"
                   onClick={() => setIsOpen(false)}
                   aria-label={nt('notif.closeAria')}
-                  className={`${variant === 'admin' || isWlPlayer ? 'w-10 h-10 rounded-full flex items-center justify-center' : 'p-1 rounded-lg'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer`}
+                  className={`${useAdminChromeSize || isWlPlayer ? 'w-10 h-10 rounded-full flex items-center justify-center' : 'p-1 rounded-lg'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -464,7 +465,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   key={f.id}
                   type="button"
                   onClick={() => setFilterType(f.id as any)}
-                  className={`px-3 py-1 ${variant === 'admin' || isWlPlayer ? 'min-h-[36px] rounded-full' : 'rounded-lg'} text-[11px] font-bold transition shrink-0 cursor-pointer ${
+                  className={`px-3 py-1 ${useAdminChromeSize || isWlPlayer ? 'min-h-[36px] rounded-full' : 'rounded-lg'} text-[11px] font-bold transition shrink-0 cursor-pointer ${
                     filterType === f.id
                       ? isWlPlayer
                         ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
@@ -538,7 +539,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={handleOpenPreferences}
-                  className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 ${variant === 'admin' || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 ${
+                  className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 ${useAdminChromeSize || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 ${
                     isWlPlayer
                       ? 'hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] dark:hover:text-[var(--club-emphasis-dark)]'
                       : 'hover:border-[#B7F229] dark:hover:text-[#B7F229]'
@@ -582,7 +583,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={() => setSelectedNotification(null)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 ${variant === 'admin' || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer shrink-0`}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 ${useAdminChromeSize || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer shrink-0`}
                 >
                   <ChevronLeft className="w-4 h-4 shrink-0" />
                   <span>{nt('dialog.back')}</span>
@@ -602,7 +603,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={() => setSelectedNotification(null)}
-                  className={`${variant === 'admin' || isWlPlayer ? 'w-11 h-11 rounded-full flex items-center justify-center' : 'p-1.5 rounded-xl'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer shrink-0`}
+                  className={`${useAdminChromeSize || isWlPlayer ? 'w-11 h-11 rounded-full flex items-center justify-center' : 'p-1.5 rounded-xl'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer shrink-0`}
                   title={nt('notif.detail.closeAria')}
                   aria-label={nt('notif.detail.closeAria')}
                 >
@@ -682,7 +683,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={() => setSelectedNotification(null)}
-                  className={`w-full sm:w-auto px-5 py-2.5 ${variant === 'admin' || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer text-center`}
+                  className={`w-full sm:w-auto px-5 py-2.5 ${useAdminChromeSize || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer text-center`}
                 >
                   {nt('dialog.close')}
                 </button>
@@ -691,7 +692,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   <button
                     type="button"
                     onClick={() => handleDirectAction(selectedNotification)}
-                    className={`w-full sm:w-auto px-6 py-2.5 ${variant === 'admin' ? 'min-h-[48px] rounded-full' : 'rounded-xl'} bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95`}
+                    className={`w-full sm:w-auto px-6 py-2.5 ${useAdminChromeSize ? 'min-h-[48px] rounded-full' : 'rounded-xl'} bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95`}
                   >
                     <span>{getActionInfo(selectedNotification).label}</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
