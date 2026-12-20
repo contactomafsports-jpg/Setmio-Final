@@ -135,7 +135,12 @@ export const HomeView: React.FC = () => {
   const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
   const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
-  const effectiveCourtVenueId = showVenueUI ? selectedCourtVenueId : 'all';
+  const effectiveCourtVenueId =
+    showVenueUI &&
+    selectedCourtVenueId !== 'all' &&
+    concreteVenues.some((v) => v.id === selectedCourtVenueId)
+      ? selectedCourtVenueId
+      : 'all';
 
   const resolveVenueShortLabel = (venueId?: string, fallbackName?: string) => {
     if (venueId) {
@@ -351,6 +356,7 @@ export const HomeView: React.FC = () => {
         const venueOutdoorCount = venueFilteredCourts.filter(
           (c) => c.courtType === 'outdoor' || c.courtType === 'covered'
         ).length;
+        const venueSingleCount = venueFilteredCourts.filter((c) => c.isSingle).length;
         const courtBreakdown =
           venueOutdoorCount > 0
             ? `${venueIndoorCount} indoor y ${venueOutdoorCount} exterior${venueOutdoorCount === 1 ? '' : 'es'}`
@@ -407,7 +413,7 @@ export const HomeView: React.FC = () => {
                     { id: 'all', label: `Todas (${venueFilteredCourts.length})` },
                     { id: 'indoor', label: `Indoor (${venueIndoorCount})` },
                     { id: 'outdoor', label: `Exterior (${venueOutdoorCount})` },
-                    { id: 'single', label: 'Individual' },
+                    { id: 'single', label: `Individual (${venueSingleCount})` },
                   ].map((tab) => {
                     const active = courtFilter === tab.id;
                     return (
@@ -2065,10 +2071,11 @@ export const HomeView: React.FC = () => {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
-              {showVenueUI && (!branding.heroSubtitle || /8 pistas/i.test(branding.heroSubtitle))
-                ? `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) en ${concreteVenues.length} sedes con acceso por PIN, partidos Play! y escuela federada.`
-                : branding.heroSubtitle ||
-                  `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) con acceso por PIN, luz LED automática, partidos Play! y escuela federada.`}
+              {!branding.heroSubtitle || /\b\d+\s+pistas\b/i.test(branding.heroSubtitle)
+                ? showVenueUI
+                  ? `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) en ${concreteVenues.length} sedes con acceso por PIN, partidos Play! y escuela federada.`
+                  : `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) con acceso por PIN, luz LED automática, partidos Play! y escuela federada.`
+                : branding.heroSubtitle}
             </p>
 
             {/* Exactly 2 distinct CTAs */}
@@ -2197,7 +2204,7 @@ export const HomeView: React.FC = () => {
           {/* Wrapped quick section jumps (zero clipping at 540px mobile) */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {[
-              { id: 'instalaciones', label: 'Pistas (8)' },
+              { id: 'instalaciones', label: `Pistas (${venueFilteredCourts.length})` },
               { id: 'ventajas', label: 'Ventajas' },
               { id: 'escuela', label: 'Escuela' },
               { id: 'equipos', label: 'Equipos' },

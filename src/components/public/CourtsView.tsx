@@ -27,7 +27,12 @@ export const CourtsView: React.FC = () => {
   const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
   const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
-  const effectiveVenueId = showVenueUI ? selectedVenueId : 'all';
+  const effectiveVenueId =
+    showVenueUI &&
+    selectedVenueId !== 'all' &&
+    concreteVenues.some((v) => v.id === selectedVenueId)
+      ? selectedVenueId
+      : 'all';
 
   useEffect(() => {
     if (!showVenueUI && selectedVenueId !== 'all') {
