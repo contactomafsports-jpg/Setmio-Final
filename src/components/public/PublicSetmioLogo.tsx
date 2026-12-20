@@ -1,9 +1,36 @@
 import React, { useEffect, useState } from 'react';
 
 export type PublicLogoEntranceMode = 'full' | 'reload' | 'none';
+export type PublicIntroStage = 'splash' | 'reload' | 'none';
+
+const LOGO_INTRO_SESSION_KEY = 'setmio_intro_played';
+let hasPlayedIntroInMemory = false;
+
+export function resolveInitialPublicIntro(isHome: boolean): PublicIntroStage {
+  if (typeof window === 'undefined') return 'none';
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'none';
+  if (hasPlayedIntroInMemory) return 'none';
+  try {
+    if (window.sessionStorage.getItem(LOGO_INTRO_SESSION_KEY) === '1') {
+      return 'reload';
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return isHome ? 'splash' : 'reload';
+}
+
+export function markPublicIntroPlayed(): void {
+  hasPlayedIntroInMemory = true;
+  try {
+    window.sessionStorage.setItem(LOGO_INTRO_SESSION_KEY, '1');
+  } catch {
+    // Ignore storage write errors
+  }
+}
 
 interface PublicSetmioLogoProps {
-  size?: 'xs' | 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md' | 'splash';
   theme?: 'dark' | 'light' | 'auto';
   entrance?: PublicLogoEntranceMode;
   className?: string;
@@ -18,10 +45,11 @@ const NAVY_H = 179;
 const WHITE_W = 892;
 const WHITE_H = 181;
 
-const SIZE_CLASSES: Record<'xs' | 'sm' | 'md', string> = {
+const SIZE_CLASSES: Record<'xs' | 'sm' | 'md' | 'splash', string> = {
   xs: 'h-5',
   sm: 'h-[21px] sm:h-6',
   md: 'h-7 sm:h-8',
+  splash: 'h-11 sm:h-14',
 };
 
 interface LogoVariantGeometry {
@@ -201,7 +229,7 @@ const AnimatedLogoLayer: React.FC<{
           className={`${layerImgClass} setmio-logo-letter`}
           style={{
             clipPath: `inset(0% ${(100 - rightPct).toFixed(2)}% 0% ${leftPct.toFixed(2)}%)`,
-            animationDelay: `${390 + idx * 62}ms`,
+            animationDelay: `${350 + idx * 55}ms`,
           }}
         />
       ))}
@@ -211,10 +239,8 @@ const AnimatedLogoLayer: React.FC<{
 
 /**
  * Logo oficial PNG de Setmio para la web pública.
- * En la primera carga de la sesión (`entrance="full"`), el propio círculo lima del PNG
- * entra cayendo y rebota una vez como una pelota de pádel mientras las letras reales
- * aparecen con fundido escalonado; al terminar queda exactamente el mismo PNG estático
- * anclado en la barra superior, sin recreación, destello ni salto.
+ * Renderiza el archivo PNG exacto en barra superior, pie o pantalla de intro,
+ * en versión azul marino (claro) o blanca (oscuro), sin recreación ni salto.
  */
 export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
   size = 'sm',
@@ -246,7 +272,7 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
       return;
     }
     setActiveEntrance(entrance);
-    const ms = entrance === 'full' ? 1240 : 360;
+    const ms = entrance === 'full' ? 1000 : 340;
     const timer = window.setTimeout(() => setActiveEntrance('none'), ms);
     return () => window.clearTimeout(timer);
   }, [entrance]);
@@ -347,5 +373,42 @@ export const PublicSetmioLogo: React.FC<PublicSetmioLogoProps> = ({
         </>
       )}
     </span>
+  );
+};
+
+/**
+ * Pantalla inicial breve (~1,4 s) solo en la primera carga de la sesión en Inicio.
+ * Muestra el logo oficial centrado en grande para que la caída y el rebote único
+ * de la pelota lima se vean con claridad en móvil, y se desvanece suavemente
+ * hacia el hero con el mismo logo ya anclado en la barra superior.
+ */
+export const PublicSetmioIntroSplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+  const [exiting, setExiting] = useState(false);
+
+  useEffect(() => {
+    const exitTimer = window.setTimeout(() => setExiting(true), 1040);
+    const doneTimer = window.setTimeout(() => onDone(), 1400);
+    return () => {
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(doneTimer);
+    };
+  }, [onDone]);
+
+  return (
+    <div
+      role="presentation"
+      aria-hidden="true"
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-white dark:bg-[#0B1A2D] px-6 transition-opacity duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:hidden ${
+        exiting ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+      }`}
+    >
+      <div
+        className={`transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          exiting ? 'scale-[0.96]' : 'scale-100'
+        }`}
+      >
+        <PublicSetmioLogo size="splash" theme="auto" entrance="full" />
+      </div>
+    </div>
   );
 };

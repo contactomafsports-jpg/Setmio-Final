@@ -21,6 +21,7 @@ interface CorporateHeaderProps {
   onOpenDemo?: () => void;
   onOpenAuth?: () => void;
   onOpenRegister?: () => void;
+  logoEntrance?: PublicLogoEntranceMode;
 }
 
 const renderLangFlag = (code: PublicLanguageCode) => {
@@ -164,23 +165,6 @@ const renderLangFlag = (code: PublicLanguageCode) => {
   );
 };
 
-let hasPlayedLogoIntroInMemory = false;
-const LOGO_INTRO_SESSION_KEY = 'setmio_intro_played';
-
-function resolveLogoEntranceMode(initialPage: PublicPage): PublicLogoEntranceMode {
-  if (typeof window === 'undefined') return 'none';
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'none';
-  if (hasPlayedLogoIntroInMemory) return 'none';
-  try {
-    if (window.sessionStorage.getItem(LOGO_INTRO_SESSION_KEY) === '1') {
-      return 'reload';
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-  return initialPage === 'home' ? 'full' : 'reload';
-}
-
 type HeroHeaderStage = 'top' | 'blur' | 'solid';
 type MobileDrawerGroup = 'pro' | null;
 
@@ -211,7 +195,12 @@ function getContextDrawerGroup(
   return null;
 }
 
-export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: CorporateHeaderProps) {
+export function CorporateHeader({
+  onOpenDemo,
+  onOpenAuth,
+  onOpenRegister,
+  logoEntrance = 'none',
+}: CorporateHeaderProps) {
   const {
     corporateTheme,
     toggleCorporateTheme,
@@ -234,19 +223,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
   const solutionsRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
-
-  const [logoEntrance] = useState<PublicLogoEntranceMode>(() =>
-    resolveLogoEntranceMode(publicPage)
-  );
-
-  useEffect(() => {
-    hasPlayedLogoIntroInMemory = true;
-    try {
-      window.sessionStorage.setItem(LOGO_INTRO_SESSION_KEY, '1');
-    } catch {
-      // Ignore storage write errors
-    }
-  }, []);
 
   const common = getCorporateCommon(language);
   const solutionsCopy = getSolutionsCopy(language);

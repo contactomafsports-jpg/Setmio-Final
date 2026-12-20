@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Building2, Home, Smartphone, Tag } from 'lucide-react';
 import { CorporateHeader, CorporateFooter } from './CorporateHeader';
 import { CookieBanner } from './CookieBanner';
@@ -6,6 +6,12 @@ import { PublicPage, useApp } from '../../context/AppContext';
 import { PublicLanguageProvider, usePublicLanguage } from '../../context/PublicLanguageContext';
 import { getCorporateCommon } from '../../locales/corporate';
 import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
+import {
+  PublicSetmioIntroSplash,
+  markPublicIntroPlayed,
+  resolveInitialPublicIntro,
+  type PublicIntroStage,
+} from './PublicSetmioLogo';
 
 interface CorporateLayoutProps {
   children: React.ReactNode;
@@ -192,6 +198,14 @@ export function CorporateLayout({
 
   const shouldMinimize = minimizedFooter ?? isAuthRoute;
   const isHomeRoute = !isAuthRoute && publicPage === 'home';
+  const [introStage] = useState<PublicIntroStage>(() => resolveInitialPublicIntro(isHomeRoute));
+  const [showSplash, setShowSplash] = useState<boolean>(() => introStage === 'splash');
+  const handleSplashDone = useCallback(() => setShowSplash(false), []);
+
+  useEffect(() => {
+    markPublicIntroPlayed();
+  }, []);
+
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
   const isDemoRoute =
     !isAuthRoute &&
@@ -200,12 +214,19 @@ export function CorporateLayout({
       cleanPath.startsWith('/demo/') ||
       cleanPath.startsWith('/demos'));
   const hideDockForDemoCookies = isDemoRoute && cookieBannerOpen;
+  const headerLogoEntrance = introStage === 'reload' ? 'reload' : 'none';
 
   return (
     <PublicLanguageProvider>
       <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
+        {showSplash && <PublicSetmioIntroSplash onDone={handleSplashDone} />}
         {!isAuthRoute && (
-          <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
+          <CorporateHeader
+            onOpenDemo={onOpenDemo}
+            onOpenAuth={onOpenAuth}
+            onOpenRegister={onOpenRegister}
+            logoEntrance={headerLogoEntrance}
+          />
         )}
         <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
         {!isAuthRoute && (
