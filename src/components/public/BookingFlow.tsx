@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { formatDateDdMmYyyy, formatEuro, formatTime24h } from '../../lib/format';
+import { usePublicSelectedVenue } from '../../lib/publicVenue';
 
 const WEEKDAYS_SHORT_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const MONTHS_SHORT_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -324,26 +325,39 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
   };
 
   const concreteVenues = useMemo(
-    () => venues.filter((v) => v.id !== 'all'),
+    () => venues.filter((v) => v.id !== 'all' && !v.archived),
     [venues]
   );
-  const primaryVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const {
+    effectiveVenueId: publicVenueId,
+    selectedVenueObj: publicSelectedVenue,
+    primaryVenueId,
+    setPublicVenueId,
+  } = usePublicSelectedVenue(currentTenant.id, concreteVenues, showVenueUI && !playerFriendly);
+
   const hasMultiVenueFilter = Array.isArray(selectedVenueIds);
+  const tenantCourts = useMemo(() => {
+    const matching = courts.filter((c) => !c.tenantId || c.tenantId === currentTenant.id);
+    return matching.length > 0 ? matching : courts;
+  }, [courts, currentTenant.id]);
+
   const activeCourts = useMemo(() => {
-    const tenantCourts = courts.filter((c) => !c.tenantId || c.tenantId === currentTenant.id);
     if (showVenueUI) {
       if (hasMultiVenueFilter) {
         if (selectedVenueIds.length === 0) {
-          return tenantCourts.length > 0 ? tenantCourts : courts;
+          return tenantCourts;
         }
         return tenantCourts.filter((c) => c.venueId && selectedVenueIds.includes(c.venueId));
       }
-      return tenantCourts.length > 0 ? tenantCourts : courts;
+      if (!playerFriendly && publicVenueId !== 'all') {
+        return tenantCourts.filter((c) => c.venueId === publicVenueId);
+      }
+      return tenantCourts;
     }
     const primaryOnly = tenantCourts.filter((c) => !c.venueId || c.venueId === primaryVenueId);
-    return primaryOnly.length > 0 ? primaryOnly : tenantCourts.length > 0 ? tenantCourts : courts;
-  }, [courts, currentTenant.id, showVenueUI, primaryVenueId, hasMultiVenueFilter, selectedVenueIds]);
+    return primaryOnly.length > 0 ? primaryOnly : tenantCourts;
+  }, [tenantCourts, showVenueUI, primaryVenueId, hasMultiVenueFilter, selectedVenueIds, playerFriendly, publicVenueId]);
 
   const [selectedDate, setSelectedDate] = useState(
     () => newBookingDraft?.date || new Date().toISOString().slice(0, 10)
@@ -549,7 +563,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
           <div className={playerFriendly ? 'space-y-1' : 'max-w-2xl space-y-2'}>
             {!playerFriendly && (
               <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                Sistema de Reservas Online · {currentTenant.shortName}
+                Sistema de Reservas Online · {showVenueUI && publicSelectedVenue ? publicSelectedVenue.shortName : currentTenant.shortName}
               </div>
             )}
             <h1
@@ -559,7 +573,11 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                   : 'text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight'
               }
             >
-              {playerFriendly ? 'Reservar pista' : `Reserva tu Pista en ${currentTenant.shortName}`}
+              {playerFriendly
+                ? 'Reservar pista'
+                : showVenueUI && publicSelectedVenue
+                ? `Reserva tu Pista en ${publicSelectedVenue.shortName}`
+                : `Reserva tu Pista en ${currentTenant.shortName}`}
             </h1>
             <p className={playerFriendly ? 'text-[13px] text-[#64748B] dark:text-slate-400' : 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed'}>
               {playerFriendly
@@ -670,6 +688,49 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                     {activeCourts.length} {activeCourts.length === 1 ? 'pista' : 'pistas'}
                   </span>
                 </div>
+
+                {showVenueUI && !playerFriendly && !hasMultiVenueFilter && (
+                  <div
+                    role="group"
+                    aria-label="Filtrar pistas por sede"
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPublicVenueId('all')}
+                      aria-pressed={publicVenueId === 'all'}
+                      className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                        publicVenueId === 'all'
+                          ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-transparent'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      Todas las sedes ({tenantCourts.length})
+                    </button>
+                    {concreteVenues.map((venue) => {
+                      const count = tenantCourts.filter((c) => c.venueId === venue.id).length;
+                      const active = publicVenueId === venue.id;
+                      return (
+                        <button
+                          key={venue.id}
+                          type="button"
+                          onClick={() => setPublicVenueId(venue.id)}
+                          aria-pressed={active}
+                          className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                            active
+                              ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-transparent font-bold'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                          }`}
+                        >
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {venue.shortName} ({count})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {activeCourts.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">

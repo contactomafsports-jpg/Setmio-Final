@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { getContrastTextColor, hexToRgba, getClubFontStack, getClubMonogram } from '../../lib/clubTheme';
+import { usePublicSelectedVenue, resolvePublicVenueDetails } from '../../lib/publicVenue';
 import {
   MapPin,
   Phone,
@@ -13,13 +14,23 @@ import {
 export const Footer: React.FC = () => {
   const { currentTenant, courts, venues, isMultiVenue, setPublicPage, setCurrentView, t } = useApp();
   const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
-  const primaryVenueId = (concreteVenues.find((v) => v.isMain) || concreteVenues[0])?.id || 'venue-san-mateo';
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
-  const scopedCourtsCount = courts.filter(
+  const {
+    selectedVenueObj,
+    primaryVenueId,
+    activeVenue,
+  } = usePublicSelectedVenue(currentTenant.id, concreteVenues, showVenueUI);
+  const activeDetails = resolvePublicVenueDetails(activeVenue, currentTenant);
+
+  const clubCourts = courts.filter(
     (c) =>
       (!c.tenantId || c.tenantId === currentTenant.id) &&
       (showVenueUI || !c.venueId || c.venueId === primaryVenueId)
-  ).length;
+  );
+  const scopedCourtsCount =
+    showVenueUI && selectedVenueObj
+      ? clubCourts.filter((c) => c.venueId === selectedVenueObj.id).length
+      : clubCourts.length;
 
   const primaryHex = currentTenant.branding?.primaryColor || '#0B1A2D';
   const accentHex = currentTenant.branding?.accentColor || '#B7F229';
@@ -74,31 +85,41 @@ export const Footer: React.FC = () => {
                   {currentTenant.name}
                 </div>
                 <div className="text-xs font-medium" style={{ color: accentHex }}>
-                  {currentTenant.city}, {currentTenant.region} · {currentTenant.country}
+                  {showVenueUI
+                    ? selectedVenueObj
+                      ? `${selectedVenueObj.shortName} · ${activeDetails.city}`
+                      : `${concreteVenues.length} sedes · ${currentTenant.region}`
+                    : `${activeDetails.city}, ${currentTenant.region} · ${currentTenant.country}`}
                 </div>
               </div>
             </div>
 
             <p className="leading-relaxed text-xs max-w-sm" style={{ color: mutedColor }}>
-              {showVenueUI && (!currentTenant.branding.footerDescription || /8 pistas|ferrolterra/i.test(currentTenant.branding.footerDescription))
+              {showVenueUI && selectedVenueObj
+                ? `${selectedVenueObj.name}: ${scopedCourtsCount} ${scopedCourtsCount === 1 ? 'pista' : 'pistas'} en ${activeDetails.city} con acceso inteligente por PIN, reservas online, escuela federada y tienda técnica.`
+                : showVenueUI && (!currentTenant.branding.footerDescription || /8 pistas|ferrolterra/i.test(currentTenant.branding.footerDescription))
                 ? `Club deportivo de pádel en ${currentTenant.region} con ${scopedCourtsCount} pistas repartidas en ${concreteVenues.length} sedes, reservas online, escuela federada y tienda técnica.`
                 : currentTenant.branding.footerDescription ||
                   currentTenant.branding.heroSubtitle ||
-                  `Club deportivo de pádel en ${currentTenant.city} con ${scopedCourtsCount} pistas, reservas online, escuela federada y tienda técnica.`}
+                  `Club deportivo de pádel en ${activeDetails.city} con ${scopedCourtsCount} pistas, reservas online, escuela federada y tienda técnica.`}
             </p>
 
             <div className="space-y-2 text-xs" style={{ color: primaryInk }}>
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 shrink-0 mt-0.5" style={{ color: accentHex }} />
-                <span>{currentTenant.address}</span>
+                <span>
+                  {showVenueUI && selectedVenueObj
+                    ? `${activeDetails.address} · ${activeDetails.city}`
+                    : activeDetails.address}
+                </span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
-                <span className="font-mono tabular-nums">{currentTenant.contactPhone}</span>
+                <span className="tabular-nums">{activeDetails.phone}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
-                <span className="font-mono">{currentTenant.contactEmail}</span>
+                <span>{activeDetails.email}</span>
               </div>
             </div>
 
@@ -237,12 +258,14 @@ export const Footer: React.FC = () => {
               <div className="flex items-center gap-1.5" style={{ color: accentHex }}>
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 <span className="font-semibold" style={{ color: primaryInk }}>
-                  Apertura del Centro
+                  {showVenueUI && selectedVenueObj
+                    ? `Horario · ${selectedVenueObj.shortName}`
+                    : 'Apertura del Centro'}
                 </span>
               </div>
-              {currentTenant.settings.openingHours.map((h, i) => (
-                <div key={i} className="text-xs font-mono tabular-nums" style={{ color: mutedColor }}>
-                  <span className="font-sans" style={{ color: primaryInk }}>
+              {activeDetails.openingHours.map((h, i) => (
+                <div key={i} className="text-xs tabular-nums" style={{ color: mutedColor }}>
+                  <span style={{ color: primaryInk }}>
                     {h.days}:
                   </span>{' '}
                   {h.hours}

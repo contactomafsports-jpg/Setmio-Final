@@ -4,6 +4,7 @@ import { SAN_MATEO_MEDIA } from '../../data/initialData';
 import { DEMO_TEAMS } from './TeamsView';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
 import { getContrastTextColor, hexToRgba, getClubFontStack, getClubThemeCssVars } from '../../lib/clubTheme';
+import { usePublicSelectedVenue, resolvePublicVenueDetails } from '../../lib/publicVenue';
 import { PageBlock } from '../../types/database';
 import {
   Calendar,
@@ -77,36 +78,6 @@ const RevealSection: React.FC<{
   );
 };
 
-const VENUE_MAP_META: Record<
-  string,
-  { coords: string; roadTop: string; roadBottom: string; accessNote: string }
-> = {
-  'venue-san-mateo': {
-    coords: '43.5245° N · 8.1728° W',
-    roadTop: 'ENLACE AP-9 / AC-112',
-    roadBottom: 'RÍO DO POZO · AVD. DOS PADELISTAS',
-    accessNote: 'Acceso directo desde AP-9 salida 34 · Zona de aparcamiento en puerta',
-  },
-  'venue-coruna': {
-    coords: '43.3502° N · 8.4095° W',
-    roadTop: 'ACCESO AC-11 / AP-9',
-    roadBottom: 'MATOGRANDE · RÚA ENRIQUE MARIÑAS',
-    accessNote: 'Rúa Enrique Mariñas 32, Matogrande · A Coruña',
-  },
-  'venue-santiago': {
-    coords: '42.9056° N · 8.5269° W',
-    roadTop: 'ACCESO AP-9 / N-550',
-    roadBottom: 'POLÍGONO DEL TAMBRE · VÍA EDISON',
-    accessNote: 'Vía Edison 12, Polígono del Tambre · Santiago de Compostela',
-  },
-  'venue-vigo': {
-    coords: '42.2233° N · 8.7042° W',
-    roadTop: 'ENLACE AP-9 / A-55',
-    roadBottom: 'AVDA. DE MADRID · VIGO',
-    accessNote: 'Avda. de Madrid 88, Vigo · Pontevedra',
-  },
-};
-
 const formatEuroRange = (values: number[]): string | null => {
   const valid = values.filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
   if (valid.length === 0) return null;
@@ -135,7 +106,6 @@ export const HomeView: React.FC = () => {
     toggleFavorite,
     isFavorite,
     isMultiVenue,
-    getEffectiveVenueSettings,
     triggerDemoToast,
   } = useApp();
 
@@ -155,28 +125,8 @@ export const HomeView: React.FC = () => {
   const [searchSlot, setSearchSlot] = useState<'morning' | 'afternoon' | 'prime'>('afternoon');
   const [searchPlayers, setSearchPlayers] = useState<'4' | '2' | 'indoor'>('4');
 
-  // Courts filter (venue persisted per tenant in localStorage)
-  const venueStorageKey = `setmio_wl_home_venue_${currentTenant.id}`;
+  // Courts filter
   const [courtFilter, setCourtFilter] = useState<'all' | 'indoor' | 'outdoor' | 'single'>('all');
-  const [selectedCourtVenueId, setSelectedCourtVenueId] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'all';
-    try {
-      return window.localStorage.getItem(venueStorageKey) || 'all';
-    } catch {
-      return 'all';
-    }
-  });
-
-  // Sync selected venue if tenant switches
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = window.localStorage.getItem(venueStorageKey);
-      setSelectedCourtVenueId(saved || 'all');
-    } catch {
-      setSelectedCourtVenueId('all');
-    }
-  }, [venueStorageKey]);
 
   // Shop filter & pagination
   const [shopCategory, setShopCategory] = useState<'all' | 'palas' | 'zapatillas' | 'accesorios'>('all');
@@ -193,22 +143,17 @@ export const HomeView: React.FC = () => {
   const [contactConsent, setContactConsent] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
-  // Venue scoping (single-venue shows ONLY primary venue with zero other-locality leakage)
+  // Venue scoping (shared persistent selection; single-venue strictly ignores multisede storage)
   const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
-  const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
-  const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
-  const effectiveCourtVenueId =
-    showVenueUI &&
-    selectedCourtVenueId !== 'all' &&
-    concreteVenues.some((v) => v.id === selectedCourtVenueId)
-      ? selectedCourtVenueId
-      : 'all';
-  const selectedVenueObj =
-    effectiveCourtVenueId !== 'all'
-      ? concreteVenues.find((v) => v.id === effectiveCourtVenueId)
-      : undefined;
-  const activeVenue = selectedVenueObj || primaryVenue;
+  const {
+    effectiveVenueId: effectiveCourtVenueId,
+    selectedVenueObj,
+    primaryVenue,
+    primaryVenueId,
+    activeVenue,
+    setPublicVenueId,
+  } = usePublicSelectedVenue(currentTenant.id, concreteVenues, showVenueUI);
 
   const resolveVenueShortLabel = (venueId?: string, fallbackName?: string) => {
     if (venueId) {
@@ -227,14 +172,7 @@ export const HomeView: React.FC = () => {
   );
 
   const selectVenue = (venueId: string) => {
-    setSelectedCourtVenueId(venueId);
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(venueStorageKey, venueId);
-      } catch {
-        // Ignore storage errors (private mode / quota)
-      }
-    }
+    setPublicVenueId(venueId);
     if (venueId !== 'all' && courtFilter !== 'all') {
       const targetCourts = clubCourts.filter((c) => c.venueId === venueId);
       const hasMatch = targetCourts.some((c) => {
@@ -249,56 +187,8 @@ export const HomeView: React.FC = () => {
     }
   };
 
-  const resolveVenueDetails = (venue?: (typeof concreteVenues)[number]) => {
-    const eff = venue ? getEffectiveVenueSettings(venue.id) : undefined;
-    const ownPhone =
-      venue &&
-      !venue.settingsOverride?.inheritClubSettings &&
-      venue.settingsOverride?.contactPhone
-        ? venue.settingsOverride.contactPhone
-        : venue?.phone;
-    const ownEmail =
-      venue &&
-      !venue.settingsOverride?.inheritClubSettings &&
-      venue.settingsOverride?.contactEmail
-        ? venue.settingsOverride.contactEmail
-        : venue?.email;
-    const ownHours =
-      venue &&
-      !venue.settingsOverride?.inheritClubSettings &&
-      venue.settingsOverride?.openingHours &&
-      venue.settingsOverride.openingHours.length > 0
-        ? venue.settingsOverride.openingHours
-        : undefined;
-
-    const phone = ownPhone || eff?.contactPhone || currentTenant.contactPhone;
-    const email = ownEmail || eff?.contactEmail || currentTenant.contactEmail;
-    const openingHours = ownHours || currentTenant.settings.openingHours;
-    const isSharedPhone = showVenueUI && !!venue && !venue.isMain && !ownPhone;
-    const isSharedHours = showVenueUI && !!venue && !venue.isMain && !ownHours;
-    const address = venue?.address || currentTenant.address;
-    const city = venue?.city || currentTenant.city;
-    const mapQuery = encodeURIComponent(`${address}, ${city}`);
-    const knownMap = venue ? VENUE_MAP_META[venue.id] : undefined;
-    const mapMeta = knownMap || {
-      coords: city,
-      roadTop: 'ACCESO PRINCIPAL',
-      roadBottom: address.toUpperCase(),
-      accessNote: `${address} · ${city}`,
-    };
-
-    return {
-      phone,
-      email,
-      openingHours,
-      isSharedPhone,
-      isSharedHours,
-      address,
-      city,
-      mapsUrl: `https://maps.google.com/?q=${mapQuery}`,
-      mapMeta,
-    };
-  };
+  const resolveVenueDetails = (venue?: (typeof concreteVenues)[number]) =>
+    resolvePublicVenueDetails(venue, currentTenant);
 
   const venueFilteredCourts =
     effectiveCourtVenueId === 'all'
@@ -446,9 +336,7 @@ export const HomeView: React.FC = () => {
   const activeVenueDetails = resolveVenueDetails(activeVenue);
   const activeCleanPhone = (activeVenueDetails.phone || currentTenant.whatsappNumber || '').replace(/[^\d+]/g, '');
   const activeWhatsappNumber = (
-    !activeVenueDetails.isSharedPhone && activeVenueDetails.phone
-      ? activeVenueDetails.phone
-      : currentTenant.whatsappNumber || activeVenueDetails.phone || ''
+    activeVenueDetails.phone || currentTenant.whatsappNumber || ''
   ).replace(/[^\d+]/g, '');
   const whatsappUrl = `https://wa.me/${activeWhatsappNumber.replace('+', '')}?text=${encodeURIComponent(
     selectedVenueObj
@@ -2047,9 +1935,7 @@ export const HomeView: React.FC = () => {
                     <div className="flex items-center justify-between gap-2 font-bold text-[#0B1A2D] dark:text-white">
                       <span className="flex items-center gap-2">
                         <Clock className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                        <span>
-                          {mapDetails.isSharedHours ? 'Horario general del club' : 'Horarios de Apertura'}
-                        </span>
+                        <span>Horarios de Apertura</span>
                       </span>
                       {showVenueUI && mapVenue && (
                         <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
@@ -2072,7 +1958,7 @@ export const HomeView: React.FC = () => {
                       <Phone className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-[#64748B] dark:text-slate-400">
-                          {mapDetails.isSharedPhone ? 'Centralita de red' : 'Teléfono'}
+                          {showVenueUI && mapVenue ? mapVenue.shortName : 'Teléfono'}
                         </div>
                         <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums truncate">
                           {mapDetails.phone}
@@ -2245,9 +2131,7 @@ export const HomeView: React.FC = () => {
                       <Phone className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span>
                         <strong className="block text-[#0B1A2D] dark:text-white">
-                          {activeVenueDetails.isSharedPhone
-                            ? 'Centralita de red'
-                            : showVenueUI && selectedVenueObj
+                          {showVenueUI && selectedVenueObj
                             ? `Teléfono · ${selectedVenueObj.shortName}`
                             : 'Teléfono de Recepción'}
                         </strong>
@@ -2571,7 +2455,9 @@ export const HomeView: React.FC = () => {
               <span>
                 {currentTenant.name} ·{' '}
                 {showVenueUI
-                  ? `${concreteVenues.length} sedes en ${currentTenant.region}`
+                  ? selectedVenueObj
+                    ? `${selectedVenueObj.shortName} · ${selectedVenueObj.city}`
+                    : `${concreteVenues.length} sedes en ${currentTenant.region}`
                   : branding.badgeText || `${currentTenant.city}`}
               </span>
             </div>

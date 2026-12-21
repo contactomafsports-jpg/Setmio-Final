@@ -3,6 +3,7 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
 import { i18n } from '../../i18n';
 import { getContrastTextColor, getClubFontStack, getClubMonogram } from '../../lib/clubTheme';
+import { usePublicSelectedVenue, resolvePublicVenueDetails } from '../../lib/publicVenue';
 import {
   Menu,
   X,
@@ -56,8 +57,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
   } = useApp();
 
   const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
-  const primaryVenueId = (concreteVenues.find((v) => v.isMain) || concreteVenues[0])?.id || 'venue-san-mateo';
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+  const {
+    selectedVenueObj,
+    primaryVenueId,
+    activeVenue,
+  } = usePublicSelectedVenue(currentTenant.id, concreteVenues, showVenueUI);
+  const activeVenueDetails = resolvePublicVenueDetails(activeVenue, currentTenant);
   const scopedCourtsCount = courts.filter(
     (c) =>
       (!c.tenantId || c.tenantId === currentTenant.id) &&
@@ -546,9 +552,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
               {/* Compact Contact Line */}
               <div className="text-center text-[11px] text-[#64748B] dark:text-slate-400 flex items-center justify-center gap-1.5 pt-0.5 pb-2">
                 <Phone className="w-3 h-3 shrink-0" />
-                <span className="tabular-nums font-medium">{currentTenant.contactPhone}</span>
+                <span className="tabular-nums font-medium">{activeVenueDetails.phone}</span>
                 <span aria-hidden="true">·</span>
-                <span>{currentTenant.city}</span>
+                <span>{showVenueUI && selectedVenueObj ? selectedVenueObj.shortName : activeVenueDetails.city}</span>
               </div>
             </div>
           </div>
