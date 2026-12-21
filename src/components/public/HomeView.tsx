@@ -140,6 +140,68 @@ const BASE_MEMBERSHIP_PLANS: MembershipPlanBase[] = [
 const MEMBERSHIP_COMMITMENT_RULE =
   'Sin permanencia en pago mensual. En modalidad anual se realiza un único pago con renovación opcional.';
 
+const LED_LEAD_MINUTES = 5;
+
+const parseHexRgb = (hex?: string): [number, number, number] | null => {
+  if (!hex) return null;
+  const clean = hex.trim().replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+  return [
+    parseInt(full.slice(0, 2), 16),
+    parseInt(full.slice(2, 4), 16),
+    parseInt(full.slice(4, 6), 16),
+  ];
+};
+
+const relativeLuminance = ([r, g, b]: [number, number, number]): number => {
+  const ch = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+};
+
+const rgbToHex = (r: number, g: number, b: number): string =>
+  `#${[r, g, b]
+    .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0'))
+    .join('')}`;
+
+/**
+ * Preserves the club's accent hue (e.g. lime -> rich olive-lime) while ensuring
+ * >= 5.2:1 contrast against both #FFFFFF and #F5F7F8 in light mode.
+ */
+const computeLightAccentInk = (accentHex: string, primaryHex: string): string => {
+  const rgb = parseHexRgb(accentHex) || parseHexRgb(primaryHex) || [11, 26, 45];
+  const maxC = Math.max(...rgb);
+  const minC = Math.min(...rgb);
+  const isNearNeutral = maxC - minC < 18 && relativeLuminance(rgb) > 0.35;
+  const baseRgb = isNearNeutral ? parseHexRgb(primaryHex) || [11, 26, 45] : rgb;
+
+  if (relativeLuminance(baseRgb) <= 0.13) {
+    return rgbToHex(baseRgb[0], baseRgb[1], baseRgb[2]);
+  }
+
+  let lo = 0;
+  let hi = 1;
+  let best = baseRgb;
+  for (let i = 0; i < 16; i += 1) {
+    const mid = (lo + hi) / 2;
+    const candidate: [number, number, number] = [
+      baseRgb[0] * mid,
+      baseRgb[1] * mid,
+      baseRgb[2] * mid,
+    ];
+    if (relativeLuminance(candidate) <= 0.128) {
+      best = candidate;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return rgbToHex(best[0], best[1], best[2]);
+};
+
 const getMembershipPlanPricing = (plan: MembershipPlanBase, cycle: MembershipBillingCycle) => {
   const annualWithoutDiscount = plan.monthlyPrice * 12;
   const annualSavings = Math.max(0, annualWithoutDiscount - plan.annualPrice);
@@ -677,6 +739,9 @@ export const HomeView: React.FC = () => {
   const primaryHex = branding?.primaryColor || '#0B1A2D';
   const accentHex = branding?.accentColor || '#B7F229';
   const accentInk = getContrastTextColor(accentHex);
+  const lightAccentInk = computeLightAccentInk(accentHex, primaryHex);
+  const primaryInk = getContrastTextColor(primaryHex);
+  const isLightPrimary = primaryInk === '#0B1A2D';
   const fontStack = getClubFontStack(branding?.fontFamily);
   const eyebrowClass =
     'text-xs font-bold uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
@@ -1062,13 +1127,13 @@ export const HomeView: React.FC = () => {
   const faqs = [
     {
       q: '¿Qué planes de socio ofrecéis y tienen permanencia?',
-      a: `Dispones de ${membershipPlans
+      a: `En cuota ${membershipBillingCycle === 'annual' ? 'anual' : 'mensual'} ofrecemos ${membershipPlans
         .map((p) => `${p.name} (${formatEuro(p.pricing.currentPrice)}\u00A0${p.pricing.periodLabel})`)
-        .join(', ')}. ${MEMBERSHIP_COMMITMENT_RULE} Con pago anual ahorras un ${maxAnnualSavingsPercent}% frente a la cuota mensual.`,
+        .join(', ')}. ${MEMBERSHIP_COMMITMENT_RULE} El pago anual supone un ${maxAnnualSavingsPercent}% de ahorro frente a la tarifa mensual.`,
     },
     {
       q: '¿Cómo funciona el acceso a pista y el encendido de luces LED?',
-      a: 'Al confirmar tu reserva online recibirás un código PIN temporal de 4 dígitos. La puerta inteligente se habilita durante tu franja y la iluminación LED se activa automáticamente 5 minutos antes de comenzar.',
+      a: `Al confirmar tu reserva online recibirás un código PIN temporal de 4 dígitos. La puerta inteligente se habilita durante tu franja y la iluminación LED se activa automáticamente ${LED_LEAD_MINUTES} minutos antes de comenzar.`,
     },
     {
       q: '¿Hasta cuándo puedo cancelar o modificar una reserva sin coste?',
@@ -1088,10 +1153,113 @@ export const HomeView: React.FC = () => {
     },
   ];
 
-  // Dynamic ordered blocks below hero + quick search
-  const orderedBlocks = [...pageBlocks]
+  // Dynamic ordered blocks below hero + quick search.
+  // When using the uncustomized default order, arrange into a logical commercial sequence:
+  // pistas -> espacios -> ventajas -> escuela -> equipos -> torneos -> partidos -> tienda -> socios -> reseñas -> tarifas -> ubicación -> contacto -> faq.
+  const LEGACY_DEFAULT_ORDER: PageBlock['type'][] = [
+    'courts_grid',
+    'advantages_grid',
+    'academy_teaser',
+    'teams_showcase',
+    'tournaments_banner',
+    'open_matches_preview',
+    'featured_products',
+    'rates_table',
+    'venues_map',
+    'contact_card',
+    'membership_rules',
+    'faq_section',
+  ];
+  const COMMERCIAL_ORDER: PageBlock['type'][] = [
+    'courts_grid',
+    'advantages_grid',
+    'academy_teaser',
+    'teams_showcase',
+    'tournaments_banner',
+    'open_matches_preview',
+    'featured_products',
+    'membership_rules',
+    'rates_table',
+    'venues_map',
+    'contact_card',
+    'faq_section',
+  ];
+  const sortedVisibleBlocks = [...pageBlocks]
     .filter((b) => b.isVisible && b.type !== 'hero' && b.type !== 'quick_booking')
     .sort((a, b) => a.order - b.order);
+  const matchesLegacyOrder =
+    sortedVisibleBlocks.length === LEGACY_DEFAULT_ORDER.filter((type) => sortedVisibleBlocks.some((b) => b.type === type)).length &&
+    sortedVisibleBlocks.every((block, idx, arr) => {
+      const currIdx = LEGACY_DEFAULT_ORDER.indexOf(block.type);
+      if (currIdx === -1) return false;
+      if (idx === 0) return true;
+      const prevIdx = LEGACY_DEFAULT_ORDER.indexOf(arr[idx - 1].type);
+      return currIdx > prevIdx;
+    });
+  const orderedBlocks = matchesLegacyOrder
+    ? [...sortedVisibleBlocks].sort(
+        (a, b) => COMMERCIAL_ORDER.indexOf(a.type) - COMMERCIAL_ORDER.indexOf(b.type)
+      )
+    : sortedVisibleBlocks;
+
+  const anchorChips: { id: string; label: string }[] = [];
+  const hasVisibleCourtsGrid = orderedBlocks.some((b) => b.type === 'courts_grid');
+  const hasVisibleMembership = orderedBlocks.some((b) => b.type === 'membership_rules');
+  const hasVisibleFaq = orderedBlocks.some((b) => b.type === 'faq_section');
+  const pushChipForBlock = (type: PageBlock['type']) => {
+    switch (type) {
+      case 'courts_grid':
+        anchorChips.push({ id: 'instalaciones', label: `Pistas (${venueFilteredCourts.length})` });
+        anchorChips.push({ id: 'espacios', label: 'Espacios' });
+        break;
+      case 'advantages_grid':
+        anchorChips.push({ id: 'ventajas', label: 'Ventajas' });
+        break;
+      case 'academy_teaser':
+        anchorChips.push({ id: 'escuela', label: 'Escuela' });
+        break;
+      case 'teams_showcase':
+        anchorChips.push({ id: 'equipos', label: 'Equipos' });
+        break;
+      case 'tournaments_banner':
+        anchorChips.push({ id: 'torneos', label: 'Torneos' });
+        break;
+      case 'open_matches_preview':
+        anchorChips.push({ id: 'partidos-abiertos', label: 'Partidos Abiertos' });
+        break;
+      case 'featured_products':
+        anchorChips.push({ id: 'tienda', label: 'Tienda Oficial' });
+        break;
+      case 'membership_rules':
+        anchorChips.push({ id: 'socios', label: 'Socios' });
+        anchorChips.push({ id: 'resenas', label: `Reseñas (${reviewCount})` });
+        break;
+      case 'rates_table':
+        anchorChips.push({ id: 'tarifas', label: 'Tarifas' });
+        break;
+      case 'venues_map':
+        anchorChips.push({ id: 'sede', label: showVenueUI ? 'Sedes' : 'Ubicación' });
+        break;
+      case 'contact_card':
+        anchorChips.push({ id: 'contacto', label: 'Contacto' });
+        break;
+      case 'faq_section':
+        if (!hasVisibleMembership) {
+          anchorChips.push({ id: 'resenas', label: `Reseñas (${reviewCount})` });
+        }
+        anchorChips.push({ id: 'faq', label: 'FAQ' });
+        break;
+      default:
+        break;
+    }
+  };
+  orderedBlocks.forEach((b) => pushChipForBlock(b.type));
+  if (!hasVisibleCourtsGrid) {
+    anchorChips.push({ id: 'espacios', label: 'Espacios' });
+  }
+  if (!hasVisibleMembership && !hasVisibleFaq) {
+    anchorChips.push({ id: 'resenas', label: `Reseñas (${reviewCount})` });
+  }
 
   const renderSectionByType = (type: PageBlock['type']) => {
     switch (type) {
@@ -1314,7 +1482,7 @@ export const HomeView: React.FC = () => {
         const cards = [
           {
             title: 'Domótica y Luces LED Automáticas',
-            desc: 'Puerta autónoma con código PIN único en cada reserva y encendido automático de focos LED 5 minutos antes.',
+            desc: `Puerta autónoma con código PIN único en cada reserva y encendido automático de focos LED ${LED_LEAD_MINUTES} minutos antes.`,
             img: SAN_MATEO_MEDIA.iot,
             icon: KeyRound,
             action: () => handleBookCourt(clubCourts[0]?.id || 'court-1'),
@@ -2467,7 +2635,7 @@ export const HomeView: React.FC = () => {
                         : 'Alquiler de Pistas por Hora'}
                     </span>
                     <span className="text-xs font-semibold text-[#64748B] whitespace-nowrap">
-                      Socios -{policies?.memberCourtDiscountPercent ?? 20}%
+                      Socios -{memberCourtDiscount}%
                     </span>
                   </div>
                   <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
@@ -2589,14 +2757,14 @@ export const HomeView: React.FC = () => {
                     <div className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                          Planes de Socio ({membershipBillingCycle === 'annual' ? 'Anual' : 'Mensual'})
+                          Resumen de Cuotas ({membershipBillingCycle === 'annual' ? 'Anual' : 'Mensual'})
                         </span>
                         <button
                           type="button"
                           onClick={() => scrollToAnchor('socios')}
                           className="text-[11px] font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] hover:opacity-80 cursor-pointer whitespace-nowrap"
                         >
-                          Comparar
+                          Ver planes y condiciones
                         </button>
                       </div>
                       <div className="space-y-2 text-xs">
@@ -2611,19 +2779,11 @@ export const HomeView: React.FC = () => {
                           </div>
                         ))}
                       </div>
-                      <div className="pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] space-y-1 text-[11px] text-[#64748B] dark:text-slate-400">
-                        {membershipBillingCycle === 'annual' && (
-                          <div className="font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
-                            Pago anual con {maxAnnualSavingsPercent}% de ahorro frente a mensual.
-                          </div>
-                        )}
-                        {membershipScopeLabel && (
-                          <div className="font-medium text-[#0B1A2D] dark:text-slate-200">
-                            {membershipScopeLabel}
-                          </div>
-                        )}
-                        <div>{MEMBERSHIP_COMMITMENT_RULE}</div>
-                      </div>
+                      {membershipScopeLabel && (
+                        <div className="pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] text-[11px] font-medium text-[#0B1A2D] dark:text-slate-200">
+                          {membershipScopeLabel}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -3078,7 +3238,7 @@ export const HomeView: React.FC = () => {
             : meta.title;
         const membershipSubtitle =
           !meta.subtitle || /ventajas exclusivas/i.test(meta.subtitle)
-            ? `Planes transparentes con hasta un ${memberCourtDiscount}% de descuento en pistas. Sin permanencia en cuota mensual.`
+            ? `Tres modalidades con ${memberCourtDiscount}% en pistas y ${memberShopDiscount}% en tienda, adaptadas a tu ritmo de juego.`
             : meta.subtitle;
 
         return (
@@ -3210,7 +3370,7 @@ export const HomeView: React.FC = () => {
                             </div>
                           ) : (
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                              Sin permanencia · Opción anual {formatEuro(plan.annualPrice)}{'\u00A0/\u00A0año'}
+                              Opción anual: {formatEuro(plan.annualPrice)}{'\u00A0/\u00A0año'} (−{plan.pricing.annualSavingsPercent}%)
                             </div>
                           )}
                           {membershipScopeLabel && (
@@ -3586,8 +3746,11 @@ export const HomeView: React.FC = () => {
 
   return (
     <div
-      style={getClubThemeCssVars(branding)}
-      className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-8 sm:pb-12 transition-colors duration-200"
+      style={{
+        ...getClubThemeCssVars(branding),
+        ['--club-emphasis-light' as string]: lightAccentInk,
+      }}
+      className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-0 transition-colors duration-200"
     >
       {/* SECTION 2: COMPACT HERO */}
       <section className="relative min-h-[auto] lg:min-h-[540px] flex flex-col justify-end overflow-hidden bg-[#0B1A2D] text-white">
@@ -3818,23 +3981,9 @@ export const HomeView: React.FC = () => {
             </div>
           </form>
 
-          {/* Wrapped quick section jumps (zero clipping at 540px mobile) */}
+          {/* Wrapped quick section jumps (zero clipping at 540px mobile, synced 1:1 with section order) */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {[
-              { id: 'instalaciones', label: `Pistas (${venueFilteredCourts.length})` },
-              { id: 'espacios', label: 'Espacios' },
-              { id: 'ventajas', label: 'Ventajas' },
-              { id: 'escuela', label: 'Escuela' },
-              { id: 'equipos', label: 'Equipos' },
-              { id: 'torneos', label: 'Torneos' },
-              { id: 'partidos-abiertos', label: 'Partidos Abiertos' },
-              { id: 'tienda', label: 'Tienda Oficial' },
-              { id: 'tarifas', label: 'Tarifas' },
-              ...(isBlockVisible('membership_rules') ? [{ id: 'socios', label: 'Socios' }] : []),
-              { id: 'resenas', label: `Reseñas (${reviewCount})` },
-              { id: 'sede', label: 'Ubicación' },
-              { id: 'faq', label: 'FAQ' },
-            ].map((anchor) => (
+            {anchorChips.map((anchor) => (
               <button
                 key={anchor.id}
                 type="button"
@@ -3879,6 +4028,105 @@ export const HomeView: React.FC = () => {
       })}
       {!isBlockVisible('courts_grid') && renderFacilitiesSection()}
       {!isBlockVisible('membership_rules') && !isBlockVisible('faq_section') && renderReviewsSection()}
+
+      {/* CLOSING CTA & DIRECT CONTACT BAND (flush with footer, no empty gap) */}
+      <section
+        aria-label="Reserva y contacto directo"
+        style={{
+          backgroundColor: isLightPrimary ? '#F5F7F8' : primaryHex,
+          color: isLightPrimary ? '#0B1A2D' : primaryInk,
+          borderTop: isLightPrimary ? '1px solid #E5E7EB' : '1px solid rgba(255,255,255,0.10)',
+        }}
+        className="w-full"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
+            <div className="space-y-2 max-w-xl">
+              <div
+                className="text-xs font-bold uppercase tracking-[0.14em]"
+                style={{ color: isLightPrimary ? lightAccentInk : accentHex }}
+              >
+                {showVenueUI && selectedVenueObj
+                  ? `Reserva en ${selectedVenueObj.shortName}`
+                  : 'Reserva Directa'}
+              </div>
+              <h2
+                style={{ fontFamily: fontStack.heading }}
+                className="text-2xl sm:text-3xl font-bold tracking-tight text-balance"
+              >
+                {showVenueUI && selectedVenueObj
+                  ? `¿Listo para jugar en ${selectedVenueObj.shortName}?`
+                  : '¿Listo para tu próximo partido?'}
+              </h2>
+              <p
+                className="text-sm leading-relaxed"
+                style={{ color: isLightPrimary ? '#475569' : '#CBD5E1' }}
+              >
+                {showVenueUI && selectedVenueObj
+                  ? `Elige franja en ${selectedVenueObj.shortName} o contacta directamente con recepción para resolver cualquier duda.`
+                  : 'Elige tu franja online en segundos o contacta directamente con recepción.'}
+              </p>
+              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold">
+                {activeCleanPhone && (
+                  <a
+                    href={`tel:${activeCleanPhone}`}
+                    className="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity tabular-nums whitespace-nowrap"
+                  >
+                    <Phone
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: isLightPrimary ? lightAccentInk : accentHex }}
+                    />
+                    <span>{activeVenueDetails.phone}</span>
+                  </a>
+                )}
+                {activeVenueDetails.email && (
+                  <a
+                    href={`mailto:${activeVenueDetails.email}`}
+                    className="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity break-all sm:break-normal"
+                  >
+                    <Mail
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: isLightPrimary ? lightAccentInk : accentHex }}
+                    />
+                    <span>{activeVenueDetails.email}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleBookCourt(venueFilteredCourts[0]?.id || clubCourts[0]?.id || 'court-1')}
+                style={{ backgroundColor: accentHex, color: accentInk }}
+                className="min-h-[44px] px-6 py-2.5 rounded-full font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              >
+                <Calendar className="w-4 h-4 shrink-0" />
+                <span>Reservar pista</span>
+              </button>
+              {activeWhatsappNumber && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    borderColor: isLightPrimary ? '#CBD5E1' : 'rgba(255,255,255,0.28)',
+                    backgroundColor: isLightPrimary ? '#FFFFFF' : 'rgba(255,255,255,0.08)',
+                    color: isLightPrimary ? '#0B1A2D' : primaryInk,
+                  }}
+                  className="min-h-[44px] px-5 py-2.5 rounded-full border font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition hover:opacity-90 whitespace-nowrap"
+                >
+                  <MessageCircle
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: isLightPrimary ? lightAccentInk : accentHex }}
+                  />
+                  <span>WhatsApp</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* LIGHTWEIGHT MEMBERSHIP ENROLLMENT REQUEST MODAL (NO PAYMENT / NO BANK DETAILS) */}
       {membershipModalOpen && (

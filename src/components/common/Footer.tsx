@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { getContrastTextColor, hexToRgba, getClubFontStack, getClubMonogram } from '../../lib/clubTheme';
-import { usePublicSelectedVenue, resolvePublicVenueDetails } from '../../lib/publicVenue';
+import { usePublicSelectedVenue, resolvePublicVenueDetails, savePublicVenueId } from '../../lib/publicVenue';
 import {
   MapPin,
   Phone,
@@ -58,7 +58,7 @@ export const Footer: React.FC = () => {
       }}
       className="text-xs"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-24 sm:pb-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Club Identity */}
           <div className="lg:col-span-2 space-y-5">
@@ -280,13 +280,51 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
+        {showVenueUI && (
+          <div
+            className="mt-10 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ borderTop: `1px solid ${subtleBorder}` }}
+          >
+            <div className="text-xs font-semibold shrink-0" style={{ color: primaryInk }}>
+              Nuestras sedes
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {concreteVenues.map((venue) => {
+                const isSelected = selectedVenueObj?.id === venue.id;
+                const count = clubCourts.filter((c) => c.venueId === venue.id).length;
+                return (
+                  <button
+                    key={venue.id}
+                    type="button"
+                    onClick={() => {
+                      savePublicVenueId(currentTenant.id, venue.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    aria-pressed={isSelected}
+                    style={
+                      isSelected
+                        ? { backgroundColor: accentHex, color: accentInk, borderColor: 'transparent' }
+                        : { backgroundColor: cardSurface, color: primaryInk, borderColor: subtleBorder }
+                    }
+                    className="min-h-[34px] px-3 py-1.5 rounded-full border text-xs font-semibold transition hover:opacity-90 cursor-pointer whitespace-nowrap"
+                  >
+                    {venue.shortName} · {count}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Bottom Legal Row */}
         <div
-          className="mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs"
+          className={`${showVenueUI ? 'mt-6' : 'mt-12'} pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs`}
           style={{ borderTop: `1px solid ${subtleBorder}` }}
         >
-          <div className="text-center sm:text-left">
-            © {new Date().getFullYear()} {currentTenant.name}. Todos los derechos reservados.
+          <div className="text-center sm:text-left flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+            <span>© {new Date().getFullYear()} {currentTenant.name}. Todos los derechos reservados.</span>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
+            <span style={{ color: mutedColor }}>Tecnología Setmio</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
