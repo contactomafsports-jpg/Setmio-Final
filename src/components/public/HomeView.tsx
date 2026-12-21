@@ -440,11 +440,20 @@ const getFacilitiesForScope = (
       {
         id: 'indoor-blue',
         title: 'Pistas indoor azul',
-        meta: 'Césped Mondo · Panorámicas',
+        meta: 'Césped Mondo y monofilamento · Cubiertas',
         description:
           'Pistas cubiertas de bote uniforme con iluminación LED sin deslumbramientos durante todo el año.',
         image: SAN_MATEO_MEDIA.indoor,
         alt: 'Pista cubierta de pádel con césped azul y cristal panorámico',
+      },
+      {
+        id: 'indoor-green',
+        title: 'Pistas indoor césped verde',
+        meta: 'Césped fibrilado 12mm · Cubiertas',
+        description:
+          'Dos pistas interiores de césped fibrilado verde con bote ligeramente más suave e iluminación LED.',
+        image: padelIndoorGreenImg,
+        alt: 'Pista cubierta de pádel con césped artificial verde y estructura metálica oscura',
       },
       {
         id: 'outdoor-green',
@@ -608,11 +617,20 @@ const getFacilitiesForScope = (
     {
       id: 'naron-blue',
       title: 'Pistas indoor azul WPT',
-      meta: 'Mondo Supercourt XN',
+      meta: 'Mondo y monofilamento · Cubiertas',
       description:
         'Pistas cubiertas de cristal panorámico y bote uniforme con acceso autónomo.',
       image: SAN_MATEO_MEDIA.indoor,
       alt: 'Pista cubierta de pádel con césped azul y cristal panorámico en Narón',
+    },
+    {
+      id: 'naron-indoor-green',
+      title: 'Pistas indoor césped verde',
+      meta: 'Césped fibrilado 12mm · Cubiertas',
+      description:
+        'Dos pistas interiores de césped fibrilado verde con bote ligeramente más suave e iluminación LED.',
+      image: padelIndoorGreenImg,
+      alt: 'Pista cubierta de pádel con césped artificial verde en Narón',
     },
     {
       id: 'naron-outdoor',
@@ -2262,7 +2280,23 @@ export const HomeView: React.FC = () => {
             ? 'Pista Panorámica Indoor'
             : 'Pista Indoor';
           const divider = court.isSingle ? 2 : 4;
-          const groupKey = `${categoryLabel}|${court.hourlyRate}|${divider}`;
+          const rawSurface = (court.surface || '').trim();
+          const normalizedSurface = /negro|black/i.test(rawSurface)
+            ? 'Césped monofilamento negro'
+            : /verde|green/i.test(rawSurface)
+            ? court.courtType === 'outdoor'
+              ? 'Césped fibrilado verde exterior'
+              : 'Césped fibrilado verde'
+            : /fibrilad/i.test(rawSurface) && court.courtType === 'outdoor'
+            ? 'Césped fibrilado exterior'
+            : /mondo/i.test(rawSurface)
+            ? 'Mondo Supercourt XN azul'
+            : /monofilamento/i.test(rawSurface)
+            ? court.isSingle
+              ? 'Césped monofilamento azul (1vs1)'
+              : 'Césped monofilamento azul'
+            : rawSurface || (court.isSingle ? 'Indoor climatizada · 2 jugadores' : 'Superficie homologada · LED');
+          const groupKey = `${categoryLabel}|${court.hourlyRate}|${divider}|${normalizedSurface}`;
           const existing = groupedRates.get(groupKey);
           const vLabel = resolveVenueShortLabel(court.venueId, court.venueName);
           if (existing) {
@@ -2274,16 +2308,21 @@ export const HomeView: React.FC = () => {
               hourlyRate: court.hourlyRate,
               divider,
               count: 1,
-              surface: court.surface || (court.isSingle ? 'Indoor climatizada · 2 jugadores' : 'Césped oficial Mondo · LED'),
+              surface: normalizedSurface,
               venueLabels: new Set(showVenueUI ? [vLabel] : []),
             });
           }
         });
 
         const rateRows = Array.from(groupedRates.values())
-          .sort((a, b) => a.hourlyRate - b.hourlyRate || a.label.localeCompare(b.label))
+          .sort(
+            (a, b) =>
+              a.hourlyRate - b.hourlyRate ||
+              a.label.localeCompare(b.label) ||
+              a.surface.localeCompare(b.surface)
+          )
           .map((g) => ({
-            key: `${g.label}-${g.hourlyRate}`,
+            key: `${g.label}-${g.hourlyRate}-${g.surface}`,
             label: `${g.label} (${g.count}\u00A0${g.count === 1 ? 'pista' : 'pistas'})`,
             detail:
               showVenueUI && effectiveCourtVenueId === 'all' && g.venueLabels.size > 0
@@ -3349,22 +3388,32 @@ export const HomeView: React.FC = () => {
 
         <div
           className={`grid grid-cols-1 sm:grid-cols-2 ${
-            facilityHighlights.length >= 8 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+            facilityHighlights.length >= 7 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
           } gap-5`}
         >
-          {facilityHighlights.map((item) => (
-            <article
-              key={item.id}
-              className="h-full rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25"
-            >
-              <div className="aspect-[4/3] bg-[#0B1A2D] overflow-hidden">
-                <img
-                  src={item.image}
-                  alt={item.alt}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+          {facilityHighlights.map((item, idx) => {
+            const isBalancedWideLead = facilityHighlights.length === 7 && idx === 0;
+            return (
+              <article
+                key={item.id}
+                className={`h-full rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25 ${
+                  isBalancedWideLead ? 'sm:col-span-2 lg:col-span-2' : ''
+                }`}
+              >
+                <div
+                  className={`${
+                    facilityHighlights.length === 7
+                      ? 'h-48 sm:h-52'
+                      : 'aspect-[4/3]'
+                  } bg-[#0B1A2D] overflow-hidden`}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               <div className="p-4 sm:p-5 space-y-1.5 flex-1 flex flex-col">
                 <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
                   {item.meta}
@@ -3380,7 +3429,8 @@ export const HomeView: React.FC = () => {
                 </p>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
     </RevealSection>
