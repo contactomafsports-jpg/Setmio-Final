@@ -813,6 +813,7 @@ export function App() {
         return;
       }
       if (pathname === '/jugador' || pathname.startsWith('/jugador/')) {
+        setIsWhiteLabelPlayerPreview(true);
         setCurrentView('player');
         return;
       }
@@ -1430,8 +1431,12 @@ export function App() {
               : undefined
           }
           className={`fixed ${
-            isWhiteLabelPlayerToast ? 'top-[6.5rem] sm:top-[6.75rem]' : 'top-16 sm:top-20'
-          } right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-3.5 sm:p-4 shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-3 duration-150 ${
+            isWhiteLabelPlayerToast
+              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
+              : 'top-16 sm:top-20'
+          } right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-3.5 sm:p-4 shadow-2xl flex items-start gap-3 animate-in fade-in ${
+            isWhiteLabelPlayerToast ? 'slide-in-from-bottom-3' : 'slide-in-from-top-3'
+          } duration-150 ${
             isWhiteLabelToast
               ? 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'
               : 'bg-[#0B1A2D] border border-[#1A314D]'

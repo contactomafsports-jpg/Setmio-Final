@@ -150,7 +150,7 @@ const PlayerDatePicker: React.FC<PlayerDatePickerProps> = ({ value, onChange }) 
           onClick={() => setShowCalendar((prev) => !prev)}
           className={`min-h-[32px] px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
             showCalendar
-              ? 'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+              ? 'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-white dark:text-[#0B1A2D] dark:border-white'
               : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:bg-slate-200/70 dark:hover:bg-[#132A45]'
           }`}
           aria-expanded={showCalendar}
@@ -179,7 +179,7 @@ const PlayerDatePicker: React.FC<PlayerDatePickerProps> = ({ value, onChange }) 
                 onClick={() => onChange(item.iso)}
                 className={`shrink-0 min-w-[56px] min-h-[64px] px-2.5 py-2 rounded-2xl border flex flex-col items-center justify-center transition cursor-pointer ${
                   active
-                    ? 'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+                    ? 'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-white dark:text-[#0B1A2D] dark:border-white'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
                 }`}
               >
@@ -272,7 +272,7 @@ const PlayerDatePicker: React.FC<PlayerDatePickerProps> = ({ value, onChange }) 
                     cell.disabled
                       ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
                       : isSelected
-                      ? 'bg-[var(--club-brand-dark)] text-white dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] cursor-pointer'
+                      ? 'bg-[var(--club-brand-dark)] text-white dark:bg-white dark:text-[#0B1A2D] cursor-pointer'
                       : isToday
                       ? 'border border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] bg-white dark:bg-[#0E2239] cursor-pointer'
                       : 'text-[#0B1A2D] dark:text-slate-200 hover:bg-white dark:hover:bg-[#132A45] cursor-pointer'
@@ -292,11 +292,15 @@ const PlayerDatePicker: React.FC<PlayerDatePickerProps> = ({ value, onChange }) 
 interface BookingFlowProps {
   selectedVenueIds?: string[];
   playerFriendly?: boolean;
+  onSelectCourt?: (courtId: string) => void;
+  preselectedCourtId?: string | null;
 }
 
 export const BookingFlow: React.FC<BookingFlowProps> = ({
   selectedVenueIds,
   playerFriendly = false,
+  onSelectCourt,
+  preselectedCourtId,
 }) => {
   const {
     currentTenant,
@@ -350,6 +354,12 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
         ? selectedCourtsForBooking[0]
         : activeCourts[0]?.id || 'court-1')
   );
+
+  useEffect(() => {
+    if (preselectedCourtId && activeCourts.some((c) => c.id === preselectedCourtId)) {
+      setSelectedCourtId(preselectedCourtId);
+    }
+  }, [preselectedCourtId, activeCourts]);
 
   useEffect(() => {
     if (activeCourts.length === 0) return;
@@ -582,7 +592,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                           onClick={() => setDuration(60)}
                           className={`min-h-[42px] py-2 px-3 text-xs font-bold rounded-full border transition cursor-pointer ${
                             duration === 60
-                              ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-white text-white dark:text-[#0B1A2D] border-[var(--club-brand-dark)] dark:border-white'
                               : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:bg-slate-200/70 dark:hover:bg-[#132A45]'
                           }`}
                         >
@@ -593,7 +603,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                           onClick={() => setDuration(90)}
                           className={`min-h-[42px] py-2 px-3 text-xs font-bold rounded-full border transition cursor-pointer ${
                             duration === 90
-                              ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-white text-white dark:text-[#0B1A2D] border-[var(--club-brand-dark)] dark:border-white'
                               : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:bg-slate-200/70 dark:hover:bg-[#132A45]'
                           }`}
                         >
@@ -676,12 +686,20 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                         <button
                           key={court.id}
                           type="button"
-                          onClick={() => setSelectedCourtId(court.id)}
+                          onClick={() => {
+                            if (onSelectCourt) {
+                              onSelectCourt(court.id);
+                              return;
+                            }
+                            setSelectedCourtId(court.id);
+                          }}
                           className={`text-left border transition flex items-center justify-between gap-3 cursor-pointer ${
                             playerFriendly ? 'min-h-[60px] px-4 py-3 rounded-[16px]' : 'min-h-[68px] p-4 rounded-2xl'
                           } ${
                             isSelected
-                              ? 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] text-white'
+                              ? playerFriendly
+                                ? 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] border-[var(--club-brand-dark)] dark:border-white/60 text-white'
+                                : 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] text-white'
                               : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
                           }`}
                         >
@@ -764,7 +782,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                             ? 'bg-slate-100 dark:bg-[#071220]/60 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed border border-[#E5E7EB] dark:border-[#1A314D]'
                             : isSelected
                             ? playerFriendly
-                              ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)] border border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] cursor-pointer'
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-white text-white dark:text-[#0B1A2D] border border-[var(--club-brand-dark)] dark:border-white cursor-pointer'
                               : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold border border-[var(--club-accent)] cursor-pointer'
                             : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] cursor-pointer'
                         }`}
@@ -793,13 +811,19 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                       onClick={() => setIsSplitPayment(!isSplitPayment)}
                       aria-label={playerFriendly ? 'Activar o desactivar pagar solo mi parte' : 'Alternar pago dividido'}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        isSplitPayment ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)]' : 'bg-slate-300 dark:bg-[#1A314D]'
+                        isSplitPayment
+                          ? playerFriendly
+                            ? 'bg-[var(--club-primary)] dark:bg-white'
+                            : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)]'
+                          : 'bg-slate-300 dark:bg-[#1A314D]'
                       }`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
                           isSplitPayment
-                            ? 'translate-x-6 bg-[var(--club-accent)] dark:bg-[var(--club-accent-ink)]'
+                            ? playerFriendly
+                              ? 'translate-x-6 bg-white dark:bg-[#0B1A2D]'
+                              : 'translate-x-6 bg-[var(--club-accent)] dark:bg-[var(--club-accent-ink)]'
                             : 'translate-x-1 bg-white'
                         }`}
                       />

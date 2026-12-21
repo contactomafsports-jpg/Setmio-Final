@@ -27,11 +27,13 @@ const toLocalIso = (d: Date) =>
 interface OpenMatchesViewProps {
   selectedVenueIds?: string[];
   playerFriendly?: boolean;
+  onSelectMatch?: (matchId: string) => void;
 }
 
 export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
   selectedVenueIds,
   playerFriendly = false,
+  onSelectMatch,
 }) => {
   const {
     openMatches,
@@ -403,7 +405,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
               className={`min-h-[36px] px-4 py-1.5 rounded-full font-bold transition whitespace-nowrap cursor-pointer ${
                 levelFilter === tab.id
                   ? playerFriendly
-                    ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)]'
+                    ? 'bg-[var(--club-brand-dark)] dark:bg-white text-white dark:text-[#0B1A2D]'
                     : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
                   : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
@@ -431,7 +433,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
             className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
               statusFilter === 'mine'
                 ? playerFriendly
-                  ? 'bg-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] text-white dark:text-[var(--club-accent-ink)]'
+                  ? 'bg-[var(--club-brand-dark)] dark:bg-white border-[var(--club-brand-dark)] dark:border-white text-white dark:text-[#0B1A2D]'
                   : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
                 : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
             }`}
@@ -452,13 +454,30 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
           return (
             <div
               key={m.id}
+              role={onSelectMatch ? 'button' : undefined}
+              tabIndex={onSelectMatch ? 0 : undefined}
+              onClick={onSelectMatch ? () => onSelectMatch(m.id) : undefined}
+              onKeyDown={
+                onSelectMatch
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectMatch(m.id);
+                      }
+                    }
+                  : undefined
+              }
               className={`bg-white dark:bg-[#0E2239] border flex flex-col justify-between transition ${
+                onSelectMatch ? 'cursor-pointer active:scale-[0.99]' : ''
+              } ${
                 playerFriendly ? 'rounded-[20px] p-4 sm:p-5 space-y-4' : 'rounded-2xl p-6 space-y-5'
               } ${
                 isPendingMyPayment
                   ? 'border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] ring-1 ring-[var(--club-emphasis-light)]/30 dark:ring-[var(--club-emphasis-dark)]/30'
                   : userInMatch
-                  ? 'border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
+                  ? playerFriendly
+                    ? 'border-[var(--club-brand-dark)] dark:border-white/50'
+                    : 'border-[var(--club-brand-dark)] dark:border-[var(--club-accent)]'
                   : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
               }`}
             >
@@ -483,7 +502,13 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                     <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                       <span>{m.courtName}</span>
                       {userInMatch && (
-                        <span className="text-[11px] font-semibold text-[var(--club-accent-ink)] bg-[var(--club-accent)] px-2.5 py-0.5 rounded-full">
+                        <span
+                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                            playerFriendly
+                              ? 'bg-[#F5F7F8] text-[#0B1A2D] dark:bg-white/15 dark:text-white border border-[#E5E7EB] dark:border-white/20'
+                              : 'text-[var(--club-accent-ink)] bg-[var(--club-accent)]'
+                          }`}
+                        >
                           Inscrito
                         </span>
                       )}
@@ -547,7 +572,9 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                         <div
                           className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border ${
                             p.name === currentUser.name
-                              ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-primary)]'
+                              ? playerFriendly
+                                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] border-[#0B1A2D] dark:border-white'
+                                : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-primary)]'
                               : 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] text-white border-slate-200 dark:border-[#1A314D]'
                           }`}
                         >
@@ -557,9 +584,13 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                         <span
                           className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full text-[8px] font-bold flex items-center justify-center border border-white dark:border-[#0E2239] ${
                             p.position === 'drive'
-                              ? 'bg-[var(--club-primary)] text-[var(--club-accent)]'
+                              ? playerFriendly
+                                ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-slate-200'
+                                : 'bg-[var(--club-primary)] text-[var(--club-accent)]'
                               : p.position === 'reves'
                               ? 'bg-[var(--club-secondary)] text-[var(--club-secondary-ink)]'
+                              : playerFriendly
+                              ? 'bg-[#64748B] text-white'
                               : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
                           }`}
                         >
@@ -568,7 +599,11 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
 
                         {p.paid ? (
                           <span
-                            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] flex items-center justify-center border border-white dark:border-[#0E2239]"
+                            className={`absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center border border-white dark:border-[#0E2239] ${
+                              playerFriendly
+                                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
+                                : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                            }`}
                             title="Pagado"
                           >
                             <Check className="w-2 h-2 stroke-[3]" />
@@ -588,7 +623,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                       <button
                         key={`empty-${emptyIdx}`}
                         type="button"
-                        onClick={() => setSelectedMatchForJoin(m)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedMatchForJoin(m);
+                        }}
                         className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] text-slate-400 hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition flex items-center justify-center text-xs font-bold cursor-pointer"
                         title="Plaza libre · Haz clic para reservar tu plaza"
                       >
@@ -604,7 +642,14 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setSelectedMatchForDetail(m)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onSelectMatch) {
+                        onSelectMatch(m.id);
+                        return;
+                      }
+                      setSelectedMatchForDetail(m);
+                    }}
                     className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
                   >
                     Detalles
@@ -612,7 +657,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => handleCopyMatchLink(m.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCopyMatchLink(m.id);
+                    }}
                     className="min-h-[40px] min-w-[40px] p-2 rounded-full text-slate-400 hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] hover:bg-slate-50 dark:hover:bg-[#132A45] transition flex items-center justify-center cursor-pointer"
                     title="Compartir enlace de la partida"
                   >
@@ -626,10 +674,13 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                       {isPendingMyPayment && (
                         <button
                           type="button"
-                          onClick={() => setSelectedMatchForPayShare(m)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedMatchForPayShare(m);
+                          }}
                           className={`min-h-[38px] px-4 rounded-full font-bold text-xs transition flex items-center gap-1.5 cursor-pointer ${
                             playerFriendly
-                              ? 'bg-[var(--club-brand-dark)] dark:bg-[#071220] text-white border border-[var(--club-brand-dark)] dark:border-[var(--club-accent)] dark:text-[var(--club-accent)] hover:opacity-90'
+                              ? 'bg-[var(--club-brand-dark)] dark:bg-[#071220] text-white border border-[var(--club-brand-dark)] dark:border-white/40 hover:opacity-90'
                               : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
                           }`}
                         >
@@ -640,7 +691,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => handleLeave(m.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleLeave(m.id);
+                        }}
                         className="min-h-[38px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
                         title="Desapuntarme de este partido"
                       >
@@ -650,7 +704,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                   ) : isFull ? (
                     <button
                       type="button"
-                      onClick={() => handleJoinWaitingList(m)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleJoinWaitingList(m);
+                      }}
                       className="min-h-[38px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#132A45] font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
                     >
                       Lista de espera
@@ -658,14 +715,17 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setSelectedMatchForJoin(m)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedMatchForJoin(m);
+                      }}
                       className={`min-h-[38px] px-4 rounded-full font-bold text-xs transition flex items-center gap-1.5 cursor-pointer ${
                         playerFriendly
                           ? 'bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-dark)] dark:bg-[#0E2239] dark:border-[#1A314D] hover:opacity-90 dark:hover:bg-[#132A45]'
                           : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
                       }`}
                     >
-                      <span>Reservar plaza</span>
+                      <span>{playerFriendly ? 'Apuntarme' : 'Reservar plaza'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}

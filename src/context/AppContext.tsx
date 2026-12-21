@@ -935,6 +935,20 @@ const readRoute = () => {
       isCorporate: false,
     };
   }
+  if (remainingPath === '/jugador' || remainingPath.startsWith('/jugador/')) {
+    const effectiveClubSlug =
+      activeClubSlug ||
+      (savedRoute?.view === 'player' && savedRoute.clubSlug ? savedRoute.clubSlug : null);
+    return {
+      view: 'player' as MainView,
+      page: 'home' as PublicPage,
+      admin: 'dashboard' as AdminTab,
+      player: 'dashboard' as PlayerTab,
+      clubSlug: effectiveClubSlug,
+      isCorporate: false,
+      isWhiteLabelPlayer: true,
+    };
+  }
   if (remainingPath === '/app' || remainingPath.startsWith('/app/')) {
     const player = (Object.entries(routeForPlayerTab).find(([, route]) => route === remainingPath)?.[0] || 'dashboard') as PlayerTab;
     return {
@@ -944,6 +958,7 @@ const readRoute = () => {
       player,
       clubSlug: activeClubSlug,
       isCorporate: false,
+      isWhiteLabelPlayer: false,
     };
   }
 
@@ -2574,7 +2589,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             else setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
           }
         } else if (route.view === 'player') {
-          setIsWhiteLabelPlayerPreview(Boolean(route.clubSlug));
+          const isWL =
+            Boolean(route.clubSlug) ||
+            ('isWhiteLabelPlayer' in route && Boolean(route.isWhiteLabelPlayer));
+          setIsWhiteLabelPlayerPreview(isWL);
           setCurrentUser(ROLE_PROFILES.PLAYER);
         }
       } else {
@@ -2588,7 +2606,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           else if (savedClubRole === 'coach') setCurrentUser(ROLE_PROFILES.COACH);
           else setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
         } else if (route.view === 'player') {
-          setIsWhiteLabelPlayerPreview(false);
+          const isWL = 'isWhiteLabelPlayer' in route && Boolean(route.isWhiteLabelPlayer);
+          setIsWhiteLabelPlayerPreview(isWL);
           setCurrentUser(ROLE_PROFILES.PLAYER);
         }
       }
@@ -2629,6 +2648,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cleanRecoveryUrlPath();
     }
   }, [initialRecovery.hasError]);
+
+  const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState<boolean>(
+    () =>
+      initialRoute.view === 'player' &&
+      (Boolean(initialRoute.clubSlug) ||
+        ('isWhiteLabelPlayer' in initialRoute && Boolean(initialRoute.isWhiteLabelPlayer)))
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2718,12 +2744,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (currentPath.startsWith(`${prefix}/profesor/`) ||
         currentPath.startsWith(`${prefix}/coach/`) ||
         currentPath.startsWith('/coach/'));
+    const preserveJugadorSubRoute =
+      currentView === 'player' &&
+      isWhiteLabelPlayerPreview &&
+      (currentPath === '/jugador' ||
+        currentPath.startsWith('/jugador/') ||
+        currentPath === `${prefix}/jugador` ||
+        currentPath.startsWith(`${prefix}/jugador/`));
     const path = bookingRouteOverride
       ? bookingRouteOverride
       : currentView === 'admin'
       ? `${prefix}${routeForAdminTab[adminTab]}`
       : currentView === 'player'
-        ? `${prefix}${routeForPlayerTab[playerTab]}`
+        ? preserveJugadorSubRoute
+          ? currentPath
+          : isWhiteLabelPlayerPreview
+            ? `${prefix}/jugador`
+            : `${prefix}${routeForPlayerTab[playerTab]}`
         : currentView === 'coach'
           ? preserveCoachSubRoute
             ? currentPath
@@ -2733,7 +2770,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : `${prefix}${routeForPage[publicPage]}`;
     const nextUrl = `${path}${window.location.search}${window.location.hash}`;
     if (window.location.pathname !== path) window.history.pushState({}, '', nextUrl);
-  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail, selectedBookingId]);
+  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail, selectedBookingId, isWhiteLabelPlayerPreview]);
 
   // Persistencia de última ruta activa para recuperación ante segundo plano
   useEffect(() => {
@@ -3920,10 +3957,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState<boolean>(
-    () => initialRoute.view === 'player' && Boolean(initialRoute.clubSlug)
-  );
-
   // Ensure club-admin and white-label player active language is always enabled on the current club;
   // automatically revert to the club's primary language if deactivated.
   useEffect(() => {
@@ -4010,6 +4043,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isWhiteLabelPlayerPreview,
   ]);
   const enterWhiteLabelPlayerPreview = () => {
+    if (currentTenant.type === 'PADEL_CLUB') {
+      saveDemoClubRole('player');
+    }
     setIsWhiteLabelPlayerPreview(true);
     setCurrentUser(ROLE_PROFILES.PLAYER);
     setCurrentViewState('player');

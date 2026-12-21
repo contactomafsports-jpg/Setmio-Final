@@ -81,7 +81,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
                     className="w-9 h-9 rounded-xl object-contain bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-0.5 shrink-0"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] font-extrabold text-xs flex items-center justify-center shrink-0 select-none tracking-tight">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[#132A45] dark:text-white dark:border dark:border-[#1A314D] font-extrabold text-xs flex items-center justify-center shrink-0 select-none tracking-tight">
                     {clubMonogram}
                   </div>
                 )}
@@ -132,7 +132,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
               <span
                 className={`absolute ${
                   isWhiteLabelPlayerPreview
-                    ? '-top-0.5 -right-0.5 min-w-[17px] h-4 px-1 rounded-full bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] ring-white dark:ring-[#0B1A2D]'
+                    ? '-top-0.5 -right-0.5 min-w-[17px] h-4 px-1 rounded-full bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-white dark:text-[#0B1A2D] ring-white dark:ring-[#0B1A2D]'
                     : 'top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-500 text-white ring-white dark:ring-slate-900'
                 } font-black text-[9px] flex items-center justify-center leading-none ring-2 animate-in zoom-in-75 duration-150 tabular-nums`}
               >

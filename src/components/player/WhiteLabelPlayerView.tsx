@@ -39,6 +39,16 @@ import { OpenMatchesView } from '../public/OpenMatchesView';
 import { PlayerPublicProfileView } from '../public/PlayerPublicProfileView';
 import { PlayerHeader } from './PlayerHeader';
 import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
+import {
+  BookingDetailView,
+  CourtDetailView,
+  MatchDetailView,
+  ProductDetailView,
+  SchoolGroupDetailView,
+  SchoolSessionDetailView,
+  WHITE_LABEL_SCHOOL_GROUP,
+  WHITE_LABEL_SCHOOL_SESSIONS,
+} from './WhiteLabelDetailViews';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
 import { playerT } from '../../lib/playerI18n';
 import {
@@ -63,6 +73,135 @@ type WhiteLabelPlayerTab =
   | 'friends'
   | 'profile'
   | 'notifications';
+
+type DetailOrigin =
+  | 'inicio'
+  | 'reservas'
+  | 'mis-reservas'
+  | 'partidos'
+  | 'escuela'
+  | 'grupo'
+  | 'tienda';
+
+type WhiteLabelDetailRoute =
+  | { kind: 'booking'; id: string; origin: DetailOrigin }
+  | { kind: 'court'; id: string; origin: DetailOrigin }
+  | { kind: 'match'; id: string; origin: DetailOrigin }
+  | { kind: 'school-group'; id: string; origin: DetailOrigin }
+  | { kind: 'school-session'; id: string; origin: DetailOrigin }
+  | { kind: 'product'; id: string; origin: DetailOrigin };
+
+const stripJugadorPrefix = (pathname: string): string => {
+  const cleaned = pathname.replace(/\/+$/, '') || '/';
+  const match = cleaned.match(/^(?:\/(?:club|p)\/[^/]+)?(\/(?:jugador|app)(?:\/.*)?)$/);
+  return match ? match[1] : cleaned;
+};
+
+const parseJugadorLocation = (
+  pathname: string,
+  search: string
+): { tab: WhiteLabelPlayerTab; detail: WhiteLabelDetailRoute | null } => {
+  const rel = stripJugadorPrefix(pathname);
+  const params = new URLSearchParams(search || '');
+  const rawFrom = params.get('from');
+  const validOrigins: DetailOrigin[] = [
+    'inicio',
+    'reservas',
+    'mis-reservas',
+    'partidos',
+    'escuela',
+    'grupo',
+    'tienda',
+  ];
+  const fromOrigin = validOrigins.includes(rawFrom as DetailOrigin)
+    ? (rawFrom as DetailOrigin)
+    : null;
+
+  const bookingMatch = rel.match(/^\/(?:jugador|app)\/mis-reservas\/([^/]+)$/);
+  if (bookingMatch) {
+    return {
+      tab: fromOrigin === 'inicio' ? 'overview' : 'my-bookings',
+      detail: {
+        kind: 'booking',
+        id: decodeURIComponent(bookingMatch[1]),
+        origin: fromOrigin || 'mis-reservas',
+      },
+    };
+  }
+  const courtMatch = rel.match(/^\/(?:jugador|app)\/reservas\/([^/]+)$/);
+  if (courtMatch) {
+    return {
+      tab: 'booking',
+      detail: {
+        kind: 'court',
+        id: decodeURIComponent(courtMatch[1]),
+        origin: fromOrigin || 'reservas',
+      },
+    };
+  }
+  const matchDetail = rel.match(/^\/(?:jugador|app)\/partidos\/([^/]+)$/);
+  if (matchDetail) {
+    return {
+      tab:
+        fromOrigin === 'inicio'
+          ? 'overview'
+          : fromOrigin === 'mis-reservas'
+          ? 'my-bookings'
+          : 'matches',
+      detail: {
+        kind: 'match',
+        id: decodeURIComponent(matchDetail[1]),
+        origin: fromOrigin || 'partidos',
+      },
+    };
+  }
+  const groupMatch = rel.match(/^\/(?:jugador|app)\/escuela\/grupo\/([^/]+)$/);
+  if (groupMatch) {
+    return {
+      tab: 'academy',
+      detail: {
+        kind: 'school-group',
+        id: decodeURIComponent(groupMatch[1]),
+        origin: fromOrigin || 'escuela',
+      },
+    };
+  }
+  const sessionMatch = rel.match(/^\/(?:jugador|app)\/escuela\/sesion\/([^/]+)$/);
+  if (sessionMatch) {
+    return {
+      tab: 'academy',
+      detail: {
+        kind: 'school-session',
+        id: decodeURIComponent(sessionMatch[1]),
+        origin: fromOrigin || 'escuela',
+      },
+    };
+  }
+  const productMatch = rel.match(/^\/(?:jugador|app)\/tienda\/([^/]+)$/);
+  if (productMatch) {
+    return {
+      tab: 'shop',
+      detail: {
+        kind: 'product',
+        id: decodeURIComponent(productMatch[1]),
+        origin: fromOrigin || 'tienda',
+      },
+    };
+  }
+
+  if (rel === '/jugador/mis-reservas' || rel === '/app/mis-reservas') return { tab: 'my-bookings', detail: null };
+  if (rel === '/jugador/reservas' || rel === '/app/reservas') return { tab: 'booking', detail: null };
+  if (rel === '/jugador/partidos' || rel === '/app/partidos') return { tab: 'matches', detail: null };
+  if (rel === '/jugador/escuela' || rel === '/app/escuela') return { tab: 'academy', detail: null };
+  if (rel === '/jugador/tienda' || rel === '/app/tienda') return { tab: 'shop', detail: null };
+  if (rel === '/jugador/torneos' || rel === '/app/torneos') return { tab: 'tournaments', detail: null };
+  if (rel === '/jugador/equipos' || rel === '/app/equipos') return { tab: 'teams', detail: null };
+  if (rel === '/jugador/estadisticas' || rel === '/app/estadisticas') return { tab: 'stats', detail: null };
+  if (rel === '/jugador/amigos' || rel === '/app/amigos') return { tab: 'friends', detail: null };
+  if (rel === '/jugador/perfil/notificaciones' || rel.endsWith('/notificaciones')) return { tab: 'notifications', detail: null };
+  if (rel === '/jugador/perfil' || rel === '/app/perfil') return { tab: 'profile', detail: null };
+  return { tab: 'overview', detail: null };
+};
 
 interface ClubFriend {
   id: string;
@@ -180,19 +319,26 @@ export const WhiteLabelPlayerView: React.FC = () => {
     setCurrentView,
     logoutOrExitDemo,
     cancelBooking,
+    createBooking,
+    updateOpenMatch,
+    leaveOpenMatch,
     switchDemoAccount,
     activeDemoAccount,
     adminLanguage,
     addToCart,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<WhiteLabelPlayerTab>('overview');
+  const initialParsed =
+    typeof window !== 'undefined'
+      ? parseJugadorLocation(window.location.pathname, window.location.search)
+      : { tab: 'overview' as WhiteLabelPlayerTab, detail: null as WhiteLabelDetailRoute | null };
+
+  const [activeTab, setActiveTab] = useState<WhiteLabelPlayerTab>(initialParsed.tab);
+  const [detailRoute, setDetailRoute] = useState<WhiteLabelDetailRoute | null>(initialParsed.detail);
   const [showUpcomingPin, setShowUpcomingPin] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [bookingDetail, setBookingDetail] = useState<Booking | null>(null);
-  const [showDetailPin, setShowDetailPin] = useState(false);
   const [myBookingsFilter, setMyBookingsFilter] = useState<'upcoming' | 'past'>('upcoming');
   const [tournamentFilter, setTournamentFilter] = useState<'inscribed' | 'in_progress' | 'upcoming'>('inscribed');
 
@@ -295,8 +441,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
     if (prevScopeRef.current !== next) {
       prevScopeRef.current = next;
       setActiveTab('overview');
+      setDetailRoute(null);
       setMoreSheetOpen(false);
-      setBookingDetail(null);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       }
@@ -309,31 +455,61 @@ export const WhiteLabelPlayerView: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [showUpcomingPin]);
 
-  useEffect(() => {
-    if (!showDetailPin) return;
-    const t = window.setTimeout(() => setShowDetailPin(false), 8000);
-    return () => window.clearTimeout(t);
-  }, [showDetailPin]);
+  const getJugadorBasePath = () => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/p/')) {
+      return `/p/${currentTenant.slug}/jugador`;
+    }
+    return `/club/${currentTenant.slug}/jugador`;
+  };
+
+  const getTabPath = (tab: WhiteLabelPlayerTab) => {
+    const base = getJugadorBasePath();
+    const suffixes: Record<WhiteLabelPlayerTab, string> = {
+      overview: '',
+      booking: '/reservas',
+      'my-bookings': '/mis-reservas',
+      matches: '/partidos',
+      academy: '/escuela',
+      shop: '/tienda',
+      tournaments: '/torneos',
+      teams: '/equipos',
+      stats: '/estadisticas',
+      friends: '/amigos',
+      profile: '/perfil',
+      notifications: '/perfil/notificaciones',
+    };
+    return `${base}${suffixes[tab] || ''}`;
+  };
+
+  const getDetailPath = (route: WhiteLabelDetailRoute) => {
+    const base = getJugadorBasePath();
+    const enc = encodeURIComponent(route.id);
+    const q = `?from=${encodeURIComponent(route.origin)}`;
+    switch (route.kind) {
+      case 'booking':
+        return `${base}/mis-reservas/${enc}${q}`;
+      case 'court':
+        return `${base}/reservas/${enc}${q}`;
+      case 'match':
+        return `${base}/partidos/${enc}${q}`;
+      case 'school-group':
+        return `${base}/escuela/grupo/${enc}${q}`;
+      case 'school-session':
+        return `${base}/escuela/sesion/${enc}${q}`;
+      case 'product':
+        return `${base}/tienda/${enc}${q}`;
+    }
+  };
 
   const navigateTab = (tab: WhiteLabelPlayerTab) => {
+    setDetailRoute(null);
     setActiveTab(tab);
     setMoreSheetOpen(false);
-    const urls: Record<WhiteLabelPlayerTab, string> = {
-      overview: '/jugador',
-      booking: '/jugador/reservas',
-      'my-bookings': '/jugador/mis-reservas',
-      matches: '/jugador/partidos',
-      academy: '/jugador/escuela',
-      shop: '/jugador/tienda',
-      tournaments: '/jugador/torneos',
-      teams: '/jugador/equipos',
-      stats: '/jugador/estadisticas',
-      friends: '/jugador/amigos',
-      profile: '/jugador/perfil',
-      notifications: '/jugador/perfil/notificaciones',
-    };
-    const target = urls[tab] || '/jugador';
-    if (typeof window !== 'undefined' && window.location.pathname !== target) {
+    const target = getTabPath(tab);
+    if (
+      typeof window !== 'undefined' &&
+      `${window.location.pathname}${window.location.search}` !== target
+    ) {
       window.history.pushState({}, '', target);
     }
     if (typeof window !== 'undefined') {
@@ -341,22 +517,54 @@ export const WhiteLabelPlayerView: React.FC = () => {
     }
   };
 
+  const openDetail = (route: WhiteLabelDetailRoute) => {
+    setMoreSheetOpen(false);
+    setDetailRoute(route);
+    if (route.origin === 'inicio') setActiveTab('overview');
+    else if (route.origin === 'reservas') setActiveTab('booking');
+    else if (route.origin === 'mis-reservas') setActiveTab('my-bookings');
+    else if (route.origin === 'partidos') setActiveTab('matches');
+    else if (route.origin === 'escuela' || route.origin === 'grupo') setActiveTab('academy');
+    else if (route.origin === 'tienda') setActiveTab('shop');
+    const target = getDetailPath(route);
+    if (
+      typeof window !== 'undefined' &&
+      `${window.location.pathname}${window.location.search}` !== target
+    ) {
+      window.history.pushState({ wlDetail: true, wlOrigin: route.origin }, '', target);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
+
+  const navigateBackFromDetail = () => {
+    if (!detailRoute) {
+      navigateTab(activeTab);
+      return;
+    }
+    const origin = detailRoute.origin;
+    if (origin === 'grupo') {
+      openDetail({ kind: 'school-group', id: WHITE_LABEL_SCHOOL_GROUP.id, origin: 'escuela' });
+      return;
+    }
+    const originTabMap: Record<Exclude<DetailOrigin, 'grupo'>, WhiteLabelPlayerTab> = {
+      inicio: 'overview',
+      reservas: 'booking',
+      'mis-reservas': 'my-bookings',
+      partidos: 'matches',
+      escuela: 'academy',
+      tienda: 'shop',
+    };
+    navigateTab(originTabMap[origin] || 'overview');
+  };
+
   useEffect(() => {
     const syncFromPath = () => {
       if (typeof window === 'undefined') return;
-      const p = window.location.pathname;
-      if (p === '/jugador/mis-reservas' || p === '/app/mis-reservas') setActiveTab('my-bookings');
-      else if (p === '/jugador/reservas' || p === '/app/reservas') setActiveTab('booking');
-      else if (p === '/jugador/partidos' || p === '/app/partidos') setActiveTab('matches');
-      else if (p === '/jugador/escuela' || p === '/app/escuela') setActiveTab('academy');
-      else if (p === '/jugador/tienda' || p === '/app/tienda') setActiveTab('shop');
-      else if (p === '/jugador/torneos' || p === '/app/torneos') setActiveTab('tournaments');
-      else if (p === '/jugador/equipos' || p === '/app/equipos') setActiveTab('teams');
-      else if (p === '/jugador/estadisticas' || p === '/app/estadisticas') setActiveTab('stats');
-      else if (p === '/jugador/amigos' || p === '/app/amigos') setActiveTab('friends');
-      else if (p === '/jugador/perfil/notificaciones' || p.endsWith('/notificaciones')) setActiveTab('notifications');
-      else if (p === '/jugador/perfil' || p === '/app/perfil') setActiveTab('profile');
-      else if (p === '/jugador' || p === '/app') setActiveTab('overview');
+      const parsed = parseJugadorLocation(window.location.pathname, window.location.search);
+      setActiveTab(parsed.tab);
+      setDetailRoute(parsed.detail);
     };
     syncFromPath();
     window.addEventListener('popstate', syncFromPath);
@@ -568,7 +776,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
   const roleSubtitle = isStudentTenant ? pt('banner.studentRole') : pt('banner.playerRole');
 
-  // Admin-aligned button hierarchy: primary lime stays IDENTICAL in light & dark modes
+  // Admin-aligned button hierarchy: primary lime stays IDENTICAL in light & dark modes;
+  // chips/filters stay strictly neutral in dark mode so only ONE lime primary appears per screen.
   const primaryActionBtnClass =
     'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border border-[var(--club-accent)] hover:brightness-95 transition active:scale-[0.98] cursor-pointer';
   const secondaryNavyBtnClass =
@@ -576,7 +785,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const secondaryOutlineBtnClass =
     'bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] transition active:scale-[0.98] cursor-pointer';
   const activeTabChipClass =
-    'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)] transition cursor-pointer';
+    'bg-[var(--club-brand-dark)] text-white border-[var(--club-brand-dark)] dark:bg-white dark:text-[#0B1A2D] dark:border-white transition cursor-pointer';
   const primaryBtnClass = primaryActionBtnClass;
   const emphasisTextClass =
     'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
@@ -632,8 +841,83 @@ export const WhiteLabelPlayerView: React.FC = () => {
     return matchesSearch && matchesPos;
   });
 
-  const detailCourt = bookingDetail ? courts.find((c) => c.id === bookingDetail.courtId) : null;
-  const detailVenue = bookingDetail?.venueId ? venues.find((v) => v.id === bookingDetail.venueId) : null;
+  const handleQuickJoinMatch = (
+    match: OpenMatch,
+    position: 'drive' | 'reves' | 'both' = 'both',
+    payNow = true
+  ) => {
+    const clean = (s?: string) => (s || '').split(' (')[0].trim().toLocaleLowerCase();
+    if (match.players.some((p) => clean(p.name) === clean(currentUser.name))) {
+      triggerDemoToast('Ya estás inscrito', 'Ya formas parte de esta partida.', 'info');
+      return;
+    }
+    if (match.players.length >= 4) {
+      triggerDemoToast('Partida completa', 'Esta partida ya no tiene plazas libres.', 'warning');
+      return;
+    }
+    const updatedPlayers = [
+      ...match.players,
+      {
+        id: `p-${Date.now()}`,
+        name: currentUser.name,
+        level: currentUser.playLevel,
+        position,
+        paid: payNow,
+      },
+    ];
+    updateOpenMatch(match.id, {
+      players: updatedPlayers,
+      status: updatedPlayers.length >= 4 ? 'full' : 'open',
+    });
+    triggerDemoToast(
+      payNow ? 'Plaza reservada y pagada' : 'Plaza reservada',
+      payNow
+        ? `Te has apuntado a ${match.courtName} (${formatMoney(getMatchPerPlayerPrice(match))}).`
+        : `Plaza bloqueada en ${match.courtName}. Recuerda pagar antes del inicio.`,
+      'success'
+    );
+  };
+
+  const handlePayMatchShare = (match: OpenMatch) => {
+    const clean = (s?: string) => (s || '').split(' (')[0].trim().toLocaleLowerCase();
+    const updatedPlayers = match.players.map((p) =>
+      clean(p.name) === clean(currentUser.name) ? { ...p, paid: true } : p
+    );
+    updateOpenMatch(match.id, { players: updatedPlayers });
+    triggerDemoToast(
+      'Pago realizado',
+      `Has abonado ${formatMoney(getMatchPerPlayerPrice(match))} en ${match.courtName}.`,
+      'success'
+    );
+  };
+
+  const handleLeaveMatch = (matchId: string) => {
+    leaveOpenMatch(matchId, currentUser.name);
+    triggerDemoToast('Plaza liberada', 'Te has desapuntado de la partida correctamente.', 'info');
+  };
+
+  const handleCopyMatchLink = (matchId: string) => {
+    const host =
+      currentTenant?.domains?.find((d) => d.isPrimary)?.hostname ||
+      currentTenant?.domains?.[0]?.hostname ||
+      `${currentTenant?.slug || 'club'}.es`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(`https://${host}/partida/${matchId}`);
+    }
+    triggerDemoToast(
+      'Enlace copiado',
+      'El enlace directo a la partida ha sido copiado al portapapeles.',
+      'success'
+    );
+  };
+
+  const handleWaitingList = (match: OpenMatch) => {
+    triggerDemoToast(
+      'Añadido a lista de espera',
+      `Te avisaremos si se libera una plaza en ${match.courtName}.`,
+      'info'
+    );
+  };
 
   return (
     <div
@@ -667,7 +951,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               aria-pressed={!isMultiVenue}
               className={`min-h-[26px] px-2 sm:px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
                 !isMultiVenue
-                  ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                  ? 'bg-white text-[#0B1A2D]'
                   : 'text-white/75 hover:text-white'
               }`}
             >
@@ -679,7 +963,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               aria-pressed={isMultiVenue}
               className={`min-h-[26px] px-2 sm:px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
                 isMultiVenue
-                  ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                  ? 'bg-white text-[#0B1A2D]'
                   : 'text-white/75 hover:text-white'
               }`}
             >
@@ -722,7 +1006,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     onClick={() => navigateTab(tab.id)}
                     className={`min-h-[38px] px-4 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                       active
-                        ? primaryBtnClass
+                        ? 'bg-[var(--club-brand-dark)] text-white dark:bg-white dark:text-[#0B1A2D]'
                         : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06]'
                     }`}
                   >
@@ -757,7 +1041,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
       </div>
 
       {/* Persistent Multi-Venue Selector with scroll-edge fade gradients */}
-      {showVenueSelector &&
+      {!detailRoute &&
+        showVenueSelector &&
         (activeTab === 'overview' ||
           activeTab === 'booking' ||
           activeTab === 'matches' ||
@@ -824,8 +1109,154 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+        {/* FULL-PAGE DETAIL ROUTES (Admin pattern, zero modal sheets) */}
+        {detailRoute?.kind === 'booking' && (() => {
+          const found = bookings.find((b) => b.id === detailRoute.id) || null;
+          const foundCourt = found ? courts.find((c) => c.id === found.courtId) : undefined;
+          const foundVenue = found?.venueId ? venues.find((v) => v.id === found.venueId) : undefined;
+          return (
+            <BookingDetailView
+              booking={found}
+              court={foundCourt}
+              venue={foundVenue}
+              tenant={currentTenant}
+              showVenueSelector={showVenueSelector}
+              onBack={navigateBackFromDetail}
+              onCancelBooking={cancelBooking}
+              onBookAgain={(courtId) =>
+                openDetail({ kind: 'court', id: courtId, origin: 'reservas' })
+              }
+              pinLabel={pt('home.pin')}
+              showPinLabel={pt('home.showPin')}
+              hidePinLabel={pt('home.hidePin')}
+              perPlayerLabel={pt('bookings.perPlayer')}
+              lightsNote={pt('home.lightsNote')}
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'court' && (() => {
+          const foundCourt = courts.find((c) => c.id === detailRoute.id) || null;
+          const foundVenue = foundCourt?.venueId
+            ? venues.find((v) => v.id === foundCourt.venueId)
+            : undefined;
+          return (
+            <CourtDetailView
+              court={foundCourt}
+              venue={foundVenue}
+              tenant={currentTenant}
+              bookings={bookings}
+              showVenueSelector={showVenueSelector}
+              currentUserId={currentUser.id}
+              currentUserName={currentUser.name}
+              onBack={navigateBackFromDetail}
+              onCreateBooking={createBooking}
+              onOpenBookingDetail={(bookingId) =>
+                openDetail({ kind: 'booking', id: bookingId, origin: 'mis-reservas' })
+              }
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'match' && (() => {
+          const foundMatch = openMatches.find((m) => m.id === detailRoute.id) || null;
+          const foundCourt = foundMatch ? courts.find((c) => c.id === foundMatch.courtId) : undefined;
+          const foundVenue = foundMatch?.venueId
+            ? venues.find((v) => v.id === foundMatch.venueId)
+            : undefined;
+          return (
+            <MatchDetailView
+              match={foundMatch}
+              court={foundCourt}
+              venue={foundVenue}
+              tenant={currentTenant}
+              showVenueSelector={showVenueSelector}
+              currentUserName={currentUser.name}
+              currentUserLevel={currentUser.playLevel}
+              onBack={navigateBackFromDetail}
+              onJoinMatch={handleQuickJoinMatch}
+              onPayShare={handlePayMatchShare}
+              onLeaveMatch={handleLeaveMatch}
+              onCopyLink={handleCopyMatchLink}
+              onJoinWaitingList={handleWaitingList}
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'school-group' && (
+          <SchoolGroupDetailView
+            group={WHITE_LABEL_SCHOOL_GROUP}
+            sessions={WHITE_LABEL_SCHOOL_SESSIONS}
+            onBack={navigateBackFromDetail}
+            onConfirmAttendance={() =>
+              triggerDemoToast(
+                'Asistencia confirmada',
+                'Tu plaza para la próxima clase ha quedado confirmada.',
+                'success'
+              )
+            }
+            onOpenSession={(sessionId) =>
+              openDetail({ kind: 'school-session', id: sessionId, origin: 'grupo' })
+            }
+          />
+        )}
+
+        {detailRoute?.kind === 'school-session' && (() => {
+          const foundSession =
+            WHITE_LABEL_SCHOOL_SESSIONS.find((s) => s.id === detailRoute.id) || null;
+          return (
+            <SchoolSessionDetailView
+              session={foundSession}
+              groupTitle={WHITE_LABEL_SCHOOL_GROUP.title}
+              onBack={navigateBackFromDetail}
+              onOpenGroup={() =>
+                openDetail({
+                  kind: 'school-group',
+                  id: WHITE_LABEL_SCHOOL_GROUP.id,
+                  origin: 'escuela',
+                })
+              }
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'product' && (() => {
+          const foundProduct = clubProducts.find((p) => p.id === detailRoute.id) || null;
+          return (
+            <ProductDetailView
+              product={foundProduct}
+              categoryLabel={
+                foundProduct
+                  ? pt(`shop.cat.${foundProduct.category}`, undefined, foundProduct.category)
+                  : ''
+              }
+              descriptionText={
+                foundProduct
+                  ? pt(
+                      `shop.product.${foundProduct.id}.desc`,
+                      undefined,
+                      foundProduct.description
+                    )
+                  : ''
+              }
+              memberPriceBadge={pt('shop.memberPrice')}
+              addLabel={pt('shop.reserve')}
+              clubName={currentTenant.shortName || clubName}
+              onBack={navigateBackFromDetail}
+              onAddToCart={(product, qty, unitPrice) => {
+                addToCart({ ...product, price: unitPrice }, qty);
+                triggerDemoToast(
+                  pt('shop.addedTitle'),
+                  pt('shop.addedDesc', { name: product.name }),
+                  'success'
+                );
+              }}
+            />
+          );
+        })()}
+
         {/* INICIO — Admin-aligned consumer home: crisp greeting, 1 lime CTA + navy pill + 4 circular actions, compact next booking card */}
-        {activeTab === 'overview' && (
+        {!detailRoute && activeTab === 'overview' && (
           <div className="space-y-6 sm:space-y-7 animate-in fade-in duration-150">
             {/* Greeting header matching ClubDashboard */}
             <header className="flex items-start justify-between gap-3">
@@ -917,7 +1348,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigateTab('matches')}
+                  onClick={() =>
+                    openDetail({ kind: 'match', id: userPendingMatch.id, origin: 'inicio' })
+                  }
                   className={`min-h-[40px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 ${secondaryNavyBtnClass}`}
                 >
                   <CreditCard className="w-3.5 h-3.5 shrink-0 text-[var(--club-emphasis-dark)]" />
@@ -931,7 +1364,20 @@ export const WhiteLabelPlayerView: React.FC = () => {
             {/* Compact Dark Navy Next Booking / Next Match Card (zero empty half) */}
             {nextActivity ? (
               nextActivity.kind === 'booking' ? (
-                <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)]">
+                <section
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    openDetail({ kind: 'booking', id: nextActivity.booking.id, origin: 'inicio' })
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openDetail({ kind: 'booking', id: nextActivity.booking.id, origin: 'inicio' });
+                    }
+                  }}
+                  className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)] cursor-pointer transition hover:brightness-105 active:scale-[0.99]"
+                >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
                       <CalendarCheck className="w-4 h-4 shrink-0" />
@@ -980,7 +1426,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setShowUpcomingPin((prev) => !prev)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowUpcomingPin((prev) => !prev);
+                        }}
                         className="min-h-[28px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
                         aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
                       >
@@ -992,7 +1441,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     <div className="flex items-center gap-2.5 ml-auto">
                       <button
                         type="button"
-                        onClick={() => navigateTab('my-bookings')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigateTab('my-bookings');
+                        }}
                         className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
                       >
                         <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
@@ -1000,9 +1452,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setShowDetailPin(false);
-                          setBookingDetail(nextActivity.booking);
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openDetail({
+                            kind: 'booking',
+                            id: nextActivity.booking.id,
+                            origin: 'inicio',
+                          });
                         }}
                         className="min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                       >
@@ -1013,7 +1469,20 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   </div>
                 </section>
               ) : (
-                <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)]">
+                <section
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    openDetail({ kind: 'match', id: nextActivity.match.id, origin: 'inicio' })
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openDetail({ kind: 'match', id: nextActivity.match.id, origin: 'inicio' });
+                    }
+                  }}
+                  className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)] cursor-pointer transition hover:brightness-105 active:scale-[0.99]"
+                >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
                       <Users className="w-4 h-4 shrink-0" />
@@ -1055,7 +1524,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   <div className="pt-3 border-t border-white/12 flex items-center justify-between gap-2.5">
                     <button
                       type="button"
-                      onClick={() => navigateTab('my-bookings')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigateTab('my-bookings');
+                      }}
                       className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
                     >
                       <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
@@ -1063,7 +1535,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigateTab('matches')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDetail({
+                          kind: 'match',
+                          id: nextActivity.match.id,
+                          origin: 'inicio',
+                        });
+                      }}
                       className="min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                     >
                       <span>{pt('home.viewMatch')}</span>
@@ -1119,10 +1598,24 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 ) : (
                   clubOpenMatches.map((match) => {
                     const freeSpots = Math.max(0, 4 - match.players.length);
+                    const userJoined = match.players.some(
+                      (p) => cleanPerson(p.name) === normalizedName
+                    );
                     return (
                       <div
                         key={match.id}
-                        className="p-4 flex items-center justify-between gap-3"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          openDetail({ kind: 'match', id: match.id, origin: 'inicio' })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openDetail({ kind: 'match', id: match.id, origin: 'inicio' });
+                          }
+                        }}
+                        className="p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
                       >
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] font-bold text-[#0B1A2D] dark:text-white">
@@ -1161,10 +1654,17 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           </div>
                           <button
                             type="button"
-                            onClick={() => navigateTab('matches')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (userJoined) {
+                                openDetail({ kind: 'match', id: match.id, origin: 'inicio' });
+                                return;
+                              }
+                              handleQuickJoinMatch(match);
+                            }}
                             className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 whitespace-nowrap ${secondaryOutlineBtnClass}`}
                           >
-                            {pt('home.joinMatch')}
+                            {userJoined ? pt('home.nextMatchJoined') : pt('home.joinMatch')}
                           </button>
                         </div>
                       </div>
@@ -1177,14 +1677,20 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* RESERVAR */}
-        {activeTab === 'booking' && (
+        {!detailRoute && activeTab === 'booking' && (
           <div className="animate-in fade-in duration-150">
-            <BookingFlow selectedVenueIds={effectiveVenueFilter} playerFriendly />
+            <BookingFlow
+              selectedVenueIds={effectiveVenueFilter}
+              playerFriendly
+              onSelectCourt={(courtId) =>
+                openDetail({ kind: 'court', id: courtId, origin: 'reservas' })
+              }
+            />
           </div>
         )}
 
         {/* MIS RESERVAS */}
-        {activeTab === 'my-bookings' && (() => {
+        {!detailRoute && activeTab === 'my-bookings' && (() => {
           const displayedItems = myBookingsFilter === 'upcoming' ? upcomingItems : pastItems;
           return (
             <div className="space-y-5 animate-in fade-in duration-150">
@@ -1283,7 +1789,18 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       return (
                         <div
                           key={item.id}
-                          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            openDetail({ kind: 'booking', id: b.id, origin: 'mis-reservas' })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openDetail({ kind: 'booking', id: b.id, origin: 'mis-reservas' });
+                            }
+                          }}
+                          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -1321,9 +1838,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             </div>
                             <button
                               type="button"
-                              onClick={() => {
-                                setShowDetailPin(false);
-                                setBookingDetail(b);
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openDetail({ kind: 'booking', id: b.id, origin: 'mis-reservas' });
                               }}
                               className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
                             >
@@ -1344,7 +1861,18 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     return (
                       <div
                         key={item.id}
-                        className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          openDetail({ kind: 'match', id: m.id, origin: 'mis-reservas' })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openDetail({ kind: 'match', id: m.id, origin: 'mis-reservas' });
+                          }
+                        }}
+                        className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -1386,7 +1914,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           </div>
                           <button
                             type="button"
-                            onClick={() => navigateTab('matches')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDetail({ kind: 'match', id: m.id, origin: 'mis-reservas' });
+                            }}
                             className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
                           >
                             {pt('home.viewMatch')}
@@ -1402,14 +1933,20 @@ export const WhiteLabelPlayerView: React.FC = () => {
         })()}
 
         {/* PARTIDAS */}
-        {activeTab === 'matches' && (
+        {!detailRoute && activeTab === 'matches' && (
           <div className="animate-in fade-in duration-150">
-            <OpenMatchesView selectedVenueIds={effectiveVenueFilter} playerFriendly />
+            <OpenMatchesView
+              selectedVenueIds={effectiveVenueFilter}
+              playerFriendly
+              onSelectMatch={(matchId) =>
+                openDetail({ kind: 'match', id: matchId, origin: 'partidos' })
+              }
+            />
           </div>
         )}
 
         {/* ESCUELA Y CLASES */}
-        {activeTab === 'academy' && (
+        {!detailRoute && activeTab === 'academy' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="space-y-1">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
@@ -1420,40 +1957,62 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </p>
             </header>
 
-            <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+            <section
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                openDetail({
+                  kind: 'school-group',
+                  id: WHITE_LABEL_SCHOOL_GROUP.id,
+                  origin: 'escuela',
+                })
+              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openDetail({
+                    kind: 'school-group',
+                    id: WHITE_LABEL_SCHOOL_GROUP.id,
+                    origin: 'escuela',
+                  });
+                }
+              }}
+              className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D] cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition"
+            >
               <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className={`text-xs font-bold ${emphasisTextClass}`}>
-                    Grupo activo
+                    {WHITE_LABEL_SCHOOL_GROUP.badge}
                   </div>
                   <h2 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                    Perfeccionamiento · Nivel 3.5 – 4.5
+                    {WHITE_LABEL_SCHOOL_GROUP.title}
                   </h2>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    Laura Senra · Martes y jueves · 19:30 – 20:30
+                    {WHITE_LABEL_SCHOOL_GROUP.coach} · {WHITE_LABEL_SCHOOL_GROUP.schedule}
                   </p>
                 </div>
                 <div className="sm:text-right shrink-0">
                   <div className="text-xs text-[#64748B] dark:text-slate-400">Asistencia</div>
                   <div className={`text-base font-extrabold font-mono tabular-nums mt-0.5 ${emphasisTextClass}`}>
-                    14 / 16 sesiones
+                    {WHITE_LABEL_SCHOOL_GROUP.attended} / {WHITE_LABEL_SCHOOL_GROUP.totalSessions} sesiones
                   </div>
                 </div>
               </div>
 
               <div className="p-4 sm:px-5 bg-[#F5F7F8]/70 dark:bg-[#071220]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">
-                  <strong>Próxima clase:</strong> Mañana a las 19:30. Salida de pared y bloqueo en red.
+                  <strong>Próxima clase:</strong> {WHITE_LABEL_SCHOOL_GROUP.nextClassWhen}. {WHITE_LABEL_SCHOOL_GROUP.nextClassTopic}
                 </p>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={(e) => {
+                    e.stopPropagation();
                     triggerDemoToast(
                       'Asistencia confirmada',
                       'Tu plaza para la próxima clase ha quedado confirmada.',
                       'success'
-                    )
-                  }
+                    );
+                  }}
                   className={`min-h-[38px] px-4 rounded-full font-bold text-xs shrink-0 inline-flex items-center justify-center gap-1.5 ${primaryBtnClass}`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1467,24 +2026,30 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 Últimas sesiones
               </h2>
               <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                {[
-                  { title: 'Revés y control desde el fondo', meta: '60 min · Laura Senra', note: 'Completada' },
-                  { title: 'Volea y transición a red', meta: '60 min · Laura Senra', note: 'Completada' },
-                  { title: 'Salida de pared y globo', meta: '60 min · Laura Senra', note: 'Completada' },
-                ].map((cls, i) => (
-                  <div key={i} className="p-4 flex items-center justify-between gap-3 text-xs">
+                {WHITE_LABEL_SCHOOL_SESSIONS.map((cls) => (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    onClick={() =>
+                      openDetail({ kind: 'school-session', id: cls.id, origin: 'escuela' })
+                    }
+                    className="w-full p-4 flex items-center justify-between gap-3 text-left text-xs hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                  >
                     <div className="min-w-0">
                       <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white truncate">
                         {cls.title}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                        {cls.meta}
+                        {cls.duration} · {cls.coach}
                       </div>
                     </div>
-                    <span className={`font-semibold shrink-0 ${emphasisTextClass}`}>
-                      {cls.note}
-                    </span>
-                  </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`font-semibold ${emphasisTextClass}`}>
+                        {cls.status}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                    </div>
+                  </button>
                 ))}
               </div>
             </section>
@@ -1492,7 +2057,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* TIENDA DEL CLUB */}
-        {activeTab === 'shop' && (
+        {!detailRoute && activeTab === 'shop' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div className="space-y-1">
@@ -1515,7 +2080,18 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 return (
                   <article
                     key={product.id}
-                    className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() =>
+                      openDetail({ kind: 'product', id: product.id, origin: 'tienda' })
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openDetail({ kind: 'product', id: product.id, origin: 'tienda' });
+                      }
+                    }}
+                    className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition active:scale-[0.99]"
                   >
                     <div>
                       <div className="aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden flex items-center justify-center">
@@ -1560,7 +2136,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           addToCart({ ...product, price: Number(memberPrice.toFixed(2)) }, 1);
                           triggerDemoToast(
                             pt('shop.addedTitle'),
@@ -1581,7 +2158,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* COMPETICIONES */}
-        {activeTab === 'tournaments' && (
+        {!detailRoute && activeTab === 'tournaments' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1">
@@ -1665,7 +2242,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* EQUIPOS */}
-        {activeTab === 'teams' && (
+        {!detailRoute && activeTab === 'teams' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="space-y-1">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
@@ -1710,7 +2287,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* MI ACTIVIDAD (moved off Inicio so Home stays play-first) */}
-        {activeTab === 'stats' && (
+        {!detailRoute && activeTab === 'stats' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="space-y-1">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
@@ -1785,7 +2362,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* COMPAÑEROS DE JUEGO */}
-        {activeTab === 'friends' && (
+        {!detailRoute && activeTab === 'friends' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
@@ -1851,7 +2428,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   return (
                     <div key={f.id} className="p-4 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[#132A45] dark:text-white dark:border dark:border-[#1A314D] font-bold text-xs flex items-center justify-center shrink-0">
                           {initials}
                         </div>
                         <div className="min-w-0">
@@ -1902,7 +2479,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* MI PERFIL */}
-        {activeTab === 'profile' && (
+        {!detailRoute && activeTab === 'profile' && (
           <PlayerPublicProfileView
             playerId="user-player-carlos"
             onBack={() => navigateTab('overview')}
@@ -1911,7 +2488,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* PREFERENCIAS DE AVISOS */}
-        {activeTab === 'notifications' && (
+        {!detailRoute && activeTab === 'notifications' && (
           <PlayerNotificationPreferences onBack={() => navigateTab('profile')} />
         )}
       </main>
@@ -2089,124 +2666,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
           document.body
         )}
 
-      {/* Consumer-friendly Booking Detail Sheet (zero admin controls, club-branded) */}
-      {bookingDetail &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            style={getClubThemeCssVars(currentTenant.branding)}
-            role="dialog"
-            aria-modal="true"
-            aria-label={pt('home.nextBooking')}
-            className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-[#071220]/75 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150"
-            onClick={() => setBookingDetail(null)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full sm:max-w-lg max-h-[88dvh] rounded-t-[24px] sm:rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
-            >
-              <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
-                <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
-                  {bookingDetail.courtName}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setBookingDetail(null)}
-                  aria-label={pt('nav.close')}
-                  className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                <div className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="text-xs text-[var(--club-emphasis-dark)] font-bold">
-                        {showVenueSelector
-                          ? detailVenue?.shortName || detailVenue?.name || bookingDetail.venueName || currentTenant.name
-                          : currentTenant.name}
-                      </div>
-                      <div className="text-[15px] font-extrabold font-mono tabular-nums">
-                        {formatDateTimeDdMmYyyy24h(bookingDetail.startTime)}
-                      </div>
-                      <div className="text-xs text-white/75">
-                        {detailCourt?.courtType || 'Pista cubierta'}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xl font-extrabold font-mono tabular-nums leading-tight">
-                        {formatMoney(getBookingPerPlayerPrice(bookingDetail))}
-                      </div>
-                      <div className="text-[11px] text-white/80 font-medium">
-                        {pt('bookings.perPlayer')}
-                      </div>
-                      <div className="text-[10.5px] text-white/60 font-mono tabular-nums mt-0.5">
-                        {pt('bookings.courtTotal', { total: formatMoney(getBookingCourtTotal(bookingDetail)) })}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-white/12 flex items-center justify-between">
-                    <span className="text-xs text-white/75">{pt('home.pin')}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-extrabold tracking-wider tabular-nums">
-                        {showDetailPin ? (bookingDetail.accessPin || '4829#') : '••••'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowDetailPin((p) => !p)}
-                        className="px-2.5 py-1 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        {showDetailPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        <span>{showDetailPin ? pt('home.hidePin') : pt('home.showPin')}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {bookingDetail.participants && bookingDetail.participants.length > 0 && (
-                  <div className="rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                    {bookingDetail.participants.map((p, i) => (
-                      <div key={i} className="px-4 py-3 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#0B1A2D] dark:text-white">{p.name}</span>
-                        <span className={`font-bold tabular-nums ${p.paid ? emphasisTextClass : 'text-amber-600 dark:text-amber-400'}`}>
-                          {p.paid ? 'Pagado' : 'Pendiente'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
-                  {pt('home.lightsNote')} Cancelación gratuita hasta {currentTenant.settings.cancellationWindowHours} h antes.
-                </p>
-              </div>
-
-              <div className="px-5 py-4 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    cancelBooking(bookingDetail.id);
-                    setBookingDetail(null);
-                  }}
-                  className="min-h-[44px] px-4 rounded-full text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 transition cursor-pointer"
-                >
-                  Cancelar reserva
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookingDetail(null)}
-                  className={`min-h-[44px] px-6 rounded-full text-xs font-bold ${primaryBtnClass}`}
-                >
-                  {pt('nav.close')}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
 
       {/* Modal: Perfil público */}
       {profileModalOpen &&
