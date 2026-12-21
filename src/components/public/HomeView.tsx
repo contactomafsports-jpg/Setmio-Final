@@ -2700,22 +2700,12 @@ export const HomeView: React.FC = () => {
                 })}
               </div>
 
-              {/* Concise Subscription Rules Summary (no duplicate "Ventajas del Club") */}
+              {/* Concise General Subscription Rules (no duplicate plan perks or "Ventajas del Club") */}
               <div className="p-4 sm:p-5 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239]/70 border border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 text-xs">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
-                    <ShieldCheck className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Cancelación flexible</span>
-                  </div>
-                  <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
-                    Cancelación gratuita hasta <strong className="text-[#0B1A2D] dark:text-white">{cancellationWindowHours} h</strong> antes del partido; fuera de plazo se aplica el <strong className="text-[#0B1A2D] dark:text-white">{cancellationPenaltyPercent}%</strong>.
-                  </p>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                     <Calendar className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Permanencia y alta</span>
+                    <span>Permanencia y renovación</span>
                   </div>
                   <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
                     {MEMBERSHIP_COMMITMENT_RULE}
@@ -2724,12 +2714,21 @@ export const HomeView: React.FC = () => {
 
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
-                    <KeyRound className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Acceso y uso en pista</span>
+                    <Clock className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
+                    <span>Cambio de plan y baja</span>
                   </div>
                   <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
-                    {branding.memberRulesNote || 'Acceso con código PIN personal enviado al confirmar la reserva.'}{' '}
-                    Calzado específico de pádel obligatorio.
+                    Puedes cambiar de plan o darte de baja antes del próximo periodo de facturación avisando en recepción.
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
+                    <ShieldCheck className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
+                    <span>Cuota personal y uso en pista</span>
+                  </div>
+                  <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    La cuota es personal e intransferible. Calzado específico de pádel obligatorio en todas las pistas.
                   </p>
                 </div>
               </div>
