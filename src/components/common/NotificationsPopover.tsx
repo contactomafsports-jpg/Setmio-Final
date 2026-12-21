@@ -97,8 +97,22 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     variant === 'admin' || isWlPlayer
       ? adminT(adminLanguage, key, params, fallback)
       : adminT('es', key, params, fallback);
-  const locDemo = (text?: string) =>
-    variant === 'admin' || isWlPlayer ? localizeAdminDemoText(text, adminLanguage) : text || '';
+  const normalizePlayerPriceText = (text: string): string => {
+    if (!isWlPlayer || !text) return text;
+    return text
+      .replace(/(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?\s*€/g, (_m, intPart: string, decPart?: string) => {
+        const decimals = (decPart || '').padEnd(2, '0');
+        return `${intPart},${decimals}\u00A0€`;
+      })
+      .replace(/€\s*\/\s*(?:jugador|jug\.?)/gi, '€\u00A0/\u00A0jug.')
+      .replace(/€\s*\/\s*mes\b/gi, '€\u00A0/\u00A0mes')
+      .replace(/€\s*\/\s*h\b/gi, '€\u00A0/\u00A0h');
+  };
+  const locDemo = (text?: string) => {
+    const localized =
+      variant === 'admin' || isWlPlayer ? localizeAdminDemoText(text, adminLanguage) : text || '';
+    return isWlPlayer ? normalizePlayerPriceText(localized) : localized;
+  };
 
   const [isOpen, setIsOpen] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'booking' | 'match' | 'system'>('all');
@@ -670,7 +684,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                           className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col justify-between"
                         >
                           <span className="text-[10px] text-slate-400 uppercase font-semibold">{key}</span>
-                          <span className="font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words">{val}</span>
+                          <span className="font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words tabular-nums">
+                            {isWlPlayer ? normalizePlayerPriceText(String(val)) : val}
+                          </span>
                         </div>
                       ))}
                     </div>

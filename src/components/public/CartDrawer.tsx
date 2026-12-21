@@ -150,7 +150,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono mt-0.5 tabular-nums font-semibold">
+                    <div className={`text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] mt-0.5 tabular-nums font-semibold whitespace-nowrap ${usePlayerCopy ? '' : 'font-mono'}`}>
                       {formatEuro(product.price)}
                     </div>
 
@@ -175,7 +175,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         </button>
                       </div>
 
-                      <div className="font-bold text-[#0B1A2D] dark:text-slate-200 font-mono tabular-nums">
+                      <div className={`font-bold text-[#0B1A2D] dark:text-slate-200 tabular-nums whitespace-nowrap ${usePlayerCopy ? '' : 'font-mono'}`}>
                         {formatEuro(product.price * quantity)}
                       </div>
                     </div>
@@ -233,13 +233,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </form>
 
               {couponCode && (
-                <div className="flex items-center justify-between text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-semibold px-3 py-1.5 rounded-lg bg-[var(--club-accent-tint)] border border-[var(--club-emphasis-light)]/30 dark:border-[var(--club-emphasis-dark)]/35">
+                <div className={`flex items-center justify-between text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums font-semibold px-3 py-1.5 rounded-lg bg-[var(--club-accent-tint)] border border-[var(--club-emphasis-light)]/30 dark:border-[var(--club-emphasis-dark)]/35 ${usePlayerCopy ? '' : 'font-mono'}`}>
                   <span>
                     {usePlayerCopy
                       ? ct('cart.couponApplied', { code: couponCode, percent: discountPercent }, `Cupón ${couponCode} (${discountPercent}%)`)
                       : `Cupón ${couponCode} (${discountPercent}%)`}
                   </span>
-                  <span>-{formatEuro(discountAmount)}</span>
+                  <span className="whitespace-nowrap">-{formatEuro(discountAmount)}</span>
                 </div>
               )}
 
@@ -248,12 +248,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <span className="text-slate-500 dark:text-slate-400">
                     {usePlayerCopy ? ct('cart.subtotal', undefined, 'Subtotal') : 'Subtotal'}
                   </span>
-                  <span className="font-mono tabular-nums">{formatEuro(subtotal)}</span>
+                  <span className={`tabular-nums whitespace-nowrap ${usePlayerCopy ? '' : 'font-mono'}`}>{formatEuro(subtotal)}</span>
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                     <span>{usePlayerCopy ? ct('cart.discount', undefined, 'Descuento') : 'Descuento'}</span>
-                    <span className="font-mono tabular-nums">-{formatEuro(discountAmount)}</span>
+                    <span className={`tabular-nums whitespace-nowrap ${usePlayerCopy ? '' : 'font-mono'}`}>-{formatEuro(discountAmount)}</span>
                   </div>
                 )}
                 {fulfillmentType === 'shipping' && (
@@ -261,7 +261,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {usePlayerCopy ? ct('cart.shippingFee', undefined, 'Gastos de envío') : 'Gastos de envío'}
                     </span>
-                    <span className="font-mono tabular-nums">
+                    <span className={`tabular-nums whitespace-nowrap ${usePlayerCopy ? '' : 'font-mono'}`}>
                       {shippingFee === 0
                         ? (usePlayerCopy ? ct('cart.free', undefined, 'Gratis') : 'Gratis')
                         : formatEuro(shippingFee)}
@@ -270,7 +270,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 )}
                 <div className="flex justify-between font-bold text-sm text-[#0B1A2D] dark:text-white pt-2 border-t border-slate-200/80 dark:border-[#1A314D]">
                   <span>{usePlayerCopy ? ct('cart.total', undefined, 'Total estimado') : 'Total estimado'}</span>
-                  <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">{formatEuro(total)}</span>
+                  <span className={`text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums whitespace-nowrap ${usePlayerCopy ? '' : 'font-mono'}`}>{formatEuro(total)}</span>
                 </div>
               </div>
 

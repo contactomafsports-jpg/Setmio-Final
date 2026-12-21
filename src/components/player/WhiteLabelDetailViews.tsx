@@ -335,7 +335,7 @@ export const BookingDetailView: React.FC<BookingDetailViewProps> = ({
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{durationMinutes} min</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums whitespace-nowrap">{formatEuro(perPlayer)} / jug.</span>
+            <span className="tabular-nums whitespace-nowrap">{formatEuro(perPlayer)}{'\u00A0/\u00A0jug.'}</span>
           </>
         }
         actions={
@@ -606,7 +606,7 @@ export const CourtDetailView: React.FC<CourtDetailViewProps> = ({
         metaLine={
           <>
             <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro((court.hourlyRate * 1.5) / 4)} / jug. (90 min)
+              {formatEuro((court.hourlyRate * 1.5) / 4)}{'\u00A0/\u00A0jug. (90 min)'}
             </span>
             <span aria-hidden="true">·</span>
             <span>{court.isPanoramic ? 'Cristal panorámico' : 'Cristal estándar'}</span>
@@ -918,7 +918,7 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro(pricePerPlayer)} / jug.
+              {formatEuro(pricePerPlayer)}{'\u00A0/\u00A0jug.'}
             </span>
           </>
         }
@@ -1181,7 +1181,7 @@ export const SchoolGroupDetailView: React.FC<SchoolGroupDetailViewProps> = ({
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Cuota mensual</span>
             <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro(group.monthlyFee)} / mes
+              {formatEuro(group.monthlyFee)}{'\u00A0/\u00A0mes'}
             </span>
           </div>
         </section>

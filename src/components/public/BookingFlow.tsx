@@ -505,7 +505,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
               <span className="text-slate-500 dark:text-slate-400">
                 {playerFriendly ? 'Forma de pago' : 'Modalidad de cobro'}
               </span>
-              <span className="text-[#0B1A2D] dark:text-slate-200 font-mono tabular-nums">
+              <span className={`text-[#0B1A2D] dark:text-slate-200 tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>
                 {confirmedBooking.isSplitPayment
                   ? (playerFriendly
                       ? `Cada uno paga su parte (4 x ${formatEuro(pricePerPlayer)})`
@@ -737,7 +737,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                               {formatEuro(playerFriendly ? (court.hourlyRate * multiplier) / 4 : court.hourlyRate * multiplier)}
                             </div>
                             <div className={`text-[10.5px] tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
-                              {playerFriendly ? '/ jug.' : `${duration} min`}
+                              {playerFriendly ? '/\u00A0jug.' : `${duration} min`}
                             </div>
                           </div>
                         </button>

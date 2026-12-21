@@ -1427,7 +1427,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
                         {formatMoney(getBookingPerPlayerPrice(nextActivity.booking))}
                       </div>
-                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">/ jug.</div>
+                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">{'/\u00A0jug.'}</div>
                     </div>
                   </div>
 
@@ -1530,7 +1530,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
                         {formatMoney(getMatchPerPlayerPrice(nextActivity.match))}
                       </div>
-                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">/ jug.</div>
+                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">{'/\u00A0jug.'}</div>
                     </div>
                   </div>
 
@@ -1655,7 +1655,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             </span>
                             <span className="sm:hidden" aria-hidden="true">·</span>
                             <span className="sm:hidden font-bold text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap">
-                              {formatMoney(getMatchPerPlayerPrice(match))} / jug.
+                              {formatMoney(getMatchPerPlayerPrice(match))}{'\u00A0/\u00A0jug.'}
                             </span>
                           </div>
                         </div>
@@ -1666,7 +1666,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               {formatMoney(getMatchPerPlayerPrice(match))}
                             </span>
                             <span className="block text-[10.5px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-                              / jug.
+                              {'/\u00A0jug.'}
                             </span>
                           </div>
                           <button
@@ -1850,7 +1850,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                                 {formatMoney(getBookingPerPlayerPrice(b))}
                               </span>
                               <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-                                / jug.
+                                {'/\u00A0jug.'}
                               </span>
                             </div>
                             <button
@@ -1926,7 +1926,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               {formatMoney(getMatchPerPlayerPrice(m))}
                             </span>
                             <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-                              / jug.
+                              {'/\u00A0jug.'}
                             </span>
                           </div>
                           <button
@@ -2230,7 +2230,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </h3>
                     <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
                       {tr.dates}
-                      {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)} / jug.` : ''}
+                      {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)}\u00A0/\u00A0jug.` : ''}
                     </p>
                   </div>
                   {tournamentFilter === 'upcoming' ? (

@@ -520,7 +520,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                       {formatEuro(getMatchPrice(m))}
                     </span>
                     <span className="block text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                      {playerFriendly ? '/ jug.' : '/jugador'}
+                      {playerFriendly ? '/\u00A0jug.' : '/jugador'}
                     </span>
                   </div>
                 </div>
@@ -776,7 +776,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1.5">
               <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
                 <span>{playerFriendly ? 'Tu parte de la pista' : 'Tu cuota de pista (1/4)'}</span>
-                <span className="font-mono tabular-nums text-base text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                <span className={`tabular-nums whitespace-nowrap text-base text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] ${playerFriendly ? '' : 'font-mono'}`}>
                   {formatEuro(getMatchPrice(selectedMatchForJoin))}
                 </span>
               </div>
@@ -826,10 +826,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                       className="accent-[var(--club-primary)]"
                     />
                     <div className="flex-1">
-                      <strong className="block font-semibold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                      <strong className={`block font-semibold text-[#0B1A2D] dark:text-white tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>
                         Pagar ahora mi parte ({formatEuro(getMatchPrice(selectedMatchForJoin))})
                       </strong>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         Se descuenta de tu monedero ({formatEuro(24.5)}) o tarjeta.
                       </span>
                     </div>
@@ -906,10 +906,10 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Total a Abonar
               </span>
-              <div className="text-3xl font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">
+              <div className={`text-3xl font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'}`}>
                 {formatEuro(getMatchPrice(selectedMatchForPayShare))}
               </div>
-              <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className={`text-[11px] text-slate-500 tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>
                 {formatDateDdMmYyyy(selectedMatchForPayShare.startTime)} · {formatTime24h(selectedMatchForPayShare.startTime, true)}
               </p>
             </div>
@@ -935,7 +935,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                     <strong className="block font-semibold text-[#0B1A2D] dark:text-white">
                       Saldo Monedero del Club
                     </strong>
-                    <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+                    <span className={`text-[11px] text-slate-500 tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'}`}>
                       Disponible: {formatEuro(24.5)}
                     </span>
                   </div>
@@ -984,7 +984,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                   className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
-                  <span className="font-mono tabular-nums">Abonar {formatEuro(getMatchPrice(selectedMatchForPayShare))}</span>
+                  <span className={`tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'}`}>Abonar {formatEuro(getMatchPrice(selectedMatchForPayShare))}</span>
                 </button>
               </div>
             </form>
@@ -1324,13 +1324,13 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                     min="1.0"
                     value={pricePerPlayer}
                     onChange={(e) => setPricePerPlayer(parseFloat(e.target.value))}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold"
+                    className={`w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white tabular-nums font-semibold ${playerFriendly ? '' : 'font-mono'}`}
                   />
                 </div>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-[11px] text-slate-600 dark:text-slate-400">
-                Al publicar, se bloquea la pista y se convoca a jugadores de tu nivel. Solo abonas tu cuota individual (<span className="font-mono tabular-nums font-semibold text-[#0B1A2D] dark:text-white">{formatEuro(pricePerPlayer)}</span>).
+                Al publicar, se bloquea la pista y se convoca a jugadores de tu nivel. Solo abonas tu cuota individual (<span className={`tabular-nums whitespace-nowrap font-semibold text-[#0B1A2D] dark:text-white ${playerFriendly ? '' : 'font-mono'}`}>{formatEuro(pricePerPlayer)}</span>).
               </div>
 
               <div className="pt-2 flex justify-end gap-2.5">
