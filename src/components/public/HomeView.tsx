@@ -212,6 +212,8 @@ export const HomeView: React.FC = () => {
     useState<MembershipBillingCycle>('monthly');
   const [membershipModalOpen, setMembershipModalOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState<MembershipPlanBase['id']>('plus');
+  const [modalBillingCycle, setModalBillingCycle] =
+    useState<MembershipBillingCycle>('monthly');
   const [memberReqName, setMemberReqName] = useState('');
   const [memberReqContact, setMemberReqContact] = useState('');
   const [memberReqAcceptRules, setMemberReqAcceptRules] = useState(false);
@@ -476,11 +478,16 @@ export const HomeView: React.FC = () => {
   const maxAnnualSavingsPercent = Math.max(
     ...membershipPlans.map((p) => p.pricing.annualSavingsPercent)
   );
-  const activeModalPlan =
+  const activeModalPlanBase =
     membershipPlans.find((p) => p.id === selectedPlanId) || membershipPlans[1];
+  const activeModalPlan = {
+    ...activeModalPlanBase,
+    pricing: getMembershipPlanPricing(activeModalPlanBase, modalBillingCycle),
+  };
 
   const openMembershipModal = (planId: MembershipPlanBase['id']) => {
     setSelectedPlanId(planId);
+    setModalBillingCycle(membershipBillingCycle);
     setMemberReqError('');
     setMemberReqSubmitted(false);
     setMembershipModalOpen(true);
@@ -2049,8 +2056,18 @@ export const HomeView: React.FC = () => {
                           </div>
                         ))}
                       </div>
-                      <div className="pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] text-[11px] text-[#64748B] dark:text-slate-400">
-                        {MEMBERSHIP_COMMITMENT_RULE}
+                      <div className="pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] space-y-1 text-[11px] text-[#64748B] dark:text-slate-400">
+                        {membershipBillingCycle === 'annual' && (
+                          <div className="font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
+                            Pago anual con {maxAnnualSavingsPercent}% de ahorro frente a mensual.
+                          </div>
+                        )}
+                        {membershipScopeLabel && (
+                          <div className="font-medium text-[#0B1A2D] dark:text-slate-200">
+                            {membershipScopeLabel}
+                          </div>
+                        )}
+                        <div>{MEMBERSHIP_COMMITMENT_RULE}</div>
                       </div>
                     </div>
                   )}
@@ -2519,8 +2536,10 @@ export const HomeView: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
                 <div className="max-w-2xl space-y-2">
                   <div className={eyebrowClass}>
-                    {showVenueUI && selectedVenueObj
-                      ? `Abonos · ${selectedVenueObj.shortName}`
+                    {showVenueUI
+                      ? selectedVenueObj
+                        ? `Socios · ${selectedVenueObj.shortName}`
+                        : `Socios · ${concreteVenues.length} sedes`
                       : 'Cuotas y Condiciones'}
                   </div>
                   <h2
@@ -2590,10 +2609,9 @@ export const HomeView: React.FC = () => {
                   return (
                     <article
                       key={plan.id}
-                      style={isRecommended ? { borderColor: accentHex } : undefined}
                       className={`h-full rounded-2xl bg-white dark:bg-[#0E2239] border flex flex-col justify-between p-5 sm:p-6 transition-colors ${
                         isRecommended
-                          ? 'border-2 shadow-sm'
+                          ? 'border-[var(--club-emphasis-light)]/60 dark:border-[var(--club-accent)]/70 ring-1 ring-[var(--club-emphasis-light)]/20 dark:ring-[var(--club-accent)]/30 shadow-sm'
                           : 'border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
@@ -2630,14 +2648,14 @@ export const HomeView: React.FC = () => {
                           </div>
                           {membershipBillingCycle === 'annual' ? (
                             <div className="text-[11px] text-[#64748B] dark:text-slate-300 tabular-nums">
-                              Equiv. {formatEuro(plan.pricing.effectiveMonthlyAnnual)} / mes ·{' '}
+                              Equiv. {formatEuro(plan.pricing.effectiveMonthlyAnnual)}{'\u00A0/\u00A0mes'} ·{' '}
                               <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                                 Ahorras {formatEuro(plan.pricing.annualSavings)} ({plan.pricing.annualSavingsPercent}%)
                               </span>
                             </div>
                           ) : (
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                              Sin permanencia · Opción anual {formatEuro(plan.annualPrice)} / año
+                              Sin permanencia · Opción anual {formatEuro(plan.annualPrice)}{'\u00A0/\u00A0año'}
                             </div>
                           )}
                           {membershipScopeLabel && (
@@ -3118,7 +3136,7 @@ export const HomeView: React.FC = () => {
                       </span>
                     </span>
                   </div>
-                  {membershipBillingCycle === 'annual' && (
+                  {modalBillingCycle === 'annual' && (
                     <div className="text-[11px] font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
                       Ahorras {formatEuro(activeModalPlan.pricing.annualSavings)} al año ({activeModalPlan.pricing.annualSavingsPercent}%)
                     </div>
@@ -3149,11 +3167,14 @@ export const HomeView: React.FC = () => {
                       onChange={(e) => setSelectedPlanId(e.target.value as MembershipPlanBase['id'])}
                       className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
                     >
-                      {membershipPlans.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({formatEuro(p.pricing.currentPrice)} {p.pricing.periodLabel})
-                        </option>
-                      ))}
+                      {membershipPlans.map((p) => {
+                        const optPricing = getMembershipPlanPricing(p, modalBillingCycle);
+                        return (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({formatEuro(optPricing.currentPrice)} {optPricing.periodLabel})
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
 
@@ -3166,9 +3187,9 @@ export const HomeView: React.FC = () => {
                     </label>
                     <select
                       id="membership-cycle-select"
-                      value={membershipBillingCycle}
+                      value={modalBillingCycle}
                       onChange={(e) =>
-                        setMembershipBillingCycle(e.target.value as MembershipBillingCycle)
+                        setModalBillingCycle(e.target.value as MembershipBillingCycle)
                       }
                       className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
                     >
