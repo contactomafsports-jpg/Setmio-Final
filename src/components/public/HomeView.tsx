@@ -77,6 +77,45 @@ const RevealSection: React.FC<{
   );
 };
 
+const VENUE_MAP_META: Record<
+  string,
+  { coords: string; roadTop: string; roadBottom: string; accessNote: string }
+> = {
+  'venue-san-mateo': {
+    coords: '43.5245° N · 8.1728° W',
+    roadTop: 'ENLACE AP-9 / AC-112',
+    roadBottom: 'RÍO DO POZO · AVD. DOS PADELISTAS',
+    accessNote: 'Acceso directo desde AP-9 salida 34 · Zona de aparcamiento en puerta',
+  },
+  'venue-coruna': {
+    coords: '43.3502° N · 8.4095° W',
+    roadTop: 'ACCESO AC-11 / AP-9',
+    roadBottom: 'MATOGRANDE · RÚA ENRIQUE MARIÑAS',
+    accessNote: 'Rúa Enrique Mariñas 32, Matogrande · A Coruña',
+  },
+  'venue-santiago': {
+    coords: '42.9056° N · 8.5269° W',
+    roadTop: 'ACCESO AP-9 / N-550',
+    roadBottom: 'POLÍGONO DEL TAMBRE · VÍA EDISON',
+    accessNote: 'Vía Edison 12, Polígono del Tambre · Santiago de Compostela',
+  },
+  'venue-vigo': {
+    coords: '42.2233° N · 8.7042° W',
+    roadTop: 'ENLACE AP-9 / A-55',
+    roadBottom: 'AVDA. DE MADRID · VIGO',
+    accessNote: 'Avda. de Madrid 88, Vigo · Pontevedra',
+  },
+};
+
+const formatEuroRange = (values: number[]): string | null => {
+  const valid = values.filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+  if (valid.length === 0) return null;
+  const min = Math.min(...valid);
+  const max = Math.max(...valid);
+  if (Math.abs(max - min) < 0.005) return formatEuro(min);
+  return `${formatEuro(min)} – ${formatEuro(max)}`;
+};
+
 export const HomeView: React.FC = () => {
   const {
     currentTenant,
@@ -96,6 +135,7 @@ export const HomeView: React.FC = () => {
     toggleFavorite,
     isFavorite,
     isMultiVenue,
+    getEffectiveVenueSettings,
     triggerDemoToast,
   } = useApp();
 
@@ -115,9 +155,28 @@ export const HomeView: React.FC = () => {
   const [searchSlot, setSearchSlot] = useState<'morning' | 'afternoon' | 'prime'>('afternoon');
   const [searchPlayers, setSearchPlayers] = useState<'4' | '2' | 'indoor'>('4');
 
-  // Courts filter
+  // Courts filter (venue persisted per tenant in localStorage)
+  const venueStorageKey = `setmio_wl_home_venue_${currentTenant.id}`;
   const [courtFilter, setCourtFilter] = useState<'all' | 'indoor' | 'outdoor' | 'single'>('all');
-  const [selectedCourtVenueId, setSelectedCourtVenueId] = useState<string>('all');
+  const [selectedCourtVenueId, setSelectedCourtVenueId] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'all';
+    try {
+      return window.localStorage.getItem(venueStorageKey) || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+
+  // Sync selected venue if tenant switches
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = window.localStorage.getItem(venueStorageKey);
+      setSelectedCourtVenueId(saved || 'all');
+    } catch {
+      setSelectedCourtVenueId('all');
+    }
+  }, [venueStorageKey]);
 
   // Shop filter & pagination
   const [shopCategory, setShopCategory] = useState<'all' | 'palas' | 'zapatillas' | 'accesorios'>('all');
@@ -145,6 +204,11 @@ export const HomeView: React.FC = () => {
     concreteVenues.some((v) => v.id === selectedCourtVenueId)
       ? selectedCourtVenueId
       : 'all';
+  const selectedVenueObj =
+    effectiveCourtVenueId !== 'all'
+      ? concreteVenues.find((v) => v.id === effectiveCourtVenueId)
+      : undefined;
+  const activeVenue = selectedVenueObj || primaryVenue;
 
   const resolveVenueShortLabel = (venueId?: string, fallbackName?: string) => {
     if (venueId) {
@@ -155,19 +219,86 @@ export const HomeView: React.FC = () => {
     return primaryVenue?.shortName || currentTenant.city;
   };
 
-  // Reset venue selector if switching back to single-venue
-  useEffect(() => {
-    if (!showVenueUI && selectedCourtVenueId !== 'all') {
-      setSelectedCourtVenueId('all');
-    }
-  }, [showVenueUI, selectedCourtVenueId]);
-
   // Scoped club courts, academy, coaches, open matches & tournaments
   const clubCourts = courts.filter(
     (c) =>
       (!c.tenantId || c.tenantId === currentTenant.id) &&
       (showVenueUI || !c.venueId || c.venueId === primaryVenueId)
   );
+
+  const selectVenue = (venueId: string) => {
+    setSelectedCourtVenueId(venueId);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(venueStorageKey, venueId);
+      } catch {
+        // Ignore storage errors (private mode / quota)
+      }
+    }
+    if (venueId !== 'all' && courtFilter !== 'all') {
+      const targetCourts = clubCourts.filter((c) => c.venueId === venueId);
+      const hasMatch = targetCourts.some((c) => {
+        if (courtFilter === 'indoor') return c.courtType === 'indoor';
+        if (courtFilter === 'outdoor') return c.courtType === 'outdoor' || c.courtType === 'covered';
+        if (courtFilter === 'single') return c.isSingle;
+        return true;
+      });
+      if (!hasMatch) {
+        setCourtFilter('all');
+      }
+    }
+  };
+
+  const resolveVenueDetails = (venue?: (typeof concreteVenues)[number]) => {
+    const eff = venue ? getEffectiveVenueSettings(venue.id) : undefined;
+    const ownPhone =
+      venue &&
+      !venue.settingsOverride?.inheritClubSettings &&
+      venue.settingsOverride?.contactPhone
+        ? venue.settingsOverride.contactPhone
+        : venue?.phone;
+    const ownEmail =
+      venue &&
+      !venue.settingsOverride?.inheritClubSettings &&
+      venue.settingsOverride?.contactEmail
+        ? venue.settingsOverride.contactEmail
+        : venue?.email;
+    const ownHours =
+      venue &&
+      !venue.settingsOverride?.inheritClubSettings &&
+      venue.settingsOverride?.openingHours &&
+      venue.settingsOverride.openingHours.length > 0
+        ? venue.settingsOverride.openingHours
+        : undefined;
+
+    const phone = ownPhone || eff?.contactPhone || currentTenant.contactPhone;
+    const email = ownEmail || eff?.contactEmail || currentTenant.contactEmail;
+    const openingHours = ownHours || currentTenant.settings.openingHours;
+    const isSharedPhone = showVenueUI && !!venue && !venue.isMain && !ownPhone;
+    const isSharedHours = showVenueUI && !!venue && !venue.isMain && !ownHours;
+    const address = venue?.address || currentTenant.address;
+    const city = venue?.city || currentTenant.city;
+    const mapQuery = encodeURIComponent(`${address}, ${city}`);
+    const knownMap = venue ? VENUE_MAP_META[venue.id] : undefined;
+    const mapMeta = knownMap || {
+      coords: city,
+      roadTop: 'ACCESO PRINCIPAL',
+      roadBottom: address.toUpperCase(),
+      accessNote: `${address} · ${city}`,
+    };
+
+    return {
+      phone,
+      email,
+      openingHours,
+      isSharedPhone,
+      isSharedHours,
+      address,
+      city,
+      mapsUrl: `https://maps.google.com/?q=${mapQuery}`,
+      mapMeta,
+    };
+  };
 
   const venueFilteredCourts =
     effectiveCourtVenueId === 'all'
@@ -181,8 +312,11 @@ export const HomeView: React.FC = () => {
     return true;
   });
 
-  const clubIndoorTotal = clubCourts.filter((c) => c.courtType === 'indoor').length;
-  const clubOutdoorTotal = clubCourts.filter((c) => c.courtType === 'outdoor' || c.courtType === 'covered').length;
+  const venueIndoorCount = venueFilteredCourts.filter((c) => c.courtType === 'indoor').length;
+  const venueOutdoorCount = venueFilteredCourts.filter(
+    (c) => c.courtType === 'outdoor' || c.courtType === 'covered'
+  ).length;
+  const venueSingleCount = venueFilteredCourts.filter((c) => c.isSingle).length;
 
   const visibleAcademyGroups = academyGroups.filter(
     (g) => showVenueUI || !g.venueId || g.venueId === primaryVenueId
@@ -247,12 +381,13 @@ export const HomeView: React.FC = () => {
       afternoon: '18:30',
       prime: '20:00',
     };
+    const scopedPool = venueFilteredCourts.length > 0 ? venueFilteredCourts : clubCourts;
     const targetCourt =
       searchPlayers === '2'
-        ? clubCourts.find((c) => c.isSingle) || clubCourts[0]
+        ? scopedPool.find((c) => c.isSingle) || scopedPool[0]
         : searchPlayers === 'indoor'
-        ? clubCourts.find((c) => c.courtType === 'indoor') || clubCourts[0]
-        : clubCourts[0];
+        ? scopedPool.find((c) => c.courtType === 'indoor') || scopedPool[0]
+        : scopedPool[0];
 
     setNewBookingDraft({
       date: searchDate,
@@ -308,18 +443,19 @@ export const HomeView: React.FC = () => {
   const policies = currentTenant.settings.policies;
   const classVouchers = currentTenant.settings.classVouchers || [];
   const heroPhoto = branding.heroImageUrl || SAN_MATEO_MEDIA.hero;
-  const cleanPhone = (currentTenant.whatsappNumber || currentTenant.contactPhone || '').replace(/[^\d+]/g, '');
-  const whatsappUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${encodeURIComponent(
-    currentTenant.settings.whatsappGreetingMessage ||
-      `Hola, escribo desde la web de ${currentTenant.name} para consultar disponibilidad.`
+  const activeVenueDetails = resolveVenueDetails(activeVenue);
+  const activeCleanPhone = (activeVenueDetails.phone || currentTenant.whatsappNumber || '').replace(/[^\d+]/g, '');
+  const activeWhatsappNumber = (
+    !activeVenueDetails.isSharedPhone && activeVenueDetails.phone
+      ? activeVenueDetails.phone
+      : currentTenant.whatsappNumber || activeVenueDetails.phone || ''
+  ).replace(/[^\d+]/g, '');
+  const whatsappUrl = `https://wa.me/${activeWhatsappNumber.replace('+', '')}?text=${encodeURIComponent(
+    selectedVenueObj
+      ? `Hola, escribo desde la web de ${currentTenant.name} (${selectedVenueObj.shortName}) para consultar disponibilidad.`
+      : currentTenant.settings.whatsappGreetingMessage ||
+        `Hola, escribo desde la web de ${currentTenant.name} para consultar disponibilidad.`
   )}`;
-
-  // Real rates derived from live courts state
-  const courtCentral = clubCourts.find((c) => c.id === 'court-1') || clubCourts[0];
-  const courtPanoramic = clubCourts.find((c) => c.id === 'court-2');
-  const courtClassic = clubCourts.find((c) => c.id === 'court-4');
-  const courtSingle = clubCourts.find((c) => c.isSingle);
-  const courtOutdoor = clubCourts.find((c) => c.courtType === 'outdoor');
 
   const faqs = [
     {
@@ -352,15 +488,6 @@ export const HomeView: React.FC = () => {
   const renderSectionByType = (type: PageBlock['type']) => {
     switch (type) {
       case 'courts_grid': {
-        const selectedVenueObj =
-          effectiveCourtVenueId !== 'all'
-            ? concreteVenues.find((v) => v.id === effectiveCourtVenueId)
-            : undefined;
-        const venueIndoorCount = venueFilteredCourts.filter((c) => c.courtType === 'indoor').length;
-        const venueOutdoorCount = venueFilteredCourts.filter(
-          (c) => c.courtType === 'outdoor' || c.courtType === 'covered'
-        ).length;
-        const venueSingleCount = venueFilteredCourts.filter((c) => c.isSingle).length;
         const courtBreakdown =
           venueOutdoorCount > 0
             ? `${venueIndoorCount} indoor y ${venueOutdoorCount} exterior${venueOutdoorCount === 1 ? '' : 'es'}`
@@ -445,7 +572,7 @@ export const HomeView: React.FC = () => {
                 >
                   <button
                     type="button"
-                    onClick={() => setSelectedCourtVenueId('all')}
+                    onClick={() => selectVenue('all')}
                     aria-pressed={effectiveCourtVenueId === 'all'}
                     style={
                       effectiveCourtVenueId === 'all'
@@ -467,7 +594,7 @@ export const HomeView: React.FC = () => {
                       <button
                         key={venue.id}
                         type="button"
-                        onClick={() => setSelectedCourtVenueId(venue.id)}
+                        onClick={() => selectVenue(venue.id)}
                         aria-pressed={active}
                         style={
                           active
@@ -512,10 +639,10 @@ export const HomeView: React.FC = () => {
                           {court.courtType === 'indoor' ? 'Indoor' : 'Exterior'}
                         </span>
                         <span
-                          className="absolute bottom-3 right-3 font-mono tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-full"
+                          className="absolute bottom-3 right-3 tabular-nums whitespace-nowrap text-xs font-extrabold px-2.5 py-1 rounded-full"
                           style={{ backgroundColor: accentHex, color: accentInk }}
                         >
-                          {formatEuro(court.hourlyRate)}/h
+                          {formatEuro(court.hourlyRate)} / h
                         </span>
                       </div>
 
@@ -1515,38 +1642,111 @@ export const HomeView: React.FC = () => {
           'Tarifas del Club',
           'Precios transparentes por pista y hora, sin recargos ocultos ni comisiones por reserva.'
         );
-        const rateRows = [
+
+        // Group real court rates for the active venue (or full network)
+        const groupedRates = new Map<
+          string,
           {
-            label: 'Pista Individual 1vs1 (Pista 7)',
-            detail: 'Indoor climatizada para entreno 2 jugadores',
-            hourly: courtSingle ? formatEuro(courtSingle.hourlyRate) : '18,00 €',
-            perPlayer: courtSingle ? `${formatEuro(courtSingle.hourlyRate / 2)}/jug.` : '9,00 €/jug.',
-          },
-          {
-            label: 'Pista Exterior Cubierta (Pista 8)',
-            detail: 'Cerramiento completo con cubierta panorámica',
-            hourly: courtOutdoor ? formatEuro(courtOutdoor.hourlyRate) : '20,00 €',
-            perPlayer: courtOutdoor ? `${formatEuro(courtOutdoor.hourlyRate / 4)}/jug.` : '5,00 €/jug.',
-          },
-          {
-            label: 'Pistas Indoor Classic / Cristal (4–6)',
-            detail: 'Mondo Supercourt con iluminación LED TV',
-            hourly: courtClassic ? formatEuro(courtClassic.hourlyRate) : '24,00 €',
-            perPlayer: courtClassic ? `${formatEuro(courtClassic.hourlyRate / 4)}/jug.` : '6,00 €/jug.',
-          },
-          {
-            label: 'Pistas Panorámicas Pro (2–3)',
-            detail: 'Cristal templado panorámico de 12 mm',
-            hourly: courtPanoramic ? formatEuro(courtPanoramic.hourlyRate) : '28,00 €',
-            perPlayer: courtPanoramic ? `${formatEuro(courtPanoramic.hourlyRate / 4)}/jug.` : '7,00 €/jug.',
-          },
-          {
-            label: 'Central Panorámica (Pista 1)',
-            detail: 'Pista principal con grada y salida lateral',
-            hourly: courtCentral ? formatEuro(courtCentral.hourlyRate) : '30,00 €',
-            perPlayer: courtCentral ? `${formatEuro(courtCentral.hourlyRate / 4)}/jug.` : '7,50 €/jug.',
-          },
-        ];
+            label: string;
+            hourlyRate: number;
+            divider: number;
+            count: number;
+            surface: string;
+            venueLabels: Set<string>;
+          }
+        >();
+
+        venueFilteredCourts.forEach((court) => {
+          const isOut = court.courtType === 'outdoor' || court.courtType === 'covered';
+          const isCentral = /central/i.test(court.name);
+          const categoryLabel = court.isSingle
+            ? 'Pista Individual 1vs1'
+            : isOut
+            ? court.isPanoramic
+              ? 'Pista Exterior Panorámica'
+              : 'Pista Exterior'
+            : isCentral
+            ? 'Central Panorámica'
+            : court.isPanoramic
+            ? 'Pista Panorámica Indoor'
+            : 'Pista Indoor';
+          const divider = court.isSingle ? 2 : 4;
+          const groupKey = `${categoryLabel}|${court.hourlyRate}|${divider}`;
+          const existing = groupedRates.get(groupKey);
+          const vLabel = resolveVenueShortLabel(court.venueId, court.venueName);
+          if (existing) {
+            existing.count += 1;
+            if (showVenueUI) existing.venueLabels.add(vLabel);
+          } else {
+            groupedRates.set(groupKey, {
+              label: categoryLabel,
+              hourlyRate: court.hourlyRate,
+              divider,
+              count: 1,
+              surface: court.surface || (court.isSingle ? 'Indoor climatizada · 2 jugadores' : 'Césped oficial Mondo · LED'),
+              venueLabels: new Set(showVenueUI ? [vLabel] : []),
+            });
+          }
+        });
+
+        const rateRows = Array.from(groupedRates.values())
+          .sort((a, b) => a.hourlyRate - b.hourlyRate || a.label.localeCompare(b.label))
+          .map((g) => ({
+            key: `${g.label}-${g.hourlyRate}`,
+            label: `${g.label} (${g.count}\u00A0${g.count === 1 ? 'pista' : 'pistas'})`,
+            detail:
+              showVenueUI && effectiveCourtVenueId === 'all' && g.venueLabels.size > 0
+                ? `${Array.from(g.venueLabels).join(' · ')} · ${g.surface}`
+                : g.surface,
+            hourly: `${formatEuro(g.hourlyRate)}\u00A0/\u00A0h`,
+            perPlayer: `${formatEuro(g.hourlyRate / g.divider)}\u00A0/\u00A0jug.`,
+          }));
+
+        // Per-venue rate summary (only when viewing all venues and rates actually differ)
+        const venueRateSummaries = showVenueUI
+          ? concreteVenues
+              .map((venue) => {
+                const vCourts = clubCourts.filter((c) => c.venueId === venue.id);
+                const range = formatEuroRange(vCourts.map((c) => c.hourlyRate));
+                return { venue, count: vCourts.length, range };
+              })
+              .filter((item) => item.count > 0 && item.range !== null)
+          : [];
+        const hasDifferentVenueRates =
+          new Set(venueRateSummaries.map((item) => item.range)).size > 1;
+
+        // Scoped activity fees derived strictly from real demo records
+        const matchVenueFilter = (venueId?: string) => {
+          if (!showVenueUI) return !venueId || venueId === primaryVenueId;
+          if (effectiveCourtVenueId === 'all') return true;
+          return venueId === effectiveCourtVenueId;
+        };
+
+        const scopedOpenMatchFees = openMatches
+          .filter((m) => matchVenueFilter(m.venueId))
+          .map((m) => m.pricePerPlayer);
+        const scopedAcademyFees = academyGroups
+          .filter((g) => matchVenueFilter(g.venueId))
+          .map((g) => g.monthlyFee);
+        const scopedTournaments = tournaments.filter(
+          (tItem) => matchVenueFilter(tItem.venueId) && tItem.status !== 'completed'
+        );
+        const playerTournamentFees = scopedTournaments
+          .filter((tItem) => (tItem.entryFeeScope ?? 'player') === 'player')
+          .map((tItem) => tItem.entryFee);
+        const fallbackTournamentFees = scopedTournaments.map((tItem) => tItem.entryFee);
+        const openMatchRange = formatEuroRange(scopedOpenMatchFees);
+        const academyRange = formatEuroRange(scopedAcademyFees);
+        const tournamentRange =
+          formatEuroRange(playerTournamentFees) || formatEuroRange(fallbackTournamentFees);
+        const tournamentUnitLabel =
+          playerTournamentFees.length > 0
+            ? 'jug.'
+            : scopedTournaments[0]?.entryFeeScope === 'pair'
+            ? 'pareja'
+            : scopedTournaments[0]?.entryFeeScope === 'team'
+            ? 'equipo'
+            : 'jug.';
 
         return (
           <RevealSection
@@ -1555,35 +1755,94 @@ export const HomeView: React.FC = () => {
             className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-              <div className="max-w-2xl space-y-2">
-                <div className={eyebrowClass}>
-                  Precios Oficiales
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="max-w-2xl space-y-2">
+                  <div className={eyebrowClass}>
+                    {showVenueUI
+                      ? selectedVenueObj
+                        ? `Precios · ${selectedVenueObj.shortName}`
+                        : `Precios · ${concreteVenues.length} sedes`
+                      : 'Precios Oficiales'}
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {meta.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                    {showVenueUI && selectedVenueObj
+                      ? `Tarifas vigentes de alquiler y actividades en ${selectedVenueObj.shortName}.`
+                      : meta.subtitle}
+                  </p>
                 </div>
-                <h2
-                  style={{ fontFamily: fontStack.heading }}
-                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
-                >
-                  {meta.title}
-                </h2>
-                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
-                  {meta.subtitle}
-                </p>
+
+                {showVenueUI && (
+                  <div
+                    role="group"
+                    aria-label="Filtrar tarifas por sede"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectVenue('all')}
+                      aria-pressed={effectiveCourtVenueId === 'all'}
+                      style={
+                        effectiveCourtVenueId === 'all'
+                          ? { backgroundColor: accentHex, color: accentInk }
+                          : undefined
+                      }
+                      className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                        effectiveCourtVenueId === 'all'
+                          ? 'border-transparent'
+                          : 'bg-white dark:bg-[#0B1A2D] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      Todas
+                    </button>
+                    {concreteVenues.map((venue) => {
+                      const active = effectiveCourtVenueId === venue.id;
+                      return (
+                        <button
+                          key={venue.id}
+                          type="button"
+                          onClick={() => selectVenue(venue.id)}
+                          aria-pressed={active}
+                          style={
+                            active
+                              ? { backgroundColor: accentHex, color: accentInk }
+                              : undefined
+                          }
+                          className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'border-transparent font-bold'
+                              : 'bg-white dark:bg-[#0B1A2D] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                          }`}
+                        >
+                          {venue.shortName.replace(/^Sede\s+/i, '')}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Court Hourly Table */}
                 <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
-                  <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
+                  <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      Alquiler de Pistas por Hora
+                      {showVenueUI && selectedVenueObj
+                        ? `Alquiler en ${selectedVenueObj.shortName}`
+                        : 'Alquiler de Pistas por Hora'}
                     </span>
-                    <span className="text-xs font-semibold text-[#64748B]">
+                    <span className="text-xs font-semibold text-[#64748B] whitespace-nowrap">
                       Socios -{policies?.memberCourtDiscountPercent ?? 20}%
                     </span>
                   </div>
                   <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
                     {rateRows.map((row) => (
-                      <div key={row.label} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                      <div key={row.key} className="px-5 py-3.5 flex items-center justify-between gap-4">
                         <div className="min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white">
                             {row.label}
@@ -1593,10 +1852,10 @@ export const HomeView: React.FC = () => {
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono tabular-nums text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                            {row.hourly}/h
+                          <div className="tabular-nums whitespace-nowrap text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                            {row.hourly}
                           </div>
-                          <div className="font-mono tabular-nums text-[11px] text-[#64748B]">
+                          <div className="tabular-nums whitespace-nowrap text-[11px] text-[#64748B]">
                             {row.perPlayer}
                           </div>
                         </div>
@@ -1605,31 +1864,74 @@ export const HomeView: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Play!, Escuela & Bonos Summary */}
+                {/* Per-venue comparison + Play!, Escuela & Bonos Summary */}
                 <div className="lg:col-span-5 space-y-4">
+                  {showVenueUI && effectiveCourtVenueId === 'all' && hasDifferentVenueRates && (
+                    <div className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                      <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                        Tarifas por sede
+                      </div>
+                      <div className="divide-y divide-[#E5E7EB]/70 dark:divide-[#1A314D] text-xs">
+                        {venueRateSummaries.map(({ venue, count, range }) => (
+                          <button
+                            key={venue.id}
+                            type="button"
+                            onClick={() => selectVenue(venue.id)}
+                            className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:opacity-80 transition cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                                {venue.shortName}
+                              </div>
+                              <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                                {count} {count === 1 ? 'pista' : 'pistas'} · {venue.city}
+                              </div>
+                            </div>
+                            <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-white shrink-0">
+                              {range}{'\u00A0/\u00A0h'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                     <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      Partidos, Escuela y Torneos
+                      {showVenueUI && selectedVenueObj
+                        ? `Actividades en ${selectedVenueObj.shortName}`
+                        : 'Partidos, Escuela y Torneos'}
                     </div>
                     <div className="space-y-2.5 text-xs">
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#64748B] dark:text-slate-400">Partidos Abiertos Play! (90 min)</span>
-                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                          6,50 € – 9,00 € / jug.
-                        </span>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#64748B] dark:text-slate-400">Escuela Mensual (Menores / Adultos)</span>
-                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                          55,00 € – 75,00 € / mes
-                        </span>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#64748B] dark:text-slate-400">Inscripción Torneos Oficiales</span>
-                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                          26,00 € / jug.
-                        </span>
-                      </div>
+                      {openMatchRange && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#64748B] dark:text-slate-400">Partidos Abiertos Play! (90 min)</span>
+                          <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-white">
+                            {openMatchRange}{'\u00A0/\u00A0jug.'}
+                          </span>
+                        </div>
+                      )}
+                      {academyRange && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#64748B] dark:text-slate-400">Escuela Mensual (Menores / Adultos)</span>
+                          <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-white">
+                            {academyRange}{'\u00A0/\u00A0mes'}
+                          </span>
+                        </div>
+                      )}
+                      {tournamentRange && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#64748B] dark:text-slate-400">Inscripción Torneos Oficiales</span>
+                          <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-white">
+                            {tournamentRange}{`\u00A0/\u00A0${tournamentUnitLabel}`}
+                          </span>
+                        </div>
+                      )}
+                      {!openMatchRange && !academyRange && !tournamentRange && (
+                        <div className="text-[#64748B] dark:text-slate-400">
+                          Consulta disponibilidad de partidos y escuela para esta sede en recepción.
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1644,7 +1946,7 @@ export const HomeView: React.FC = () => {
                             <span className="text-[#64748B] dark:text-slate-400">
                               {v.title} ({v.validityDays} días)
                             </span>
-                            <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                            <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-white">
                               {formatEuro(v.price)}
                             </span>
                           </div>
@@ -1662,19 +1964,29 @@ export const HomeView: React.FC = () => {
       case 'venues_map': {
         const meta = blockMeta(
           'venues_map',
-          isMultiVenue ? 'Sedes y Cómo Llegar' : 'Ubicación y Cómo Llegar',
-          currentTenant.address
+          showVenueUI ? 'Sedes y Cómo Llegar' : 'Ubicación y Cómo Llegar',
+          activeVenueDetails.address
         );
-        const locationHeading = isMultiVenue
+        const locationHeading = showVenueUI
           ? meta.title.replace(/^Sede\s+y\s+/i, 'Sedes y ')
           : meta.title.replace(/^Sede(\s+en\s+[^y]+)?\s+y\s+/i, 'Ubicación y ');
+        const mapVenue = showVenueUI ? activeVenue : primaryVenue;
+        const mapDetails = resolveVenueDetails(mapVenue);
+        const mapVenueCourtId =
+          clubCourts.find((c) => !mapVenue || c.venueId === mapVenue.id)?.id ||
+          venueFilteredCourts[0]?.id ||
+          clubCourts[0]?.id ||
+          'court-1';
+
         return (
           <RevealSection key="venues_map" id="sede" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
               <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
                 <div className="space-y-2.5">
                   <div className={eyebrowClass}>
-                    Ubicación y Horarios
+                    {showVenueUI && selectedVenueObj
+                      ? selectedVenueObj.shortName
+                      : 'Ubicación y Horarios'}
                   </div>
                   <h2
                     style={{ fontFamily: fontStack.heading }}
@@ -1683,22 +1995,72 @@ export const HomeView: React.FC = () => {
                     {locationHeading}
                   </h2>
                   <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
-                    {showVenueUI
-                      ? `${concreteVenues.length} sedes activas: ${concreteVenues.map((v) => v.shortName).join(' · ')}.`
-                      : currentTenant.address}
+                    {showVenueUI && selectedVenueObj
+                      ? `${selectedVenueObj.address} · ${selectedVenueObj.city}`
+                      : showVenueUI
+                      ? `${concreteVenues.length} sedes activas. Selecciona una sede para consultar su dirección, mapa y contacto.`
+                      : `${mapDetails.address} · ${mapDetails.city}`}
                   </p>
                 </div>
 
+                {showVenueUI && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                    {concreteVenues.map((venue) => {
+                      const vCount = clubCourts.filter((c) => c.venueId === venue.id).length;
+                      const isSelected = mapVenue?.id === venue.id;
+                      return (
+                        <button
+                          key={venue.id}
+                          type="button"
+                          onClick={() => selectVenue(venue.id)}
+                          aria-pressed={effectiveCourtVenueId === venue.id}
+                          className={`w-full p-3 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-3 ${
+                            isSelected
+                              ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-white/25 text-white'
+                              : 'bg-[#F5F7F8] dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/30 dark:hover:border-white/20'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{venue.shortName}</div>
+                            <div className={`text-[11px] leading-snug mt-0.5 ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                              {venue.address}
+                            </div>
+                          </div>
+                          <span
+                            style={isSelected ? { backgroundColor: accentHex, color: accentInk } : undefined}
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${
+                              isSelected
+                                ? ''
+                                : 'bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                            }`}
+                          >
+                            {vCount} pistas
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <div className="space-y-3.5">
                   <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2 text-xs">
-                    <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
-                      <Clock className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                      <span>Horarios de Apertura</span>
+                    <div className="flex items-center justify-between gap-2 font-bold text-[#0B1A2D] dark:text-white">
+                      <span className="flex items-center gap-2">
+                        <Clock className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
+                        <span>
+                          {mapDetails.isSharedHours ? 'Horario general del club' : 'Horarios de Apertura'}
+                        </span>
+                      </span>
+                      {showVenueUI && mapVenue && (
+                        <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                          {mapVenue.shortName}
+                        </span>
+                      )}
                     </div>
-                    {currentTenant.settings.openingHours.map((item, idx) => (
+                    {mapDetails.openingHours.map((item, idx) => (
                       <div key={idx} className="flex justify-between gap-2 text-[#64748B] dark:text-slate-300">
                         <span>{item.days}</span>
-                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                        <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                           {item.hours}
                         </span>
                       </div>
@@ -1707,8 +2069,15 @@ export const HomeView: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="p-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
-                      <Car className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                      <span className="font-semibold text-[#0B1A2D] dark:text-white">Parking gratuito</span>
+                      <Phone className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-semibold text-[#64748B] dark:text-slate-400">
+                          {mapDetails.isSharedPhone ? 'Centralita de red' : 'Teléfono'}
+                        </div>
+                        <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums truncate">
+                          {mapDetails.phone}
+                        </div>
+                      </div>
                     </div>
                     <div className="p-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
                       <Lightbulb className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
@@ -1719,13 +2088,17 @@ export const HomeView: React.FC = () => {
 
                 <div>
                   <a
-                    href="https://maps.google.com/?q=Poligono+Industrial+Rio+do+Pozo+Naron+A+Coruna"
+                    href={mapDetails.mapsUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity"
                   >
                     <MapPin className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Abrir ubicación en Google Maps</span>
+                    <span>
+                      {showVenueUI && mapVenue
+                        ? `Abrir ${mapVenue.shortName} en Google Maps`
+                        : 'Abrir ubicación en Google Maps'}
+                    </span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -1738,9 +2111,9 @@ export const HomeView: React.FC = () => {
                   preserveAspectRatio="xMidYMid slice"
                   className="absolute inset-0 w-full h-full"
                   aria-label={
-                    showVenueUI
-                      ? `Plano de sedes de ${currentTenant.name}`
-                      : `Plano de ubicación ${currentTenant.name} en ${currentTenant.city}`
+                    showVenueUI && mapVenue
+                      ? `Plano de ubicación de ${mapVenue.name}`
+                      : `Plano de ubicación ${currentTenant.name} en ${mapDetails.city}`
                   }
                 >
                   <defs>
@@ -1783,10 +2156,12 @@ export const HomeView: React.FC = () => {
 
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-200">
                   <span className="px-2.5 py-1 rounded-full bg-[#071220]/85 backdrop-blur-sm border border-white/15 tabular-nums">
-                    43.5245° N · 8.1728° W
+                    {mapDetails.mapMeta.coords}
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-[#071220]/85 backdrop-blur-sm border border-white/15">
-                    {showVenueUI ? `${concreteVenues.length} sedes · ${currentTenant.region}` : `${currentTenant.city}, ${currentTenant.region}`}
+                    {showVenueUI && mapVenue
+                      ? `${mapVenue.shortName} · ${mapDetails.city}`
+                      : `${mapDetails.city}, ${currentTenant.region}`}
                   </span>
                 </div>
 
@@ -1794,26 +2169,28 @@ export const HomeView: React.FC = () => {
                 <div className="relative z-10 flex-1 min-h-[120px] sm:min-h-[160px] flex flex-col justify-between py-1 pointer-events-none">
                   <div className="self-end">
                     <span className="inline-block px-2 py-0.5 rounded-md bg-[#0B1A2D]/80 backdrop-blur-sm border border-white/10 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">
-                      ENLACE AP-9 / AC-112
+                      {mapDetails.mapMeta.roadTop}
                     </span>
                   </div>
                   <div className="self-start">
                     <span className="inline-block px-2 py-0.5 rounded-md bg-[#0B1A2D]/80 backdrop-blur-sm border border-white/10 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">
-                      RÍO DO POZO · AVD. DOS PADELISTAS
+                      {mapDetails.mapMeta.roadBottom}
                     </span>
                   </div>
                 </div>
 
                 <div className="relative z-10 p-3.5 sm:p-4 rounded-2xl bg-[#071220]/88 backdrop-blur-sm border border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <div className="font-bold text-white">{currentTenant.name}</div>
+                    <div className="font-bold text-white">
+                      {showVenueUI && mapVenue ? mapVenue.name : currentTenant.name}
+                    </div>
                     <div className="text-[11px] text-slate-300 leading-snug">
-                      Acceso directo desde AP-9 salida 34 · Zona de aparcamiento en puerta
+                      {mapDetails.mapMeta.accessNote}
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleBookCourt(clubCourts[0]?.id || 'court-1')}
+                    onClick={() => handleBookCourt(mapVenueCourtId)}
                     style={{ backgroundColor: accentHex, color: accentInk }}
                     className="px-4 py-2 rounded-full font-bold text-xs whitespace-nowrap cursor-pointer hover:opacity-90 transition shrink-0"
                   >
@@ -1842,7 +2219,9 @@ export const HomeView: React.FC = () => {
               <div className="lg:col-span-5 space-y-5">
                 <div className="space-y-2">
                   <div className={eyebrowClass}>
-                    Atención al Jugador
+                    {showVenueUI && selectedVenueObj
+                      ? `Atención · ${selectedVenueObj.shortName}`
+                      : 'Atención al Jugador'}
                   </div>
                   <h2
                     style={{ fontFamily: fontStack.heading }}
@@ -1851,20 +2230,28 @@ export const HomeView: React.FC = () => {
                     {meta.title}
                   </h2>
                   <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
-                    {meta.subtitle}
+                    {showVenueUI && selectedVenueObj
+                      ? `${selectedVenueObj.address} · ${selectedVenueObj.city}`
+                      : meta.subtitle}
                   </p>
                 </div>
 
                 <div className="space-y-3 text-xs">
                   <a
-                    href={`tel:${cleanPhone}`}
+                    href={`tel:${activeCleanPhone}`}
                     className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between hover:border-[#0B1A2D]/30 transition"
                   >
                     <span className="flex items-center gap-3">
                       <Phone className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span>
-                        <strong className="block text-[#0B1A2D] dark:text-white">Teléfono de Recepción</strong>
-                        <span className="font-mono text-[#64748B]">{currentTenant.contactPhone}</span>
+                        <strong className="block text-[#0B1A2D] dark:text-white">
+                          {activeVenueDetails.isSharedPhone
+                            ? 'Centralita de red'
+                            : showVenueUI && selectedVenueObj
+                            ? `Teléfono · ${selectedVenueObj.shortName}`
+                            : 'Teléfono de Recepción'}
+                        </strong>
+                        <span className="tabular-nums text-[#64748B]">{activeVenueDetails.phone}</span>
                       </span>
                     </span>
                     <ArrowRight className="w-4 h-4 text-[#64748B]" />
@@ -1889,8 +2276,12 @@ export const HomeView: React.FC = () => {
                   <div className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
                     <Mail className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                     <div>
-                      <strong className="block text-[#0B1A2D] dark:text-white">Correo Oficial</strong>
-                      <span className="font-mono text-[#64748B]">{currentTenant.contactEmail}</span>
+                      <strong className="block text-[#0B1A2D] dark:text-white">
+                        {showVenueUI && selectedVenueObj
+                          ? `Correo · ${selectedVenueObj.shortName}`
+                          : 'Correo Oficial'}
+                      </strong>
+                      <span className="text-[#64748B]">{activeVenueDetails.email}</span>
                     </div>
                   </div>
                 </div>
@@ -2197,8 +2588,10 @@ export const HomeView: React.FC = () => {
             <p className="text-sm sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
               {!branding.heroSubtitle || /\b\d+\s+pistas\b/i.test(branding.heroSubtitle)
                 ? showVenueUI
-                  ? `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) en ${concreteVenues.length} sedes con acceso por PIN, partidos Play! y escuela federada.`
-                  : `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) con acceso por PIN, luz LED automática, partidos Play! y escuela federada.`
+                  ? selectedVenueObj
+                    ? `${venueFilteredCourts.length} pistas oficiales (${venueIndoorCount} cubiertas y ${venueOutdoorCount} exterior${venueOutdoorCount === 1 ? '' : 'es'}) en ${selectedVenueObj.shortName} · ${selectedVenueObj.address}.`
+                    : `${venueFilteredCourts.length} pistas oficiales (${venueIndoorCount} cubiertas y ${venueOutdoorCount} exterior${venueOutdoorCount === 1 ? '' : 'es'}) en ${concreteVenues.length} sedes con acceso por PIN, partidos Play! y escuela federada.`
+                  : `${venueFilteredCourts.length} pistas oficiales (${venueIndoorCount} cubiertas y ${venueOutdoorCount} exterior${venueOutdoorCount === 1 ? '' : 'es'}) con acceso por PIN, luz LED automática, partidos Play! y escuela federada.`
                 : branding.heroSubtitle}
             </p>
 
@@ -2206,7 +2599,7 @@ export const HomeView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => handleBookCourt(clubCourts[0]?.id || 'court-1')}
+                onClick={() => handleBookCourt(venueFilteredCourts[0]?.id || clubCourts[0]?.id || 'court-1')}
                 style={{ backgroundColor: accentHex, color: accentInk }}
                 className="min-h-[44px] sm:min-h-[46px] px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
               >
@@ -2233,10 +2626,15 @@ export const HomeView: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5 sm:gap-8 flex-1 min-w-0">
               <div className="min-w-0">
                 <div className="text-[13px] sm:text-xl font-bold text-white leading-tight">
-                  {clubCourts.length} pistas{showVenueUI ? ` · ${concreteVenues.length} sedes` : ''}
+                  {venueFilteredCourts.length} pistas
+                  {showVenueUI
+                    ? selectedVenueObj
+                      ? ` · ${selectedVenueObj.shortName}`
+                      : ` · ${concreteVenues.length} sedes`
+                    : ''}
                 </div>
                 <div className="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">
-                  {clubIndoorTotal} indoor · {clubOutdoorTotal} ext.
+                  {venueIndoorCount} indoor · {venueOutdoorCount} ext.
                 </div>
               </div>
               <div className="min-w-0">
@@ -2277,7 +2675,34 @@ export const HomeView: React.FC = () => {
             onSubmit={handleQuickAvailabilitySubmit}
             className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4 items-end text-xs"
           >
-            <div className="lg:col-span-3">
+            {showVenueUI && (
+              <div className="lg:col-span-3">
+                <label
+                  htmlFor="hero-venue-select"
+                  className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                >
+                  Sede
+                </label>
+                <select
+                  id="hero-venue-select"
+                  value={effectiveCourtVenueId}
+                  onChange={(e) => selectVenue(e.target.value)}
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
+                >
+                  <option value="all">Todas las sedes ({clubCourts.length} pistas)</option>
+                  {concreteVenues.map((venue) => {
+                    const count = clubCourts.filter((c) => c.venueId === venue.id).length;
+                    return (
+                      <option key={venue.id} value={venue.id}>
+                        {venue.shortName} ({count} pistas)
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+
+            <div className={showVenueUI ? 'lg:col-span-2' : 'lg:col-span-3'}>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
                 Fecha del partido
               </label>
@@ -2290,7 +2715,7 @@ export const HomeView: React.FC = () => {
               />
             </div>
 
-            <div className="lg:col-span-3">
+            <div className={showVenueUI ? 'lg:col-span-2' : 'lg:col-span-3'}>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
                 Franja horaria
               </label>
@@ -2305,7 +2730,7 @@ export const HomeView: React.FC = () => {
               </select>
             </div>
 
-            <div className="lg:col-span-3">
+            <div className={showVenueUI ? 'lg:col-span-2' : 'lg:col-span-3'}>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
                 Tipo de pista y jugadores
               </label>
