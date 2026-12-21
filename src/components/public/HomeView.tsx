@@ -6,6 +6,13 @@ import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format'
 import { getContrastTextColor, hexToRgba, getClubFontStack, getClubThemeCssVars } from '../../lib/clubTheme';
 import { usePublicSelectedVenue, resolvePublicVenueDetails } from '../../lib/publicVenue';
 import { PageBlock } from '../../types/database';
+import padelIndoorGreenImg from '../../assets/images/padel_indoor_green_1797854926670.jpg';
+import padelOutdoorGreenImg from '../../assets/images/padel_outdoor_green_1797854929898.jpg';
+import padelIndoorBlackImg from '../../assets/images/padel_indoor_black_1797854929232.jpg';
+import clubLockerRoomsImg from '../../assets/images/club_locker_rooms_1797854930029.jpg';
+import clubParkingExteriorImg from '../../assets/images/club_parking_exterior_1797854930720.jpg';
+import clubCafeSocialImg from '../../assets/images/club_cafe_social_1797854929444.jpg';
+import clubPosLoungeImg from '../../assets/images/club_pos_lounge_1796926783034.jpg';
 import {
   Calendar,
   Clock,
@@ -30,6 +37,7 @@ import {
   Sparkles,
   ExternalLink,
   X,
+  Star,
 } from 'lucide-react';
 
 const RevealSection: React.FC<{
@@ -151,6 +159,480 @@ const getMembershipPlanPricing = (plan: MembershipPlanBase, cycle: MembershipBil
   };
 };
 
+interface ClubReviewItem {
+  id: string;
+  venueId: string;
+  author: string;
+  role: string;
+  dateLabel: string;
+  rating: 4 | 5;
+  text: string;
+}
+
+interface FacilityHighlight {
+  id: string;
+  title: string;
+  meta: string;
+  description: string;
+  image: string;
+  alt: string;
+}
+
+const formatRatingEs = (value: number) => value.toFixed(1).replace('.', ',');
+
+/**
+ * Resolves a court card photo that accurately matches the court's surface and type
+ * on the white-label public homepage (e.g. green turf never shows blue turf photos).
+ */
+const resolvePublicCourtPhoto = (court: {
+  courtType: string;
+  surface?: string;
+  photoUrl?: string;
+}) => {
+  const surface = court.surface || '';
+  if (/negro|black/i.test(surface)) {
+    return padelIndoorBlackImg;
+  }
+  if (/verde|green|fibrilad/i.test(surface)) {
+    return court.courtType === 'outdoor' ? padelOutdoorGreenImg : padelIndoorGreenImg;
+  }
+  return court.photoUrl || (court.courtType === 'outdoor' ? SAN_MATEO_MEDIA.outdoor : SAN_MATEO_MEDIA.indoor);
+};
+
+/**
+ * Invented realistic player reviews per venue.
+ * Sums & exact 1-decimal averages:
+ * - Narón (5): [5,5,4,5,5] = 24 → 4,8 exact
+ * - A Coruña (5): [5,4,5,5,4] = 23 → 4,6 exact
+ * - Santiago (5): [5,5,4,5,5] = 24 → 4,8 exact
+ * - Vigo (5): [4,5,5,4,5] = 23 → 4,6 exact
+ * - Todas las sedes (20): 94 / 20 = 4,7 exact
+ */
+const CLUB_REVIEWS: ClubReviewItem[] = [
+  // Narón
+  {
+    id: 'rev-n-1',
+    venueId: 'venue-san-mateo',
+    author: 'Marcos Ferreiro',
+    role: 'Socio desde 2024',
+    dateLabel: 'Hace 2 semanas',
+    rating: 5,
+    text: 'Juego los martes y jueves después del trabajo. El acceso con PIN te ahorra pasar por mostrador y la pista 1 panorámica mantiene muy bien el bote incluso en días húmedos.',
+  },
+  {
+    id: 'rev-n-2',
+    venueId: 'venue-san-mateo',
+    author: 'Laura Pita',
+    role: 'Alumna de escuela',
+    dateLabel: 'Febrero 2026',
+    rating: 5,
+    text: 'Empecé en grupo de iniciación hace seis meses y no hemos sido nunca más de cuatro en pista. Los horarios de tarde son muy fáciles de cuadrar.',
+  },
+  {
+    id: 'rev-n-3',
+    venueId: 'venue-san-mateo',
+    author: 'Diego Castro',
+    role: 'Reserva habitual',
+    dateLabel: 'Enero 2026',
+    rating: 4,
+    text: 'Muy buen ambiente y pistas cuidadas. A partir de las 19:30 cuesta un poco más aparcar cerca de la puerta, pero se soluciona llegando cinco minutos antes.',
+  },
+  {
+    id: 'rev-n-4',
+    venueId: 'venue-san-mateo',
+    author: 'Carmen Vázquez',
+    role: 'Jugadora de liga',
+    dateLabel: 'Diciembre 2025',
+    rating: 5,
+    text: 'Se agradece poder dividir el pago en los partidos abiertos sin andar haciendo cuentas al final. La cafetería viene genial para tomar algo al acabar.',
+  },
+  {
+    id: 'rev-n-5',
+    venueId: 'venue-san-mateo',
+    author: 'Iago Morales',
+    role: 'Socio Plus',
+    dateLabel: 'Noviembre 2025',
+    rating: 5,
+    text: 'Los vestuarios suelen estar impecables y la iluminación LED no deslumbra en los globos, que en otras naves se nota bastante.',
+  },
+  // A Coruña
+  {
+    id: 'rev-c-1',
+    venueId: 'venue-coruna',
+    author: 'Beatriz Salgado',
+    role: 'Socia desde 2024',
+    dateLabel: 'Hace 1 semana',
+    rating: 5,
+    text: 'La pista Black Edition es una pasada para partidos rápidos: el contraste de la bola se ve clarísimo. Reservamos allí siempre que queda libre.',
+  },
+  {
+    id: 'rev-c-2',
+    venueId: 'venue-coruna',
+    author: 'Rubén Loureiro',
+    role: 'Jugador de liga',
+    dateLabel: 'Febrero 2026',
+    rating: 4,
+    text: 'Buen mantenimiento general y recepción muy atenta. En las pistas centrales se acumula un poco de ruido cuando hay torneo los sábados.',
+  },
+  {
+    id: 'rev-c-3',
+    venueId: 'venue-coruna',
+    author: 'Noelia Pardo',
+    role: 'Reserva habitual',
+    dateLabel: 'Enero 2026',
+    rating: 5,
+    text: 'El barrio queda comodísimo saliendo de la oficina. Si vienes sin pala te dejan probar modelos de la tienda antes de decidirte.',
+  },
+  {
+    id: 'rev-c-4',
+    venueId: 'venue-coruna',
+    author: 'Alberto Nogueira',
+    role: 'Alumno de escuela',
+    dateLabel: 'Diciembre 2025',
+    rating: 5,
+    text: 'Hice la prueba de nivel antes de apuntarme y acertaron de lleno con el grupo. Las sesiones son intensas pero se nota el progreso.',
+  },
+  {
+    id: 'rev-c-5',
+    venueId: 'venue-coruna',
+    author: 'Sofía Barreiro',
+    role: 'Socia Club',
+    dateLabel: 'Noviembre 2025',
+    rating: 4,
+    text: 'Duchas amplias y buena zona social. Ojalá abran algún partido abierto más de nivel medio-bajo los domingos por la mañana.',
+  },
+  // Santiago
+  {
+    id: 'rev-s-1',
+    venueId: 'venue-santiago',
+    author: 'Daniel Otero',
+    role: 'Socio desde 2025',
+    dateLabel: 'Hace 3 días',
+    rating: 5,
+    text: 'En Santiago tener las cuatro pistas completamente cubiertas marca la diferencia cuando llueve toda la semana. Cero humedad en el cristal.',
+  },
+  {
+    id: 'rev-s-2',
+    venueId: 'venue-santiago',
+    author: 'Patricia Gómez',
+    role: 'Jugadora de pozo',
+    dateLabel: 'Febrero 2026',
+    rating: 5,
+    text: 'Los pozos semanales están muy bien organizados y los cambios de pista se llevan al minuto. Buen ambiente sin importar tu nivel.',
+  },
+  {
+    id: 'rev-s-3',
+    venueId: 'venue-santiago',
+    author: 'Adrián Seijas',
+    role: 'Reserva habitual',
+    dateLabel: 'Enero 2026',
+    rating: 4,
+    text: 'Muy buena temperatura dentro de la nave y aparcamiento sencillo en el polígono. En hora punta hay que reservar con unos días de margen.',
+  },
+  {
+    id: 'rev-s-4',
+    venueId: 'venue-santiago',
+    author: 'Elena Domínguez',
+    role: 'Socia Club',
+    dateLabel: 'Diciembre 2025',
+    rating: 5,
+    text: 'Las pistas Mondo se sienten firmes en los arranques y apenas deslizan. Perfectas para cuidar las rodillas cuando juegas dos veces por semana.',
+  },
+  {
+    id: 'rev-s-5',
+    venueId: 'venue-santiago',
+    author: 'Xosé Manuel Rial',
+    role: 'Alumno de escuela',
+    dateLabel: 'Noviembre 2025',
+    rating: 5,
+    text: 'Volví al pádel tras varios años parado y en la escuela me corrigieron empuñadura y posicionamiento desde el primer mes.',
+  },
+  // Vigo
+  {
+    id: 'rev-v-1',
+    venueId: 'venue-vigo',
+    author: 'Lucía Fernández',
+    role: 'Reserva habitual',
+    dateLabel: 'Hace 5 días',
+    rating: 4,
+    text: 'Las pistas exteriores al atardecer son una gozada. En pleno julio a mediodía se agradecería algo más de sombra entre partido y partido.',
+  },
+  {
+    id: 'rev-v-2',
+    venueId: 'venue-vigo',
+    author: 'Óscar Iglesias',
+    role: 'Socio Plus',
+    dateLabel: 'Febrero 2026',
+    rating: 5,
+    text: 'Alternar entre las dos pistas indoor cuando hay viento y las cuatro exteriores en buen tiempo funciona muy bien. Siempre responden rápido por WhatsApp.',
+  },
+  {
+    id: 'rev-v-3',
+    venueId: 'venue-vigo',
+    author: 'Marta Lorenzo',
+    role: 'Jugadora de liga',
+    dateLabel: 'Enero 2026',
+    rating: 5,
+    text: 'La entrada por Avda. de Madrid resulta muy cómoda y el césped verde exterior aguanta bien la arena sin quedar pesado.',
+  },
+  {
+    id: 'rev-v-4',
+    venueId: 'venue-vigo',
+    author: 'Sergio Alonso',
+    role: 'Socio desde 2024',
+    dateLabel: 'Diciembre 2025',
+    rating: 4,
+    text: 'Buen trato del equipo y vestuarios cuidados. A última hora de la tarde el agua caliente tarda un momento en estabilizarse cuando coincide cambio de turno.',
+  },
+  {
+    id: 'rev-v-5',
+    venueId: 'venue-vigo',
+    author: 'Andrea Blanco',
+    role: 'Alumna de escuela',
+    dateLabel: 'Noviembre 2025',
+    rating: 5,
+    text: 'Me costaba encontrar gente de mi nivel hasta que probé los partidos abiertos del club. Ahora juego fijo cada semana.',
+  },
+];
+
+const getFacilitiesForScope = (
+  showVenueUI: boolean,
+  venueId: string
+): FacilityHighlight[] => {
+  const lockerCard: FacilityHighlight = {
+    id: 'lockers',
+    title: 'Vestuarios y duchas',
+    meta: 'Climatizados · Taquillas',
+    description:
+      'Duchas amplias, bancos de madera y taquillas individuales para cambiarte antes o después del partido.',
+    image: clubLockerRoomsImg,
+    alt: 'Vestuarios modernos con taquillas oscuras, banco de madera y duchas acristaladas',
+  };
+  const cafeCard: FacilityHighlight = {
+    id: 'cafe',
+    title: 'Cafetería social',
+    meta: 'Zona de descanso · Vistas a pista',
+    description:
+      'Barra de café, bebidas frías y mesas junto a la cristalera interior para comentar el partido.',
+    image: clubCafeSocialImg,
+    alt: 'Cafetería del club con barra de café y mesas frente a las pistas cubiertas',
+  };
+  const shopCard: FacilityHighlight = {
+    id: 'shop',
+    title: 'Tienda Oficial y recepción',
+    meta: 'Palas de test · Pelotas y grips',
+    description:
+      'Asesoramiento técnico, material oficial y recogida en mostrador sin esperas.',
+    image: clubPosLoungeImg,
+    alt: 'Recepción y tienda oficial con pared de palas de pádel y zona de espera',
+  };
+  const makeParkingCard = (meta: string, description: string): FacilityHighlight => ({
+    id: 'parking',
+    title: 'Aparcamiento en puerta',
+    meta,
+    description,
+    image: clubParkingExteriorImg,
+    alt: 'Fachada del club y aparcamiento exterior señalizado junto a la entrada',
+  });
+
+  if (!showVenueUI) {
+    return [
+      {
+        id: 'indoor-blue',
+        title: 'Pistas indoor azul',
+        meta: 'Césped Mondo · Panorámicas',
+        description:
+          'Pistas cubiertas de bote uniforme con iluminación LED sin deslumbramientos durante todo el año.',
+        image: SAN_MATEO_MEDIA.indoor,
+        alt: 'Pista cubierta de pádel con césped azul y cristal panorámico',
+      },
+      {
+        id: 'outdoor-green',
+        title: 'Pista exterior césped verde',
+        meta: 'Aire libre · Focos LED',
+        description:
+          'Superficie fibrilada verde con iluminación nocturna y entorno despejado para jugar al aire libre.',
+        image: padelOutdoorGreenImg,
+        alt: 'Pista exterior de pádel al atardecer con césped verde y focos LED',
+      },
+      lockerCard,
+      cafeCard,
+      shopCard,
+      makeParkingCard(
+        'Acceso directo · Plazas señalizadas',
+        'Estacionamiento exterior justo frente a la entrada principal del club.'
+      ),
+    ];
+  }
+
+  if (venueId === 'all') {
+    return [
+      {
+        id: 'indoor-blue',
+        title: 'Pistas indoor azul',
+        meta: 'Mondo y monofilamento azul',
+        description:
+          'Presentes en las cuatro sedes, con cristal panorámico y foco LED homogéneo.',
+        image: SAN_MATEO_MEDIA.indoor,
+        alt: 'Pista cubierta de pádel con césped azul y paredes panorámicas',
+      },
+      {
+        id: 'indoor-green',
+        title: 'Pistas indoor césped verde',
+        meta: 'Narón y A Coruña',
+        description:
+          'Césped fibrilado verde en nave cubierta, ideal para quienes buscan un bote ligeramente más suave.',
+        image: padelIndoorGreenImg,
+        alt: 'Pista cubierta de pádel con césped artificial verde y estructura metálica oscura',
+      },
+      {
+        id: 'indoor-black',
+        title: 'Pista indoor Black Edition',
+        meta: 'Exclusiva en A Coruña',
+        description:
+          'Superficie monofilamento negro de alto contraste para una lectura limpia de la bola.',
+        image: padelIndoorBlackImg,
+        alt: 'Pista cubierta de pádel con césped negro de alto contraste y líneas blancas',
+      },
+      {
+        id: 'outdoor-green',
+        title: 'Pistas outdoor césped verde',
+        meta: 'Narón, A Coruña y Vigo',
+        description:
+          'Pistas exteriores con hierba fibrilada verde e iluminación LED para jugar al atardecer.',
+        image: padelOutdoorGreenImg,
+        alt: 'Pista exterior de pádel con césped verde e iluminación LED al atardecer',
+      },
+      lockerCard,
+      cafeCard,
+      shopCard,
+      makeParkingCard(
+        'Todas las sedes · Acceso rápido',
+        'Estacionamiento exterior junto a la entrada principal en los cuatro centros.'
+      ),
+    ];
+  }
+
+  if (venueId === 'venue-coruna') {
+    return [
+      {
+        id: 'coruna-black',
+        title: 'Pista 1 · Black Edition',
+        meta: 'Indoor · Monofilamento negro',
+        description:
+          'Pista central con superficie negra de alto contraste e iluminación lineal LED.',
+        image: padelIndoorBlackImg,
+        alt: 'Pista cubierta Black Edition con césped negro y líneas blancas',
+      },
+      {
+        id: 'coruna-blue',
+        title: 'Pistas indoor azul',
+        meta: 'Mondo y monofilamento azul',
+        description:
+          'Pistas cubiertas de cristal panorámico preparadas para juego diario y ligas.',
+        image: SAN_MATEO_MEDIA.indoor,
+        alt: 'Pista cubierta de pádel con césped azul en la sede de A Coruña',
+      },
+      lockerCard,
+      cafeCard,
+      shopCard,
+      makeParkingCard(
+        'Matogrande · Acceso AC-11',
+        'Plazas de aparcamiento junto a la entrada de Rúa Enrique Mariñas 32.'
+      ),
+    ];
+  }
+
+  if (venueId === 'venue-santiago') {
+    return [
+      {
+        id: 'santiago-pro',
+        title: 'Pistas panorámicas Pro',
+        meta: 'Indoor · Mondo azul oficial',
+        description:
+          'Dos pistas principales cubiertas con césped Mondo Supercourt XN y cristal sin postes.',
+        image: SAN_MATEO_MEDIA.indoor,
+        alt: 'Pista panorámica cubierta con césped azul en Santiago',
+      },
+      {
+        id: 'santiago-club',
+        title: 'Pistas indoor climatizadas',
+        meta: '4 pistas 100% cubiertas',
+        description:
+          'Toda la instalación bajo cubierta con césped azul para jugar sin depender de la lluvia.',
+        image: SAN_MATEO_MEDIA.hero,
+        alt: 'Interior de pistas cubiertas con césped azul y techo oscuro',
+      },
+      lockerCard,
+      cafeCard,
+      shopCard,
+      makeParkingCard(
+        'Polígono del Tambre · AP-9',
+        'Estacionamiento cómodo frente al acceso de Vía Edison 12.'
+      ),
+    ];
+  }
+
+  if (venueId === 'venue-vigo') {
+    return [
+      {
+        id: 'vigo-outdoor',
+        title: 'Pistas outdoor césped verde',
+        meta: '4 pistas · Focos LED',
+        description:
+          'Cuatro pistas exteriores de hierba fibrilada verde preparadas para partidos de día y noche.',
+        image: padelOutdoorGreenImg,
+        alt: 'Pista exterior de pádel con césped verde en Vigo',
+      },
+      {
+        id: 'vigo-indoor',
+        title: 'Pistas indoor azul',
+        meta: '2 pistas cubiertas',
+        description:
+          'Pistas interiores con césped azul Mondo y monofilamento para los días de viento o lluvia.',
+        image: SAN_MATEO_MEDIA.indoor,
+        alt: 'Pista cubierta de pádel con césped azul en Vigo',
+      },
+      lockerCard,
+      cafeCard,
+      shopCard,
+      makeParkingCard(
+        'Avda. de Madrid · A-55',
+        'Acceso directo desde la red principal con aparcamiento frente a la puerta.'
+      ),
+    ];
+  }
+
+  // Narón (venue-san-mateo)
+  return [
+    {
+      id: 'naron-blue',
+      title: 'Pistas indoor azul WPT',
+      meta: 'Mondo Supercourt XN',
+      description:
+        'Pistas cubiertas de cristal panorámico y bote uniforme con acceso autónomo.',
+      image: SAN_MATEO_MEDIA.indoor,
+      alt: 'Pista cubierta de pádel con césped azul y cristal panorámico en Narón',
+    },
+    {
+      id: 'naron-outdoor',
+      title: 'Pista exterior césped verde',
+      meta: 'Pista 8 · Outdoor Jardín',
+      description:
+        'Pista al aire libre de césped fibrilado verde con iluminación LED nocturna.',
+      image: padelOutdoorGreenImg,
+      alt: 'Pista exterior de pádel con césped verde en Narón',
+    },
+    lockerCard,
+    cafeCard,
+    shopCard,
+    makeParkingCard(
+      'Río do Pozo · AP-9 salida 34',
+      'Plazas exteriores señalizadas en la puerta de Avda. dos Padelistas 14.'
+    ),
+  ];
+};
+
 export const HomeView: React.FC = () => {
   const {
     currentTenant,
@@ -196,8 +678,9 @@ export const HomeView: React.FC = () => {
   const [shopCategory, setShopCategory] = useState<'all' | 'palas' | 'zapatillas' | 'accesorios'>('all');
   const [shopPage, setShopPage] = useState(0);
 
-  // FAQ accordion state
+  // FAQ accordion & Reviews expand state
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [showAllReviews, setShowAllReviews] = useState(false);
 
   // Contact form state
   const [contactName, setContactName] = useState('');
@@ -282,6 +765,38 @@ export const HomeView: React.FC = () => {
     effectiveCourtVenueId === 'all'
       ? clubCourts
       : clubCourts.filter((c) => c.venueId === effectiveCourtVenueId);
+
+  // Scoped reviews & facilities (single-venue strictly uses primary venue only)
+  const activeReviews = showVenueUI
+    ? effectiveCourtVenueId === 'all'
+      ? CLUB_REVIEWS
+      : CLUB_REVIEWS.filter((r) => r.venueId === effectiveCourtVenueId)
+    : CLUB_REVIEWS.filter((r) => r.venueId === primaryVenueId);
+
+  const reviewCount = activeReviews.length;
+  const reviewAverage =
+    reviewCount > 0
+      ? activeReviews.reduce((acc, item) => acc + item.rating, 0) / reviewCount
+      : 0;
+  const reviewAverageLabel = formatRatingEs(reviewAverage);
+  const reviewDistribution = ([5, 4, 3] as const).map((stars) => {
+    const count = activeReviews.filter((r) => r.rating === stars).length;
+    const pct = reviewCount > 0 ? Math.round((count / reviewCount) * 100) : 0;
+    return { stars, count, pct };
+  });
+  const visibleReviews =
+    showAllReviews || activeReviews.length <= 6
+      ? activeReviews
+      : activeReviews.slice(0, 6);
+
+  const facilityHighlights = getFacilitiesForScope(
+    showVenueUI,
+    showVenueUI ? effectiveCourtVenueId : primaryVenueId
+  );
+
+  useEffect(() => {
+    setShowAllReviews(false);
+  }, [effectiveCourtVenueId, showVenueUI]);
 
   const filteredCourts = venueFilteredCourts.filter((c) => {
     if (courtFilter === 'indoor') return c.courtType === 'indoor';
@@ -574,9 +1089,9 @@ export const HomeView: React.FC = () => {
           : `Nuestras ${venueFilteredCourts.length} Pistas en ${currentTenant.city}`;
         const dynamicCourtsSubtitle = showVenueUI
           ? selectedVenueObj
-            ? `${courtBreakdown} en ${selectedVenueObj.shortName} con césped oficial Mondo e iluminación LED.`
-            : `${courtBreakdown} repartidas entre nuestras ${concreteVenues.length} sedes con césped oficial Mondo e iluminación LED.`
-          : `${courtBreakdown} con césped oficial Mondo e iluminación LED.`;
+            ? `${courtBreakdown} en ${selectedVenueObj.shortName} con superficies homologadas e iluminación LED.`
+            : `${courtBreakdown} repartidas entre nuestras ${concreteVenues.length} sedes con superficies homologadas e iluminación LED.`
+          : `${courtBreakdown} con superficies homologadas e iluminación LED.`;
         const rawCourtsMeta = blockMeta(
           'courts_grid',
           dynamicCourtsTitle,
@@ -703,8 +1218,9 @@ export const HomeView: React.FC = () => {
                     <div>
                       <div className="relative aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
                         <img
-                          src={court.photoUrl || SAN_MATEO_MEDIA.indoor}
-                          alt={court.name}
+                          src={resolvePublicCourtPhoto(court)}
+                          alt={`${court.name} · ${court.surface}`}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transform-none"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/70 via-transparent to-transparent" />
@@ -2801,6 +3317,223 @@ export const HomeView: React.FC = () => {
     }
   };
 
+  const renderFacilitiesSection = () => (
+    <RevealSection
+      key="facilities_showcase"
+      id="espacios"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 border-t border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
+    >
+      <div className="space-y-6 sm:space-y-8">
+        <div className="max-w-2xl space-y-2">
+          <div className={eyebrowClass}>
+            {showVenueUI
+              ? selectedVenueObj
+                ? `Espacios · ${selectedVenueObj.shortName}`
+                : `Espacios · ${concreteVenues.length} sedes`
+              : 'Espacios y Servicios'}
+          </div>
+          <h2
+            style={{ fontFamily: fontStack.heading }}
+            className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white text-balance"
+          >
+            Instalaciones más allá de la pista
+          </h2>
+          <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 leading-relaxed">
+            {showVenueUI
+              ? selectedVenueObj
+                ? `Superficies y servicios disponibles en ${selectedVenueObj.shortName}.`
+                : 'Superficies reales de juego y zonas comunes disponibles en nuestras instalaciones.'
+              : 'Superficies reales de juego, vestuarios, cafetería, tienda y aparcamiento en puerta.'}
+          </p>
+        </div>
+
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            facilityHighlights.length >= 8 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+          } gap-5`}
+        >
+          {facilityHighlights.map((item) => (
+            <article
+              key={item.id}
+              className="h-full rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25"
+            >
+              <div className="aspect-[4/3] bg-[#0B1A2D] overflow-hidden">
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-4 sm:p-5 space-y-1.5 flex-1 flex flex-col">
+                <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                  {item.meta}
+                </div>
+                <h3
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-base font-bold text-[#0B1A2D] dark:text-white leading-snug"
+                >
+                  {item.title}
+                </h3>
+                <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </RevealSection>
+  );
+
+  const renderReviewsSection = () => (
+    <RevealSection
+      key="reviews_social_proof"
+      id="resenas"
+      className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-2">
+            <div className={eyebrowClass}>
+              {showVenueUI
+                ? selectedVenueObj
+                  ? `Reseñas · ${selectedVenueObj.shortName}`
+                  : `Reseñas · ${concreteVenues.length} sedes`
+                : 'Opiniones de Jugadores'}
+            </div>
+            <h2
+              style={{ fontFamily: fontStack.heading }}
+              className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white text-balance"
+            >
+              Lo que dicen quienes juegan aquí
+            </h2>
+            <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 leading-relaxed">
+              {showVenueUI
+                ? selectedVenueObj
+                  ? `Valoraciones de socios y jugadores habituales de ${selectedVenueObj.shortName}.`
+                  : 'Valoraciones recogidas de socios y jugadores en todas las instalaciones.'
+                : 'Valoraciones de socios y jugadores habituales del club.'}
+            </p>
+          </div>
+
+          {/* Exact Mathematical Rating Summary */}
+          <div className="w-full lg:w-auto lg:min-w-[320px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-5">
+            <div className="shrink-0 text-center pr-5 border-r border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums leading-none">
+                {reviewAverageLabel}
+              </div>
+              <div
+                className="flex items-center justify-center gap-0.5 mt-2"
+                aria-label={`${reviewAverageLabel} sobre 5 estrellas`}
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={`w-3.5 h-3.5 ${
+                      n <= Math.round(reviewAverage)
+                        ? 'fill-amber-400 text-amber-400'
+                        : 'text-slate-300 dark:text-slate-600'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 mt-1.5 tabular-nums whitespace-nowrap">
+                {reviewCount} reseñas
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-1.5 min-w-0">
+              {reviewDistribution.map((row) => (
+                <div key={row.stars} className="flex items-center gap-2 text-[11px] tabular-nums">
+                  <span className="w-6 text-right font-semibold text-[#0B1A2D] dark:text-slate-200 shrink-0">
+                    {row.stars}★
+                  </span>
+                  <div className="flex-1 h-2 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-amber-400"
+                      style={{ width: `${row.pct}%` }}
+                    />
+                  </div>
+                  <span className="w-5 text-right text-[#64748B] dark:text-slate-400 shrink-0">
+                    {row.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+          {visibleReviews.map((review) => (
+            <article
+              key={review.id}
+              className="h-full rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] p-5 flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1.5">
+                    <div className="flex items-center gap-0.5" aria-hidden="true">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star
+                          key={n}
+                          className={`w-3.5 h-3.5 ${
+                            n <= review.rating
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-300 dark:text-slate-600'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {review.rating}/5
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                    {review.dateLabel}
+                  </span>
+                </div>
+
+                <p className="text-sm text-[#334155] dark:text-slate-200 leading-relaxed">
+                  {review.text}
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] space-y-0.5">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                  {review.author}
+                </div>
+                <div className="text-xs text-[#64748B] dark:text-slate-400">
+                  {review.role}
+                  {showVenueUI && !selectedVenueObj && (
+                    <>
+                      {' · '}
+                      {resolveVenueShortLabel(review.venueId)}
+                    </>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {activeReviews.length > 6 && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => setShowAllReviews((prev) => !prev)}
+              className="min-h-[42px] px-5 py-2 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#CBD5E1] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-white/30 transition cursor-pointer whitespace-nowrap"
+            >
+              {showAllReviews
+                ? 'Mostrar menos reseñas'
+                : `Ver las ${activeReviews.length} reseñas`}
+            </button>
+          </div>
+        )}
+      </div>
+    </RevealSection>
+  );
+
   return (
     <div
       style={getClubThemeCssVars(branding)}
@@ -2882,6 +3615,21 @@ export const HomeView: React.FC = () => {
                 <span>{branding.heroSecondaryCta || 'Partidos Abiertos Play!'}</span>
               </button>
             </div>
+            {/* Rating Proof Link (matches #resenas exactly) */}
+            {reviewCount > 0 && (
+              <button
+                type="button"
+                onClick={() => scrollToAnchor('resenas')}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-200 hover:text-white transition cursor-pointer w-fit"
+              >
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400 shrink-0" />
+                <span className="font-bold text-white tabular-nums">{reviewAverageLabel} / 5</span>
+                <span className="text-slate-300">·</span>
+                <span className="tabular-nums underline decoration-white/30 underline-offset-4">
+                  {reviewCount} reseñas
+                </span>
+              </button>
+            )}
           </div>
 
           {/* 3 Clean Metrics Bar — Single row on mobile + non-overlapping scroll cue */}
@@ -3024,6 +3772,7 @@ export const HomeView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {[
               { id: 'instalaciones', label: `Pistas (${venueFilteredCourts.length})` },
+              { id: 'espacios', label: 'Espacios' },
               { id: 'ventajas', label: 'Ventajas' },
               { id: 'escuela', label: 'Escuela' },
               { id: 'equipos', label: 'Equipos' },
@@ -3032,6 +3781,7 @@ export const HomeView: React.FC = () => {
               { id: 'tienda', label: 'Tienda Oficial' },
               { id: 'tarifas', label: 'Tarifas' },
               ...(isBlockVisible('membership_rules') ? [{ id: 'socios', label: 'Socios' }] : []),
+              { id: 'resenas', label: `Reseñas (${reviewCount})` },
               { id: 'sede', label: 'Ubicación' },
               { id: 'faq', label: 'FAQ' },
             ].map((anchor) => (
@@ -3049,7 +3799,36 @@ export const HomeView: React.FC = () => {
       )}
 
       {/* SECTIONS 4 TO 15 ORDERED DYNAMICALLY BY MARCA BLANCA BLOCKS */}
-      {orderedBlocks.map((block) => renderSectionByType(block.type))}
+      {orderedBlocks.map((block) => {
+        const rendered = renderSectionByType(block.type);
+        if (block.type === 'courts_grid') {
+          return (
+            <React.Fragment key={block.id}>
+              {rendered}
+              {renderFacilitiesSection()}
+            </React.Fragment>
+          );
+        }
+        if (block.type === 'membership_rules') {
+          return (
+            <React.Fragment key={block.id}>
+              {rendered}
+              {renderReviewsSection()}
+            </React.Fragment>
+          );
+        }
+        if (block.type === 'faq_section' && !isBlockVisible('membership_rules')) {
+          return (
+            <React.Fragment key={block.id}>
+              {renderReviewsSection()}
+              {rendered}
+            </React.Fragment>
+          );
+        }
+        return rendered;
+      })}
+      {!isBlockVisible('courts_grid') && renderFacilitiesSection()}
+      {!isBlockVisible('membership_rules') && !isBlockVisible('faq_section') && renderReviewsSection()}
 
       {/* LIGHTWEIGHT MEMBERSHIP ENROLLMENT REQUEST MODAL (NO PAYMENT / NO BANK DETAILS) */}
       {membershipModalOpen && (
