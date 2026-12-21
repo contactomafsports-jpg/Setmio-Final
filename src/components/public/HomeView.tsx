@@ -29,6 +29,7 @@ import {
   Car,
   Sparkles,
   ExternalLink,
+  X,
 } from 'lucide-react';
 
 const RevealSection: React.FC<{
@@ -87,6 +88,69 @@ const formatEuroRange = (values: number[]): string | null => {
   return `${formatEuro(min)} – ${formatEuro(max)}`;
 };
 
+type MembershipBillingCycle = 'monthly' | 'annual';
+
+interface MembershipPlanBase {
+  id: 'club' | 'plus' | 'unlimited';
+  name: string;
+  tagline: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  recommended?: boolean;
+}
+
+/**
+ * Single source of truth for sellable membership plans on the white-label public homepage.
+ * - "Socio Club" annual fee (90,00 €) matches the real Cuota Anual Socio Numerario in initialData.ts.
+ * - All annual savings and percentages are computed dynamically from monthlyPrice and annualPrice.
+ */
+const BASE_MEMBERSHIP_PLANS: MembershipPlanBase[] = [
+  {
+    id: 'club',
+    name: 'Socio Club',
+    tagline: 'Descuentos directos y prioridad para jugar todo el año.',
+    monthlyPrice: 9,
+    annualPrice: 90,
+  },
+  {
+    id: 'plus',
+    name: 'Socio Plus',
+    tagline: 'Pensado para quien juega cada semana y compite en ligas.',
+    monthlyPrice: 29,
+    annualPrice: 290,
+    recommended: true,
+  },
+  {
+    id: 'unlimited',
+    name: 'Socio Ilimitado',
+    tagline: 'Máxima libertad en horario de mañana y ventajas completas.',
+    monthlyPrice: 59,
+    annualPrice: 590,
+  },
+];
+
+const MEMBERSHIP_COMMITMENT_RULE =
+  'Sin permanencia en pago mensual. En modalidad anual se realiza un único pago con renovación opcional.';
+
+const getMembershipPlanPricing = (plan: MembershipPlanBase, cycle: MembershipBillingCycle) => {
+  const annualWithoutDiscount = plan.monthlyPrice * 12;
+  const annualSavings = Math.max(0, annualWithoutDiscount - plan.annualPrice);
+  const annualSavingsPercent =
+    annualWithoutDiscount > 0 ? Math.round((annualSavings / annualWithoutDiscount) * 100) : 0;
+  const effectiveMonthlyAnnual = plan.annualPrice / 12;
+  const currentPrice = cycle === 'annual' ? plan.annualPrice : plan.monthlyPrice;
+  const periodLabel = cycle === 'annual' ? '/ año' : '/ mes';
+
+  return {
+    annualWithoutDiscount,
+    annualSavings,
+    annualSavingsPercent,
+    effectiveMonthlyAnnual,
+    currentPrice,
+    periodLabel,
+  };
+};
+
 export const HomeView: React.FC = () => {
   const {
     currentTenant,
@@ -142,6 +206,28 @@ export const HomeView: React.FC = () => {
   const [contactMessage, setContactMessage] = useState('');
   const [contactConsent, setContactConsent] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
+
+  // Membership plans & signup request modal state
+  const [membershipBillingCycle, setMembershipBillingCycle] =
+    useState<MembershipBillingCycle>('monthly');
+  const [membershipModalOpen, setMembershipModalOpen] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<MembershipPlanBase['id']>('plus');
+  const [memberReqName, setMemberReqName] = useState('');
+  const [memberReqContact, setMemberReqContact] = useState('');
+  const [memberReqAcceptRules, setMemberReqAcceptRules] = useState(false);
+  const [memberReqError, setMemberReqError] = useState('');
+  const [memberReqSubmitted, setMemberReqSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!membershipModalOpen || typeof window === 'undefined') return;
+    const handleEsc = (evt: KeyboardEvent) => {
+      if (evt.key === 'Escape') {
+        setMembershipModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [membershipModalOpen]);
 
   // Venue scoping (shared persistent selection; single-venue strictly ignores multisede storage)
   const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
@@ -345,14 +431,108 @@ export const HomeView: React.FC = () => {
         `Hola, escribo desde la web de ${currentTenant.name} para consultar disponibilidad.`
   )}`;
 
+  const memberCourtDiscount = policies?.memberCourtDiscountPercent ?? 20;
+  const memberShopDiscount = policies?.memberShopDiscountPercent ?? 10;
+  const bookingAdvanceDays = currentTenant.settings.bookingAdvanceDays ?? 14;
+  const cancellationWindowHours = policies?.cancellationWindowHours ?? 12;
+  const cancellationPenaltyPercent = policies?.cancellationPenaltyPercent ?? 50;
+
+  // Venue-coherent membership scope (single-venue never mentions venues or network)
+  const membershipScopeLabel = showVenueUI
+    ? selectedVenueObj
+      ? `Válido en ${selectedVenueObj.shortName}`
+      : `Válido en todas las sedes (${concreteVenues.length})`
+    : null;
+
+  const membershipPlans = BASE_MEMBERSHIP_PLANS.map((plan) => {
+    const features =
+      plan.id === 'club'
+        ? [
+            `${memberCourtDiscount}% de descuento en alquiler de pistas`,
+            `${memberShopDiscount}% de descuento en Tienda Oficial`,
+            `Reserva prioritaria hasta ${bookingAdvanceDays} días`,
+          ]
+        : plan.id === 'plus'
+        ? [
+            `${memberCourtDiscount}% en pistas y 1 partido Play! al mes incluido`,
+            `${memberShopDiscount}% de descuento en Tienda Oficial`,
+            `Reserva prioritaria hasta ${bookingAdvanceDays + 7} días`,
+            'Inscripción preferente en ligas y torneos',
+          ]
+        : [
+            'Juego libre incluido en franja valle (L–V mañana)',
+            `${memberCourtDiscount}% en hora punta y ${memberShopDiscount}% en Tienda`,
+            `Reserva prioritaria hasta ${bookingAdvanceDays + 14} días`,
+            'Taquilla y acceso preferente a clinics',
+          ];
+
+    return {
+      ...plan,
+      features,
+      pricing: getMembershipPlanPricing(plan, membershipBillingCycle),
+    };
+  });
+
+  const maxAnnualSavingsPercent = Math.max(
+    ...membershipPlans.map((p) => p.pricing.annualSavingsPercent)
+  );
+  const activeModalPlan =
+    membershipPlans.find((p) => p.id === selectedPlanId) || membershipPlans[1];
+
+  const openMembershipModal = (planId: MembershipPlanBase['id']) => {
+    setSelectedPlanId(planId);
+    setMemberReqError('');
+    setMemberReqSubmitted(false);
+    setMembershipModalOpen(true);
+  };
+
+  const closeMembershipModal = () => {
+    setMembershipModalOpen(false);
+    setMemberReqError('');
+  };
+
+  const handleMembershipRequestSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = memberReqName.trim();
+    const trimmedContact = memberReqContact.trim();
+    if (!trimmedName || !trimmedContact) {
+      setMemberReqError('Indica tu nombre completo y un correo electrónico o teléfono de contacto.');
+      return;
+    }
+    const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContact);
+    const digitsOnly = trimmedContact.replace(/\D/g, '');
+    const looksLikePhone = digitsOnly.length >= 9;
+    if (!looksLikeEmail && !looksLikePhone) {
+      setMemberReqError('Introduce un correo válido o un teléfono de al menos 9 dígitos.');
+      return;
+    }
+    if (!memberReqAcceptRules) {
+      setMemberReqError('Debes aceptar las normas y condiciones de abono para enviar la solicitud.');
+      return;
+    }
+    setMemberReqError('');
+    setMemberReqSubmitted(true);
+    triggerDemoToast(
+      'Solicitud de alta recibida',
+      `Hemos registrado tu interés en ${activeModalPlan.name}. El equipo te contactará para completar el alta.`,
+      'success'
+    );
+  };
+
   const faqs = [
+    {
+      q: '¿Qué planes de socio ofrecéis y tienen permanencia?',
+      a: `Dispones de ${membershipPlans
+        .map((p) => `${p.name} (${formatEuro(p.pricing.currentPrice)}\u00A0${p.pricing.periodLabel})`)
+        .join(', ')}. ${MEMBERSHIP_COMMITMENT_RULE} Con pago anual ahorras un ${maxAnnualSavingsPercent}% frente a la cuota mensual.`,
+    },
     {
       q: '¿Cómo funciona el acceso a pista y el encendido de luces LED?',
       a: 'Al confirmar tu reserva online recibirás un código PIN temporal de 4 dígitos. La puerta inteligente se habilita durante tu franja y la iluminación LED se activa automáticamente 5 minutos antes de comenzar.',
     },
     {
-      q: `¿Hasta cuándo puedo cancelar o modificar una reserva sin coste?`,
-      a: `Puedes cancelar tu reserva gratuitamente hasta ${policies?.cancellationWindowHours ?? 12} horas antes del inicio del partido. Fuera de ese plazo se aplica una penalización del ${policies?.cancellationPenaltyPercent ?? 50}%.`,
+      q: '¿Hasta cuándo puedo cancelar o modificar una reserva sin coste?',
+      a: `Puedes cancelar tu reserva gratuitamente hasta ${cancellationWindowHours} horas antes del inicio del partido. Fuera de ese plazo se aplica una penalización del ${cancellationPenaltyPercent}%.`,
     },
     {
       q: '¿Puedo dividir el pago entre los 4 jugadores en Partidos Abiertos?',
@@ -1842,6 +2022,38 @@ export const HomeView: React.FC = () => {
                       </div>
                     </div>
                   )}
+
+                  {isBlockVisible('membership_rules') && (
+                    <div className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                          Planes de Socio ({membershipBillingCycle === 'annual' ? 'Anual' : 'Mensual'})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => scrollToAnchor('socios')}
+                          className="text-[11px] font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] hover:opacity-80 cursor-pointer whitespace-nowrap"
+                        >
+                          Comparar
+                        </button>
+                      </div>
+                      <div className="space-y-2 text-xs">
+                        {membershipPlans.map((plan) => (
+                          <div key={plan.id} className="flex justify-between gap-2">
+                            <span className="text-[#64748B] dark:text-slate-400">
+                              {plan.name}
+                            </span>
+                            <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-white">
+                              {formatEuro(plan.pricing.currentPrice)}{'\u00A0'}{plan.pricing.periodLabel}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] text-[11px] text-[#64748B] dark:text-slate-400">
+                        {MEMBERSHIP_COMMITMENT_RULE}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2285,74 +2497,222 @@ export const HomeView: React.FC = () => {
       case 'membership_rules': {
         const meta = blockMeta(
           'membership_rules',
-          'Socios, Ventajas y Normativa',
-          'Condiciones claras de reserva, cancelación y descuentos para abonados del club.'
+          'Hazte socio',
+          'Elige la cuota que mejor encaje con tu ritmo de juego y solicita el alta sin pago online.'
         );
+        const membershipHeading =
+          !meta.title || /abonos|normas|polític/i.test(meta.title)
+            ? 'Hazte socio'
+            : meta.title;
+        const membershipSubtitle =
+          !meta.subtitle || /ventajas exclusivas/i.test(meta.subtitle)
+            ? `Planes transparentes con hasta un ${memberCourtDiscount}% de descuento en pistas. Sin permanencia en cuota mensual.`
+            : meta.subtitle;
+
         return (
-          <RevealSection key="membership_rules" id="normas" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+          <RevealSection
+            key="membership_rules"
+            id="socios"
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20"
+          >
             <div className="space-y-6 sm:space-y-8">
-              <div className="max-w-2xl space-y-2">
-                <div className={eyebrowClass}>
-                  Abonos & Políticas
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
+                <div className="max-w-2xl space-y-2">
+                  <div className={eyebrowClass}>
+                    {showVenueUI && selectedVenueObj
+                      ? `Abonos · ${selectedVenueObj.shortName}`
+                      : 'Cuotas y Condiciones'}
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {membershipHeading}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 leading-relaxed">
+                    {membershipSubtitle}
+                  </p>
                 </div>
-                <h2
-                  style={{ fontFamily: fontStack.heading }}
-                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+
+                {/* Billing Cycle Pill Switch */}
+                <div
+                  role="group"
+                  aria-label="Periodicidad de la cuota"
+                  className="inline-flex items-center p-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] self-start"
                 >
-                  {meta.title}
-                </h2>
-                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
-                  {meta.subtitle}
-                </p>
+                  <button
+                    type="button"
+                    onClick={() => setMembershipBillingCycle('monthly')}
+                    aria-pressed={membershipBillingCycle === 'monthly'}
+                    style={
+                      membershipBillingCycle === 'monthly'
+                        ? { backgroundColor: primaryHex, color: getContrastTextColor(primaryHex) }
+                        : undefined
+                    }
+                    className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                      membershipBillingCycle === 'monthly'
+                        ? 'shadow-2xs'
+                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    Mensual
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMembershipBillingCycle('annual')}
+                    aria-pressed={membershipBillingCycle === 'annual'}
+                    style={
+                      membershipBillingCycle === 'annual'
+                        ? { backgroundColor: primaryHex, color: getContrastTextColor(primaryHex) }
+                        : undefined
+                    }
+                    className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                      membershipBillingCycle === 'annual'
+                        ? 'shadow-2xs'
+                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`}
+                  >
+                    <span>Anual</span>
+                    <span
+                      style={{ backgroundColor: accentHex, color: accentInk }}
+                      className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none tabular-nums"
+                    >
+                      −{maxAnnualSavingsPercent}%
+                    </span>
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    <Sparkles className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Ventajas de Socio</span>
-                  </div>
-                  <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
-                    <div>
-                      • <strong className="text-[#0B1A2D] dark:text-white">{policies?.memberCourtDiscountPercent ?? 20}% de descuento</strong> directo en alquiler de pistas.
-                    </div>
-                    <div>
-                      • <strong className="text-[#0B1A2D] dark:text-white">{policies?.memberShopDiscountPercent ?? 10}% de descuento</strong> en Tienda Oficial.
-                    </div>
-                    <div>
-                      • {branding.memberFeeNote || 'Consulta modalidades de abono en recepción o por WhatsApp.'}
-                    </div>
-                  </div>
-                </div>
+              {/* 3 Comparable Plans */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+                {membershipPlans.map((plan) => {
+                  const isRecommended = Boolean(plan.recommended);
+                  return (
+                    <article
+                      key={plan.id}
+                      style={isRecommended ? { borderColor: accentHex } : undefined}
+                      className={`h-full rounded-2xl bg-white dark:bg-[#0E2239] border flex flex-col justify-between p-5 sm:p-6 transition-colors ${
+                        isRecommended
+                          ? 'border-2 shadow-sm'
+                          : 'border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-2 min-h-[26px]">
+                          <h3
+                            style={{ fontFamily: fontStack.heading }}
+                            className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white leading-snug"
+                          >
+                            {plan.name}
+                          </h3>
+                          {isRecommended && (
+                            <span
+                              style={{ backgroundColor: accentHex, color: accentInk }}
+                              className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-[0.06em] whitespace-nowrap shrink-0"
+                            >
+                              Recomendado
+                            </span>
+                          )}
+                        </div>
 
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed min-h-[36px]">
+                          {plan.tagline}
+                        </p>
+
+                        <div className="pt-1 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                          <div className="flex items-baseline gap-1.5 flex-wrap">
+                            <span className="text-3xl sm:text-[2rem] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap">
+                              {formatEuro(plan.pricing.currentPrice)}
+                            </span>
+                            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                              {plan.pricing.periodLabel}
+                            </span>
+                          </div>
+                          {membershipBillingCycle === 'annual' ? (
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-300 tabular-nums">
+                              Equiv. {formatEuro(plan.pricing.effectiveMonthlyAnnual)} / mes ·{' '}
+                              <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                                Ahorras {formatEuro(plan.pricing.annualSavings)} ({plan.pricing.annualSavingsPercent}%)
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                              Sin permanencia · Opción anual {formatEuro(plan.annualPrice)} / año
+                            </div>
+                          )}
+                          {membershipScopeLabel && (
+                            <div className="pt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                              <MapPin className={`w-3.5 h-3.5 shrink-0 ${emphasisIconClass}`} />
+                              <span>{membershipScopeLabel}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <ul className="space-y-2.5 text-xs text-[#334155] dark:text-slate-200">
+                          {plan.features.map((feat) => (
+                            <li key={feat} className="flex items-start gap-2.5 leading-snug">
+                              <Check className={`w-4 h-4 shrink-0 mt-0.5 ${emphasisIconClass}`} />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="pt-6 mt-auto">
+                        <button
+                          type="button"
+                          onClick={() => openMembershipModal(plan.id)}
+                          style={
+                            isRecommended
+                              ? { backgroundColor: accentHex, color: accentInk }
+                              : undefined
+                          }
+                          className={`w-full min-h-[44px] px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap ${
+                            isRecommended
+                              ? 'hover:opacity-90'
+                              : 'bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] hover:opacity-90'
+                          }`}
+                        >
+                          <span>Hazte socio</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Concise Subscription Rules Summary (no duplicate "Ventajas del Club") */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239]/70 border border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 text-xs">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                     <ShieldCheck className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Política de Cancelación</span>
+                    <span>Cancelación flexible</span>
                   </div>
-                  <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
-                    <div>
-                      • Cancelación gratuita hasta <strong className="text-[#0B1A2D] dark:text-white">{policies?.cancellationWindowHours ?? 12} horas</strong> antes del partido.
-                    </div>
-                    <div>
-                      • Cancelación tardía con retención del <strong className="text-[#0B1A2D] dark:text-white">{policies?.cancellationPenaltyPercent ?? 50}%</strong>.
-                    </div>
-                    <div>• Pago online dividido o en recepción antes de entrar a pista.</div>
-                  </div>
+                  <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    Cancelación gratuita hasta <strong className="text-[#0B1A2D] dark:text-white">{cancellationWindowHours} h</strong> antes del partido; fuera de plazo se aplica el <strong className="text-[#0B1A2D] dark:text-white">{cancellationPenaltyPercent}%</strong>.
+                  </p>
                 </div>
 
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
+                    <Calendar className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
+                    <span>Permanencia y alta</span>
+                  </div>
+                  <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    {MEMBERSHIP_COMMITMENT_RULE}
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                     <KeyRound className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
-                    <span>Normativa de Acceso y Uso</span>
+                    <span>Acceso y uso en pista</span>
                   </div>
-                  <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
-                    <div>
-                      • {branding.memberRulesNote || 'Acceso con código PIN personal enviado al confirmar la reserva.'}
-                    </div>
-                    <div>• Calzado específico de pádel o tenis obligatorio sobre césped Mondo.</div>
-                    <div>• Respeto estricto de los horarios de salida para el siguiente turno.</div>
-                  </div>
+                  <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    {branding.memberRulesNote || 'Acceso con código PIN personal enviado al confirmar la reserva.'}{' '}
+                    Calzado específico de pádel obligatorio.
+                  </p>
                 </div>
               </div>
             </div>
@@ -2654,6 +3014,7 @@ export const HomeView: React.FC = () => {
               { id: 'partidos-abiertos', label: 'Partidos Abiertos' },
               { id: 'tienda', label: 'Tienda Oficial' },
               { id: 'tarifas', label: 'Tarifas' },
+              ...(isBlockVisible('membership_rules') ? [{ id: 'socios', label: 'Socios' }] : []),
               { id: 'sede', label: 'Ubicación' },
               { id: 'faq', label: 'FAQ' },
             ].map((anchor) => (
@@ -2672,6 +3033,221 @@ export const HomeView: React.FC = () => {
 
       {/* SECTIONS 4 TO 15 ORDERED DYNAMICALLY BY MARCA BLANCA BLOCKS */}
       {orderedBlocks.map((block) => renderSectionByType(block.type))}
+
+      {/* LIGHTWEIGHT MEMBERSHIP ENROLLMENT REQUEST MODAL (NO PAYMENT / NO BANK DETAILS) */}
+      {membershipModalOpen && (
+        <div
+          className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#071220]/70 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeMembershipModal();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="membership-modal-title"
+            className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-5 sm:p-7 space-y-5"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className={eyebrowClass}>
+                  Solicitud de alta
+                </div>
+                <h3
+                  id="membership-modal-title"
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white leading-tight"
+                >
+                  Hazte socio · {activeModalPlan.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeMembershipModal}
+                aria-label="Cerrar solicitud de alta"
+                className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-white hover:opacity-80 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {memberReqSubmitted ? (
+              <div className="py-6 text-center space-y-4">
+                <div
+                  className="w-12 h-12 rounded-full mx-auto flex items-center justify-center"
+                  style={{ backgroundColor: accentHex, color: accentInk }}
+                >
+                  <Check className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h4 className="text-lg font-bold text-[#0B1A2D] dark:text-white">
+                    Solicitud recibida correctamente
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
+                    Gracias, {memberReqName}. Hemos registrado tu solicitud para{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white">
+                      {activeModalPlan.name} ({formatEuro(activeModalPlan.pricing.currentPrice)}{'\u00A0'}{activeModalPlan.pricing.periodLabel})
+                    </strong>
+                    {membershipScopeLabel ? ` · ${membershipScopeLabel}` : ''}. El club se pondrá en contacto contigo en{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white">{memberReqContact}</strong> para completar el alta.
+                  </p>
+                </div>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={closeMembershipModal}
+                    style={{ backgroundColor: accentHex, color: accentInk }}
+                    className="min-h-[44px] px-6 py-2.5 rounded-full text-xs font-bold hover:opacity-90 transition cursor-pointer"
+                  >
+                    Volver al Inicio
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleMembershipRequestSubmit} className="space-y-4 text-xs">
+                {/* Preselected Plan & Periodicity Summary */}
+                <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-bold text-sm text-[#0B1A2D] dark:text-white">
+                      {activeModalPlan.name}
+                    </span>
+                    <span className="tabular-nums whitespace-nowrap text-base font-extrabold text-[#0B1A2D] dark:text-white">
+                      {formatEuro(activeModalPlan.pricing.currentPrice)}{'\u00A0'}
+                      <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                        {activeModalPlan.pricing.periodLabel}
+                      </span>
+                    </span>
+                  </div>
+                  {membershipBillingCycle === 'annual' && (
+                    <div className="text-[11px] font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
+                      Ahorras {formatEuro(activeModalPlan.pricing.annualSavings)} al año ({activeModalPlan.pricing.annualSavingsPercent}%)
+                    </div>
+                  )}
+                  {membershipScopeLabel && (
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                      <MapPin className={`w-3.5 h-3.5 shrink-0 ${emphasisIconClass}`} />
+                      <span>{membershipScopeLabel}</span>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    {MEMBERSHIP_COMMITMENT_RULE}
+                  </div>
+                </div>
+
+                {/* Allow adjusting plan or periodicity */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="membership-plan-select"
+                      className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      Plan
+                    </label>
+                    <select
+                      id="membership-plan-select"
+                      value={selectedPlanId}
+                      onChange={(e) => setSelectedPlanId(e.target.value as MembershipPlanBase['id'])}
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
+                    >
+                      {membershipPlans.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({formatEuro(p.pricing.currentPrice)} {p.pricing.periodLabel})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="membership-cycle-select"
+                      className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      Periodicidad
+                    </label>
+                    <select
+                      id="membership-cycle-select"
+                      value={membershipBillingCycle}
+                      onChange={(e) =>
+                        setMembershipBillingCycle(e.target.value as MembershipBillingCycle)
+                      }
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
+                    >
+                      <option value="monthly">Mensual</option>
+                      <option value="annual">Anual (−{maxAnnualSavingsPercent}%)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="membership-req-name"
+                    className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                  >
+                    Nombre completo
+                  </label>
+                  <input
+                    id="membership-req-name"
+                    type="text"
+                    value={memberReqName}
+                    onChange={(e) => setMemberReqName(e.target.value)}
+                    placeholder="Ej. Ana López"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-[#94A3B8]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="membership-req-contact"
+                    className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                  >
+                    Correo electrónico o teléfono
+                  </label>
+                  <input
+                    id="membership-req-contact"
+                    type="text"
+                    value={memberReqContact}
+                    onChange={(e) => setMemberReqContact(e.target.value)}
+                    placeholder="nombre@correo.es o 600 000 000"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-[#94A3B8]"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 text-[11px] text-[#64748B] dark:text-slate-300 leading-snug cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={memberReqAcceptRules}
+                    onChange={(e) => setMemberReqAcceptRules(e.target.checked)}
+                    className="mt-0.5 shrink-0 accent-[var(--club-primary)]"
+                  />
+                  <span>
+                    Acepto las normas del club, la política de cancelación ({cancellationWindowHours} h antes sin coste) y que el club me contacte para completar el alta.
+                  </span>
+                </label>
+
+                {memberReqError && (
+                  <p role="alert" className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    {memberReqError}
+                  </p>
+                )}
+
+                <div className="pt-1 space-y-2.5">
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: accentHex, color: accentInk }}
+                    className="w-full min-h-[44px] px-5 py-2.5 rounded-full font-bold text-xs flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+                  >
+                    <span>Enviar solicitud de alta</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+                  <p className="text-center text-[11px] text-[#64748B] dark:text-slate-400">
+                    Sin pago ahora ni datos bancarios. Confirmarás el alta directamente con el club.
+                  </p>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
