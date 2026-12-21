@@ -25,6 +25,8 @@ import { HeroMediaManager } from './HeroMediaManager';
 interface HomeContentEditorProps {
   onSaved?: (title: string, description: string, type?: 'success' | 'info' | 'warning') => void;
   onPreviewHome?: () => void;
+  formId?: string;
+  hideToolbar?: boolean;
 }
 
 async function readImageFileAsOptimizedDataUrl(file: File): Promise<string> {
@@ -100,7 +102,7 @@ const ImageSlotField: React.FC<ImageSlotFieldProps> = ({
           <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{targetPathHint}</div>
         </div>
         <div className="flex items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer transition">
+          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer transition">
             <Upload className="w-3.5 h-3.5" />
             <span>Subir imagen</span>
             <input type="file" accept="image/*" onChange={handleFileChange} className="sr-only" />
@@ -158,15 +160,17 @@ const ImageSlotField: React.FC<ImageSlotFieldProps> = ({
 export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
   onSaved,
   onPreviewHome,
+  formId,
+  hideToolbar = false,
 }) => {
   const [draft, setDraft] = useState<HomeContent>(() => loadHomeContent());
   const [savedNotice, setSavedNotice] = useState(false);
 
   const inputClass =
-    'w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]';
-  const labelClass = 'block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1';
+    'w-full min-h-[44px] rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5 py-2.5 text-[13.5px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
+  const labelClass = 'block text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5';
   const cardClass =
-    'p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] space-y-4 shadow-sm';
+    'p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4 shadow-2xs';
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,50 +204,52 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      {/* Barra superior del editor */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8B5CF6]">
-            <Sparkles className="w-4 h-4" />
-            <span>Solo Superadministrador · Editor de Inicio</span>
+    <form id={formId} onSubmit={handleSave} className="space-y-5">
+      {/* Barra superior del editor (oculta cuando HQ envuelve con HqFormHeader/HqFormFooter) */}
+      {!hideToolbar && (
+        <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+              <Sparkles className="w-4 h-4" />
+              <span>Solo Superadministrador · Editor de Inicio</span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1A2D] dark:text-white">
+              Editar Inicio de la web pública
+            </h2>
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
+              Modifica textos, agente IA, canales y fotografías de <code className="font-mono">public/media/</code> para aplicar al instante en claro y oscuro.
+            </p>
           </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1A2D] dark:text-white">
-            Editar Inicio de la web pública
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Modifica textos, agente IA, canales y fotografías de <code className="font-mono">public/media/</code> para aplicar al instante en claro y oscuro.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {onPreviewHome && (
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {onPreviewHome && (
+              <button
+                type="button"
+                onClick={onPreviewHome}
+                className="min-h-[44px] px-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Eye className="w-4 h-4" />
+                <span>Ver Inicio</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={onPreviewHome}
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] text-xs font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={handleReset}
+              className="min-h-[44px] px-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Eye className="w-4 h-4" />
-              <span>Ver Inicio</span>
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Restaurar original</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleReset}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Restaurar original</span>
-          </button>
-          <button
-            type="submit"
-            className="px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-2 shadow-sm cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>{savedNotice ? 'Guardado en Inicio' : 'Guardar cambios'}</span>
-          </button>
+            <button
+              type="submit"
+              className="min-h-[44px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-2 shadow-xs cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{savedNotice ? 'Guardado en Inicio' : 'Guardar cambios'}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 0 & 1. Animación de entrada y Hero */}
       <div className={cardClass}>

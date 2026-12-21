@@ -660,7 +660,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {activeEmail && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold border border-[#B7F229]/50">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold border border-[#E5E7EB] dark:border-[#1A314D]">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Sesión activa: {activeEmail}</span>
             </span>
@@ -728,7 +728,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] text-xs font-extrabold cursor-pointer transition">
+            <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#1A314D] dark:hover:bg-[#244266] text-white text-xs font-bold cursor-pointer transition">
               <Upload className="w-3.5 h-3.5" />
               <span>
                 {busyAction === 'upload_video' ? 'Subiendo vídeo...' : 'Subir vídeo (máx. 1080p / 15 MB)'}
@@ -825,8 +825,8 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           file.isActive
-                            ? 'bg-[#B7F229] text-[#0B1A2D]'
-                            : 'bg-slate-200 dark:bg-[#132944] text-slate-600 dark:text-slate-300'
+                            ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
+                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                         }`}
                       >
                         {file.isActive ? 'Activo' : 'Sin usar'}
@@ -854,7 +854,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                             file.publicUrl
                           )
                         }
-                        className="px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#142D4B] dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] text-white dark:text-[#0B1A2D] text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold cursor-pointer disabled:opacity-50"
                       >
                         Usar como activo
                       </button>
@@ -899,8 +899,8 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                 }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition ${
                   focalInput === preset.value
-                    ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                    : 'bg-slate-50 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#1A314D]'
+                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#1A314D] dark:text-white dark:border-[#64748B]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
                 }`}
               >
                 {preset.label}
@@ -968,7 +968,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                 })
                 .finally(() => setBusyAction(null));
             }}
-            className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+            className="px-4 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
           >
             {busyAction === 'meta' ? 'Guardando...' : 'Guardar encuadre y alt'}
           </button>
@@ -993,7 +993,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
           type="button"
           disabled={busyAction !== null}
           onClick={() => void handleActivateUrl('video_url', manualVideoInput)}
-          className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+          className="px-4 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
         >
           Guardar URL en site_content
         </button>

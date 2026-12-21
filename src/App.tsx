@@ -1381,9 +1381,10 @@ export function App() {
     </AppErrorBoundary>
   )}
 
-      {/* 3. Floating AI Agent (Draggable, session memory, hidden on admin, coach & white-label club player views) */}
+      {/* 3. Floating AI Agent (Draggable, session memory, hidden on admin, coach, hq & white-label club player views) */}
       {currentView !== 'admin' &&
         currentView !== 'coach' &&
+        currentView !== 'hq' &&
         !(currentView === 'player' && isWhiteLabelPlayerPreview) && <DraggableAIAgent />}
 
       {/* 4. WhatsApp Floating CTA button */}

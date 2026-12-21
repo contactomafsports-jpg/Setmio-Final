@@ -1,0 +1,234 @@
+export type HqPageArchetype = 'principal' | 'secundaria' | 'detalle' | 'formulario';
+
+export type HqRouteName =
+  | 'overview'
+  | 'tenants'
+  | 'tenants_filters'
+  | 'tenant_new'
+  | 'tenant_detail'
+  | 'tenant_edit'
+  | 'billing'
+  | 'billing_filters'
+  | 'invoice_detail'
+  | 'plans'
+  | 'plan_detail'
+  | 'plan_edit'
+  | 'domains'
+  | 'domains_filters'
+  | 'domain_detail'
+  | 'audit'
+  | 'audit_filters'
+  | 'audit_detail'
+  | 'home_editor'
+  | 'home_editor_edit';
+
+export interface HqRoute {
+  name: HqRouteName;
+  id?: string;
+}
+
+export type HqNavSection =
+  | 'overview'
+  | 'tenants'
+  | 'billing'
+  | 'plans'
+  | 'domains'
+  | 'audit'
+  | 'home_editor';
+
+export function getHqBasePath(pathname?: string): '/superadmin' | '/hq' {
+  const path = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/superadmin');
+  if (path === '/hq' || path.startsWith('/hq/')) return '/hq';
+  const nested = path.match(/^\/(?:p|club)\/[^/]+\/(hq|superadmin)(?:\/|$)/);
+  if (nested?.[1] === 'hq') return '/hq';
+  return '/superadmin';
+}
+
+export function buildHqPath(route: HqRoute, basePath?: '/superadmin' | '/hq'): string {
+  const base = basePath ?? getHqBasePath();
+  const enc = (val?: string) => encodeURIComponent(val || '');
+  switch (route.name) {
+    case 'overview':
+      return base;
+    case 'tenants':
+      return `${base}/clubes`;
+    case 'tenants_filters':
+      return `${base}/clubes/filtros`;
+    case 'tenant_new':
+      return `${base}/clubes/nuevo`;
+    case 'tenant_detail':
+      return `${base}/clubes/${enc(route.id)}`;
+    case 'tenant_edit':
+      return `${base}/clubes/${enc(route.id)}/editar`;
+    case 'billing':
+      return `${base}/facturacion`;
+    case 'billing_filters':
+      return `${base}/facturacion/filtros`;
+    case 'invoice_detail':
+      return `${base}/facturacion/${enc(route.id)}`;
+    case 'plans':
+      return `${base}/planes`;
+    case 'plan_detail':
+      return `${base}/planes/${enc(route.id)}`;
+    case 'plan_edit':
+      return `${base}/planes/${enc(route.id)}/editar`;
+    case 'domains':
+      return `${base}/dominios`;
+    case 'domains_filters':
+      return `${base}/dominios/filtros`;
+    case 'domain_detail':
+      return `${base}/dominios/${enc(route.id)}`;
+    case 'audit':
+      return `${base}/auditoria`;
+    case 'audit_filters':
+      return `${base}/auditoria/filtros`;
+    case 'audit_detail':
+      return `${base}/auditoria/${enc(route.id)}`;
+    case 'home_editor':
+      return `${base}/inicio`;
+    case 'home_editor_edit':
+      return `${base}/inicio/editar`;
+    default:
+      return base;
+  }
+}
+
+export function parseHqPath(pathname?: string): HqRoute {
+  const rawPath = (pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/superadmin'))
+    .replace(/\/+$/, '');
+  const stripped = rawPath
+    .replace(/^\/(?:p|club)\/[^/]+\/(?:superadmin|hq)/, '')
+    .replace(/^\/(?:superadmin|hq)/, '');
+  const segments = stripped.split('/').filter(Boolean).map((s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  });
+
+  if (segments.length === 0) return { name: 'overview' };
+
+  const [s0, s1, s2] = segments;
+
+  if (s0 === 'clubes' || s0 === 'tenants') {
+    if (!s1) return { name: 'tenants' };
+    if (s1 === 'filtros') return { name: 'tenants_filters' };
+    if (s1 === 'nuevo') return { name: 'tenant_new' };
+    if (s2 === 'editar') return { name: 'tenant_edit', id: s1 };
+    return { name: 'tenant_detail', id: s1 };
+  }
+
+  if (s0 === 'facturacion' || s0 === 'billing') {
+    if (!s1) return { name: 'billing' };
+    if (s1 === 'filtros') return { name: 'billing_filters' };
+    return { name: 'invoice_detail', id: s1 };
+  }
+
+  if (s0 === 'planes' || s0 === 'plans') {
+    if (!s1) return { name: 'plans' };
+    if (s2 === 'editar') return { name: 'plan_edit', id: s1 };
+    return { name: 'plan_detail', id: s1 };
+  }
+
+  if (s0 === 'dominios' || s0 === 'domains') {
+    if (!s1) return { name: 'domains' };
+    if (s1 === 'filtros') return { name: 'domains_filters' };
+    return { name: 'domain_detail', id: s1 };
+  }
+
+  if (s0 === 'auditoria' || s0 === 'audit') {
+    if (!s1) return { name: 'audit' };
+    if (s1 === 'filtros') return { name: 'audit_filters' };
+    return { name: 'audit_detail', id: s1 };
+  }
+
+  if (s0 === 'inicio' || s0 === 'home-editor' || s0 === 'home') {
+    if (s1 === 'editar') return { name: 'home_editor_edit' };
+    return { name: 'home_editor' };
+  }
+
+  return { name: 'overview' };
+}
+
+export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
+  switch (route.name) {
+    case 'tenants_filters':
+    case 'billing_filters':
+    case 'domains_filters':
+    case 'audit_filters':
+    case 'tenant_new':
+    case 'tenant_edit':
+    case 'plan_edit':
+    case 'home_editor_edit':
+      return 'formulario';
+    case 'tenant_detail':
+    case 'invoice_detail':
+    case 'plan_detail':
+    case 'domain_detail':
+    case 'audit_detail':
+      return 'detalle';
+    default:
+      return 'principal';
+  }
+}
+
+export function getHqActiveSection(route: HqRoute): HqNavSection {
+  switch (route.name) {
+    case 'overview':
+      return 'overview';
+    case 'tenants':
+    case 'tenants_filters':
+    case 'tenant_new':
+    case 'tenant_detail':
+    case 'tenant_edit':
+      return 'tenants';
+    case 'billing':
+    case 'billing_filters':
+    case 'invoice_detail':
+      return 'billing';
+    case 'plans':
+    case 'plan_detail':
+    case 'plan_edit':
+      return 'plans';
+    case 'domains':
+    case 'domains_filters':
+    case 'domain_detail':
+      return 'domains';
+    case 'audit':
+    case 'audit_filters':
+    case 'audit_detail':
+      return 'audit';
+    case 'home_editor':
+    case 'home_editor_edit':
+      return 'home_editor';
+  }
+}
+
+export function getHqDefaultParent(route: HqRoute): HqRoute {
+  switch (route.name) {
+    case 'tenants_filters':
+    case 'tenant_new':
+    case 'tenant_detail':
+      return { name: 'tenants' };
+    case 'tenant_edit':
+      return route.id ? { name: 'tenant_detail', id: route.id } : { name: 'tenants' };
+    case 'billing_filters':
+    case 'invoice_detail':
+      return { name: 'billing' };
+    case 'plan_detail':
+      return { name: 'plans' };
+    case 'plan_edit':
+      return route.id ? { name: 'plan_detail', id: route.id } : { name: 'plans' };
+    case 'domains_filters':
+    case 'domain_detail':
+      return { name: 'domains' };
+    case 'audit_filters':
+    case 'audit_detail':
+      return { name: 'audit' };
+    case 'home_editor_edit':
+      return { name: 'home_editor' };
+    default:
+      return { name: 'overview' };
+  }
+}
