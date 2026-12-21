@@ -331,11 +331,11 @@ export const BookingDetailView: React.FC<BookingDetailViewProps> = ({
         }
         metaLine={
           <>
-            <span className="font-mono tabular-nums">{formatDateTimeDdMmYyyy24h(booking.startTime)}</span>
+            <span className="tabular-nums">{formatDateTimeDdMmYyyy24h(booking.startTime)}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{durationMinutes} min</span>
+            <span className="tabular-nums">{durationMinutes} min</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{formatEuro(perPlayer)} {perPlayerLabel}</span>
+            <span className="tabular-nums whitespace-nowrap">{formatEuro(perPlayer)} / jug.</span>
           </>
         }
         actions={
@@ -401,13 +401,13 @@ export const BookingDetailView: React.FC<BookingDetailViewProps> = ({
           </div>
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Precio total pista</span>
-            <span className="font-mono font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+            <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
               {formatEuro(totalPrice)}
             </span>
           </div>
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Tu parte ({perPlayerLabel})</span>
-            <span className={`font-mono font-extrabold tabular-nums ${emphasisTextClass}`}>
+            <span className={`font-extrabold tabular-nums whitespace-nowrap ${emphasisTextClass}`}>
               {formatEuro(perPlayer)}
             </span>
           </div>
@@ -605,8 +605,8 @@ export const CourtDetailView: React.FC<CourtDetailViewProps> = ({
         }
         metaLine={
           <>
-            <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white">
-              {formatEuro((court.hourlyRate * 1.5) / 4)} / jugador (90 min)
+            <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
+              {formatEuro((court.hourlyRate * 1.5) / 4)} / jug. (90 min)
             </span>
             <span aria-hidden="true">·</span>
             <span>{court.isPanoramic ? 'Cristal panorámico' : 'Cristal estándar'}</span>
@@ -657,7 +657,7 @@ export const CourtDetailView: React.FC<CourtDetailViewProps> = ({
           </div>
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Tarifa 60 min / 90 min</span>
-            <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+            <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
               {formatEuro(court.hourlyRate)} / {formatEuro(court.hourlyRate * 1.5)}
             </span>
           </div>
@@ -917,8 +917,8 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
               {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)} ({match.durationMinutes} min)
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white">
-              {formatEuro(pricePerPlayer)} / jugador
+            <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
+              {formatEuro(pricePerPlayer)} / jug.
             </span>
           </>
         }
@@ -1075,7 +1075,7 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
             {Array.from({ length: openSpots }).map((_, i) => (
               <div key={`open-${i}`} className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs text-[#64748B] dark:text-slate-400">
                 <span>Plaza libre</span>
-                <span className="font-mono tabular-nums">{formatEuro(pricePerPlayer)}</span>
+                <span className="tabular-nums whitespace-nowrap">{formatEuro(pricePerPlayer)}</span>
               </div>
             ))}
           </div>
@@ -1180,7 +1180,7 @@ export const SchoolGroupDetailView: React.FC<SchoolGroupDetailViewProps> = ({
           </div>
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Cuota mensual</span>
-            <span className="font-mono font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+            <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
               {formatEuro(group.monthlyFee)} / mes
             </span>
           </div>
@@ -1408,8 +1408,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
         }
         metaLine={
           <>
-            <span className="line-through tabular-nums">{formatEuro(product.price)}</span>
-            <span className="font-mono font-extrabold text-[18px] tabular-nums text-[#0B1A2D] dark:text-white">
+            <span className="line-through tabular-nums whitespace-nowrap">{formatEuro(product.price)}</span>
+            <span className="font-extrabold text-[18px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
               {formatEuro(memberPrice)}
             </span>
           </>

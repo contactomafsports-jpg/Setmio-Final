@@ -199,12 +199,14 @@ const PLAYERS_DIRECTORY: Record<string, PlayerProfileData> = {
 
 interface PlayerPublicProfileViewProps {
   playerId?: string;
+  embedded?: boolean;
   onBack?: () => void;
   onOpenNotifications?: () => void;
 }
 
 export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = ({
   playerId,
+  embedded = false,
   onBack,
   onOpenNotifications,
 }) => {
@@ -242,9 +244,15 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 animate-in fade-in duration-200">
+    <div
+      className={
+        embedded
+          ? 'space-y-4 animate-in fade-in duration-150'
+          : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 animate-in fade-in duration-200'
+      }
+    >
       {/* Top Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div className={`flex flex-wrap items-center justify-between gap-2.5 ${embedded ? '' : 'mb-6'}`}>
         <button
           type="button"
           onClick={handleBack}
@@ -262,41 +270,57 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
               className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold transition cursor-pointer"
             >
               <Bell className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-              <span>Preferencias de Avisos</span>
+              <span>{embedded ? 'Avisos' : 'Preferencias de Avisos'}</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleShare}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] hover:opacity-90 text-xs font-bold transition cursor-pointer"
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+              embedded
+                ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border border-[var(--club-accent)] hover:brightness-95'
+                : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] hover:opacity-90'
+            }`}
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Compartir Ficha</span>
+            <span>{embedded ? 'Compartir' : 'Compartir Ficha'}</span>
           </button>
         </div>
       </div>
 
-      <div className="space-y-8">
+      <div className={embedded ? 'space-y-4' : 'space-y-8'}>
         {/* Hero Card */}
-        <div className="rounded-2xl overflow-hidden bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-border)] p-6 sm:p-8">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8 text-center md:text-left">
+        <div className={`rounded-[20px] overflow-hidden bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-border)] ${embedded ? 'p-4 sm:p-5' : 'p-6 sm:p-8'}`}>
+          <div className={`flex flex-col md:flex-row items-center md:items-start text-center md:text-left ${embedded ? 'gap-4 sm:gap-5' : 'gap-6 sm:gap-8'}`}>
             <div className="relative shrink-0">
               <img
                 src={player.avatarUrl}
                 alt={player.name}
-                className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover border-2 border-[var(--club-accent)]"
+                className={`rounded-2xl object-cover border-2 ${embedded ? 'w-20 h-20 sm:w-24 sm:h-24 border-white/25' : 'w-28 h-28 sm:w-32 sm:h-32 border-[var(--club-accent)]'}`}
               />
               {player.memberNum && isSelf && (
-                <span className="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-mono font-bold text-[10px] tracking-wider uppercase">
+                <span
+                  className={`absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full font-bold text-[10px] tracking-wider uppercase tabular-nums ${
+                    embedded
+                      ? 'bg-white text-[#0B1A2D] border border-white/20'
+                      : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-mono'
+                  }`}
+                >
                   #{player.memberNum}
                 </span>
               )}
             </div>
 
-            <div className="flex-1 space-y-3">
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-mono">
-                <span className="px-2.5 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold tabular-nums">
+            <div className={`flex-1 ${embedded ? 'space-y-2' : 'space-y-3'}`}>
+              <div className={`flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs ${embedded ? '' : 'font-mono'}`}>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full font-bold tabular-nums ${
+                    embedded
+                      ? 'bg-white/14 text-white border border-white/20'
+                      : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] py-1'
+                  }`}
+                >
                   Nivel {formatLevelEs(player.level)}
                 </span>
                 <span className="text-slate-300">·</span>
@@ -305,19 +329,19 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                 <span className="text-[var(--club-emphasis-dark)]">Ficha Federada</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              <h1 className={`${embedded ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'} font-extrabold text-white tracking-tight`}>
                 {player.name}
               </h1>
 
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-5 pt-1 text-xs text-slate-300">
+              <div className={`flex flex-wrap items-center justify-center md:justify-start text-xs text-slate-300 ${embedded ? 'gap-x-4 gap-y-1.5' : 'gap-5 pt-1'}`}>
                 <span className="flex items-center gap-1.5">
-                  <Shield className="w-4 h-4 text-[var(--club-emphasis-dark)]" /> Posición: <strong className="text-white">{player.position}</strong>
+                  <Shield className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" /> Posición: <strong className="text-white">{player.position}</strong>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Activity className="w-4 h-4 text-[var(--club-emphasis-dark)]" /> Mano: <strong className="text-white">{player.hand}</strong>
+                  <Activity className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" /> Mano: <strong className="text-white">{player.hand}</strong>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[var(--club-emphasis-dark)]" /> Pala: <strong className="text-white">{player.racket}</strong>
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" /> Pala: <strong className="text-white">{player.racket}</strong>
                 </span>
               </div>
             </div>
@@ -327,51 +351,57 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
         {/* SELF VIEW */}
         {isSelf && (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between">
+            <div className={`grid grid-cols-1 md:grid-cols-3 ${embedded ? 'gap-3' : 'gap-4'}`}>
+              <div className={`${embedded ? 'p-4' : 'p-5'} rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between`}>
                 <div>
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                  <span className={`text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider block ${embedded ? 'font-semibold' : 'font-mono'}`}>
                     Saldo en Monedero
                   </span>
-                  <div className="text-3xl font-extrabold font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] mt-1">
+                  <div className={`text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] mt-1 whitespace-nowrap ${embedded ? '' : 'font-mono'}`}>
                     {formatEuro(player.balance || 24.50)}
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">Activo para reservas y tienda</span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-100 dark:bg-[#071220] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                  <Wallet className="w-6 h-6" />
+                  <Wallet className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="md:col-span-2 p-5 rounded-2xl bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-border)] flex items-center justify-between">
-                <div className="space-y-1">
-                  <div className="text-xs text-[var(--club-emphasis-dark)] font-mono uppercase tracking-wider flex items-center gap-1.5">
-                    <CreditCard className="w-4 h-4" />
+              <div className={`md:col-span-2 ${embedded ? 'p-4' : 'p-5'} rounded-[20px] bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-border)] flex items-center justify-between gap-3`}>
+                <div className="space-y-1 min-w-0">
+                  <div className={`text-xs text-[var(--club-emphasis-dark)] uppercase tracking-wider flex items-center gap-1.5 ${embedded ? 'font-semibold' : 'font-mono'}`}>
+                    <CreditCard className="w-4 h-4 shrink-0" />
                     <span>Carnet de Socio {currentTenant.shortName || currentTenant.name}</span>
                   </div>
-                  <div className="text-lg font-bold text-white">{player.name}</div>
-                  <div className="text-xs text-slate-300 font-mono tabular-nums">
+                  <div className="text-base sm:text-lg font-bold text-white">{player.name}</div>
+                  <div className={`text-xs text-slate-300 tabular-nums ${embedded ? '' : 'font-mono'}`}>
                     Socio #{player.memberNum} · Temporada 2026
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white text-[#0B1A2D] shrink-0">
+                <div className="p-2 rounded-xl bg-white text-[#0B1A2D] shrink-0">
                   <QrCode className="w-10 h-10" />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <div className={`grid grid-cols-1 md:grid-cols-3 ${embedded ? 'gap-3' : 'gap-4'}`}>
+              <div className={`${embedded ? 'p-4 space-y-2.5' : 'p-5 space-y-3'} rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider ${embedded ? 'font-semibold' : 'font-mono'}`}>
                     Evolución de Nivel
                   </span>
-                  <span className="text-xs font-bold font-mono tabular-nums text-[var(--club-accent-ink)] bg-[var(--club-accent)] px-2.5 py-0.5 rounded-full">
-                    +0.35 pts
+                  <span
+                    className={`text-xs font-bold tabular-nums px-2.5 py-0.5 rounded-full ${
+                      embedded
+                        ? 'bg-[#F5F7F8] text-[#0B1A2D] dark:bg-white/15 dark:text-white border border-[#E5E7EB] dark:border-white/20'
+                        : 'font-mono text-[var(--club-accent-ink)] bg-[var(--club-accent)]'
+                    }`}
+                  >
+                    +0,35 pts
                   </span>
                 </div>
 
-                <div className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
+                <div className={`text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white ${embedded ? '' : 'font-mono'}`}>
                   {formatLevelEs(player.level)}
                 </div>
 
@@ -388,15 +418,15 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+              <div className={`${embedded ? 'p-4 space-y-2.5' : 'p-5 space-y-3'} rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <span className={`text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider ${embedded ? 'font-semibold' : 'font-mono'}`}>
                     Porcentaje de Victorias
                   </span>
                   <Award className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                 </div>
 
-                <div className="text-2xl font-extrabold font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                <div className={`text-2xl font-extrabold tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] ${embedded ? '' : 'font-mono'}`}>
                   {player.winRate}%
                 </div>
 
@@ -404,43 +434,43 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                   <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#071220] overflow-hidden flex">
                     <div className="bg-[var(--club-primary)] dark:bg-[var(--club-accent)] h-full" style={{ width: `${player.winRate}%` }} />
                   </div>
-                  <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                  <div className={`flex justify-between text-[11px] tabular-nums text-slate-500 dark:text-slate-400 ${embedded ? '' : 'font-mono'}`}>
                     <span>{player.matchesWon} Victorias</span>
                     <span>{player.matchesPlayed - player.matchesWon} Derrotas</span>
                   </div>
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+              <div className={`${embedded ? 'p-4 space-y-2.5' : 'p-5 space-y-3'} rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <span className={`text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider ${embedded ? 'font-semibold' : 'font-mono'}`}>
                     Racha Actual
                   </span>
                   <Flame className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                 </div>
 
-                <div className="text-2xl font-extrabold font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                <div className={`text-2xl font-extrabold tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] ${embedded ? '' : 'font-mono'}`}>
                   {player.currentStreak}
                 </div>
 
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Mejor racha de temporada: <strong className="text-[#0B1A2D] dark:text-slate-200 font-mono">{player.bestStreak}</strong>.
+                  Mejor racha de temporada: <strong className={`text-[#0B1A2D] dark:text-slate-200 tabular-nums ${embedded ? '' : 'font-mono'}`}>{player.bestStreak}</strong>.
                 </p>
               </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4">
+            <div className={`${embedded ? 'p-4 space-y-3' : 'p-6 space-y-4'} rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                  <Users className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
+                  <h3 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
                     Compañeros Habituales
                   </h3>
                 </div>
                 <span className="text-xs text-slate-500 dark:text-slate-400">Pulsa sobre un compañero para ver su ficha</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {player.frequentPartners?.map((p) => {
                   const initials = p.name
                     .split(' ')
@@ -453,17 +483,23 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
                       key={p.id}
                       type="button"
                       onClick={() => setActivePlayerId(p.id)}
-                      className="min-h-[60px] p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] border border-slate-200/80 dark:border-[#1A314D] text-left transition flex items-center justify-between group cursor-pointer"
+                      className="min-h-[56px] p-3 rounded-xl bg-slate-50 dark:bg-[#071220] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] border border-slate-200/80 dark:border-[#1A314D] text-left transition flex items-center justify-between group cursor-pointer"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${
+                            embedded
+                              ? 'bg-[var(--club-brand-dark)] text-white dark:bg-[#132A45] dark:text-white dark:border dark:border-[#1A314D]'
+                              : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
+                          }`}
+                        >
                           {initials}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-xs text-[#0B1A2D] dark:text-white truncate">
+                          <div className="font-bold text-xs text-[#0B1A2D] dark:text-white leading-snug">
                             {p.name}
                           </div>
-                          <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          <div className={`text-[11px] tabular-nums text-slate-500 dark:text-slate-400 ${embedded ? '' : 'font-mono'}`}>
                             Nivel {formatLevelEs(p.level)} · {p.matchesTogether} partidos
                           </div>
                         </div>

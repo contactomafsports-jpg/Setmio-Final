@@ -470,7 +470,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
               className={`bg-white dark:bg-[#0E2239] border flex flex-col justify-between transition ${
                 onSelectMatch ? 'cursor-pointer active:scale-[0.99]' : ''
               } ${
-                playerFriendly ? 'rounded-[20px] p-4 sm:p-5 space-y-4' : 'rounded-2xl p-6 space-y-5'
+                playerFriendly ? 'rounded-[20px] p-3.5 sm:p-4 space-y-3' : 'rounded-2xl p-6 space-y-5'
               } ${
                 isPendingMyPayment
                   ? 'border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] ring-1 ring-[var(--club-emphasis-light)]/30 dark:ring-[var(--club-emphasis-dark)]/30'
@@ -516,11 +516,11 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white text-lg">
+                    <span className={`tabular-nums font-extrabold text-[#0B1A2D] dark:text-white text-lg whitespace-nowrap ${playerFriendly ? '' : 'font-mono'}`}>
                       {formatEuro(getMatchPrice(m))}
                     </span>
-                    <span className="block text-[10px] text-slate-500 dark:text-slate-400">
-                      {playerFriendly ? 'por jugador' : '/jugador'}
+                    <span className="block text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      {playerFriendly ? '/ jug.' : '/jugador'}
                     </span>
                   </div>
                 </div>
@@ -547,7 +547,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                 {isPendingMyPayment && (
                   <div className="p-3 rounded-xl bg-[var(--club-accent-tint)] border border-[var(--club-emphasis-light)]/30 dark:border-[var(--club-emphasis-dark)]/30 flex items-center gap-2 text-xs">
                     <AlertCircle className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-[11px] font-mono tabular-nums">
+                    <span className={`font-semibold text-[#0B1A2D] dark:text-white text-[11px] tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>
                       Pago pendiente de tu plaza: {formatEuro(getMatchPrice(m))}
                     </span>
                   </div>
@@ -685,7 +685,7 @@ export const OpenMatchesView: React.FC<OpenMatchesViewProps> = ({
                           }`}
                         >
                           <CreditCard className="w-3.5 h-3.5" />
-                          <span className="font-mono tabular-nums">Pagar ({formatEuro(getMatchPrice(m))})</span>
+                          <span className={`tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'}`}>Pagar ({formatEuro(getMatchPrice(m))})</span>
                         </button>
                       )}
 

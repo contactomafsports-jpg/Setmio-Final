@@ -682,6 +682,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                     {activeCourts.map((court) => {
                       const isSelected = selectedCourt?.id === court.id;
                       const venueLabel = resolveCourtVenue(court.venueId).shortName;
+                      const compactVenueLabel = venueLabel.replace(/^sede\s+/i, '').trim() || venueLabel;
                       return (
                         <button
                           key={court.id}
@@ -694,7 +695,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                             setSelectedCourtId(court.id);
                           }}
                           className={`text-left border transition flex items-center justify-between gap-3 cursor-pointer ${
-                            playerFriendly ? 'min-h-[60px] px-4 py-3 rounded-[16px]' : 'min-h-[68px] p-4 rounded-2xl'
+                            playerFriendly ? 'min-h-[60px] px-3.5 py-3 rounded-[16px]' : 'min-h-[68px] p-4 rounded-2xl'
                           } ${
                             isSelected
                               ? playerFriendly
@@ -703,14 +704,19 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                               : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <div className={`text-[13px] font-bold truncate ${isSelected ? 'text-white' : 'text-[#0B1A2D] dark:text-white'}`}>
+                          <div className="min-w-0 flex-1">
+                            <div className={`text-[13px] font-bold leading-snug ${playerFriendly ? '' : 'truncate'} ${isSelected ? 'text-white' : 'text-[#0B1A2D] dark:text-white'}`}>
                               {court.name}
                             </div>
                             {playerFriendly ? (
-                              <div className={`text-[11px] mt-0.5 truncate ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
-                                {court.surface}
-                                {showVenueUI ? ` · ${venueLabel}` : ''}
+                              <div className={`text-[11px] mt-0.5 leading-snug ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                                <span>{court.surface}</span>
+                                {showVenueUI && (
+                                  <>
+                                    <span aria-hidden="true"> · </span>
+                                    <span className="whitespace-nowrap">{compactVenueLabel}</span>
+                                  </>
+                                )}
                               </div>
                             ) : (
                               <>
@@ -727,10 +733,10 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                             )}
                           </div>
                           <div className="text-right shrink-0">
-                            <div className={`text-[13px] font-mono tabular-nums font-extrabold ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
+                            <div className={`text-[13.5px] tabular-nums font-extrabold whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
                               {formatEuro(playerFriendly ? (court.hourlyRate * multiplier) / 4 : court.hourlyRate * multiplier)}
                             </div>
-                            <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                            <div className={`text-[10.5px] tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
                               {playerFriendly ? '/ jug.' : `${duration} min`}
                             </div>
                           </div>
@@ -836,11 +842,11 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                     <p className="text-xs text-slate-600 dark:text-slate-400">
                       {playerFriendly ? (
                         <>
-                          Pagas ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(pricePerPlayer)}</strong>) y enviaremos un enlace de pago a tus compañeros.
+                          Pagas ahora tu parte (<strong className={`text-[#0B1A2D] dark:text-white tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>{formatEuro(pricePerPlayer)}</strong>) y enviaremos un enlace de pago a tus compañeros.
                         </>
                       ) : (
                         <>
-                          Pagarás ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(pricePerPlayer)}</strong>) y el sistema enviará un enlace de pago al resto de los jugadores.
+                          Pagarás ahora tu parte (<strong className={`text-[#0B1A2D] dark:text-white tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>{formatEuro(pricePerPlayer)}</strong>) y el sistema enviará un enlace de pago al resto de los jugadores.
                         </>
                       )}
                     </p>
@@ -880,7 +886,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                   </div>
                 ) : (
                   <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Pagas la pista completa ahora (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(totalPrice)}</strong>).
+                    Pagas la pista completa ahora (<strong className={`text-[#0B1A2D] dark:text-white tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>{formatEuro(totalPrice)}</strong>).
                   </p>
                 )}
               </div>
@@ -931,11 +937,11 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                 <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] flex justify-between items-baseline">
                   <div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">A pagar hoy</div>
-                    <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+                    <div className={`text-[11px] text-slate-400 tabular-nums ${playerFriendly ? '' : 'font-mono'}`}>
                       {isSplitPayment ? `Total pista: ${formatEuro(totalPrice)}` : 'Pista completa'}
                     </div>
                   </div>
-                  <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                  <div className={`text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'}`}>
                     {formatEuro(isSplitPayment ? pricePerPlayer : totalPrice)}
                   </div>
                 </div>

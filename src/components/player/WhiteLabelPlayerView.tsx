@@ -290,14 +290,26 @@ const PlayerHorizontalScroll: React.FC<{
         }`}
       />
       <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l ${fadeRight} flex items-center justify-end pr-0.5 transition-opacity duration-150 ${
+        className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l ${fadeRight} flex items-center justify-end pr-0.5 transition-opacity duration-150 ${
           canRight ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <span className="w-5 h-5 rounded-full flex items-center justify-center bg-white/95 dark:bg-[#0E2239]/95 border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 shadow-2xs">
-          <ChevronRight className="w-3 h-3 stroke-[2.2]" />
-        </span>
+        <button
+          type="button"
+          tabIndex={canRight ? 0 : -1}
+          aria-hidden={!canRight}
+          aria-label="Ver más sedes"
+          onClick={() => {
+            const el = scrollRef.current;
+            if (!el) return;
+            el.scrollBy({ left: Math.max(160, Math.round(el.clientWidth * 0.65)), behavior: 'smooth' });
+          }}
+          className={`w-6 h-6 rounded-full flex items-center justify-center bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 shadow-xs transition active:scale-95 cursor-pointer ${
+            canRight ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <ChevronRight className="w-3.5 h-3.5 stroke-[2.3]" />
+        </button>
       </div>
     </div>
   );
@@ -923,7 +935,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     <div
       data-club-whitelabel="true"
       style={getClubThemeCssVars(currentTenant.branding)}
-      className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10 transition-colors duration-200 w-full max-w-full overflow-x-hidden"
+      className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-12 transition-colors duration-200 w-full max-w-full overflow-x-hidden"
     >
       {/* Discreet preview chrome bar (outside the player app UI) */}
       <aside
@@ -1303,12 +1315,12 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-4 gap-3 text-center pt-1">
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-3 text-center pt-1">
                 {[
-                  { id: 'academy' as const, icon: GraduationCap, label: pt('nav.school') },
-                  { id: 'shop' as const, icon: ShoppingBag, label: pt('nav.shop') },
-                  { id: 'my-bookings' as const, icon: CalendarCheck, label: pt('nav.myBookings') },
-                  { id: 'tournaments' as const, icon: Trophy, label: pt('nav.tournaments') },
+                  { id: 'academy' as const, icon: GraduationCap, label: pt('nav.school'), ariaLabel: pt('nav.school') },
+                  { id: 'shop' as const, icon: ShoppingBag, label: pt('nav.shop'), ariaLabel: pt('nav.shop') },
+                  { id: 'my-bookings' as const, icon: CalendarCheck, label: pt('nav.myBookings'), ariaLabel: pt('nav.myBookings') },
+                  { id: 'tournaments' as const, icon: Trophy, label: adminLanguage === 'en' ? 'Events' : adminLanguage === 'sv' ? 'Cuper' : 'Torneos', ariaLabel: pt('nav.tournaments') },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
@@ -1316,12 +1328,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() => navigateTab(item.id)}
-                      className="flex flex-col items-center group cursor-pointer select-none min-w-0"
+                      aria-label={item.ariaLabel}
+                      className="flex flex-col items-center group cursor-pointer select-none min-w-0 px-0.5"
                     >
-                      <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-150 group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
-                        <Icon className="w-6 h-6" strokeWidth={1.9} />
+                      <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-150 group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                        <Icon className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={1.9} />
                       </div>
-                      <span className="text-[12px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-1.5 tracking-tight truncate max-w-full">
+                      <span className="text-[11px] sm:text-[12px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-1.5 tracking-tight leading-tight text-center">
                         {item.label}
                       </span>
                     </button>
@@ -1390,38 +1403,38 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0 space-y-1">
-                      <div className="text-[18px] font-extrabold text-white leading-tight truncate">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-[17px] sm:text-[18px] font-extrabold text-white leading-snug">
                         {nextActivity.booking.courtName}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
-                        <span className="font-mono font-semibold text-[var(--club-emphasis-dark)]">
+                        <span className="font-semibold text-[var(--club-emphasis-dark)] tabular-nums">
                           {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
                         </span>
                         {showVenueSelector && (
                           <>
                             <span aria-hidden="true" className="text-white/35">·</span>
-                            <span className="inline-flex items-center gap-1 text-white/85 truncate">
+                            <span className="inline-flex items-center gap-1 text-white/85">
                               <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
-                              <span>{nextActivity.venueLabel}</span>
+                              <span>{shortVenueChipLabel(nextActivity.venueLabel)}</span>
                             </span>
                           </>
                         )}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[20px] font-extrabold font-mono tabular-nums text-white leading-none">
+                      <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
                         {formatMoney(getBookingPerPlayerPrice(nextActivity.booking))}
                       </div>
-                      <div className="text-[11px] text-white/65 mt-1">{pt('home.perPlayer')}</div>
+                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">/ jug.</div>
                     </div>
                   </div>
 
                   <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] text-white/65">{pt('home.pin')}:</span>
-                      <span className="font-mono font-extrabold text-[13px] tabular-nums tracking-wider text-white">
+                      <span className="font-extrabold text-[13px] tabular-nums tracking-wider text-white">
                         {showUpcomingPin ? (nextActivity.booking.accessPin || '4829#') : '••••'}
                       </span>
                       <button
@@ -1493,31 +1506,31 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0 space-y-1">
-                      <div className="text-[18px] font-extrabold text-white leading-tight truncate">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-[17px] sm:text-[18px] font-extrabold text-white leading-snug">
                         {nextActivity.match.courtName}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
-                        <span className="font-mono font-semibold text-[var(--club-emphasis-dark)]">
+                        <span className="font-semibold text-[var(--club-emphasis-dark)] tabular-nums">
                           {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
                         </span>
                         {showVenueSelector && (
                           <>
                             <span aria-hidden="true" className="text-white/35">·</span>
-                            <span className="inline-flex items-center gap-1 text-white/85 truncate">
+                            <span className="inline-flex items-center gap-1 text-white/85">
                               <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
-                              <span>{nextActivity.venueLabel}</span>
+                              <span>{shortVenueChipLabel(nextActivity.venueLabel)}</span>
                             </span>
                           </>
                         )}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[20px] font-extrabold font-mono tabular-nums text-white leading-none">
+                      <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
                         {formatMoney(getMatchPerPlayerPrice(nextActivity.match))}
                       </div>
-                      <div className="text-[11px] text-white/65 mt-1">{pt('home.perPlayer')}</div>
+                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">/ jug.</div>
                     </div>
                   </div>
 
@@ -1618,8 +1631,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         className="p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
                       >
                         <div className="space-y-1 min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] font-bold text-[#0B1A2D] dark:text-white">
-                            <span className="truncate">{match.courtName}</span>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                            <span>{match.courtName}</span>
                             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                             <span className="tabular-nums font-semibold text-[13px]">
                               {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)}
@@ -1630,7 +1643,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               <>
                                 <span className={`inline-flex items-center gap-1 font-semibold ${emphasisTextClass}`}>
                                   <MapPin className="w-3 h-3 shrink-0" />
-                                  <span>{resolveVenueLabel(match.venueId, match.venueShortName, match.venueName)}</span>
+                                  <span>{shortVenueChipLabel(resolveVenueLabel(match.venueId, match.venueShortName, match.venueName))}</span>
                                 </span>
                                 <span aria-hidden="true">·</span>
                               </>
@@ -1640,16 +1653,20 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             <span className={`font-semibold ${emphasisTextClass}`}>
                               {pt(freeSpots === 1 ? 'home.spotsFree' : 'home.spotsFreePlural', { count: freeSpots })}
                             </span>
+                            <span className="sm:hidden" aria-hidden="true">·</span>
+                            <span className="sm:hidden font-bold text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap">
+                              {formatMoney(getMatchPerPlayerPrice(match))} / jug.
+                            </span>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2.5 shrink-0">
                           <div className="text-right leading-tight hidden sm:block">
-                            <span className="block font-mono font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white">
+                            <span className="block font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
                               {formatMoney(getMatchPerPlayerPrice(match))}
                             </span>
-                            <span className="block text-[10.5px] text-[#64748B] dark:text-slate-400">
-                              {pt('home.perPlayer')}
+                            <span className="block text-[10.5px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                              / jug.
                             </span>
                           </div>
                           <button
@@ -1810,7 +1827,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                               <span className={`font-bold ${statusTone}`}>{statusLabel}</span>
                             </div>
-                            <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                            <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
                               {b.courtName}
                             </div>
                             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -1818,22 +1835,22 @@ export const WhiteLabelPlayerView: React.FC = () => {
                                 <>
                                   <span className="inline-flex items-center gap-1">
                                     <MapPin className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{item.venueLabel}</span>
+                                    <span>{shortVenueChipLabel(item.venueLabel)}</span>
                                   </span>
                                   <span aria-hidden="true">·</span>
                                 </>
                               )}
-                              <span className="font-mono">{formatDateTimeDdMmYyyy24h(b.startTime)}</span>
+                              <span className="tabular-nums">{formatDateTimeDdMmYyyy24h(b.startTime)}</span>
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                            <div className="text-right leading-tight">
-                              <span className="block font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
+                            <div className="text-left sm:text-right leading-tight">
+                              <span className="block font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
                                 {formatMoney(getBookingPerPlayerPrice(b))}
                               </span>
-                              <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400">
-                                {pt('bookings.perPlayer')}
+                              <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                                / jug.
                               </span>
                             </div>
                             <button
@@ -1884,7 +1901,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               {statusLabel}
                             </span>
                           </div>
-                          <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                          <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
                             {m.courtName}
                           </div>
                           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -1892,24 +1909,24 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               <>
                                 <span className="inline-flex items-center gap-1">
                                   <MapPin className="w-3.5 h-3.5 shrink-0" />
-                                  <span>{item.venueLabel}</span>
+                                  <span>{shortVenueChipLabel(item.venueLabel)}</span>
                                 </span>
                                 <span aria-hidden="true">·</span>
                               </>
                             )}
-                            <span className="font-mono">{formatDateTimeDdMmYyyy24h(m.startTime)}</span>
+                            <span className="tabular-nums">{formatDateTimeDdMmYyyy24h(m.startTime)}</span>
                             <span aria-hidden="true">·</span>
                             <span>{pt('bookings.playersCount', { count: m.players.length })}</span>
                           </div>
                         </div>
 
                         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                          <div className="text-right leading-tight">
-                            <span className="block font-mono font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white">
+                          <div className="text-left sm:text-right leading-tight">
+                            <span className="block font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
                               {formatMoney(getMatchPerPlayerPrice(m))}
                             </span>
-                            <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400">
-                              {pt('bookings.perPlayer')}
+                            <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                              / jug.
                             </span>
                           </div>
                           <button
@@ -1947,8 +1964,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
         {/* ESCUELA Y CLASES */}
         {!detailRoute && activeTab === 'academy' && (
-          <div className="space-y-5 animate-in fade-in duration-150">
-            <header className="space-y-1">
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <header className="space-y-0.5">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
                 {pt('school.title')}
               </h1>
@@ -1979,12 +1996,12 @@ export const WhiteLabelPlayerView: React.FC = () => {
               }}
               className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D] cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition"
             >
-              <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                <div className="space-y-1">
+              <div className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                <div className="space-y-0.5">
                   <div className={`text-xs font-bold ${emphasisTextClass}`}>
                     {WHITE_LABEL_SCHOOL_GROUP.badge}
                   </div>
-                  <h2 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                     {WHITE_LABEL_SCHOOL_GROUP.title}
                   </h2>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -1992,15 +2009,15 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   </p>
                 </div>
                 <div className="sm:text-right shrink-0">
-                  <div className="text-xs text-[#64748B] dark:text-slate-400">Asistencia</div>
-                  <div className={`text-base font-extrabold font-mono tabular-nums mt-0.5 ${emphasisTextClass}`}>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400">Asistencia</div>
+                  <div className={`text-[15px] font-extrabold tabular-nums mt-0.5 ${emphasisTextClass}`}>
                     {WHITE_LABEL_SCHOOL_GROUP.attended} / {WHITE_LABEL_SCHOOL_GROUP.totalSessions} sesiones
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 sm:px-5 bg-[#F5F7F8]/70 dark:bg-[#071220]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">
+              <div className="px-4 py-3 bg-[#F5F7F8]/70 dark:bg-[#071220]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <p className="text-[#0B1A2D] dark:text-slate-200 leading-snug">
                   <strong>Próxima clase:</strong> {WHITE_LABEL_SCHOOL_GROUP.nextClassWhen}. {WHITE_LABEL_SCHOOL_GROUP.nextClassTopic}
                 </p>
                 <button
@@ -2021,8 +2038,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </div>
             </section>
 
-            <section className="space-y-2.5">
-              <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
+            <section className="space-y-2">
+              <h2 className="text-[14px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
                 Últimas sesiones
               </h2>
               <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
@@ -2033,10 +2050,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     onClick={() =>
                       openDetail({ kind: 'school-session', id: cls.id, origin: 'escuela' })
                     }
-                    className="w-full p-4 flex items-center justify-between gap-3 text-left text-xs hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                      <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
                         {cls.title}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
@@ -2058,9 +2075,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
         {/* TIENDA DEL CLUB */}
         {!detailRoute && activeTab === 'shop' && (
-          <div className="space-y-5 animate-in fade-in duration-150">
-            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <div className="space-y-1">
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5">
+              <div className="space-y-0.5">
                 <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
                   {pt('shop.title')}
                 </h1>
@@ -2073,7 +2090,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </span>
             </header>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
               {clubProducts.map((product) => {
                 const memberPrice = product.price * 0.85;
                 const imgFailed = Boolean(failedProductIds[product.id]);
@@ -2091,14 +2108,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         openDetail({ kind: 'product', id: product.id, origin: 'tienda' });
                       }
                     }}
-                    className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition active:scale-[0.99]"
+                    className="rounded-[18px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition active:scale-[0.99]"
                   >
                     <div>
-                      <div className="aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden flex items-center justify-center">
+                      <div className="aspect-[5/4] sm:aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden flex items-center justify-center">
                         {imgFailed ? (
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#64748B] dark:text-slate-400 px-4 text-center">
-                            <ShoppingBag className="w-7 h-7 opacity-60" />
-                            <span className="text-xs font-semibold line-clamp-1">{product.brand}</span>
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[#64748B] dark:text-slate-400 px-3 text-center">
+                            <ShoppingBag className="w-6 h-6 opacity-60" />
+                            <span className="text-[11px] font-semibold line-clamp-1">{product.brand}</span>
                           </div>
                         ) : (
                           <img
@@ -2112,26 +2129,26 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           />
                         )}
                       </div>
-                      <div className="p-3.5 sm:p-4 space-y-1">
-                        <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                          {product.brand} · {pt(`shop.cat.${product.category}`, undefined, product.category)}
+                      <div className="p-2.5 sm:p-3.5 space-y-1">
+                        <div className="text-[10.5px] sm:text-[11px] font-medium text-[#64748B] dark:text-slate-400 leading-tight">
+                          {product.brand}
                         </div>
-                        <h3 className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 leading-snug">
+                        <h3 className="text-[13px] sm:text-[14px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 leading-snug">
                           {product.name}
                         </h3>
-                        <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 leading-relaxed">
+                        <p className="hidden sm:block text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 leading-snug">
                           {pt(`shop.product.${product.id}.desc`, undefined, product.description)}
                         </p>
                       </div>
                     </div>
 
-                    <div className="px-3.5 sm:px-4 py-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
-                      <div>
-                        <div className="text-[11px] text-[#64748B] dark:text-slate-400 line-through tabular-nums">
-                          {formatMoney(product.price)}
-                        </div>
-                        <div className={`font-mono font-extrabold text-[17px] tabular-nums leading-tight ${emphasisTextClass}`}>
+                    <div className="px-2.5 sm:px-3.5 py-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-1.5 sm:block leading-tight">
+                        <div className={`font-extrabold text-[15px] sm:text-[16px] tabular-nums whitespace-nowrap ${emphasisTextClass}`}>
                           {formatMoney(memberPrice)}
+                        </div>
+                        <div className="text-[10.5px] text-[#64748B] dark:text-slate-400 line-through tabular-nums whitespace-nowrap">
+                          {formatMoney(product.price)}
                         </div>
                       </div>
                       <button
@@ -2145,7 +2162,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             'success'
                           );
                         }}
-                        className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryNavyBtnClass}`}
+                        className={`w-full sm:w-auto min-h-[34px] px-3 sm:px-3.5 rounded-full text-[11px] sm:text-xs font-bold shrink-0 ${secondaryNavyBtnClass}`}
                       >
                         {pt('shop.reserve')}
                       </button>
@@ -2159,9 +2176,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
         {/* COMPETICIONES */}
         {!detailRoute && activeTab === 'tournaments' && (
-          <div className="space-y-5 animate-in fade-in duration-150">
+          <div className="space-y-4 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
                   {pt('tournaments.title')}
                 </h1>
@@ -2199,21 +2216,21 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 ? inProgressTournaments
                 : upcomingTournaments
               ).map((tr) => (
-                <div key={tr.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className={`text-xs font-bold ${emphasisTextClass}`}>
+                <div key={tr.id} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className={`text-[11px] font-bold ${emphasisTextClass}`}>
                       {tournamentFilter === 'inscribed'
                         ? 'Pareja confirmada'
                         : tournamentFilter === 'in_progress'
                         ? 'En juego'
                         : 'Inscripción abierta'}
                     </div>
-                    <h3 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                    <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
                       {tr.title}
                     </h3>
                     <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
                       {tr.dates}
-                      {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)} / jugador` : ''}
+                      {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)} / jug.` : ''}
                     </p>
                   </div>
                   {tournamentFilter === 'upcoming' ? (
@@ -2226,12 +2243,12 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           'success'
                         )
                       }
-                      className={`min-h-[40px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                      className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
                     >
                       Inscribirme
                     </button>
                   ) : (
-                    <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300 shrink-0">
+                    <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300 shrink-0 tabular-nums">
                       Viernes · 19:00
                     </span>
                   )}
@@ -2288,8 +2305,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
         {/* MI ACTIVIDAD (moved off Inicio so Home stays play-first) */}
         {!detailRoute && activeTab === 'stats' && (
-          <div className="space-y-5 animate-in fade-in duration-150">
-            <header className="space-y-1">
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <header className="space-y-0.5">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
                 {pt('activity.title')}
               </h1>
@@ -2299,25 +2316,25 @@ export const WhiteLabelPlayerView: React.FC = () => {
             </header>
 
             <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-              <div className="p-5 flex items-center justify-between gap-4">
+              <div className="p-4 flex items-center justify-between gap-4">
                 <div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400">Nivel actual</div>
-                  <div className={`text-2xl font-extrabold font-mono tabular-nums mt-0.5 ${emphasisTextClass}`}>
+                  <div className={`text-2xl font-extrabold tabular-nums mt-0.5 ${emphasisTextClass}`}>
                     {formatLevel(currentUser.playLevel)}
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-xs text-[#64748B] dark:text-slate-400">Partidos jugados</div>
-                  <div className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white mt-0.5">
+                  <div className="text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5">
                     34
                   </div>
                 </div>
               </div>
 
-              <div className="p-5 space-y-2.5 text-xs">
+              <div className="p-4 space-y-2 text-xs">
                 <div className="flex justify-between items-center">
                   <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Partidos ganados</span>
-                  <span className={`font-mono font-bold tabular-nums ${emphasisTextClass}`}>22 (65%)</span>
+                  <span className={`font-bold tabular-nums ${emphasisTextClass}`}>22 (65%)</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden">
                   <div
@@ -2325,15 +2342,15 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     style={{ width: '65%' }}
                   />
                 </div>
-                <div className="flex justify-between text-[#64748B] dark:text-slate-400 tabular-nums pt-1">
+                <div className="flex justify-between text-[#64748B] dark:text-slate-400 tabular-nums pt-0.5">
                   <span>Posición habitual: Revés</span>
                   <span>Tie-breaks: 8 de 11</span>
                 </div>
               </div>
             </section>
 
-            <section className="space-y-2.5">
-              <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
+            <section className="space-y-2">
+              <h2 className="text-[14px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
                 Últimos partidos
               </h2>
               <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
@@ -2342,10 +2359,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   { rival: 'vs Gómez / Permuy', score: '4-6, 5-7', outcome: 'Derrota' },
                   { rival: 'vs Soto / Díaz', score: '6-2, 6-3', outcome: 'Victoria' },
                 ].map((m, idx) => (
-                  <div key={idx} className="p-4 flex items-center justify-between gap-3 text-xs">
+                  <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white">{m.rival}</div>
-                      <div className="text-xs font-mono tabular-nums text-[#64748B] dark:text-slate-400 mt-0.5">{m.score}</div>
+                      <div className="text-xs tabular-nums text-[#64748B] dark:text-slate-400 mt-0.5">{m.score}</div>
                     </div>
                     <span
                       className={`font-bold shrink-0 ${
@@ -2482,6 +2499,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         {!detailRoute && activeTab === 'profile' && (
           <PlayerPublicProfileView
             playerId="user-player-carlos"
+            embedded
             onBack={() => navigateTab('overview')}
             onOpenNotifications={() => navigateTab('notifications')}
           />
@@ -2493,27 +2511,27 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
       </main>
 
-      {/* Floating Pill Mobile Dock (exact match to Admin PrivateMobileNav, shown on ALL player pages) */}
+      {/* Floating Pill Mobile Dock (active lime pill cleanly nested inside border) */}
       <nav
         aria-label="Navegación inferior"
         className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md lg:hidden pointer-events-none"
       >
-        <div className="pointer-events-auto relative rounded-full bg-[var(--club-brand-dark)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
+        <div className="pointer-events-auto relative overflow-hidden rounded-full bg-[var(--club-brand-dark)]/95 backdrop-blur-md border border-white/[0.18] p-1.5 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
           {/* Sliding active lime pill */}
           <div
             aria-hidden="true"
-            className="absolute inset-1 pointer-events-none grid grid-cols-5"
+            className="absolute inset-1.5 pointer-events-none grid grid-cols-[repeat(5,minmax(0,1fr))]"
           >
             <div
               style={{
                 transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 transform: `translateX(${(isRtl ? -1 : 1) * activeDockIndex * 100}%)`,
               }}
-              className="h-full w-full rounded-full bg-[var(--club-accent)] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none"
+              className="h-full w-full rounded-full bg-[var(--club-accent)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none"
             />
           </div>
 
-          <div className="relative z-10 grid grid-cols-5 items-center">
+          <div className="relative z-10 grid grid-cols-[repeat(5,minmax(0,1fr))] items-center">
             {mobileDockTabs.map((tab, idx) => {
               const Icon = tab.icon;
               const isActive = activeDockIndex === idx;
@@ -2523,17 +2541,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   type="button"
                   onClick={() => navigateTab(tab.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+                  className={`min-h-[44px] px-1 py-1 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 overflow-hidden ${
                     isActive
                       ? 'text-[var(--club-accent-ink)] font-bold'
                       : 'text-white/80 hover:text-white font-medium'
                   }`}
                 >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                      isActive ? 'scale-105' : 'scale-100'
-                    }`}
-                  />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span className="whitespace-nowrap truncate max-w-full">{tab.label}</span>
                 </button>
               );
@@ -2544,17 +2558,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
               onClick={() => setMoreSheetOpen(true)}
               aria-expanded={moreSheetOpen}
               aria-label={pt('nav.moreTitle')}
-              className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+              className={`min-h-[44px] px-1 py-1 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 overflow-hidden ${
                 activeDockIndex === 4
                   ? 'text-[var(--club-accent-ink)] font-bold'
                   : 'text-white/80 hover:text-white font-medium'
               }`}
             >
-              <MoreHorizontal
-                className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                  activeDockIndex === 4 ? 'scale-105' : 'scale-100'
-                }`}
-              />
+              <MoreHorizontal className="w-4 h-4 shrink-0" />
               <span className="whitespace-nowrap">{pt('nav.more')}</span>
             </button>
           </div>

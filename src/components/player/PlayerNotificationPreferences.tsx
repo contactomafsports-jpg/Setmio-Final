@@ -134,7 +134,9 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
   return (
     <form
       onSubmit={handleSave}
-      className="max-w-3xl mx-auto space-y-5 text-[#0B1A2D] dark:text-slate-100 pb-10 animate-in fade-in duration-150"
+      className={`max-w-3xl mx-auto text-[#0B1A2D] dark:text-slate-100 animate-in fade-in duration-150 ${
+        isWhiteLabelPlayerPreview ? 'space-y-4 pb-4' : 'space-y-5 pb-10'
+      }`}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
@@ -150,22 +152,24 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
             </button>
           )}
           <div className="min-w-0">
-            <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white truncate">
+            <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-snug">
               Preferencias de avisos
             </h1>
-            <p className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+            <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 leading-snug">
               {currentTenant.shortName || currentTenant.name} · Elige cómo y qué quieres recibir
             </p>
           </div>
         </div>
 
-        <button
-          type="submit"
-          className={`min-h-[42px] px-5 rounded-full font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98] ${accentBtnClass}`}
-        >
-          <Save className="w-3.5 h-3.5" />
-          <span>Guardar</span>
-        </button>
+        {!isWhiteLabelPlayerPreview && (
+          <button
+            type="submit"
+            className={`min-h-[42px] px-5 rounded-full font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98] ${accentBtnClass}`}
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>Guardar</span>
+          </button>
+        )}
       </div>
 
       {/* Canales */}
@@ -314,7 +318,11 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
       <div className="pt-1 flex justify-end">
         <button
           type="submit"
-          className={`w-full sm:w-auto min-h-[46px] px-6 rounded-full font-bold text-sm transition inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${accentBtnClass}`}
+          className={`w-full sm:w-auto min-h-[46px] px-6 rounded-full font-bold text-sm transition inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
+            isWhiteLabelPlayerPreview
+              ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border border-[var(--club-accent)] hover:brightness-95'
+              : accentBtnClass
+          }`}
         >
           <Save className="w-4 h-4" />
           <span>Guardar preferencias</span>
