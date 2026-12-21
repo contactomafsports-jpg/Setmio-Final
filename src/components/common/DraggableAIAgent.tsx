@@ -60,6 +60,7 @@ export const DraggableAIAgent: React.FC = () => {
   } = useApp();
 
   const isPublicCorporate = isCorporateLanding && currentView === 'public';
+  const isWhiteLabelPublic = !isPublicCorporate && currentView === 'public';
   const [publicLang, setPublicLang] = useState<PublicLanguageCode>(() => {
     if (typeof window === 'undefined') return appLanguage;
     try {
@@ -125,6 +126,7 @@ export const DraggableAIAgent: React.FC = () => {
     }>
   >(() => [{ id: 'player-welcome', sender: 'assistant', text: aiModalCopy.playerWelcome }]);
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 24, y: 88 });
+  const [hasCustomPos, setHasCustomPos] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number }>({
     startX: 0,
@@ -166,6 +168,7 @@ export const DraggableAIAgent: React.FC = () => {
         const parsed = JSON.parse(saved);
         if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
           setPosition(parsed);
+          setHasCustomPos(true);
           dragRef.current.posX = parsed.x;
           dragRef.current.posY = parsed.y;
         }
@@ -308,6 +311,9 @@ export const DraggableAIAgent: React.FC = () => {
 
   const whatsappDivertUrl = `https://wa.me/${cleanPhone}?text=${greeting}`;
 
+  const effectivePos =
+    isWhiteLabelPublic && !hasCustomPos ? { x: 16, y: 16 } : position;
+
   // Touch and Mouse Drag handlers
   const handlePointerDown = (e: React.PointerEvent) => {
     // Only drag from the drag handle or minimized button
@@ -315,8 +321,8 @@ export const DraggableAIAgent: React.FC = () => {
     dragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
-      posX: position.x,
-      posY: position.y,
+      posX: effectivePos.x,
+      posY: effectivePos.y,
     };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -329,6 +335,7 @@ export const DraggableAIAgent: React.FC = () => {
     const newX = Math.max(12, Math.min(window.innerWidth - 70, dragRef.current.posX + deltaX));
     const newY = Math.max(12, Math.min(window.innerHeight - 70, dragRef.current.posY + deltaY));
 
+    setHasCustomPos(true);
     setPosition({ x: newX, y: newY });
   };
 
@@ -337,8 +344,12 @@ export const DraggableAIAgent: React.FC = () => {
     setIsDragging(false);
     (e.target as HTMLElement).releasePointerCapture(e.pointerId);
 
-    // Save to session storage
-    sessionStorage.setItem('setmio_ai_agent_pos', JSON.stringify(position));
+    const moved =
+      Math.abs(e.clientX - dragRef.current.startX) > 3 ||
+      Math.abs(e.clientY - dragRef.current.startY) > 3;
+    if (moved) {
+      sessionStorage.setItem('setmio_ai_agent_pos', JSON.stringify(effectivePos));
+    }
   };
 
   const resolveCorporateReply = (
@@ -694,9 +705,9 @@ export const DraggableAIAgent: React.FC = () => {
             style={{
               ...getClubThemeCssVars(currentTenant.branding),
               position: 'fixed',
-              right: `${position.x}px`,
-              bottom: `${position.y}px`,
-              zIndex: 50,
+              right: `${effectivePos.x}px`,
+              bottom: `calc(${effectivePos.y}px + env(safe-area-inset-bottom, 0px))`,
+              zIndex: 40,
             }}
             className="touch-none select-none transition-shadow"
           >
@@ -707,7 +718,11 @@ export const DraggableAIAgent: React.FC = () => {
             onClick={() => {
               if (!isDragging) setIsOpen(true);
             }}
-            className="group relative flex items-center gap-2 cursor-grab active:cursor-grabbing p-3 sm:px-4 rounded-full bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white shadow-[0_14px_36px_rgba(11,26,45,0.45)] hover:scale-[1.03] transition-all touch-none"
+            className={`group relative flex items-center cursor-grab active:cursor-grabbing rounded-full bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white shadow-[0_12px_28px_rgba(11,26,45,0.38)] hover:scale-[1.03] transition-all touch-none ${
+              isWhiteLabelPublic
+                ? 'w-11 h-11 p-0 justify-center sm:w-auto sm:h-auto sm:gap-2 sm:px-4 sm:py-2.5'
+                : 'gap-2 p-3 sm:px-4'
+            }`}
             title="Arrastra para mover o haz clic para abrir el asistente"
             aria-label="Abrir asistente del club"
           >
@@ -717,7 +732,7 @@ export const DraggableAIAgent: React.FC = () => {
             <span className="hidden sm:inline text-xs font-bold tracking-tight pr-0.5">
               Asistente {currentTenant.shortName}
             </span>
-            <div className="opacity-40 group-hover:opacity-100 transition-opacity">
+            <div className={`${isWhiteLabelPublic ? 'hidden sm:block' : ''} opacity-40 group-hover:opacity-100 transition-opacity`}>
               <Move className="w-3.5 h-3.5 text-slate-300" />
             </div>
           </div>

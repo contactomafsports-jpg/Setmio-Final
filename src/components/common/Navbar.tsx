@@ -24,6 +24,8 @@ import {
   Users,
   Shield,
   LogOut,
+  Home,
+  LayoutGrid,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -346,7 +348,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
 
           <div className="fixed inset-y-0 right-0 z-[10000] h-dvh w-full max-w-sm bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white shadow-2xl flex flex-col overflow-y-auto border-l border-[#E5E7EB] dark:border-[#1A314D]">
             {/* Drawer Header */}
-            <div className="p-5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+            <div className="px-4 py-3.5 sm:px-5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0 sticky top-0 z-10 bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md">
               <div className="flex items-center gap-3 min-w-0">
                 {currentTenant.branding.logoUrl ? (
                   <img
@@ -373,21 +375,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+                className="w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition flex items-center justify-center cursor-pointer shrink-0"
                 aria-label="Cerrar menú"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Navigation Body */}
-            <div className="flex-1 p-5 space-y-5">
+            {/* Unified Scrollable Content — zero empty center void */}
+            <div className="p-4 sm:p-5 space-y-4">
               {/* Primary Reserve CTA */}
               <button
                 type="button"
                 onClick={() => handleNavClick('booking')}
                 style={{ backgroundColor: accentHex, color: accentInk }}
-                className="w-full px-5 py-3.5 rounded-full font-bold text-sm flex items-center justify-between transition hover:opacity-95 cursor-pointer"
+                className="w-full px-5 py-3 rounded-full font-bold text-sm flex items-center justify-between transition hover:opacity-95 active:scale-[0.99] cursor-pointer shadow-xs"
               >
                 <div className="flex items-center gap-3">
                   <Calendar className="w-4 h-4 shrink-0" />
@@ -403,20 +405,20 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                 <ChevronRight className="w-4 h-4 shrink-0" />
               </button>
 
-              {/* Sections */}
-              <div className="space-y-1">
-                <div className="px-2 text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-1.5">
-                  El Club
+              {/* Navigation Card */}
+              <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-2 space-y-0.5">
+                <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
+                  Navegación del club
                 </div>
                 {[
-                  { id: 'home', label: 'Inicio', icon: Sparkles },
-                  { id: 'courts', label: 'Pistas y Tarifas', icon: Sparkles },
+                  { id: 'home', label: 'Inicio', icon: Home },
+                  { id: 'courts', label: 'Pistas y Tarifas', icon: LayoutGrid },
                   { id: 'matches', label: 'Partidos Abiertos Play!', icon: Users },
                   { id: 'academy', label: 'Escuela de Pádel', icon: GraduationCap },
                   { id: 'tournaments', label: 'Torneos y Ligas', icon: Trophy },
                   { id: 'teams', label: 'Equipos del Club', icon: Shield },
                   { id: 'shop', label: 'Tienda Oficial', icon: Store },
-                  { id: 'contact', label: isMultiVenue ? 'Sede y Contacto' : 'Ubicación y Contacto', icon: MapPin },
+                  { id: 'contact', label: showVenueUI ? 'Sedes y Contacto' : 'Ubicación y Contacto', icon: MapPin },
                 ].map((item) => {
                   const Icon = item.icon;
                   const isActive = publicPage === item.id;
@@ -425,116 +427,127 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                       key={item.id}
                       type="button"
                       onClick={() => handleNavClick(item.id as PublicPage)}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                      className={`w-full text-left px-3 py-2.5 rounded-full text-xs flex items-center justify-between transition cursor-pointer ${
                         isActive
-                          ? 'bg-slate-100 dark:bg-white/10 text-[#0B1A2D] dark:text-white font-bold'
-                          : 'text-[#64748B] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 hover:text-[#0B1A2D] dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white font-bold shadow-2xs border border-[#E5E7EB] dark:border-[#1A314D]'
+                          : 'text-[#475569] dark:text-slate-300 font-semibold hover:bg-white/70 dark:hover:bg-white/5 hover:text-[#0B1A2D] dark:hover:text-white border border-transparent'
                       }`}
                     >
-                      <span className="flex items-center gap-2.5">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span>{item.label}</span>
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive
+                              ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                              : 'text-[#64748B] dark:text-slate-400'
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
                       </span>
                       <ChevronRight className="w-4 h-4 opacity-40 shrink-0" />
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Bottom Actions */}
-            <div className="p-5 border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] space-y-3">
-              {/* Theme Mode Switch */}
-              <div className="p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setTheme('light')}
-                  style={theme === 'light' ? { backgroundColor: primaryHex, color: primaryInk } : undefined}
-                  className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    theme === 'light'
-                      ? ''
-                      : 'text-[#64748B] dark:text-slate-400'
-                  }`}
-                >
-                  <Sun className="w-3.5 h-3.5" />
-                  <span>Claro</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme('dark')}
-                  style={theme === 'dark' ? { backgroundColor: accentHex, color: accentInk } : undefined}
-                  className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    theme === 'dark'
-                      ? ''
-                      : 'text-[#64748B] dark:text-slate-400'
-                  }`}
-                >
-                  <Moon className="w-3.5 h-3.5" />
-                  <span>Oscuro</span>
-                </button>
-              </div>
+              {/* Actions Card — directly attached below navigation */}
+              <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 space-y-2.5">
+                <div className="px-0.5 text-[10px] font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
+                  Preferencias y accesos
+                </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenAuth();
-                  }}
-                  className="py-2.5 px-3 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  <span>{currentUser ? 'Mi Cuenta' : 'Acceso Socio'}</span>
-                </button>
+                {/* Theme Mode Switch */}
+                <div className="p-1 rounded-full bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTheme('light')}
+                    style={theme === 'light' ? { backgroundColor: primaryHex, color: primaryInk } : undefined}
+                    className={`flex-1 py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      theme === 'light'
+                        ? ''
+                        : 'text-[#64748B] dark:text-slate-400'
+                    }`}
+                  >
+                    <Sun className="w-3.5 h-3.5" />
+                    <span>Claro</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('dark')}
+                    style={theme === 'dark' ? { backgroundColor: accentHex, color: accentInk } : undefined}
+                    className={`flex-1 py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      theme === 'dark'
+                        ? ''
+                        : 'text-[#64748B] dark:text-slate-400'
+                    }`}
+                  >
+                    <Moon className="w-3.5 h-3.5" />
+                    <span>Oscuro</span>
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    enterWhiteLabelPlayerPreview();
-                  }}
-                  className="py-2.5 px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Área Jugador</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setCurrentView('admin');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  style={{ backgroundColor: primaryHex, color: primaryInk }}
-                  className="flex-1 py-2.5 px-3 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
-                >
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>Panel de Gestión</span>
-                </button>
-
-                {currentUser && (
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
-                      logoutOrExitDemo();
+                      onOpenAuth();
                     }}
-                    className="p-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-rose-600 cursor-pointer"
-                    aria-label="Cerrar sesión"
-                    title="Cerrar sesión"
+                    className="py-2.5 px-3 rounded-full bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85 transition"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <User className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{currentUser ? 'Mi Cuenta' : 'Acceso Socio'}</span>
                   </button>
-                )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      enterWhiteLabelPlayerPreview();
+                    }}
+                    className="py-2.5 px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85 transition"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
+                    <span className="truncate">Área Jugador</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setCurrentView('admin');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    style={{ backgroundColor: primaryHex, color: primaryInk }}
+                    className="flex-1 py-2.5 px-3 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 transition"
+                  >
+                    <Building2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Panel de Gestión</span>
+                  </button>
+
+                  {currentUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        logoutOrExitDemo();
+                      }}
+                      className="p-2.5 rounded-full bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-rose-600 cursor-pointer shrink-0"
+                      aria-label="Cerrar sesión"
+                      title="Cerrar sesión"
+                    >
+                      <LogOut className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="text-center text-[11px] text-[#64748B] flex items-center justify-center gap-1.5 pt-1">
-                <Phone className="w-3 h-3" />
-                <span className="font-mono">{currentTenant.contactPhone}</span>
-                <span>·</span>
+              {/* Compact Contact Line */}
+              <div className="text-center text-[11px] text-[#64748B] dark:text-slate-400 flex items-center justify-center gap-1.5 pt-0.5 pb-2">
+                <Phone className="w-3 h-3 shrink-0" />
+                <span className="tabular-nums font-medium">{currentTenant.contactPhone}</span>
+                <span aria-hidden="true">·</span>
                 <span>{currentTenant.city}</span>
               </div>
             </div>

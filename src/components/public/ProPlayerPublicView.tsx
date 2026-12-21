@@ -28,7 +28,7 @@ export const ProPlayerPublicView: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white dark:bg-[#0B1A2D] space-y-20 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors">
+    <div className="bg-white dark:bg-[#0B1A2D] space-y-12 sm:space-y-16 pb-16 sm:pb-20 text-[#0B1A2D] dark:text-slate-100 transition-colors">
       {/* 1. Athlete Hero */}
       <section className="bg-[var(--club-brand-dark)] text-white py-14 lg:py-20 border-b border-[var(--club-brand-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

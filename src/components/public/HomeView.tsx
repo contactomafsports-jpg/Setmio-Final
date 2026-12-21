@@ -58,7 +58,7 @@ const RevealSection: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 80px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -104,6 +104,10 @@ export const HomeView: React.FC = () => {
   const accentHex = branding?.accentColor || '#B7F229';
   const accentInk = getContrastTextColor(accentHex);
   const fontStack = getClubFontStack(branding?.fontFamily);
+  const eyebrowClass =
+    'text-xs font-bold uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
+  const emphasisIconClass =
+    'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
 
   // Quick availability form state
   const todayIso = new Date().toISOString().split('T')[0];
@@ -382,14 +386,11 @@ export const HomeView: React.FC = () => {
         const courtsSubtitle = isDefaultCourtsSubtitle ? dynamicCourtsSubtitle : rawCourtsMeta.subtitle;
 
         return (
-          <RevealSection key="courts_grid" id="instalaciones" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="space-y-6 mb-10">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                <div className="space-y-2.5 max-w-2xl">
-                  <div
-                    className="text-xs font-bold uppercase tracking-[0.14em]"
-                    style={{ color: accentHex }}
-                  >
+          <RevealSection key="courts_grid" id="instalaciones" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-10 sm:pb-14 scroll-mt-20">
+            <div className="space-y-4 sm:space-y-5 mb-6 sm:mb-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
+                <div className="space-y-2 max-w-2xl">
+                  <div className={eyebrowClass}>
                     {showVenueUI
                       ? selectedVenueObj
                         ? selectedVenueObj.shortName
@@ -524,7 +525,7 @@ export const HomeView: React.FC = () => {
                         </h3>
                         {showVenueUI && (
                           <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                            <MapPin className="w-3 h-3 shrink-0" style={{ color: accentHex }} />
+                            <MapPin className={`w-3 h-3 shrink-0 ${emphasisIconClass}`} />
                             <span className="truncate">{resolveVenueShortLabel(court.venueId, court.venueName)}</span>
                           </div>
                         )}
@@ -544,7 +545,7 @@ export const HomeView: React.FC = () => {
                         className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer"
                       >
                         <span>Reservar</span>
-                        <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                        <ArrowRight className={`w-3.5 h-3.5 ${emphasisIconClass}`} />
                       </button>
                     </div>
                   </article>
@@ -622,11 +623,11 @@ export const HomeView: React.FC = () => {
           <RevealSection
             key="advantages_grid"
             id="ventajas"
-            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
               <div className="max-w-2xl space-y-2">
-                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                <div className={eyebrowClass}>
                   Ventajas del Club
                 </div>
                 <h2
@@ -674,7 +675,7 @@ export const HomeView: React.FC = () => {
                           className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer"
                         >
                           <span>{card.actionLabel}</span>
-                          <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                          <ArrowRight className={`w-3.5 h-3.5 ${emphasisIconClass}`} />
                         </button>
                       </div>
                     </article>
@@ -693,11 +694,12 @@ export const HomeView: React.FC = () => {
           'Grupos reducidos para adultos y menores con metodología estructurada y prueba de nivel previa.',
           'Solicitar Plaza en Escuela'
         );
+        const isSingleCoach = visibleCoaches.length === 1;
         return (
-          <RevealSection key="academy_teaser" id="escuela" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <RevealSection key="academy_teaser" id="escuela" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-6 sm:mb-8">
               <div className="space-y-2 max-w-2xl">
-                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                <div className={eyebrowClass}>
                   Formación & Academia
                 </div>
                 <h2
@@ -720,30 +722,30 @@ export const HomeView: React.FC = () => {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer self-start md:self-auto whitespace-nowrap"
               >
                 <span>{meta.ctaText}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className={`w-3.5 h-3.5 ${emphasisIconClass}`} />
               </button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
               {/* Groups */}
-              <div className="lg:col-span-7 space-y-4">
+              <div className="lg:col-span-7 flex flex-col gap-3.5">
                 {visibleAcademyGroups.map((group) => {
                   const openSpots = Math.max(0, group.maxStudents - group.currentStudents);
                   return (
                     <div
                       key={group.id}
-                      className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4"
                     >
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                          <span className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
                             {group.name}
                           </span>
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
+                          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#475569] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap">
                             {openSpots > 0 ? `${openSpots} plaza libre` : 'Lista de espera'}
                           </span>
                         </div>
-                        <div className="text-xs text-[#64748B] dark:text-slate-400">
+                        <div className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
                           {showVenueUI && (
                             <>
                               <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
@@ -752,16 +754,17 @@ export const HomeView: React.FC = () => {
                               {' · '}
                             </>
                           )}
-                          {group.schedule} · Entrenador: <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{group.coachName}</span>
+                          {group.schedule} · Entrenador:{' '}
+                          <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{group.coachName}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                        <div className="text-right">
-                          <div className="font-mono tabular-nums text-base font-extrabold text-[#0B1A2D] dark:text-white">
+                      <div className="flex items-center justify-between sm:justify-end gap-3.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB]/70 dark:border-[#1A314D] shrink-0">
+                        <div className="text-left sm:text-right leading-tight">
+                          <div className="font-mono tabular-nums text-base font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                             {formatEuro(group.monthlyFee)}
                           </div>
-                          <div className="text-[10px] text-[#64748B]">al mes</div>
+                          <div className="text-[10.5px] text-[#64748B] dark:text-slate-400">al mes</div>
                         </div>
                         <button
                           type="button"
@@ -769,58 +772,162 @@ export const HomeView: React.FC = () => {
                             setPublicPage('academy');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-4 py-2 rounded-full text-xs font-bold bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] hover:opacity-90 active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
                         >
                           <span>Inscribirse</span>
-                          <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       </div>
                     </div>
                   );
                 })}
+
+                {visibleAcademyGroups.length <= 2 && (
+                  <div className="mt-auto p-4 sm:p-5 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239]/70 border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                        Prueba de nivel gratuita de 15 minutos
+                      </div>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
+                        Te ubicamos en el grupo adecuado según tu nivel y disponibilidad semanal.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPublicPage('academy');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-4 py-2 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#CBD5E1] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-85 transition cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
+                    >
+                      <span>Ver horarios y niveles</span>
+                      <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${emphasisIconClass}`} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Coaches Team Card */}
-              <div className="lg:col-span-5 p-6 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  Equipo Técnico Titulado
+              <div className="lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col justify-between gap-4">
+                <div className="space-y-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-slate-300">
+                    Equipo Técnico Titulado
+                  </div>
+
+                  {isSingleCoach ? (
+                    (() => {
+                      const coach = visibleCoaches[0];
+                      const initials = coach.name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2);
+                      return (
+                        <div className="space-y-3.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              {coach.photoUrl ? (
+                                <img
+                                  src={coach.photoUrl}
+                                  alt={coach.name}
+                                  className="w-12 h-12 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
+                                />
+                              ) : (
+                                <div
+                                  className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0"
+                                  style={{ backgroundColor: primaryHex, color: accentHex }}
+                                >
+                                  {initials}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                                  {coach.name}
+                                </div>
+                                <div className="text-xs font-medium text-[#475569] dark:text-slate-300 leading-snug mt-0.5 break-words">
+                                  {coach.roleTitle}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-sm font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                                {formatEuro(coach.hourlyRate)}/h
+                              </div>
+                              <div className="text-[10.5px] text-[#64748B] dark:text-slate-400">Particular</div>
+                            </div>
+                          </div>
+
+                          {coach.bio && (
+                            <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
+                              {coach.bio}
+                            </p>
+                          )}
+
+                          {coach.certification && (
+                            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200 px-3 py-1.5 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] leading-snug">
+                              <GraduationCap className={`w-3.5 h-3.5 shrink-0 ${emphasisIconClass}`} />
+                              <span>{coach.certification}</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="space-y-3.5">
+                      {visibleCoaches.map((coach) => {
+                        const initials = coach.name
+                          .split(' ')
+                          .map((n) => n[0])
+                          .join('')
+                          .slice(0, 2);
+                        return (
+                          <div key={coach.id} className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
+                              <div
+                                className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+                                style={{ backgroundColor: primaryHex, color: accentHex }}
+                              >
+                                {initials}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                                  {coach.name}
+                                </div>
+                                <div className="text-[11.5px] text-[#475569] dark:text-slate-300 leading-snug break-words">
+                                  {showVenueUI
+                                    ? `${resolveVenueShortLabel(coach.venueId, coach.venueName)} · ${coach.roleTitle}`
+                                    : coach.roleTitle}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0 pt-0.5">
+                              <div className="text-xs font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                                {formatEuro(coach.hourlyRate)}/h
+                              </div>
+                              <div className="text-[10px] text-[#64748B] dark:text-slate-400">Particular</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-3.5">
-                  {visibleCoaches.map((coach) => {
-                    const initials = coach.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')
-                      .slice(0, 2);
-                    return (
-                      <div key={coach.id} className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
-                            style={{ backgroundColor: primaryHex, color: accentHex }}
-                          >
-                            {initials}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
-                              {coach.name}
-                            </div>
-                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
-                              {showVenueUI
-                                ? `${resolveVenueShortLabel(coach.venueId, coach.venueName)} · ${coach.roleTitle}`
-                                : coach.roleTitle}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                            {formatEuro(coach.hourlyRate)}/h
-                          </div>
-                          <div className="text-[10px] text-[#64748B]">Particular</div>
-                        </div>
-                      </div>
-                    );
-                  })}
+
+                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium">
+                    Clases individuales y en pareja
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPublicPage('academy');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Consultar</span>
+                    <ArrowRight className={`w-3.5 h-3.5 ${emphasisIconClass}`} />
+                  </button>
                 </div>
               </div>
             </div>
@@ -839,12 +946,12 @@ export const HomeView: React.FC = () => {
           <RevealSection
             key="teams_showcase"
             id="equipos"
-            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  <div className={eyebrowClass}>
                     Ligas Federadas FGP
                   </div>
                   <h2
@@ -918,7 +1025,7 @@ export const HomeView: React.FC = () => {
                         className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer"
                       >
                         <span>Ficha</span>
-                        <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                        <ArrowRight className={`w-3.5 h-3.5 ${emphasisIconClass}`} />
                       </button>
                     </div>
                   </article>
@@ -939,11 +1046,11 @@ export const HomeView: React.FC = () => {
           'Inscribir Pareja'
         );
         return (
-          <RevealSection key="tournaments_banner" id="torneos" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="space-y-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <RevealSection key="tournaments_banner" id="torneos" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+            <div className="space-y-6 sm:space-y-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  <div className={eyebrowClass}>
                     Competición Oficial
                   </div>
                   <h2
@@ -966,7 +1073,7 @@ export const HomeView: React.FC = () => {
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer self-start md:self-auto"
                 >
                   <span>Ver todos los torneos</span>
-                  <ArrowRight className="w-4 h-4" style={{ color: accentHex }} />
+                  <ArrowRight className={`w-4 h-4 ${emphasisIconClass}`} />
                 </button>
               </div>
 
@@ -1017,7 +1124,7 @@ export const HomeView: React.FC = () => {
                             </h3>
                             {showVenueUI && tItem.venueName && (
                               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
-                                <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: accentHex }} />
+                                <MapPin className={`w-3.5 h-3.5 shrink-0 ${emphasisIconClass}`} />
                                 <span>{resolveVenueShortLabel(tItem.venueId, tItem.venueName)}</span>
                               </div>
                             )}
@@ -1111,12 +1218,12 @@ export const HomeView: React.FC = () => {
           <RevealSection
             key="open_matches_preview"
             id="partidos-abiertos"
-            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  <div className={eyebrowClass}>
                     Matchmaking en Tiempo Real
                   </div>
                   <h2
@@ -1181,7 +1288,7 @@ export const HomeView: React.FC = () => {
                           </h3>
                           {showVenueUI && (
                             <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-0.5">
-                              <MapPin className="w-3 h-3 shrink-0" style={{ color: accentHex }} />
+                              <MapPin className={`w-3 h-3 shrink-0 ${emphasisIconClass}`} />
                               <span>{resolveVenueShortLabel(match.venueId, match.venueShortName || match.venueName)}</span>
                             </div>
                           )}
@@ -1227,7 +1334,7 @@ export const HomeView: React.FC = () => {
                           className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer"
                         >
                           <span>{openSlots > 0 ? 'Unirme' : 'Ver detalle'}</span>
-                          <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                          <ArrowRight className={`w-3.5 h-3.5 ${emphasisIconClass}`} />
                         </button>
                       </div>
                     </article>
@@ -1247,10 +1354,10 @@ export const HomeView: React.FC = () => {
           'Ver Todo el Catálogo'
         );
         return (
-          <RevealSection key="featured_products" id="tienda" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+          <RevealSection key="featured_products" id="tienda" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-6 sm:mb-8">
               <div className="space-y-2 max-w-2xl">
-                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                <div className={eyebrowClass}>
                   {showVenueUI ? `Pro Shop · ${concreteVenues.length} Sedes` : `Pro Shop ${currentTenant.city}`}
                 </div>
                 <h2
@@ -1395,7 +1502,7 @@ export const HomeView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer"
               >
                 <span>{meta.ctaText}</span>
-                <ArrowRight className="w-4 h-4" style={{ color: accentHex }} />
+                <ArrowRight className={`w-4 h-4 ${emphasisIconClass}`} />
               </button>
             </div>
           </RevealSection>
@@ -1445,11 +1552,11 @@ export const HomeView: React.FC = () => {
           <RevealSection
             key="rates_table"
             id="tarifas"
-            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
               <div className="max-w-2xl space-y-2">
-                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                <div className={eyebrowClass}>
                   Precios Oficiales
                 </div>
                 <h2
@@ -1562,11 +1669,11 @@ export const HomeView: React.FC = () => {
           ? meta.title.replace(/^Sede\s+y\s+/i, 'Sedes y ')
           : meta.title.replace(/^Sede(\s+en\s+[^y]+)?\s+y\s+/i, 'Ubicación y ');
         return (
-          <RevealSection key="venues_map" id="sede" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
-                <div className="space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+          <RevealSection key="venues_map" id="sede" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+              <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
+                <div className="space-y-2.5">
+                  <div className={eyebrowClass}>
                     Ubicación y Horarios
                   </div>
                   <h2
@@ -1582,10 +1689,10 @@ export const HomeView: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2 text-xs">
                     <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
-                      <Clock className="w-4 h-4" style={{ color: accentHex }} />
+                      <Clock className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span>Horarios de Apertura</span>
                     </div>
                     {currentTenant.settings.openingHours.map((item, idx) => (
@@ -1600,11 +1707,11 @@ export const HomeView: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="p-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
-                      <Car className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                      <Car className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">Parking gratuito</span>
                     </div>
                     <div className="p-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
-                      <Lightbulb className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                      <Lightbulb className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">Acceso inteligente PIN</span>
                     </div>
                   </div>
@@ -1617,73 +1724,83 @@ export const HomeView: React.FC = () => {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity"
                   >
-                    <MapPin className="w-4 h-4" style={{ color: accentHex }} />
+                    <MapPin className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                     <span>Abrir ubicación en Google Maps</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </div>
 
-              {/* Clean Custom Architectural SVG Campus Map (no external tile breakages) */}
-              <div className="lg:col-span-7 rounded-3xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] text-white relative min-h-[340px] flex flex-col justify-between p-6">
+              {/* Clean Refined Architectural Club Map (balanced, no harsh empty grid) */}
+              <div className="lg:col-span-7 rounded-3xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] text-white relative min-h-[250px] sm:min-h-[320px] flex flex-col justify-between p-4 sm:p-6">
                 <svg
-                  viewBox="0 0 640 360"
-                  className="absolute inset-0 w-full h-full opacity-90"
+                  viewBox="0 0 640 320"
+                  preserveAspectRatio="xMidYMid slice"
+                  className="absolute inset-0 w-full h-full"
                   aria-label={
                     showVenueUI
                       ? `Plano de sedes de ${currentTenant.name}`
                       : `Plano de ubicación ${currentTenant.name} en ${currentTenant.city}`
                   }
                 >
-                  <rect width="640" height="360" fill="#0B1A2D" />
-                  {/* Grid roads */}
-                  <g stroke="#1A314D" strokeWidth="1.2">
-                    <line x1="0" y1="80" x2="640" y2="80" />
-                    <line x1="0" y1="160" x2="640" y2="160" />
-                    <line x1="0" y1="240" x2="640" y2="240" />
-                    <line x1="0" y1="310" x2="640" y2="310" />
-                    <line x1="120" y1="0" x2="120" y2="360" />
-                    <line x1="260" y1="0" x2="260" y2="360" />
-                    <line x1="420" y1="0" x2="420" y2="360" />
-                    <line x1="540" y1="0" x2="540" y2="360" />
-                  </g>
-                  {/* Main avenues */}
-                  <path d="M 0 215 Q 240 205 640 220" stroke="#334155" strokeWidth="12" fill="none" />
-                  <path d="M 320 0 L 345 360" stroke="#334155" strokeWidth="10" fill="none" />
-                  {/* Campus block */}
-                  <rect x="275" y="110" width="130" height="82" rx="14" fill="#0E2239" stroke={accentHex} strokeWidth="2" />
-                  {/* Court schematic lines inside campus */}
+                  <defs>
+                    <radialGradient id="clubMapGlow" cx="50%" cy="46%" r="52%">
+                      <stop offset="0%" stopColor={accentHex} stopOpacity="0.18" />
+                      <stop offset="55%" stopColor="#132A45" stopOpacity="0.35" />
+                      <stop offset="100%" stopColor="#071220" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <rect width="640" height="320" fill="#0B1A2D" />
+                  {/* Subtle neighborhood & green zone polygons instead of bare wireframe grid */}
+                  <path d="M 0 0 L 210 0 L 175 130 L 0 110 Z" fill="#0E2239" />
+                  <path d="M 435 0 L 640 0 L 640 165 L 470 140 Z" fill="#0E2239" />
+                  <path d="M 0 215 L 245 205 L 220 320 L 0 320 Z" fill="#0E2239" opacity="0.85" />
+                  <path d="M 405 205 L 640 220 L 640 320 L 380 320 Z" fill="#0E2239" opacity="0.7" />
+                  <rect x="44" y="28" width="96" height="54" rx="18" fill="#123044" opacity="0.65" />
+                  <rect x="505" y="42" width="102" height="62" rx="22" fill="#123044" opacity="0.55" />
+                  <rect width="640" height="320" fill="url(#clubMapGlow)" />
+                  {/* Clean main avenue corridors */}
+                  <path d="M -10 198 Q 220 184 650 202" stroke="#1E3A5A" strokeWidth="14" fill="none" strokeLinecap="round" />
+                  <path d="M -10 198 Q 220 184 650 202" stroke="#334155" strokeWidth="1.5" strokeDasharray="8 10" fill="none" opacity="0.65" />
+                  <path d="M 312 -10 Q 320 150 336 330" stroke="#1E3A5A" strokeWidth="11" fill="none" strokeLinecap="round" />
+                  {/* Club campus pavilion */}
+                  <rect x="242" y="92" width="156" height="92" rx="18" fill="#0E2239" stroke={accentHex} strokeWidth="2" />
                   <g stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" fill="none">
-                    <rect x="288" y="122" width="22" height="26" rx="2" />
-                    <rect x="315" y="122" width="22" height="26" rx="2" />
-                    <rect x="342" y="122" width="22" height="26" rx="2" />
-                    <rect x="369" y="122" width="22" height="26" rx="2" />
-                    <rect x="288" y="154" width="22" height="26" rx="2" />
-                    <rect x="315" y="154" width="22" height="26" rx="2" />
-                    <rect x="342" y="154" width="22" height="26" rx="2" />
-                    <rect x="369" y="154" width="22" height="26" rx="2" />
+                    <rect x="259" y="106" width="26" height="28" rx="3" />
+                    <rect x="292" y="106" width="26" height="28" rx="3" />
+                    <rect x="325" y="106" width="26" height="28" rx="3" />
+                    <rect x="358" y="106" width="26" height="28" rx="3" />
+                    <rect x="259" y="142" width="26" height="28" rx="3" />
+                    <rect x="292" y="142" width="26" height="28" rx="3" />
+                    <rect x="325" y="142" width="26" height="28" rx="3" />
+                    <rect x="358" y="142" width="26" height="28" rx="3" />
                   </g>
                   {/* Route labels */}
-                  <text x="24" y="205" fill="#94A3B8" fontSize="10" fontFamily="monospace">AVDA. DOS PADELISTAS · RÍO DO POZO</text>
-                  <text x="355" y="42" fill="#94A3B8" fontSize="10" fontFamily="monospace">ENLACE AP-9 / AC-112</text>
+                  <text x="22" y="182" fill="#94A3B8" fontSize="9.5" fontFamily="sans-serif" fontWeight="600" letterSpacing="0.06em">
+                    RÍO DO POZO · AVDA. DOS PADELISTAS
+                  </text>
+                  <text x="348" y="54" fill="#94A3B8" fontSize="9.5" fontFamily="sans-serif" fontWeight="600" letterSpacing="0.06em">
+                    ENLACE AP-9 / AC-112
+                  </text>
                   {/* Location beacon */}
-                  <circle cx="340" cy="151" r="24" fill={accentHex} opacity="0.18" />
-                  <circle cx="340" cy="151" r="7" fill={accentHex} />
+                  <circle cx="320" cy="138" r="28" fill={accentHex} opacity="0.16" />
+                  <circle cx="320" cy="138" r="14" fill={accentHex} opacity="0.28" />
+                  <circle cx="320" cy="138" r="6.5" fill={accentHex} />
                 </svg>
 
-                <div className="relative z-10 flex items-center justify-between text-[11px] font-mono text-slate-300">
-                  <span className="px-2.5 py-1 rounded-full bg-[#0E2239]/90 border border-[#1A314D]">
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-200">
+                  <span className="px-2.5 py-1 rounded-full bg-[#071220]/85 backdrop-blur-sm border border-white/15 tabular-nums">
                     43.5245° N · 8.1728° W
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[#0E2239]/90 border border-[#1A314D]">
+                  <span className="px-2.5 py-1 rounded-full bg-[#071220]/85 backdrop-blur-sm border border-white/15">
                     {showVenueUI ? `${concreteVenues.length} sedes · ${currentTenant.region}` : `${currentTenant.city}, ${currentTenant.region}`}
                   </span>
                 </div>
 
-                <div className="relative z-10 p-4 rounded-2xl bg-[#0E2239]/90 backdrop-blur-sm border border-[#1A314D] flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div>
+                <div className="relative z-10 mt-14 sm:mt-16 p-3.5 sm:p-4 rounded-2xl bg-[#071220]/88 backdrop-blur-sm border border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
                     <div className="font-bold text-white">{currentTenant.name}</div>
-                    <div className="text-[11px] text-slate-300">
+                    <div className="text-[11px] text-slate-300 leading-snug">
                       Acceso directo desde AP-9 salida 34 · Zona de aparcamiento en puerta
                     </div>
                   </div>
@@ -1691,7 +1808,7 @@ export const HomeView: React.FC = () => {
                     type="button"
                     onClick={() => handleBookCourt(clubCourts[0]?.id || 'court-1')}
                     style={{ backgroundColor: accentHex, color: accentInk }}
-                    className="px-4 py-2 rounded-full font-bold text-xs whitespace-nowrap cursor-pointer"
+                    className="px-4 py-2 rounded-full font-bold text-xs whitespace-nowrap cursor-pointer hover:opacity-90 transition shrink-0"
                   >
                     Reservar pista
                   </button>
@@ -1712,12 +1829,12 @@ export const HomeView: React.FC = () => {
           <RevealSection
             key="contact_card"
             id="contacto"
-            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-10 sm:py-14 border-y border-[#E5E7EB] dark:border-[#1A314D] scroll-mt-20"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 space-y-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              <div className="lg:col-span-5 space-y-5">
                 <div className="space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  <div className={eyebrowClass}>
                     Atención al Jugador
                   </div>
                   <h2
@@ -1737,7 +1854,7 @@ export const HomeView: React.FC = () => {
                     className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between hover:border-[#0B1A2D]/30 transition"
                   >
                     <span className="flex items-center gap-3">
-                      <Phone className="w-4 h-4" style={{ color: accentHex }} />
+                      <Phone className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span>
                         <strong className="block text-[#0B1A2D] dark:text-white">Teléfono de Recepción</strong>
                         <span className="font-mono text-[#64748B]">{currentTenant.contactPhone}</span>
@@ -1753,7 +1870,7 @@ export const HomeView: React.FC = () => {
                     className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between hover:border-[#0B1A2D]/30 transition"
                   >
                     <span className="flex items-center gap-3">
-                      <MessageCircle className="w-4 h-4" style={{ color: accentHex }} />
+                      <MessageCircle className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                       <span>
                         <strong className="block text-[#0B1A2D] dark:text-white">WhatsApp del Club</strong>
                         <span className="text-[#64748B]">Respuesta directa en horario de apertura</span>
@@ -1763,7 +1880,7 @@ export const HomeView: React.FC = () => {
                   </a>
 
                   <div className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
-                    <Mail className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                    <Mail className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                     <div>
                       <strong className="block text-[#0B1A2D] dark:text-white">Correo Oficial</strong>
                       <span className="font-mono text-[#64748B]">{currentTenant.contactEmail}</span>
@@ -1890,10 +2007,10 @@ export const HomeView: React.FC = () => {
           'Condiciones claras de reserva, cancelación y descuentos para abonados del club.'
         );
         return (
-          <RevealSection key="membership_rules" id="normas" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="space-y-8">
+          <RevealSection key="membership_rules" id="normas" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+            <div className="space-y-6 sm:space-y-8">
               <div className="max-w-2xl space-y-2">
-                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                <div className={eyebrowClass}>
                   Abonos & Políticas
                 </div>
                 <h2
@@ -1907,10 +2024,10 @@ export const HomeView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    <Sparkles className="w-4 h-4" style={{ color: accentHex }} />
+                    <Sparkles className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                     <span>Ventajas de Socio</span>
                   </div>
                   <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
@@ -1926,9 +2043,9 @@ export const HomeView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    <ShieldCheck className="w-4 h-4" style={{ color: accentHex }} />
+                    <ShieldCheck className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                     <span>Política de Cancelación</span>
                   </div>
                   <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
@@ -1942,9 +2059,9 @@ export const HomeView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    <KeyRound className="w-4 h-4" style={{ color: accentHex }} />
+                    <KeyRound className={`w-4 h-4 shrink-0 ${emphasisIconClass}`} />
                     <span>Normativa de Acceso y Uso</span>
                   </div>
                   <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
@@ -1968,9 +2085,9 @@ export const HomeView: React.FC = () => {
           'Todo lo que necesitas saber antes de reservar pista o apuntarte a nuestra escuela.'
         );
         return (
-          <RevealSection key="faq_section" id="faq" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center space-y-2 mb-10">
-              <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+          <RevealSection key="faq_section" id="faq" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 scroll-mt-20">
+            <div className="text-center space-y-2 mb-6 sm:mb-8">
+              <div className={eyebrowClass}>
                 Ayuda Rápida
               </div>
               <h2
@@ -2028,10 +2145,10 @@ export const HomeView: React.FC = () => {
   return (
     <div
       style={getClubThemeCssVars(branding)}
-      className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-20 space-y-20 transition-colors duration-200"
+      className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-8 sm:pb-12 transition-colors duration-200"
     >
-      {/* SECTION 2: FULL-SCREEN HERO */}
-      <section className="relative min-h-[calc(100svh-4rem)] flex flex-col justify-end overflow-hidden bg-[#0B1A2D] text-white">
+      {/* SECTION 2: COMPACT HERO */}
+      <section className="relative min-h-[auto] lg:min-h-[540px] flex flex-col justify-end overflow-hidden bg-[#0B1A2D] text-white">
         {/* Background court photo with subtle CSS scale */}
         <img
           src={heroPhoto}
@@ -2042,14 +2159,14 @@ export const HomeView: React.FC = () => {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(11,26,45,0.42) 0%, rgba(11,26,45,0.68) 52%, rgba(11,26,45,0.95) 100%)',
+              'linear-gradient(180deg, rgba(11,26,45,0.44) 0%, rgba(11,26,45,0.70) 52%, rgba(11,26,45,0.95) 100%)',
           }}
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pb-14 space-y-8">
-          <div className="max-w-3xl space-y-5">
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-8 pb-9 sm:pt-12 sm:pb-14 space-y-5 sm:space-y-7">
+          <div className="max-w-3xl space-y-3.5 sm:space-y-4">
             <div
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em]"
+              className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em]"
               style={{ color: accentHex }}
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -2063,14 +2180,14 @@ export const HomeView: React.FC = () => {
 
             <h1
               style={{ fontFamily: fontStack.heading }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-white text-balance"
+              className="text-[1.95rem] sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-white text-balance"
             >
               {showVenueUI && (!branding.heroTitle || /narón/i.test(branding.heroTitle))
                 ? `Tu red de pistas de pádel en ${currentTenant.region}.`
                 : branding.heroTitle || `Tu club de pádel indoor en ${currentTenant.city}.`}
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
               {!branding.heroSubtitle || /\b\d+\s+pistas\b/i.test(branding.heroSubtitle)
                 ? showVenueUI
                   ? `${clubCourts.length} pistas oficiales (${clubIndoorTotal} cubiertas y ${clubOutdoorTotal} exterior${clubOutdoorTotal === 1 ? '' : 'es'}) en ${concreteVenues.length} sedes con acceso por PIN, partidos Play! y escuela federada.`
@@ -2079,12 +2196,12 @@ export const HomeView: React.FC = () => {
             </p>
 
             {/* Exactly 2 distinct CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => handleBookCourt(clubCourts[0]?.id || 'court-1')}
                 style={{ backgroundColor: accentHex, color: accentInk }}
-                className="min-h-[46px] px-6 py-3 rounded-full font-bold text-sm inline-flex items-center gap-2 transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[46px] px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
               >
                 <Calendar className="w-4 h-4 shrink-0" />
                 <span>{branding.heroPrimaryCta || 'Reservar Pista Ahora'}</span>
@@ -2096,7 +2213,7 @@ export const HomeView: React.FC = () => {
                   setPublicPage('matches');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="min-h-[46px] px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-sm border border-white/30 font-semibold text-white text-sm inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[46px] px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-sm border border-white/30 font-semibold text-white text-xs sm:text-sm inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
               >
                 <Users className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
                 <span>{branding.heroSecondaryCta || 'Partidos Abiertos Play!'}</span>
@@ -2104,47 +2221,54 @@ export const HomeView: React.FC = () => {
             </div>
           </div>
 
-          {/* 3 Clean Metrics Bar — Responsive grid with zero truncation */}
-          <div className="pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 text-xs items-end">
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-bold text-white">
-                {clubCourts.length} pistas{showVenueUI ? ` · ${concreteVenues.length} sedes` : ''}
+          {/* 3 Clean Metrics Bar — Single row on mobile + non-overlapping scroll cue */}
+          <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-6">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-8 flex-1 min-w-0">
+              <div className="min-w-0">
+                <div className="text-[13px] sm:text-xl font-bold text-white leading-tight">
+                  {clubCourts.length} pistas{showVenueUI ? ` · ${concreteVenues.length} sedes` : ''}
+                </div>
+                <div className="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">
+                  {clubIndoorTotal} indoor · {clubOutdoorTotal} ext.
+                </div>
               </div>
-              <div className="text-slate-300 mt-0.5">
-                {clubIndoorTotal} indoor climatizadas, {clubOutdoorTotal} exterior{clubOutdoorTotal === 1 ? '' : 'es'}
+              <div className="min-w-0">
+                <div className="text-[13px] sm:text-xl font-bold leading-tight" style={{ color: accentHex }}>
+                  Escuela
+                </div>
+                <div className="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">
+                  Adultos y menores FEP
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[13px] sm:text-xl font-bold text-white leading-tight">
+                  Competición
+                </div>
+                <div className="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">
+                  Ligas y torneos
+                </div>
               </div>
             </div>
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-bold" style={{ color: accentHex }}>
-                Escuela
-              </div>
-              <div className="text-slate-300 mt-0.5">Adultos y menores con técnicos FEP</div>
-            </div>
-            <div className="min-w-0 flex items-end justify-between gap-3">
-              <div>
-                <div className="text-lg sm:text-xl font-bold text-white">Competición</div>
-                <div className="text-slate-300 mt-0.5">Ligas autonómicas y torneos</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => scrollToAnchor('buscador-rapido')}
-                className="w-10 h-10 rounded-full border border-white/25 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white transition cursor-pointer shrink-0"
-                aria-label="Desplazar hacia disponibilidad"
-                title="Consultar disponibilidad"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollToAnchor('buscador-rapido')}
+              className="self-center sm:self-end w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer shrink-0"
+              aria-label="Desplazar hacia disponibilidad"
+              title="Consultar disponibilidad"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </section>
 
       {/* SECTION 3: BUSCADOR RÁPIDO DE DISPONIBILIDAD + ANCLAS DE MÓDULOS */}
       {isBlockVisible('quick_booking') && (
-        <section id="buscador-rapido" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20 space-y-5">
+        <section id="buscador-rapido" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-8 pb-4 sm:pb-6 relative z-20 space-y-3.5 sm:space-y-4 scroll-mt-20">
           <form
             onSubmit={handleQuickAvailabilitySubmit}
-            className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end text-xs"
+            className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4 items-end text-xs"
           >
             <div className="lg:col-span-3">
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
