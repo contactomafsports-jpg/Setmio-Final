@@ -1732,7 +1732,7 @@ export const HomeView: React.FC = () => {
               </div>
 
               {/* Clean Refined Architectural Club Map (balanced, no harsh empty grid) */}
-              <div className="lg:col-span-7 rounded-3xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] text-white relative min-h-[250px] sm:min-h-[320px] flex flex-col justify-between p-4 sm:p-6">
+              <div className="lg:col-span-7 rounded-3xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] text-white relative min-h-[280px] sm:min-h-[340px] flex flex-col justify-between gap-3 p-4 sm:p-6">
                 <svg
                   viewBox="0 0 640 320"
                   preserveAspectRatio="xMidYMid slice"
@@ -1744,7 +1744,7 @@ export const HomeView: React.FC = () => {
                   }
                 >
                   <defs>
-                    <radialGradient id="clubMapGlow" cx="50%" cy="46%" r="52%">
+                    <radialGradient id="clubMapGlow" cx="50%" cy="48%" r="52%">
                       <stop offset="0%" stopColor={accentHex} stopOpacity="0.18" />
                       <stop offset="55%" stopColor="#132A45" stopOpacity="0.35" />
                       <stop offset="100%" stopColor="#071220" stopOpacity="0" />
@@ -1764,28 +1764,21 @@ export const HomeView: React.FC = () => {
                   <path d="M -10 198 Q 220 184 650 202" stroke="#334155" strokeWidth="1.5" strokeDasharray="8 10" fill="none" opacity="0.65" />
                   <path d="M 312 -10 Q 320 150 336 330" stroke="#1E3A5A" strokeWidth="11" fill="none" strokeLinecap="round" />
                   {/* Club campus pavilion */}
-                  <rect x="242" y="92" width="156" height="92" rx="18" fill="#0E2239" stroke={accentHex} strokeWidth="2" />
+                  <rect x="242" y="100" width="156" height="92" rx="18" fill="#0E2239" stroke={accentHex} strokeWidth="2" />
                   <g stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" fill="none">
-                    <rect x="259" y="106" width="26" height="28" rx="3" />
-                    <rect x="292" y="106" width="26" height="28" rx="3" />
-                    <rect x="325" y="106" width="26" height="28" rx="3" />
-                    <rect x="358" y="106" width="26" height="28" rx="3" />
-                    <rect x="259" y="142" width="26" height="28" rx="3" />
-                    <rect x="292" y="142" width="26" height="28" rx="3" />
-                    <rect x="325" y="142" width="26" height="28" rx="3" />
-                    <rect x="358" y="142" width="26" height="28" rx="3" />
+                    <rect x="259" y="114" width="26" height="28" rx="3" />
+                    <rect x="292" y="114" width="26" height="28" rx="3" />
+                    <rect x="325" y="114" width="26" height="28" rx="3" />
+                    <rect x="358" y="114" width="26" height="28" rx="3" />
+                    <rect x="259" y="150" width="26" height="28" rx="3" />
+                    <rect x="292" y="150" width="26" height="28" rx="3" />
+                    <rect x="325" y="150" width="26" height="28" rx="3" />
+                    <rect x="358" y="150" width="26" height="28" rx="3" />
                   </g>
-                  {/* Route labels */}
-                  <text x="22" y="182" fill="#94A3B8" fontSize="9.5" fontFamily="sans-serif" fontWeight="600" letterSpacing="0.06em">
-                    RÍO DO POZO · AVDA. DOS PADELISTAS
-                  </text>
-                  <text x="348" y="54" fill="#94A3B8" fontSize="9.5" fontFamily="sans-serif" fontWeight="600" letterSpacing="0.06em">
-                    ENLACE AP-9 / AC-112
-                  </text>
                   {/* Location beacon */}
-                  <circle cx="320" cy="138" r="28" fill={accentHex} opacity="0.16" />
-                  <circle cx="320" cy="138" r="14" fill={accentHex} opacity="0.28" />
-                  <circle cx="320" cy="138" r="6.5" fill={accentHex} />
+                  <circle cx="320" cy="146" r="28" fill={accentHex} opacity="0.16" />
+                  <circle cx="320" cy="146" r="14" fill={accentHex} opacity="0.28" />
+                  <circle cx="320" cy="146" r="6.5" fill={accentHex} />
                 </svg>
 
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-200">
@@ -1797,7 +1790,21 @@ export const HomeView: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="relative z-10 mt-14 sm:mt-16 p-3.5 sm:p-4 rounded-2xl bg-[#071220]/88 backdrop-blur-sm border border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+                {/* Unclipped responsive road labels — safely spaced between top pills and bottom card */}
+                <div className="relative z-10 flex-1 min-h-[120px] sm:min-h-[160px] flex flex-col justify-between py-1 pointer-events-none">
+                  <div className="self-end">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-[#0B1A2D]/80 backdrop-blur-sm border border-white/10 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">
+                      ENLACE AP-9 / AC-112
+                    </span>
+                  </div>
+                  <div className="self-start">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-[#0B1A2D]/80 backdrop-blur-sm border border-white/10 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">
+                      RÍO DO POZO · AVD. DOS PADELISTAS
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative z-10 p-3.5 sm:p-4 rounded-2xl bg-[#071220]/88 backdrop-blur-sm border border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
                     <div className="font-bold text-white">{currentTenant.name}</div>
                     <div className="text-[11px] text-slate-300 leading-snug">
