@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import {
@@ -172,6 +172,34 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const [isScoreHidden, setIsScoreHidden] = useState(reservation?.isScoreHiddenInPublicProfile || false);
   const [isScoreSaved, setIsScoreSaved] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!showMoreActions) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowMoreActions(false);
+        moreBtnRef.current?.focus({ preventScroll: true });
+      }
+    };
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (target.closest?.('[data-booking-more-backdrop]')) return;
+      if (moreMenuRef.current && !moreMenuRef.current.contains(target)) {
+        setShowMoreActions(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('click', handleOutsideClick, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('click', handleOutsideClick, true);
+    };
+  }, [showMoreActions]);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isCancelConfirmModalOpen, setIsCancelConfirmModalOpen] = useState(false);
   const [isPlayerEditModalOpen, setIsPlayerEditModalOpen] = useState(false);
@@ -1142,11 +1170,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <span>{rt('rd.footer.edit')}</span>
           </button>
 
-          <div className="relative shrink-0">
+          <div ref={moreMenuRef} className="relative shrink-0">
             <button
+              ref={moreBtnRef}
               type="button"
               onClick={() => setShowMoreActions((v) => !v)}
-              className={`w-12 h-12 min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition cursor-pointer ${
+              aria-expanded={showMoreActions}
+              aria-haspopup="menu"
+              className={`relative z-50 w-12 h-12 min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition cursor-pointer ${
                 showMoreActions
                   ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
                   : 'bg-[#F5F7F8] hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
@@ -1158,12 +1189,38 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
             {showMoreActions && (
               <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowMoreActions(false)} />
-                <div className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs">
+                {variant === 'page' && typeof document !== 'undefined' ? (
+                  createPortal(
+                    <div
+                      data-booking-more-backdrop="true"
+                      className="fixed inset-0 z-20"
+                      aria-hidden="true"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowMoreActions(false);
+                      }}
+                    />,
+                    document.body
+                  )
+                ) : (
+                  <div
+                    data-booking-more-backdrop="true"
+                    className="fixed inset-0 z-40"
+                    aria-hidden="true"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShowMoreActions(false);
+                    }}
+                  />
+                )}
+                <div role="menu" className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs">
                   {!isPast && !isCanceled && (
                     <>
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           setShowMoreActions(false);
                           handleCopyPin();
@@ -1175,6 +1232,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       </button>
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           setShowMoreActions(false);
                           setIsReassigning(true);
@@ -1189,6 +1247,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   {isPaid && (
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         setShowMoreActions(false);
                         handleGoToTPV();
@@ -1201,6 +1260,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   )}
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setShowMoreActions(false);
                       setIsCancelConfirmModalOpen(true);
@@ -1213,6 +1273,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setShowMoreActions(false);
                       setIsDeleteConfirmOpen(true);

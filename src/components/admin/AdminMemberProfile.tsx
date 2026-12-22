@@ -720,13 +720,19 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     : tt('cust.client');
 
   const levelBadgeNode = (
-    <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
+    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap">
       {tt('cust.level', { level: fmtLevel(liveMember.level) })}
     </span>
   );
 
+  const memberBadgeNode = (
+    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1E3A5A] text-[#0B1A2D] dark:text-slate-100 text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap">
+      {memberTypeLabel}
+    </span>
+  );
+
   return (
-    <div className="max-w-4xl mx-auto pt-1 pb-20 sm:pb-16 space-y-6 sm:space-y-7 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="font-sans text-[#0B1A2D] dark:text-slate-100 antialiased pb-20 sm:pb-16">
       <input
         ref={photoInputRef}
         type="file"
@@ -736,85 +742,104 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         aria-label={tt('mp.photoInputAria')}
       />
 
-      <AdminProfileDetailHeader
-        name={liveMember.name}
-        avatarUrl={resolvedAvatarUrl && !avatarImgError ? resolvedAvatarUrl : null}
-        initials={getInitials(liveMember.name)}
-        onAvatarClick={
-          resolvedAvatarUrl && !avatarImgError ? () => setIsPhotoViewerOpen(true) : undefined
-        }
-        onAvatarError={() => setAvatarImgError(true)}
-        avatarAriaLabel={tt('mp.photoViewAria', { name: liveMember.name })}
-        onBack={() => {
-          pendingMemberProfileRestore = null;
-          onBack();
-        }}
-        stickyBadge={levelBadgeNode}
-        roleLine={
-          <>
-            <span>{memberTypeLabel}</span>
-            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
-            {levelBadgeNode}
-            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
-            <span>
-              {posLabel(liveMember.position)} · {handLabel(liveMember.hand, liveMember.name)}
-            </span>
-          </>
-        }
-        metaLine={
-          <>
-            <span className="tabular-nums">{liveMember.phone}</span>
-            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
-            <span className="min-w-0 max-w-full [overflow-wrap:anywhere]">{liveMember.email}</span>
-          </>
-        }
-        actions={[
-          {
-            id: 'new-booking',
-            label: tt('mp.act.newBooking'),
-            icon: Plus,
-            variant: 'primary',
-            onClick: handleCreateBookingForMember,
-          },
-          {
-            id: 'call',
-            label: tt('mp.act.call'),
-            icon: Phone,
-            variant: 'secondary',
-            href: `tel:${cleanPhoneHref}`,
-          },
-          {
-            id: 'whatsapp',
-            label: tt('mp.act.whatsapp'),
-            icon: MessageCircle,
-            variant: 'secondary',
-            href: whatsappUrl,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-          },
-        ]}
-        menuItems={[
-          {
-            id: 'edit-data',
-            label: tt('mp.menu.edit'),
-            icon: Edit3,
-            onClick: handleOpenEditDatos,
-          },
-          {
-            id: 'change-photo',
-            label: tt('mp.menu.photo'),
-            icon: Camera,
-            onClick: () => photoInputRef.current?.click(),
-          },
-          {
-            id: 'view-statement',
-            label: tt('mp.menu.statement'),
-            icon: FileText,
-            onClick: handleOpenExtracto,
-          },
-        ]}
-      />
+      {/* Primera sección: banda superior blanca (claro) / marina (oscuro) sin borde bajo la cabecera */}
+      <div className="-mx-4 -mt-5 sm:-mx-7 sm:-mt-7 lg:-mx-9 lg:-mt-9 px-4 sm:px-7 lg:px-9 pt-1 sm:pt-2 pb-5 sm:pb-6 bg-white dark:bg-[#0E2239]">
+        <div className="max-w-4xl mx-auto">
+          <AdminProfileDetailHeader
+            seamlessSurface={true}
+            name={liveMember.name}
+            avatarUrl={resolvedAvatarUrl && !avatarImgError ? resolvedAvatarUrl : null}
+            initials={getInitials(liveMember.name)}
+            onAvatarClick={
+              resolvedAvatarUrl && !avatarImgError ? () => setIsPhotoViewerOpen(true) : undefined
+            }
+            onAvatarError={() => setAvatarImgError(true)}
+            avatarAriaLabel={tt('mp.photoViewAria', { name: liveMember.name })}
+            onBack={() => {
+              pendingMemberProfileRestore = null;
+              onBack();
+            }}
+            stickyBadge={levelBadgeNode}
+            roleLine={
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {memberBadgeNode}
+                  {levelBadgeNode}
+                </div>
+                <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+                  {posLabel(liveMember.position)} · {handLabel(liveMember.hand, liveMember.name)}
+                </span>
+              </div>
+            }
+            metaLine={
+              <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11.5px] sm:text-[13px] font-medium text-[#475569] dark:text-slate-300 max-w-full">
+                <a
+                  href={`tel:${cleanPhoneHref}`}
+                  className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums hover:text-[#0B1A2D] dark:hover:text-white transition"
+                >
+                  <Phone className="w-3.5 h-3.5 shrink-0 text-[#64748B] dark:text-slate-400" />
+                  <span>{liveMember.phone}</span>
+                </a>
+                <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+                <a
+                  href={`mailto:${liveMember.email}`}
+                  className="inline-flex items-center gap-1 min-w-0 max-w-full [overflow-wrap:anywhere] hover:text-[#0B1A2D] dark:hover:text-white transition"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0 text-[#64748B] dark:text-slate-400" />
+                  <span>{liveMember.email}</span>
+                </a>
+              </div>
+            }
+            actions={[
+              {
+                id: 'new-booking',
+                label: tt('mp.act.newBooking'),
+                icon: Plus,
+                variant: 'primary',
+                onClick: handleCreateBookingForMember,
+              },
+            ]}
+            menuItems={[
+              {
+                id: 'call',
+                label: tt('mp.act.call'),
+                icon: Phone,
+                href: `tel:${cleanPhoneHref}`,
+              },
+              {
+                id: 'whatsapp',
+                label: tt('mp.act.whatsapp'),
+                icon: MessageCircle,
+                href: whatsappUrl,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              },
+              {
+                id: 'edit-data',
+                label: tt('mp.menu.edit'),
+                icon: Edit3,
+                dividerBefore: true,
+                onClick: handleOpenEditDatos,
+              },
+              {
+                id: 'change-photo',
+                label: tt('mp.menu.photo'),
+                icon: Camera,
+                onClick: () => photoInputRef.current?.click(),
+              },
+              {
+                id: 'view-statement',
+                label: tt('mp.menu.statement'),
+                icon: FileText,
+                onClick: handleOpenExtracto,
+              },
+            ]}
+          />
+        </div>
+      </div>
 
+      {/* Segunda sección en adelante: sobre el fondo gris de página */}
+      <div className="max-w-4xl mx-auto pt-5 sm:pt-6 space-y-6 sm:space-y-7">
       {/* Barra resumen unificada */}
       <AdminKPIStrip
         density="compact"
@@ -1789,6 +1814,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           }}
         />
       )}
+      </div>
     </div>
   );
 };

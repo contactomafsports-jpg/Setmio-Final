@@ -147,6 +147,7 @@ interface AdminShellState {
   isBannerPastHeader: boolean;
   backAction: (() => void) | null;
   statusBadge: React.ReactNode | null;
+  seamlessHeaderSurface: boolean;
 }
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'setmio_admin_sidebar_collapsed';
@@ -170,6 +171,7 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   isBannerPastHeader: false,
   backAction: null,
   statusBadge: null,
+  seamlessHeaderSurface: false,
 };
 
 const AdminShellContext = createContext<AdminShellContextValue>({
@@ -403,6 +405,7 @@ export const AdminShellProvider: React.FC<{
         !prev.heroOverlayHeader &&
         !prev.bannerOverlayHeader &&
         !prev.isBannerPastHeader &&
+        !prev.seamlessHeaderSurface &&
         prev.pageArchetypeOverride === null &&
         prev.backAction === null &&
         prev.statusBadge === null &&
@@ -453,6 +456,7 @@ export const AdminShellProvider: React.FC<{
           base.heroOverlayHeader === next.heroOverlayHeader &&
           base.bannerOverlayHeader === next.bannerOverlayHeader &&
           base.isBannerPastHeader === next.isBannerPastHeader &&
+          base.seamlessHeaderSurface === next.seamlessHeaderSurface &&
           (base.backAction === null) === (next.backAction === null) &&
           badgeUnchanged
         ) {
@@ -481,6 +485,7 @@ export const AdminShellProvider: React.FC<{
           !prev.heroOverlayHeader &&
           !prev.bannerOverlayHeader &&
           !prev.isBannerPastHeader &&
+          !prev.seamlessHeaderSurface &&
           prev.pageArchetypeOverride === null &&
           prev.backAction === null &&
           prev.statusBadge === null &&
@@ -534,6 +539,7 @@ export const AdminShellProvider: React.FC<{
       isBannerPastHeader: effectiveState.isBannerPastHeader,
       backAction: effectiveState.backAction,
       statusBadge: effectiveState.statusBadge,
+      seamlessHeaderSurface: effectiveState.seamlessHeaderSurface,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -551,6 +557,7 @@ export const AdminShellProvider: React.FC<{
       effectiveState.isBannerPastHeader,
       effectiveState.backAction,
       effectiveState.statusBadge,
+      effectiveState.seamlessHeaderSurface,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -708,6 +715,7 @@ export interface AdminProfileDetailHeaderProps {
   actions?: AdminProfileDetailActionItem[];
   menuItems?: AdminProfileDetailMenuItem[];
   moreLabel?: string;
+  seamlessSurface?: boolean;
   className?: string;
 }
 
@@ -726,6 +734,7 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
   actions = [],
   menuItems = [],
   moreLabel,
+  seamlessSurface = false,
   className = '',
 }) => {
   const { adminLanguage } = useApp();
@@ -763,13 +772,18 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setMenuOpen(false);
+        menuButtonRef.current?.focus({ preventScroll: true });
+      }
     };
     document.addEventListener('mousedown', handleOutside);
-    window.addEventListener('keydown', handleEsc);
+    window.addEventListener('keydown', handleEsc, true);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('keydown', handleEsc);
+      window.removeEventListener('keydown', handleEsc, true);
     };
   }, [menuOpen]);
 
@@ -781,12 +795,13 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
         backAction: stableBackAction,
         hasEmbeddedDetail: true,
         heroOverlayHeader: false,
+        seamlessHeaderSurface: seamlessSurface,
         pageArchetypeOverride: null,
         statusBadge: stickyBadgeRef.current ?? null,
       },
       owner
     );
-  }, [name, compactTitle, badgeSig, setHeaderSync, stableBackAction, owner]);
+  }, [name, compactTitle, badgeSig, seamlessSurface, setHeaderSync, stableBackAction, owner]);
 
   useLayoutEffect(() => {
     return () => {
@@ -852,8 +867,12 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
   const avatarContainerClass =
     'w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0 shadow-2xs';
 
+  const secondaryPillSurfaceClass = seamlessSurface
+    ? 'bg-[#F5F7F8] dark:bg-[#0B1A2D] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border-[#E5E7EB] dark:border-[#1E3A5A]'
+    : 'bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] border-[#E5E7EB] dark:border-[#1A314D]';
+
   return (
-    <header className={`w-full pt-1 pb-1 flex flex-col items-center text-center ${className}`}>
+    <header className={`w-full ${seamlessSurface ? 'pt-0 pb-0' : 'pt-1 pb-1'} flex flex-col items-center text-center ${className}`}>
       {hasValidAvatar && onAvatarClick ? (
         <button
           type="button"
@@ -872,13 +891,13 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
 
       <h1
         ref={titleTriggerRef}
-        className="mt-3.5 text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center break-words max-w-full"
+        className={`${seamlessSurface ? 'mt-3' : 'mt-3.5'} text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center break-words max-w-full`}
       >
         {name}
       </h1>
 
-      <div className="mt-1.5 space-y-1 max-w-xl mx-auto px-1">
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug">
+      <div className={`${seamlessSurface ? 'mt-2 space-y-1.5' : 'mt-1.5 space-y-1'} max-w-xl mx-auto w-full`}>
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[13px] sm:text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug">
           {roleLine}
         </div>
         {metaLine && (
@@ -889,13 +908,13 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
       </div>
 
       {(actions.length > 0 || menuItems.length > 0) && (
-        <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2 w-full">
+        <div className={`${seamlessSurface ? 'mt-4' : 'mt-4 sm:mt-5'} flex flex-wrap items-center justify-center gap-2 w-full`}>
           {actions.map((act) => {
             const Icon = act.icon;
             const pillClass =
               act.variant === 'primary'
-                ? 'min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap'
-                : 'min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
+                ? 'min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap'
+                : `min-h-[44px] px-4 py-2 rounded-full ${secondaryPillSurfaceClass} text-[#0B1A2D] dark:text-white border text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap`;
 
             if (act.href) {
               return (
@@ -934,7 +953,7 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-label={adminT(adminLanguage, 'dialog.moreOptions')}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+                className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full ${secondaryPillSurfaceClass} text-[#0B1A2D] dark:text-white border text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap`}
               >
                 <MoreHorizontal className="w-4 h-4 shrink-0" />
                 <span>{resolvedMoreLabel}</span>

@@ -51,6 +51,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     isBannerPastHeader,
     backAction,
     statusBadge,
+    seamlessHeaderSurface,
     isSidebarCollapsed,
   } = useAdminShell();
 
@@ -99,6 +100,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     !isBannerOverlayActive || isBannerPastHeader || showCollapsedTitle;
   const isOverlayActive =
     Boolean(heroOverlayHeader) && !bannerOverlayHeader && !showCollapsedTitle;
+  const isSeamlessTopActive = Boolean(seamlessHeaderSurface) && !showCollapsedTitle;
 
   return (
     <header
@@ -109,7 +111,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           ? 'opacity-0 pointer-events-none border-b border-transparent'
           : !isBannerBarOpaque
             ? 'opacity-100 pointer-events-none bg-transparent border-b border-transparent'
-            : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
+            : isSeamlessTopActive
+              ? 'pointer-events-auto opacity-100 bg-white dark:bg-[#0E2239] border-b border-transparent'
+              : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
       }`}
     >
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
@@ -123,7 +127,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 pointer-events-auto ${
                   !isBannerBarOpaque
                     ? 'bg-[#0B1A2D]/75 hover:bg-[#0B1A2D]/90 border border-white/25 text-white backdrop-blur-md shadow-sm'
-                    : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]'
+                    : isSeamlessTopActive
+                      ? 'bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1E3A5A] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45]'
+                      : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]'
                 }`}
                 title={adminT(adminLanguage, 'common.back')}
                 aria-label={adminT(adminLanguage, 'common.back')}
