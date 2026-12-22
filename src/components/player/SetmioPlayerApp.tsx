@@ -1125,7 +1125,13 @@ export const SetmioPlayerApp: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleBack}
-                  aria-label="Volver"
+                  aria-label={
+                    route.kind === 'match_detail' && route.from === 'analisis'
+                      ? 'Volver a Análisis'
+                      : route.kind === 'training_detail' && route.from !== 'inicio'
+                      ? 'Volver a Entrenamientos'
+                      : 'Volver'
+                  }
                   className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4 stroke-[2.2]" />

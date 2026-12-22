@@ -64,7 +64,7 @@ export const SP_CHIP_BASE =
   'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 border transition cursor-pointer select-none tabular-nums';
 
 export const SP_CHIP_ACTIVE =
-  'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]';
+  'bg-[#7C3AED]/12 text-[#7C3AED] border-[#7C3AED]/45 dark:bg-[#B7F229]/15 dark:text-[#B7F229] dark:border-[#B7F229]/55';
 
 export const SP_CHIP_INACTIVE =
   'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:text-[#0B1A2D] dark:hover:text-white';
@@ -1510,6 +1510,12 @@ export const SetmioPlayerAnalysisView: React.FC<SharedViewProps> = ({
     return tags;
   }, [analysisFilters, periodLabel]);
 
+  const hasNonPeriodFilter =
+    analysisFilters.result !== 'all' ||
+    analysisFilters.surface !== 'all' ||
+    analysisFilters.format !== 'all' ||
+    analysisFilters.partner !== 'all';
+
   return (
     <div className="space-y-6 pb-10">
       <PlayerPageHeading
@@ -1577,13 +1583,21 @@ export const SetmioPlayerAnalysisView: React.FC<SharedViewProps> = ({
           <section className={`${SP_CARD} p-5 grid grid-cols-2 lg:grid-cols-4 gap-5`}>
             <div className="space-y-1 min-w-0">
               <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
-                Nivel Setmio
+                {hasNonPeriodFilter
+                  ? 'Variación filtrada'
+                  : analysisFilters.period === 'all'
+                  ? 'Nivel Setmio'
+                  : 'Nivel en el periodo'}
               </div>
               <div className="text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums leading-none">
-                {analysis.levelFormatted}
+                {hasNonPeriodFilter ? analysis.deltaFormatted : analysis.levelFormatted}
               </div>
               <div className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229] tabular-nums">
-                {analysis.deltaFormatted} en este periodo
+                {hasNonPeriodFilter
+                  ? `${analysis.matchesPlayed} ${
+                      analysis.matchesPlayed === 1 ? 'partido filtrado' : 'partidos filtrados'
+                    }`
+                  : `${analysis.deltaFormatted} en este periodo`}
               </div>
             </div>
 

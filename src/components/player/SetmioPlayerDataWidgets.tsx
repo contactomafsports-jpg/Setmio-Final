@@ -40,7 +40,7 @@ export const LevelEvolutionChart: React.FC<{
   const svgHeight = 168;
   const padTop = 34;
   const padBottom = 34;
-  const padX = 28;
+  const padX = 36;
   const stepX = 62;
   const plotHeight = svgHeight - padTop - padBottom;
   const svgWidth = Math.max(320, padX * 2 + Math.max(0, safePoints.length - 1) * stepX);
