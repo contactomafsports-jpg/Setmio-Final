@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   ChevronRight,
+  Circle,
   Copy,
   MoreHorizontal,
   Plus,
@@ -367,7 +369,7 @@ export const TrainingDetailView: React.FC<{
         secondaryMetaLine={`${formatLongDateEs(training.dateIso)} · ${training.timeHm} · ${training.clubName}`}
         primaryAction={{
           label: training.status === 'completed' ? 'Marcar pendiente' : 'Completar sesión',
-          icon: Check,
+          icon: training.status === 'completed' ? RotateCcw : Circle,
           onClick: () => onToggleStatus(training.id),
         }}
         menuItems={[
@@ -1211,9 +1213,20 @@ export const NewTrainingFormPage: React.FC<{
 export const ReserveCourtSecondaryPage: React.FC<{
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   onReserve: (slot: PlayerAvailableSlot) => void;
-}> = ({ titleRef, onReserve }) => (
+  onBack?: () => void;
+}> = ({ titleRef, onReserve, onBack }) => (
   <div className="space-y-5 pb-10">
-    <div className="space-y-1">
+    <div className="space-y-1.5">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Más</span>
+        </button>
+      )}
       <h1
         ref={titleRef}
         className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"

@@ -237,6 +237,7 @@ export const SetmioPlayerApp: React.FC = () => {
   const activePrimaryTab = getPrimaryTabForRoute(route);
   const activeDockIndex = DOCK_ITEMS.findIndex((d) => d.id === activePrimaryTab);
   const isPrincipal = isPrincipalPlayerRoute(route);
+  const showPlayerBars = isPrincipal || route.kind === 'reservar';
 
   const handleBack = useCallback(() => {
     switch (route.kind) {
@@ -683,7 +684,11 @@ export const SetmioPlayerApp: React.FC = () => {
         return <SetmioPlayerMoreView {...sharedProps} />;
       case 'reservar':
         return (
-          <ReserveCourtSecondaryPage titleRef={titleRef} onReserve={handleReserveSlot} />
+          <ReserveCourtSecondaryPage
+            titleRef={titleRef}
+            onReserve={handleReserveSlot}
+            onBack={() => navigate({ kind: 'mas' })}
+          />
         );
       case 'mis_reservas':
         return (
@@ -855,10 +860,19 @@ export const SetmioPlayerApp: React.FC = () => {
               type="button"
               onClick={() => navigate({ kind: 'reservar' })}
               title={isSidebarCollapsed ? 'Reservar pista' : undefined}
+              aria-current={route.kind === 'reservar' ? 'page' : undefined}
               className={`w-full transition cursor-pointer ${
                 isSidebarCollapsed
-                  ? 'h-11 flex items-center justify-center rounded-full text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
-                  : 'px-3.5 py-2.5 rounded-full flex items-center gap-3 text-xs font-semibold text-[#64748B] dark:text-slate-400 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-white'
+                  ? `h-11 flex items-center justify-center rounded-full ${
+                      route.kind === 'reservar'
+                        ? 'bg-[#7C3AED]/10 text-[#7C3AED] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                        : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
+                    }`
+                  : `px-3.5 py-2.5 rounded-full flex items-center gap-3 text-xs font-semibold ${
+                      route.kind === 'reservar'
+                        ? 'bg-[#7C3AED]/10 text-[#7C3AED] dark:bg-[#B7F229]/15 dark:text-[#B7F229] font-bold'
+                        : 'text-[#64748B] dark:text-slate-400 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-white'
+                    }`
               }`}
             >
               <Calendar className="w-4 h-4 shrink-0" />
@@ -919,7 +933,7 @@ export const SetmioPlayerApp: React.FC = () => {
           className="sticky top-0 z-40 h-14 min-h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shrink-0"
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            {isPrincipal ? (
+            {showPlayerBars ? (
               !isTitleCollapsed ? (
                 <button
                   type="button"
@@ -953,7 +967,7 @@ export const SetmioPlayerApp: React.FC = () => {
             )}
           </div>
 
-          {isPrincipal && (
+          {showPlayerBars && (
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <NotificationsPopover variant="player" />
               <UserProfileDropdown
@@ -968,7 +982,7 @@ export const SetmioPlayerApp: React.FC = () => {
         {/* CONTENT */}
         <main
           className={`flex-1 min-w-0 w-full max-w-5xl mx-auto px-4 py-5 sm:px-7 sm:py-7 ${
-            isPrincipal ? 'pb-28 md:pb-12' : 'pb-12'
+            showPlayerBars ? 'pb-28 md:pb-12' : 'pb-12'
           }`}
         >
           {renderContent()}
@@ -976,7 +990,7 @@ export const SetmioPlayerApp: React.FC = () => {
       </div>
 
       {/* FLOATING MOBILE PILL DOCK (exact match to PrivateMobileNav geometry) */}
-      {isPrincipal && (
+      {showPlayerBars && (
         <nav
           aria-label="Navegación Setmio Player"
           className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md md:hidden pointer-events-none"

@@ -1667,6 +1667,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  // 4. Tema propio de Setmio Player independiente (/app)
+  const [playerTheme, setPlayerThemeState] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('setmio_player_theme') as ThemeMode;
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      return 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  const setPlayerTheme = useCallback((mode: ThemeMode) => {
+    setPlayerThemeState(mode);
+    try {
+      localStorage.setItem('setmio_player_theme', mode);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   // Language state synchronized with i18n
   const normalizeSupportedLanguage = (code?: string | null): SupportedLanguage | null => {
     if (!code) return null;
@@ -2371,11 +2391,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [allVenues, currentTenant.contactEmail, currentTenant.contactPhone, currentTenant.settings, selectedVenue]
   );
 
+  const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState<boolean>(
+    () =>
+      initialRoute.view === 'player' &&
+      'isWhiteLabelPlayer' in initialRoute &&
+      Boolean(initialRoute.isWhiteLabelPlayer)
+  );
+
   // --- AISLAMIENTO DE TEMA SEGÚN ENTORNO ---
   const isInternalThemeView =
     currentView === 'admin' || currentView === 'hq' || currentView === 'coach';
+  const isStandaloneSetmioPlayerView =
+    currentView === 'player' && !isWhiteLabelPlayerPreview;
 
-  const theme: ThemeMode = isInternalThemeView
+  const theme: ThemeMode = isStandaloneSetmioPlayerView
+    ? playerTheme
+    : isInternalThemeView
     ? adminTheme
     : isCorporateLanding
     ? corporateTheme
@@ -2383,6 +2414,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setTheme = useCallback(
     (mode: ThemeMode) => {
+      if (isStandaloneSetmioPlayerView) {
+        setPlayerTheme(mode);
+        return;
+      }
       if (isCorporateLanding && !isInternalThemeView) {
         setCorporateTheme(mode);
         return;
@@ -2392,10 +2427,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminTheme(mode);
       setClubTheme(mode);
     },
-    [isInternalThemeView, isCorporateLanding, setAdminTheme, setCorporateTheme, setClubTheme]
+    [
+      isStandaloneSetmioPlayerView,
+      isInternalThemeView,
+      isCorporateLanding,
+      setPlayerTheme,
+      setAdminTheme,
+      setCorporateTheme,
+      setClubTheme,
+    ]
   );
 
   const toggleTheme = useCallback(() => {
+    if (isStandaloneSetmioPlayerView) {
+      const isCurrentlyDark =
+        playerTheme === 'dark' ||
+        (playerTheme === 'system' &&
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+      setPlayerTheme(isCurrentlyDark ? 'light' : 'dark');
+      return;
+    }
     if (isCorporateLanding && !isInternalThemeView) {
       toggleCorporateTheme();
       return;
@@ -2410,6 +2462,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAdminTheme(next);
     setClubTheme(next);
   }, [
+    isStandaloneSetmioPlayerView,
+    playerTheme,
+    setPlayerTheme,
     isInternalThemeView,
     isCorporateLanding,
     adminTheme,
@@ -2423,7 +2478,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const root = document.documentElement;
 
-    const activeMode = isInternalThemeView
+    const activeMode = isStandaloneSetmioPlayerView
+      ? playerTheme
+      : isInternalThemeView
       ? adminTheme
       : isCorporateLanding
       ? corporateTheme
@@ -2445,7 +2502,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         root.classList.add('light');
       }
     }
-  }, [isInternalThemeView, isCorporateLanding, adminTheme, corporateTheme, clubTheme]);
+  }, [
+    isStandaloneSetmioPlayerView,
+    playerTheme,
+    isInternalThemeView,
+    isCorporateLanding,
+    adminTheme,
+    corporateTheme,
+    clubTheme,
+  ]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -2684,13 +2749,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cleanRecoveryUrlPath();
     }
   }, [initialRecovery.hasError]);
-
-  const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState<boolean>(
-    () =>
-      initialRoute.view === 'player' &&
-      'isWhiteLabelPlayer' in initialRoute &&
-      Boolean(initialRoute.isWhiteLabelPlayer)
-  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -4141,8 +4199,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? 'dark'
             : 'light'
           : currentActiveMode;
-      setAdminTheme(preservedTheme);
-      setClubTheme(preservedTheme);
+      if (demoId === 'setmio_player') {
+        try {
+          if (!localStorage.getItem('setmio_player_theme')) {
+            setPlayerTheme(preservedTheme);
+          }
+        } catch {
+          // Ignore storage issues
+        }
+      } else {
+        setAdminTheme(preservedTheme);
+        setClubTheme(preservedTheme);
+      }
 
       setIsCorporateLanding(false);
       setSelectedBookingId(null);
@@ -4290,6 +4358,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clubTheme,
       setAdminTheme,
       setClubTheme,
+      setPlayerTheme,
     ]
   );
 

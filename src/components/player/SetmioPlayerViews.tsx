@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRight,
   Calendar,
   Check,
+  ChevronLeft,
   ChevronRight,
+  Circle,
   Dumbbell,
   Flame,
   Plus,
@@ -93,17 +95,100 @@ export const PlayerAvatar: React.FC<{
   );
 };
 
+export const ScrollableChipRow: React.FC<{
+  children: React.ReactNode;
+  ariaLabel?: string;
+}> = ({ children, ariaLabel = 'Filtros' }) => {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScroll();
+    const raf = requestAnimationFrame(updateScroll);
+    window.addEventListener('resize', updateScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateScroll);
+    };
+  }, [updateScroll, children]);
+
+  const scrollByDir = (dir: -1 | 1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 180, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="relative">
+      <div
+        ref={scrollerRef}
+        onScroll={updateScroll}
+        role="group"
+        aria-label={ariaLabel}
+        className={`flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 scroll-smooth ${
+          canScrollRight ? 'pr-9' : ''
+        } ${canScrollLeft ? 'pl-9' : ''}`}
+      >
+        {children}
+      </div>
+
+      {canScrollLeft && (
+        <div className="absolute left-0 top-0 bottom-1 flex items-center bg-gradient-to-r from-[#F5F7F8] via-[#F5F7F8]/95 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95 pr-3">
+          <button
+            type="button"
+            onClick={() => scrollByDir(-1)}
+            aria-label="Ver filtros anteriores"
+            className="w-7 h-7 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center shadow-xs cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {canScrollRight && (
+        <div className="absolute right-0 top-0 bottom-1 flex items-center bg-gradient-to-l from-[#F5F7F8] via-[#F5F7F8]/95 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95 pl-3">
+          <button
+            type="button"
+            onClick={() => scrollByDir(1)}
+            aria-label="Ver más filtros"
+            className="w-7 h-7 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center shadow-xs cursor-pointer"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const PlayerPageHeading: React.FC<{
   title: string;
   subtitle?: string;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   rightSlot?: React.ReactNode;
-}> = ({ title, subtitle, titleRef, rightSlot }) => (
-  <div className="flex items-start justify-between gap-3">
+  stackActionsOnMobile?: boolean;
+}> = ({ title, subtitle, titleRef, rightSlot, stackActionsOnMobile = false }) => (
+  <div
+    className={
+      stackActionsOnMobile
+        ? 'flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3'
+        : 'flex items-start justify-between gap-3'
+    }
+  >
     <div className="min-w-0 flex-1 space-y-1">
       <h1
         ref={titleRef}
-        className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words"
+        className={`text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white ${
+          stackActionsOnMobile ? 'whitespace-nowrap' : 'break-words'
+        }`}
       >
         {title}
       </h1>
@@ -113,7 +198,15 @@ export const PlayerPageHeading: React.FC<{
         </p>
       )}
     </div>
-    {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
+    {rightSlot && (
+      <div
+        className={`shrink-0 flex items-center gap-2 ${
+          stackActionsOnMobile ? 'self-start sm:self-auto' : ''
+        }`}
+      >
+        {rightSlot}
+      </div>
+    )}
   </div>
 );
 
@@ -289,8 +382,8 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
                 onClick={() => onToggleTrainingDone(stats.upcomingTraining!.id)}
                 className="min-h-[38px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 cursor-pointer transition"
               >
-                <Check className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#B7F229]" />
-                <span>Marcar hecho</span>
+                <Circle className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#B7F229]" />
+                <span>Marcar hecha</span>
               </button>
 
               <button
@@ -522,7 +615,7 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
             {stats.goldenPointPct}%
           </div>
           <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-            Racha: {stats.currentStreakLabel}
+            {stats.currentStreakLabel}
           </div>
         </div>
       </section>
@@ -555,8 +648,8 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
         </div>
       </section>
 
-      {/* Filtros interactivos */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Filtros interactivos con indicador de desplazamiento */}
+      <ScrollableChipRow ariaLabel="Filtrar partidos">
         {(
           [
             { id: 'all', label: `Todos (${stats.matchesPlayed})` },
@@ -574,7 +667,7 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
             {item.label}
           </button>
         ))}
-      </div>
+      </ScrollableChipRow>
 
       {/* Lista de partidos */}
       {filteredMatches.length === 0 ? (
@@ -665,11 +758,22 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
   const [filter, setFilter] = useState<'all' | 'scheduled' | 'completed' | 'missed'>('all');
 
   const filtered = useMemo(() => {
-    const sorted = [...state.trainings].sort((a, b) =>
-      `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`)
-    );
-    if (filter === 'all') return sorted;
-    return sorted.filter((t) => t.status === filter);
+    const compareAsc = (a: PlayerTrainingItem, b: PlayerTrainingItem) =>
+      `${a.dateIso}T${a.timeHm}`.localeCompare(`${b.dateIso}T${b.timeHm}`);
+    const compareDesc = (a: PlayerTrainingItem, b: PlayerTrainingItem) =>
+      `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`);
+
+    if (filter === 'scheduled') {
+      return state.trainings.filter((t) => t.status === 'scheduled').sort(compareAsc);
+    }
+    if (filter === 'completed' || filter === 'missed') {
+      return state.trainings.filter((t) => t.status === filter).sort(compareDesc);
+    }
+    // En "Todas": próximas en orden cronológico ascendente (más cercana primero),
+    // seguidas del historial pasado de la más reciente a la más antigua.
+    const upcoming = state.trainings.filter((t) => t.status === 'scheduled').sort(compareAsc);
+    const past = state.trainings.filter((t) => t.status !== 'scheduled').sort(compareDesc);
+    return [...upcoming, ...past];
   }, [state.trainings, filter]);
 
   const statusText = (s: PlayerTrainingItem['status']) =>
@@ -681,6 +785,7 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
         title="Entrenamientos"
         subtitle={`Asistencia ${stats.attendancePct}% · ${stats.trainingsCompleted} completadas · ${stats.trainingsScheduled} próximas`}
         titleRef={titleRef}
+        stackActionsOnMobile
         rightSlot={
           <>
             <button
@@ -726,8 +831,8 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
         </div>
       </section>
 
-      {/* Filtros */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Filtros con indicador de desplazamiento */}
+      <ScrollableChipRow ariaLabel="Filtrar entrenamientos">
         {(
           [
             { id: 'all', label: `Todas (${stats.trainingsTotal})` },
@@ -745,7 +850,7 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
             {item.label}
           </button>
         ))}
-      </div>
+      </ScrollableChipRow>
 
       {/* Lista de sesiones */}
       {filtered.length === 0 ? (
@@ -815,13 +920,27 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
                     e.stopPropagation();
                     onToggleTrainingDone(item.id);
                   }}
-                  className={`min-h-[36px] px-3 rounded-full text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap border ${
+                  aria-label={
                     item.status === 'completed'
-                      ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                      ? 'Sesión completada. Pulsar para marcar pendiente'
+                      : 'Marcar sesión como completada'
+                  }
+                  title={
+                    item.status === 'completed'
+                      ? 'Marcar como pendiente'
+                      : 'Marcar como completada'
+                  }
+                  className={`min-h-[36px] min-w-[36px] px-2.5 sm:px-3 rounded-full text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap border ${
+                    item.status === 'completed'
+                      ? 'bg-[#7C3AED]/10 dark:bg-[#B7F229]/15 border-[#7C3AED]/30 dark:border-[#B7F229]/40 text-[#7C3AED] dark:text-[#B7F229]'
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:border-[#7C3AED] dark:hover:border-[#B7F229]'
                   }`}
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  {item.status === 'completed' ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
+                  )}
                   <span className="hidden sm:inline">
                     {item.status === 'completed' ? 'Hecha' : 'Completar'}
                   </span>
@@ -873,8 +992,8 @@ export const SetmioPlayerAnalysisView: React.FC<SharedViewProps> = ({
         }
       />
 
-      {/* Filtros */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Filtros con indicador de desplazamiento */}
+      <ScrollableChipRow ariaLabel="Filtrar análisis">
         {(
           [
             { id: 'all', label: 'Todo' },
@@ -892,7 +1011,7 @@ export const SetmioPlayerAnalysisView: React.FC<SharedViewProps> = ({
             {item.label}
           </button>
         ))}
-      </div>
+      </ScrollableChipRow>
 
       {/* Claves tácticas */}
       <section className="space-y-3">

@@ -390,7 +390,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       imageUrl: '/media/cap-coach-session.jpg',
       notes: 'Priorizar peso hacia adelante y colocación al ángulo de cristal.',
       drills: [
-        { id: 'd-1', label: 'Calentamiento cruzado de derechas (10 min)', done: true },
+        { id: 'd-1', label: 'Calentamiento cruzado de derechas (10 min)', done: false },
         { id: 'd-2', label: 'Bandeja a reja con recuperación al centro (20 min)', done: false },
         { id: 'd-3', label: 'Puntos condicionados desde globo corto (20 min)', done: false },
         { id: 'd-4', label: 'Descarga y revisión de vídeo (10 min)', done: false },
@@ -801,9 +801,9 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
   }
   const currentStreakLabel =
     currentStreakType === 'win'
-      ? `${currentStreakCount} ${currentStreakCount === 1 ? 'victoria' : 'victorias'}`
+      ? `Racha: ${currentStreakCount} ${currentStreakCount === 1 ? 'victoria' : 'victorias'}`
       : currentStreakType === 'loss'
-      ? `${currentStreakCount} ${currentStreakCount === 1 ? 'derrota' : 'derrotas'}`
+      ? `Racha: ${currentStreakCount} ${currentStreakCount === 1 ? 'derrota' : 'derrotas'}`
       : 'Sin racha';
 
   // Trainings & attendance strictly derived from past/closed trainings (completed + missed)

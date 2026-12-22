@@ -817,6 +817,12 @@ export function App() {
         setCurrentView('player');
         return;
       }
+      if (pathname === '/app' || pathname.startsWith('/app/')) {
+        setIsCorporateLanding(false);
+        setIsWhiteLabelPlayerPreview(false);
+        setCurrentView('player');
+        return;
+      }
 
       const legacyTarget = legacySolutionRedirects[normalizedPath];
       if (legacyTarget) {
