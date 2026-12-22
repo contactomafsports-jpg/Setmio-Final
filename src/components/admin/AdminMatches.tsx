@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch, OpenMatchSlotRequest } from '../../types/database';
 import { INITIAL_OPEN_MATCHES } from '../../data/initialData';
@@ -190,6 +191,34 @@ export const AdminMatches: React.FC = () => {
   const [selectedMatchForAdd, setSelectedMatchForAdd] = useState<OpenMatch | null>(null);
   const [selectedMatchForDetail, setSelectedMatchForDetail] = useState<OpenMatch | null>(null);
   const [showMatchMoreActions, setShowMatchMoreActions] = useState(false);
+  const matchMoreMenuRef = useRef<HTMLDivElement>(null);
+  const matchMoreBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!showMatchMoreActions) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowMatchMoreActions(false);
+        matchMoreBtnRef.current?.focus({ preventScroll: true });
+      }
+    };
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (target.closest?.('[data-match-more-backdrop]')) return;
+      if (matchMoreMenuRef.current && !matchMoreMenuRef.current.contains(target)) {
+        setShowMatchMoreActions(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('click', handleOutsideClick, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('click', handleOutsideClick, true);
+    };
+  }, [showMatchMoreActions]);
   const [slotRequestTargetMatch, setSlotRequestTargetMatch] = useState<OpenMatch | null>(null);
   const [editingMatch, setEditingMatch] = useState<OpenMatch | null>(null);
   const [matchToDelete, setMatchToDelete] = useState<OpenMatch | null>(null);
@@ -1748,7 +1777,7 @@ export const AdminMatches: React.FC = () => {
                 <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {mt('matches.detail.levelReqs', { count: matchDetailRequests.length })}
+                      {mt('matches.detail.levelReqs', { count: resolvedRequests.length })}
                     </span>
                     {!isMatchFull && (
                       <button
@@ -1858,8 +1887,9 @@ export const AdminMatches: React.FC = () => {
                     <span>{mt('rd.footer.edit')}</span>
                   </button>
 
-                  <div className="relative shrink-0">
+                  <div ref={matchMoreMenuRef} className="relative shrink-0">
                     <button
+                      ref={matchMoreBtnRef}
                       type="button"
                       onClick={() => setShowMatchMoreActions((v) => !v)}
                       aria-expanded={showMatchMoreActions}
@@ -1877,10 +1907,20 @@ export const AdminMatches: React.FC = () => {
 
                     {showMatchMoreActions && (
                       <>
-                        <div
-                          className="fixed inset-0 z-40"
-                          onClick={() => setShowMatchMoreActions(false)}
-                        />
+                        {typeof document !== 'undefined' &&
+                          createPortal(
+                            <div
+                              data-match-more-backdrop="true"
+                              className="fixed inset-0 z-20"
+                              aria-hidden="true"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setShowMatchMoreActions(false);
+                              }}
+                            />,
+                            document.body
+                          )}
                         <div
                           role="menu"
                           className="absolute right-0 bottom-full mb-3 w-60 max-w-[calc(100vw-2rem)] rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-150"
