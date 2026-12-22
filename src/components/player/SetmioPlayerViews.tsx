@@ -33,6 +33,7 @@ import {
   SETMIO_PLAYER_PERSONA,
   SetmioPlayerRoute,
   SetmioPlayerState,
+  deriveTrainingSummary,
   formatDecimalEs,
   formatLevelEs,
   formatShortDateEs,
@@ -219,6 +220,7 @@ interface SharedViewProps {
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   onNavigate: (route: SetmioPlayerRoute) => void;
   onToggleTrainingDone: (trainingId: string) => void;
+  onToggleTrainingAttendance: (trainingId: string) => void;
   onDuplicateMatch: (match: PlayerMatchItem) => void;
   onLogout: () => void;
   isDark: boolean;
@@ -235,7 +237,7 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
   stats,
   titleRef,
   onNavigate,
-  onToggleTrainingDone,
+  onToggleTrainingAttendance,
   onDuplicateMatch,
 }) => {
   const recentMatches = useMemo(
@@ -357,10 +359,18 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
       {/* Próximo entrenamiento + Último análisis */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {stats.upcomingTraining && (
-          <section className={`${SP_CARD} p-5 flex flex-col justify-between gap-4`}>
+          <article className={`${SP_CARD} p-5 flex flex-col justify-between gap-4`}>
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229]">
-                Próximo entrenamiento
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                <span className="font-semibold text-[#7C3AED] dark:text-[#B7F229]">
+                  Próximo entrenamiento
+                </span>
+                <span aria-hidden="true" className="text-[#64748B] dark:text-slate-400">·</span>
+                <span className="font-medium text-[#64748B] dark:text-slate-300">
+                  {stats.upcomingTraining.attendanceConfirmed
+                    ? 'Asistencia confirmada'
+                    : 'Pendiente de confirmar'}
+                </span>
               </div>
               <button
                 type="button"
@@ -373,7 +383,7 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
                 }
                 className="text-left group cursor-pointer w-full"
               >
-                <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug group-hover:text-[#7C3AED] dark:group-hover:text-[#B7F229] transition-colors">
+                <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words group-hover:text-[#7C3AED] dark:group-hover:text-[#B7F229] transition-colors">
                   {stats.upcomingTraining.title}
                 </h2>
                 <p className="mt-1 text-xs font-medium text-[#64748B] dark:text-slate-300">
@@ -382,14 +392,26 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <button
                 type="button"
-                onClick={() => onToggleTrainingDone(stats.upcomingTraining!.id)}
-                className="min-h-[38px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 cursor-pointer transition"
+                onClick={() => onToggleTrainingAttendance(stats.upcomingTraining!.id)}
+                className={`min-h-[40px] px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap ${
+                  stats.upcomingTraining.attendanceConfirmed
+                    ? 'bg-[#7C3AED]/10 dark:bg-[#B7F229]/15 border-[#7C3AED]/30 dark:border-[#B7F229]/40 text-[#7C3AED] dark:text-[#B7F229]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white'
+                }`}
               >
-                <Circle className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#B7F229]" />
-                <span>Marcar hecha</span>
+                {stats.upcomingTraining.attendanceConfirmed ? (
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Circle className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#B7F229] shrink-0" />
+                )}
+                <span>
+                  {stats.upcomingTraining.attendanceConfirmed
+                    ? 'Asistencia confirmada'
+                    : 'Confirmar asistencia'}
+                </span>
               </button>
 
               <button
@@ -401,13 +423,13 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
                     from: 'inicio',
                   })
                 }
-                className="text-xs font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-2 text-xs font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <span>Ver detalle</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
-          </section>
+          </article>
         )}
 
         {state.insights[0] && (
@@ -1013,37 +1035,155 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
   stats,
   titleRef,
   onNavigate,
-  onToggleTrainingDone,
+  onToggleTrainingAttendance,
 }) => {
   const [filter, setFilter] = useState<'all' | 'scheduled' | 'completed' | 'missed'>('all');
 
-  const filtered = useMemo(() => {
+  const allSummary = useMemo(() => deriveTrainingSummary(state.trainings), [state.trainings]);
+
+  const { upcomingList, historyList, visibleList } = useMemo(() => {
     const compareAsc = (a: PlayerTrainingItem, b: PlayerTrainingItem) =>
       `${a.dateIso}T${a.timeHm}`.localeCompare(`${b.dateIso}T${b.timeHm}`);
     const compareDesc = (a: PlayerTrainingItem, b: PlayerTrainingItem) =>
       `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`);
 
+    const upcoming = state.trainings.filter((t) => t.status === 'scheduled').sort(compareAsc);
+    const history = state.trainings.filter((t) => t.status !== 'scheduled').sort(compareDesc);
+
     if (filter === 'scheduled') {
-      return state.trainings.filter((t) => t.status === 'scheduled').sort(compareAsc);
+      return { upcomingList: upcoming, historyList: [] as PlayerTrainingItem[], visibleList: upcoming };
     }
     if (filter === 'completed' || filter === 'missed') {
-      return state.trainings.filter((t) => t.status === filter).sort(compareDesc);
+      const subset = state.trainings.filter((t) => t.status === filter).sort(compareDesc);
+      return { upcomingList: [] as PlayerTrainingItem[], historyList: subset, visibleList: subset };
     }
-    // En "Todas": próximas en orden cronológico ascendente (más cercana primero),
-    // seguidas del historial pasado de la más reciente a la más antigua.
-    const upcoming = state.trainings.filter((t) => t.status === 'scheduled').sort(compareAsc);
-    const past = state.trainings.filter((t) => t.status !== 'scheduled').sort(compareDesc);
-    return [...upcoming, ...past];
+    return { upcomingList: upcoming, historyList: history, visibleList: [...upcoming, ...history] };
   }, [state.trainings, filter]);
+
+  const visibleSummary = useMemo(() => deriveTrainingSummary(visibleList), [visibleList]);
+
+  const nextSession =
+    (filter === 'all' || filter === 'scheduled') ? stats.upcomingTraining : null;
 
   const statusText = (s: PlayerTrainingItem['status']) =>
     s === 'completed' ? 'Completada' : s === 'scheduled' ? 'Programada' : 'Ausente';
 
+  const statusClass = (s: PlayerTrainingItem['status']) =>
+    s === 'completed'
+      ? 'text-[#7C3AED] dark:text-[#B7F229]'
+      : s === 'scheduled'
+      ? 'text-[#0B1A2D] dark:text-white'
+      : 'text-[#64748B] dark:text-slate-400';
+
+  const renderSessionCard = (item: PlayerTrainingItem) => {
+    const doneDrills = item.drills.filter((d) => d.done).length;
+    const totalDrills = item.drills.length;
+    const attendanceLabel =
+      item.status === 'completed'
+        ? 'Asistió'
+        : item.status === 'missed'
+        ? 'Ausente'
+        : item.attendanceConfirmed
+        ? 'Asistencia confirmada'
+        : 'Pendiente de confirmar';
+
+    return (
+      <article key={item.id} className="bg-white dark:bg-[#0E2239]">
+        {/* Zona principal de navegación a detalle (sin botones anidados) */}
+        <button
+          type="button"
+          onClick={() =>
+            onNavigate({
+              kind: 'training_detail',
+              id: item.id,
+              from: 'entrenamientos',
+            })
+          }
+          className="w-full p-4 sm:p-5 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-start justify-between gap-3"
+        >
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+              <span className={`font-bold ${statusClass(item.status)}`}>
+                {statusText(item.status)}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{item.focus}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {formatShortDateEs(item.dateIso)}, {item.timeHm}
+              </span>
+            </div>
+
+            <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+              {item.title}
+            </div>
+
+            {item.objective && (
+              <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed break-words">
+                {item.objective}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+              <span>{item.coachName}</span>
+              <span aria-hidden="true">·</span>
+              <span>{item.clubName}</span>
+              <span aria-hidden="true">·</span>
+              <span>{item.durationMinutes} min</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {doneDrills}/{totalDrills} ejercicios
+              </span>
+            </div>
+          </div>
+
+          <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 mt-1" />
+        </button>
+
+        {/* Barra de asistencia separada de la tarjeta-botón para evitar pulsación accidental */}
+        {item.status === 'scheduled' ? (
+          <div className="px-4 sm:px-5 py-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2 bg-[#F5F7F8]/40 dark:bg-[#071220]/40">
+            <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
+              {attendanceLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => onToggleTrainingAttendance(item.id)}
+              className={`min-h-[40px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap border ${
+                item.attendanceConfirmed
+                  ? 'bg-[#7C3AED]/10 dark:bg-[#B7F229]/15 border-[#7C3AED]/30 dark:border-[#B7F229]/40 text-[#7C3AED] dark:text-[#B7F229]'
+                  : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:border-[#7C3AED] dark:hover:border-[#B7F229]'
+              }`}
+            >
+              {item.attendanceConfirmed ? (
+                <Check className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Circle className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#B7F229] shrink-0" />
+              )}
+              <span>
+                {item.attendanceConfirmed ? 'Asistencia confirmada' : 'Confirmar asistencia'}
+              </span>
+            </button>
+          </div>
+        ) : (
+          <div className="px-4 sm:px-5 py-2.5 border-t border-[#E5E7EB]/70 dark:border-[#1A314D]/70 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B] dark:text-slate-400">
+            <span>Asistencia: {attendanceLabel}</span>
+            <span className="tabular-nums">
+              {item.partners && item.partners.length > 0
+                ? `Con ${item.partners.join(', ')}`
+                : item.courtLabel}
+            </span>
+          </div>
+        )}
+      </article>
+    );
+  };
+
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-10">
       <PlayerPageHeading
         title="Entrenamientos"
-        subtitle={`Asistencia ${stats.attendancePct}% · ${stats.trainingsCompleted} completadas · ${stats.trainingsScheduled} próximas`}
+        subtitle={`Asistencia ${allSummary.attendancePct}% · ${allSummary.completed} completadas · ${allSummary.scheduled} programadas`}
         titleRef={titleRef}
         stackActionsOnMobile
         rightSlot={
@@ -1069,36 +1209,145 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
         }
       />
 
-      {/* Resumen de asistencia */}
-      <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-4`}>
-        <div className="space-y-0.5">
+      {/* Resumen derivado estrictamente de las sesiones visibles */}
+      <section className={`${SP_CARD} p-5 grid grid-cols-2 sm:grid-cols-4 gap-4`}>
+        <div className="space-y-0.5 min-w-0">
           <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Asistencia</div>
           <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {stats.attendancePct}%
+            {visibleSummary.closed > 0 ? `${visibleSummary.attendancePct}%` : '—'}
+          </div>
+          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums break-words">
+            {visibleSummary.closed > 0
+              ? `${visibleSummary.completed} de ${visibleSummary.closed} cerradas`
+              : `${visibleSummary.confirmed} de ${visibleSummary.scheduled} confirmadas`}
           </div>
         </div>
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 min-w-0">
           <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Completadas</div>
           <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {stats.trainingsCompleted}
+            {visibleSummary.completed}
+          </div>
+          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+            {visibleSummary.missed} {visibleSummary.missed === 1 ? 'ausente' : 'ausentes'}
           </div>
         </div>
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 min-w-0">
           <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Programadas</div>
           <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {stats.trainingsScheduled}
+            {visibleSummary.scheduled}
+          </div>
+          <div className="text-[11.5px] font-medium text-[#7C3AED] dark:text-[#B7F229] tabular-nums">
+            {visibleSummary.confirmed} confirmadas
+          </div>
+        </div>
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Progreso técnico</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            {visibleSummary.technicalProgressPct}%
+          </div>
+          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+            {visibleSummary.completedDrills}/{visibleSummary.totalDrills} ejercicios
           </div>
         </div>
       </section>
+
+      {/* Próxima sesión destacada con botón de asistencia separado de la navegación */}
+      {nextSession && (
+        <article className={`${SP_CARD} p-5 space-y-4`}>
+          <button
+            type="button"
+            onClick={() =>
+              onNavigate({
+                kind: 'training_detail',
+                id: nextSession.id,
+                from: 'entrenamientos',
+              })
+            }
+            className="w-full text-left group cursor-pointer space-y-2"
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <span className="font-bold text-[#7C3AED] dark:text-[#B7F229]">Próxima sesión</span>
+              <span aria-hidden="true" className="text-[#64748B] dark:text-slate-400">·</span>
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">
+                {formatShortDateEs(nextSession.dateIso)}, {nextSession.timeHm}
+              </span>
+              <span aria-hidden="true" className="text-[#64748B] dark:text-slate-400">·</span>
+              <span className="text-[#64748B] dark:text-slate-300 tabular-nums">
+                {nextSession.durationMinutes} min
+              </span>
+            </div>
+
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-[18px] sm:text-[20px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words group-hover:text-[#7C3AED] dark:group-hover:text-[#B7F229] transition-colors">
+                {nextSession.title}
+              </h2>
+              <ChevronRight className="w-5 h-5 text-[#64748B] dark:text-slate-400 shrink-0 mt-1" />
+            </div>
+
+            {nextSession.objective && (
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed break-words">
+                {nextSession.objective}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400">
+              <span>{nextSession.coachName}</span>
+              <span aria-hidden="true">·</span>
+              <span>{nextSession.clubName}</span>
+              <span aria-hidden="true">·</span>
+              <span>{nextSession.courtLabel}</span>
+              {nextSession.partners && nextSession.partners.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Con {nextSession.partners.join(', ')}</span>
+                </>
+              )}
+            </div>
+          </button>
+
+          <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
+              Estado:{' '}
+              <span className="text-[#0B1A2D] dark:text-white">
+                Programada ·{' '}
+                {nextSession.attendanceConfirmed
+                  ? 'Asistencia confirmada'
+                  : 'Pendiente de confirmar'}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => onToggleTrainingAttendance(nextSession.id)}
+              className={
+                nextSession.attendanceConfirmed
+                  ? 'min-h-[42px] px-4 rounded-full bg-[#7C3AED]/10 dark:bg-[#B7F229]/15 border border-[#7C3AED]/30 dark:border-[#B7F229]/40 text-[#7C3AED] dark:text-[#B7F229] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap'
+                  : SP_BTN_SECONDARY
+              }
+            >
+              {nextSession.attendanceConfirmed ? (
+                <Check className="w-4 h-4 shrink-0" />
+              ) : (
+                <Circle className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229] shrink-0" />
+              )}
+              <span>
+                {nextSession.attendanceConfirmed
+                  ? 'Asistencia confirmada'
+                  : 'Confirmar asistencia'}
+              </span>
+            </button>
+          </div>
+        </article>
+      )}
 
       {/* Filtros con indicador de desplazamiento */}
       <ScrollableChipRow ariaLabel="Filtrar entrenamientos">
         {(
           [
-            { id: 'all', label: `Todas (${stats.trainingsTotal})` },
-            { id: 'scheduled', label: `Próximas (${stats.trainingsScheduled})` },
-            { id: 'completed', label: `Hechas (${stats.trainingsCompleted})` },
-            { id: 'missed', label: `Ausencias (${stats.trainingsMissed})` },
+            { id: 'all', label: `Todas (${allSummary.total})` },
+            { id: 'scheduled', label: `Programadas (${allSummary.scheduled})` },
+            { id: 'completed', label: `Completadas (${allSummary.completed})` },
+            { id: 'missed', label: `Ausentes (${allSummary.missed})` },
           ] as const
         ).map((item) => (
           <button
@@ -1112,103 +1361,83 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
         ))}
       </ScrollableChipRow>
 
-      {/* Lista de sesiones */}
-      {filtered.length === 0 ? (
+      {/* Progreso técnico derivado exclusivamente de las sesiones visibles */}
+      {visibleSummary.focusBreakdown.length > 0 && (
+        <section className={`${SP_CARD} p-5 space-y-3.5`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+              Progreso técnico por área
+            </h2>
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+              {visibleSummary.completedDrills}/{visibleSummary.totalDrills} ejercicios ·{' '}
+              {visibleSummary.technicalProgressPct}%
+            </span>
+          </div>
+          <div className="space-y-3">
+            {visibleSummary.focusBreakdown.map((area) => (
+              <div key={area.focus} className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#0B1A2D] dark:text-white">
+                    {area.focus}{' '}
+                    <span className="font-medium text-[#64748B] dark:text-slate-400">
+                      · {area.sessions} {area.sessions === 1 ? 'sesión' : 'sesiones'}
+                    </span>
+                  </span>
+                  <span className="font-semibold text-[#64748B] dark:text-slate-300 tabular-nums">
+                    {area.completedDrills}/{area.totalDrills} · {area.pct}%
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-[#E5E7EB] dark:bg-[#071220] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#7C3AED] dark:bg-[#B7F229] transition-[transform] duration-300 origin-left"
+                    style={{ transform: `scaleX(${area.pct / 100})` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Listas separadas con orden cronológico claro */}
+      {visibleList.length === 0 ? (
         <div className={`${SP_CARD} p-8 text-center space-y-2`}>
           <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
             No hay sesiones en este estado
           </p>
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
+            Prueba otro filtro o programa una nueva sesión.
+          </p>
         </div>
       ) : (
-        <div className={SP_DIVIDER_LIST}>
-          {filtered.map((item) => (
-            <div
-              key={item.id}
-              onClick={() =>
-                onNavigate({
-                  kind: 'training_detail',
-                  id: item.id,
-                  from: 'entrenamientos',
-                })
-              }
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onNavigate({
-                    kind: 'training_detail',
-                    id: item.id,
-                    from: 'entrenamientos',
-                  });
-                }
-              }}
-              className="p-4 sm:p-5 hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400">
-                  <span
-                    className={`font-bold ${
-                      item.status === 'completed'
-                        ? 'text-[#7C3AED] dark:text-[#B7F229]'
-                        : item.status === 'scheduled'
-                        ? 'text-[#0B1A2D] dark:text-white'
-                        : 'text-[#64748B] dark:text-slate-400'
-                    }`}
-                  >
-                    {statusText(item.status)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{item.focus}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {formatShortDateEs(item.dateIso)}, {item.timeHm}
-                  </span>
-                </div>
-                <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                  {item.title}
-                </div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400">
-                  {item.coachName} · {item.clubName} · {item.durationMinutes} min
-                </div>
+        <div className="space-y-6">
+          {upcomingList.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Sesiones programadas
+                </h2>
+                <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                  Orden cronológico
+                </span>
               </div>
+              <div className={SP_DIVIDER_LIST}>{upcomingList.map(renderSessionCard)}</div>
+            </section>
+          )}
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleTrainingDone(item.id);
-                  }}
-                  aria-label={
-                    item.status === 'completed'
-                      ? 'Sesión completada. Pulsar para marcar pendiente'
-                      : 'Marcar sesión como completada'
-                  }
-                  title={
-                    item.status === 'completed'
-                      ? 'Marcar como pendiente'
-                      : 'Marcar como completada'
-                  }
-                  className={`min-h-[36px] min-w-[36px] px-2.5 sm:px-3 rounded-full text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap border ${
-                    item.status === 'completed'
-                      ? 'bg-[#7C3AED]/10 dark:bg-[#B7F229]/15 border-[#7C3AED]/30 dark:border-[#B7F229]/40 text-[#7C3AED] dark:text-[#B7F229]'
-                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:border-[#7C3AED] dark:hover:border-[#B7F229]'
-                  }`}
-                >
-                  {item.status === 'completed' ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Circle className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
-                  )}
-                  <span className="hidden sm:inline">
-                    {item.status === 'completed' ? 'Hecha' : 'Completar'}
-                  </span>
-                </button>
-                <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
+          {historyList.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Historial por fecha
+                </h2>
+                <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                  Más recientes primero
+                </span>
               </div>
-            </div>
-          ))}
+              <div className={SP_DIVIDER_LIST}>{historyList.map(renderSessionCard)}</div>
+            </section>
+          )}
         </div>
       )}
     </div>

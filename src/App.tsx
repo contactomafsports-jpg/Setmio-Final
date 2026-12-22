@@ -312,7 +312,7 @@ export function App() {
     if (currentView === 'player') {
       document.title = isWhiteLabelPlayerPreview
         ? `${clubName} — Área de Jugador`
-        : 'Setmio Player — Tu perfil, ELO y partidas';
+        : 'Setmio Player — Tu nivel, entrenamientos y partidos';
       return;
     }
     if (currentView === 'coach') {

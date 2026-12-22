@@ -98,6 +98,13 @@ export interface PlayerMatchItem {
   notes?: string;
 }
 
+export interface PlayerTrainingDrill {
+  id: string;
+  label: string;
+  durationMinutes?: number;
+  done: boolean;
+}
+
 export interface PlayerTrainingItem {
   id: string;
   dateIso: string;
@@ -109,8 +116,12 @@ export interface PlayerTrainingItem {
   courtLabel: string;
   durationMinutes: number;
   status: 'completed' | 'scheduled' | 'missed';
+  attendanceConfirmed?: boolean;
   intensity: 'Alta' | 'Media' | 'Baja';
-  drills: { id: string; label: string; done: boolean }[];
+  objective?: string;
+  partners?: string[];
+  coachNote?: string;
+  drills: PlayerTrainingDrill[];
   imageUrl: string;
   notes?: string;
 }
@@ -222,6 +233,7 @@ export interface DerivedPlayerStats {
   trainingsCompleted: number;
   trainingsScheduled: number;
   trainingsMissed: number;
+  trainingsConfirmed: number;
   attendancePct: number;
   hoursOnCourt: number;
   avgWinners: number;
@@ -461,14 +473,18 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       courtLabel: 'Pista 3',
       durationMinutes: 60,
       status: 'scheduled',
+      attendanceConfirmed: false,
       intensity: 'Media',
+      objective: 'Ganar profundidad en la bandeja al cristal lateral sin perder la posición en red.',
+      partners: ['Diego Soto', 'Elena Permuy'],
+      coachNote: 'Priorizar peso hacia adelante y colocación al ángulo de cristal. Llevar pala de partido para sentir el control real.',
       imageUrl: '/media/cap-coach-session.jpg',
       notes: 'Priorizar peso hacia adelante y colocación al ángulo de cristal.',
       drills: [
-        { id: 'd-1', label: 'Calentamiento cruzado de derechas (10 min)', done: false },
-        { id: 'd-2', label: 'Bandeja a reja con recuperación al centro (20 min)', done: false },
-        { id: 'd-3', label: 'Puntos condicionados desde globo corto (20 min)', done: false },
-        { id: 'd-4', label: 'Descarga y revisión de vídeo (10 min)', done: false },
+        { id: 'd-1', label: 'Calentamiento cruzado de derechas', durationMinutes: 10, done: false },
+        { id: 'd-2', label: 'Bandeja a reja con recuperación al centro', durationMinutes: 20, done: false },
+        { id: 'd-3', label: 'Puntos condicionados desde globo corto', durationMinutes: 20, done: false },
+        { id: 'd-4', label: 'Descarga y revisión de vídeo', durationMinutes: 10, done: false },
       ],
     },
     {
@@ -482,14 +498,18 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       courtLabel: 'Zona Funcional',
       durationMinutes: 60,
       status: 'scheduled',
+      attendanceConfirmed: false,
       intensity: 'Alta',
+      objective: 'Mejorar la explosividad en el primer paso lateral y la estabilidad en frenadas de pista.',
+      partners: ['Lucas Piñeiro'],
+      coachNote: 'Bloque corto explosivo para llegar antes a la red tras el saque. Hidratación ligera cada 15 min.',
       imageUrl: '/media/cap-academy-group.jpg',
       notes: 'Bloque corto explosivo para mejorar llegada al primer paso en red.',
       drills: [
-        { id: 'd-5', label: 'Movilidad de cadera y tobillo (10 min)', done: false },
-        { id: 'd-6', label: 'Frenadas y cambios de dirección (25 min)', done: false },
-        { id: 'd-7', label: 'Circuitos de pliometría baja (15 min)', done: false },
-        { id: 'd-8', label: 'Estiramiento guiado (10 min)', done: false },
+        { id: 'd-5', label: 'Movilidad de cadera y tobillo', durationMinutes: 10, done: false },
+        { id: 'd-6', label: 'Frenadas y cambios de dirección', durationMinutes: 25, done: false },
+        { id: 'd-7', label: 'Circuitos de pliometría baja', durationMinutes: 15, done: false },
+        { id: 'd-8', label: 'Estiramiento guiado', durationMinutes: 10, done: false },
       ],
     },
     {
@@ -503,13 +523,17 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       courtLabel: 'Pista 3',
       durationMinutes: 60,
       status: 'completed',
+      attendanceConfirmed: true,
       intensity: 'Media',
+      objective: 'Adelantar el punto de impacto en la víbora y cerrar ángulos en la volea posterior.',
+      partners: ['Diego Soto'],
+      coachNote: 'Mejora notable en el punto de impacto adelantado en el lado de revés. Mantén la muñeca firme al bloquear bolas rápidas.',
       imageUrl: '/media/cap-coach-session.jpg',
       notes: 'Mejora notable en el punto de impacto adelantado en el lado de revés.',
       drills: [
-        { id: 'd-9', label: 'Secuencia globo + víbora a pared lateral', done: true },
-        { id: 'd-10', label: 'Volea de bloqueo ante bajada rápida', done: true },
-        { id: 'd-11', label: 'Tie-breaks a 7 con punto de oro', done: true },
+        { id: 'd-9', label: 'Secuencia globo y víbora a pared lateral', durationMinutes: 20, done: true },
+        { id: 'd-10', label: 'Volea de bloqueo ante bajada rápida', durationMinutes: 20, done: true },
+        { id: 'd-11', label: 'Tie-breaks a 7 con punto de oro', durationMinutes: 20, done: true },
       ],
     },
     {
@@ -523,11 +547,15 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       courtLabel: 'Pista 1',
       durationMinutes: 60,
       status: 'completed',
+      attendanceConfirmed: true,
       intensity: 'Media',
+      objective: 'Leer antes el rebote en doble pared y responder con globo alto y profundo.',
+      partners: ['Elena Permuy', 'Paula Rivas'],
+      coachNote: 'Gran evolución en paciencia de fondo. Evita acelerar la muñeca cuando la bola cae por debajo de la rodilla.',
       imageUrl: '/media/player-court.jpg',
       drills: [
-        { id: 'd-12', label: 'Lectura de doble pared baja', done: true },
-        { id: 'd-13', label: 'Globo defensivo tras chiquita', done: true },
+        { id: 'd-12', label: 'Lectura de doble pared baja', durationMinutes: 30, done: true },
+        { id: 'd-13', label: 'Globo defensivo tras chiquita', durationMinutes: 30, done: true },
       ],
     },
     {
@@ -541,11 +569,15 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       courtLabel: 'Pista 2',
       durationMinutes: 60,
       status: 'completed',
+      attendanceConfirmed: true,
       intensity: 'Alta',
+      objective: 'Ejecutar remate liftado con salida x3 eligiendo solo bolas cómodas a la altura del hombro.',
+      partners: ['Diego Soto', 'Lucas Piñeiro'],
+      coachNote: 'Muy buena rotación de hombro. Recuerda no forzar el x3 cuando el globo rival queda muy cerca del cristal.',
       imageUrl: '/media/cap-tournament-court.jpg',
       drills: [
-        { id: 'd-14', label: 'Armado rápido y arqueo de espalda', done: true },
-        { id: 'd-15', label: 'Efecto liftado contra cristal lateral', done: true },
+        { id: 'd-14', label: 'Armado rápido y arqueo de espalda', durationMinutes: 25, done: true },
+        { id: 'd-15', label: 'Efecto liftado contra cristal lateral', durationMinutes: 35, done: true },
       ],
     },
     {
@@ -559,12 +591,16 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       courtLabel: 'Pista 3',
       durationMinutes: 60,
       status: 'missed',
+      attendanceConfirmed: false,
       intensity: 'Media',
+      objective: 'Coordinar el desplazamiento en bloque ante globos cruzados y defender remates rivales.',
+      partners: ['Elena Permuy'],
+      coachNote: 'Sesión aplazada por molestia leve en el gemelo. La recuperamos tras la próxima revisión física.',
       imageUrl: '/media/cap-academy-group.jpg',
       notes: 'Sesión aplazada por molestia leve en el gemelo.',
       drills: [
-        { id: 'd-16', label: 'Desplazamiento espejo en red', done: false },
-        { id: 'd-17', label: 'Defensa cruzada ante remate rival', done: false },
+        { id: 'd-16', label: 'Desplazamiento espejo en red', durationMinutes: 30, done: false },
+        { id: 'd-17', label: 'Defensa cruzada ante remate rival', durationMinutes: 30, done: false },
       ],
     },
   ],
@@ -778,6 +814,163 @@ export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
 
 const STORAGE_KEY = 'setmio_player_demo_state_v1';
 
+export function getTrainingDrillDurationTotal(training: PlayerTrainingItem): number {
+  return training.drills.reduce(
+    (sum, drill) => sum + (Number.isFinite(drill.durationMinutes) ? (drill.durationMinutes as number) : 0),
+    0
+  );
+}
+
+function hydrateTrainingItem(raw: PlayerTrainingItem): PlayerTrainingItem {
+  const seed = INITIAL_PLAYER_STATE.trainings.find((t) => t.id === raw.id);
+  const rawDrills = Array.isArray(raw.drills) ? raw.drills : [];
+  const totalDuration = Number.isFinite(raw.durationMinutes) && raw.durationMinutes > 0
+    ? raw.durationMinutes
+    : seed?.durationMinutes ?? 60;
+
+  let drills: PlayerTrainingDrill[];
+  if (rawDrills.length === 0) {
+    drills = seed ? seed.drills.map((d) => ({ ...d })) : [];
+  } else {
+    drills = rawDrills.map((d) => {
+      const seedDrill = seed?.drills.find((sd) => sd.id === d.id);
+      const parsedMin = d.label.match(/\((\d+)\s*min\)\s*$/i);
+      const cleanLabel = parsedMin ? d.label.replace(/\s*\(\d+\s*min\)\s*$/i, '').trim() : d.label;
+      const inferredMin =
+        Number.isFinite(d.durationMinutes) && (d.durationMinutes as number) > 0
+          ? (d.durationMinutes as number)
+          : seedDrill?.durationMinutes ?? (parsedMin ? Number(parsedMin[1]) : undefined);
+      return {
+        ...d,
+        label: cleanLabel,
+        durationMinutes: inferredMin,
+      };
+    });
+
+    const missingAny = drills.some((d) => !d.durationMinutes || d.durationMinutes <= 0);
+    const currentSum = drills.reduce((s, d) => s + (d.durationMinutes || 0), 0);
+    if (missingAny || currentSum !== totalDuration) {
+      const base = Math.floor(totalDuration / drills.length);
+      let rem = totalDuration - base * drills.length;
+      drills = drills.map((d) => {
+        const extra = rem > 0 ? 1 : 0;
+        if (rem > 0) rem -= 1;
+        return { ...d, durationMinutes: base + extra };
+      });
+    }
+  }
+
+  return {
+    ...raw,
+    durationMinutes: totalDuration,
+    attendanceConfirmed:
+      typeof raw.attendanceConfirmed === 'boolean'
+        ? raw.attendanceConfirmed
+        : raw.status === 'completed',
+    objective:
+      raw.objective ||
+      seed?.objective ||
+      `Consolidar ${raw.focus.toLowerCase()} y toma de decisiones en pista.`,
+    partners:
+      Array.isArray(raw.partners) && raw.partners.length > 0
+        ? raw.partners
+        : seed?.partners || [],
+    coachNote: raw.coachNote || seed?.coachNote || raw.notes,
+    drills,
+  };
+}
+
+export interface TrainingFocusProgress {
+  focus: PlayerTrainingItem['focus'];
+  sessions: number;
+  completedSessions: number;
+  completedDrills: number;
+  totalDrills: number;
+  pct: number;
+}
+
+export interface DerivedTrainingSummary {
+  total: number;
+  completed: number;
+  scheduled: number;
+  missed: number;
+  confirmed: number;
+  closed: number;
+  attendancePct: number;
+  completedDrills: number;
+  totalDrills: number;
+  technicalProgressPct: number;
+  focusBreakdown: TrainingFocusProgress[];
+}
+
+export function deriveTrainingSummary(trainings: PlayerTrainingItem[]): DerivedTrainingSummary {
+  const total = trainings.length;
+  const completed = trainings.filter((t) => t.status === 'completed').length;
+  const scheduled = trainings.filter((t) => t.status === 'scheduled').length;
+  const missed = trainings.filter((t) => t.status === 'missed').length;
+  const confirmed = trainings.filter(
+    (t) => t.status === 'scheduled' && Boolean(t.attendanceConfirmed)
+  ).length;
+  const closed = completed + missed;
+  const attendancePct = closed > 0 ? Math.round((completed / closed) * 100) : 0;
+
+  let completedDrills = 0;
+  let totalDrills = 0;
+  const focusMap = new Map<
+    PlayerTrainingItem['focus'],
+    { sessions: number; completedSessions: number; completedDrills: number; totalDrills: number }
+  >();
+
+  for (const t of trainings) {
+    const done = t.drills.filter((d) => d.done).length;
+    const all = t.drills.length;
+    completedDrills += done;
+    totalDrills += all;
+
+    const prev = focusMap.get(t.focus) || {
+      sessions: 0,
+      completedSessions: 0,
+      completedDrills: 0,
+      totalDrills: 0,
+    };
+    focusMap.set(t.focus, {
+      sessions: prev.sessions + 1,
+      completedSessions: prev.completedSessions + (t.status === 'completed' ? 1 : 0),
+      completedDrills: prev.completedDrills + done,
+      totalDrills: prev.totalDrills + all,
+    });
+  }
+
+  const technicalProgressPct =
+    totalDrills > 0 ? Math.round((completedDrills / totalDrills) * 100) : 0;
+
+  const focusOrder: PlayerTrainingItem['focus'][] = ['Táctica', 'Técnica', 'Remate', 'Físico'];
+  const focusBreakdown: TrainingFocusProgress[] = focusOrder
+    .filter((f) => focusMap.has(f))
+    .map((focus) => {
+      const agg = focusMap.get(focus)!;
+      return {
+        focus,
+        ...agg,
+        pct: agg.totalDrills > 0 ? Math.round((agg.completedDrills / agg.totalDrills) * 100) : 0,
+      };
+    });
+
+  return {
+    total,
+    completed,
+    scheduled,
+    missed,
+    confirmed,
+    closed,
+    attendancePct,
+    completedDrills,
+    totalDrills,
+    technicalProgressPct,
+    focusBreakdown,
+  };
+}
+
 export function loadSetmioPlayerState(): SetmioPlayerState {
   if (typeof window === 'undefined') return INITIAL_PLAYER_STATE;
   try {
@@ -802,7 +995,7 @@ export function loadSetmioPlayerState(): SetmioPlayerState {
         ...(parsed.privacy || {}),
       },
       matches: parsed.matches,
-      trainings: parsed.trainings,
+      trainings: parsed.trainings.map(hydrateTrainingItem),
       insights: Array.isArray(parsed.insights) ? parsed.insights : INITIAL_PLAYER_STATE.insights,
       partners: Array.isArray(parsed.partners) ? parsed.partners : INITIAL_PLAYER_STATE.partners,
       tournaments: Array.isArray(parsed.tournaments) ? parsed.tournaments : INITIAL_PLAYER_STATE.tournaments,
@@ -892,11 +1085,14 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
       ? `Racha: ${currentStreakCount} ${currentStreakCount === 1 ? 'derrota' : 'derrotas'}`
       : 'Sin racha';
 
-  // Trainings & attendance strictly derived from past/closed trainings (completed + missed)
+  // Trainings & attendance strictly derived from state.trainings
   const trainingsTotal = state.trainings.length;
   const trainingsCompleted = state.trainings.filter((t) => t.status === 'completed').length;
   const trainingsScheduled = state.trainings.filter((t) => t.status === 'scheduled').length;
   const trainingsMissed = state.trainings.filter((t) => t.status === 'missed').length;
+  const trainingsConfirmed = state.trainings.filter(
+    (t) => t.status === 'scheduled' && Boolean(t.attendanceConfirmed)
+  ).length;
   const closedTrainings = trainingsCompleted + trainingsMissed;
   const attendancePct =
     closedTrainings > 0 ? Math.round((trainingsCompleted / closedTrainings) * 100) : 0;
@@ -1012,6 +1208,7 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
     trainingsCompleted,
     trainingsScheduled,
     trainingsMissed,
+    trainingsConfirmed,
     attendancePct,
     hoursOnCourt,
     avgWinners,

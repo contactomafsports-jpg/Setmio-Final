@@ -39,6 +39,7 @@ import {
   formatLevelEs,
   formatLongDateEs,
   formatShortDateEs,
+  getTrainingDrillDurationTotal,
 } from './setmioPlayerStore';
 import {
   PlayerAvatar,
@@ -348,18 +349,104 @@ export const MatchDetailView: React.FC<{
 export const TrainingDetailView: React.FC<{
   training: PlayerTrainingItem;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
-  onToggleStatus: (id: string) => void;
+  onToggleAttendance: (id: string) => void;
+  onSetStatus: (id: string, status: PlayerTrainingItem['status']) => void;
   onToggleDrill: (trainingId: string, drillId: string) => void;
   onDelete: (id: string) => void;
   onShare: (text: string) => void;
-}> = ({ training, titleRef, onToggleStatus, onToggleDrill, onDelete, onShare }) => {
+}> = ({
+  training,
+  titleRef,
+  onToggleAttendance,
+  onSetStatus,
+  onToggleDrill,
+  onDelete,
+  onShare,
+}) => {
   const doneCount = training.drills.filter((d) => d.done).length;
+  const drillMinutesTotal = getTrainingDrillDurationTotal(training);
   const statusLabel =
     training.status === 'completed'
       ? 'Completada'
       : training.status === 'scheduled'
       ? 'Programada'
       : 'Ausente';
+  const attendanceLabel =
+    training.status === 'completed'
+      ? 'Asistió'
+      : training.status === 'missed'
+      ? 'Ausente'
+      : training.attendanceConfirmed
+      ? 'Asistencia confirmada'
+      : 'Pendiente de confirmar';
+
+  const coachNoteText = training.coachNote || training.notes;
+  const partners = Array.isArray(training.partners) ? training.partners : [];
+
+  const primaryAction =
+    training.status === 'scheduled' && !training.attendanceConfirmed
+      ? {
+          label: 'Confirmar asistencia',
+          icon: Check,
+          onClick: () => onToggleAttendance(training.id),
+        }
+      : training.status === 'scheduled'
+      ? {
+          label: 'Completar sesión',
+          icon: Check,
+          onClick: () => onSetStatus(training.id, 'completed'),
+        }
+      : {
+          label: 'Marcar programada',
+          icon: RotateCcw,
+          onClick: () => onSetStatus(training.id, 'scheduled'),
+        };
+
+  const menuItems: DetailMenuAction[] = [];
+  if (training.status === 'scheduled' && training.attendanceConfirmed) {
+    menuItems.push({
+      id: 'cancel-attendance',
+      label: 'Retirar confirmación',
+      icon: RotateCcw,
+      onClick: () => onToggleAttendance(training.id),
+    });
+  }
+  if (training.status !== 'completed') {
+    menuItems.push({
+      id: 'mark-completed',
+      label: 'Marcar completada',
+      icon: Check,
+      onClick: () => onSetStatus(training.id, 'completed'),
+    });
+  }
+  if (training.status !== 'missed') {
+    menuItems.push({
+      id: 'mark-missed',
+      label: 'Marcar ausente',
+      icon: X,
+      onClick: () => onSetStatus(training.id, 'missed'),
+    });
+  }
+  menuItems.push(
+    {
+      id: 'copy',
+      label: 'Copiar ficha',
+      icon: Copy,
+      onClick: () =>
+        onShare(
+          `${training.title} · ${training.clubName} (${formatShortDateEs(
+            training.dateIso
+          )} ${training.timeHm}, ${training.durationMinutes} min)`
+        ),
+    },
+    {
+      id: 'delete',
+      label: 'Eliminar sesión',
+      icon: Trash2,
+      danger: true,
+      onClick: () => onDelete(training.id),
+    }
+  );
 
   return (
     <div className="space-y-6 pb-10">
@@ -370,53 +457,107 @@ export const TrainingDetailView: React.FC<{
         fallbackIcon={Dumbbell}
         metaLine={`${statusLabel} · ${training.focus} · ${training.durationMinutes} min`}
         secondaryMetaLine={`${formatLongDateEs(training.dateIso)} · ${training.timeHm} · ${training.clubName}`}
-        primaryAction={{
-          label: training.status === 'completed' ? 'Marcar pendiente' : 'Completar sesión',
-          icon: training.status === 'completed' ? RotateCcw : Circle,
-          onClick: () => onToggleStatus(training.id),
-        }}
-        menuItems={[
-          {
-            id: 'copy',
-            label: 'Copiar ficha',
-            icon: Copy,
-            onClick: () =>
-              onShare(`${training.title} · ${training.clubName} (${formatShortDateEs(training.dateIso)} ${training.timeHm})`),
-          },
-          {
-            id: 'delete',
-            label: 'Eliminar sesión',
-            icon: Trash2,
-            danger: true,
-            onClick: () => onDelete(training.id),
-          },
-        ]}
+        primaryAction={primaryAction}
+        menuItems={menuItems}
       />
 
+      {/* Resumen de sesión */}
       <section className={SP_DIVIDER_LIST}>
-        <div className="p-4 flex items-center justify-between text-sm">
-          <span className="text-[#64748B] dark:text-slate-400">Entrenador</span>
-          <span className="font-bold text-[#0B1A2D] dark:text-white">{training.coachName}</span>
+        <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Estado</span>
+          <span
+            className={`font-bold ${
+              training.status === 'completed'
+                ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                : 'text-[#0B1A2D] dark:text-white'
+            }`}
+          >
+            {statusLabel}
+          </span>
         </div>
-        <div className="p-4 flex items-center justify-between text-sm">
+        <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Asistencia</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white text-right">
+            {attendanceLabel}
+          </span>
+        </div>
+        <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Entrenador</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white text-right">
+            {training.coachName}
+          </span>
+        </div>
+        <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-[#64748B] dark:text-slate-400">Lugar</span>
-          <span className="font-bold text-[#0B1A2D] dark:text-white">
+          <span className="font-bold text-[#0B1A2D] dark:text-white text-right break-words">
             {training.clubName} · {training.courtLabel}
           </span>
         </div>
-        <div className="p-4 flex items-center justify-between text-sm">
+        <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-[#64748B] dark:text-slate-400">Intensidad</span>
           <span className="font-bold text-[#0B1A2D] dark:text-white">{training.intensity}</span>
         </div>
+        <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Duración total</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+            {training.durationMinutes} min
+          </span>
+        </div>
       </section>
 
+      {/* Objetivo de la sesión */}
+      {training.objective && (
+        <section className={`${SP_CARD} p-5 space-y-1.5`}>
+          <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Objetivo de la sesión
+          </h2>
+          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed break-words">
+            {training.objective}
+          </p>
+        </section>
+      )}
+
+      {/* Compañeros de sesión */}
+      {partners.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+              Compañeros de sesión
+            </h2>
+            <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+              {partners.length} {partners.length === 1 ? 'jugador' : 'jugadores'}
+            </span>
+          </div>
+          <div className={SP_DIVIDER_LIST}>
+            {partners.map((partnerName) => {
+              const initials = partnerName
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((w) => w[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase();
+              return (
+                <div key={partnerName} className="p-4 flex items-center gap-3">
+                  <PlayerAvatar name={partnerName} initials={initials} sizeClass="w-9 h-9" />
+                  <span className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
+                    {partnerName}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Ejercicios con suma exacta de duración */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
-            Bloques de trabajo
+            Ejercicios de la sesión
           </h2>
           <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
-            {doneCount} / {training.drills.length}
+            {doneCount}/{training.drills.length} completados
           </span>
         </div>
         <div className={SP_DIVIDER_LIST}>
@@ -425,36 +566,54 @@ export const TrainingDetailView: React.FC<{
               key={drill.id}
               type="button"
               onClick={() => onToggleDrill(training.id, drill.id)}
-              className="w-full p-4 flex items-center gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+              className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
             >
-              <span
-                className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition ${
-                  drill.done
-                    ? 'bg-[#7C3AED] border-[#7C3AED] dark:bg-[#B7F229] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
-                    : 'border-[#CBD5E1] dark:border-[#334155]'
-                }`}
-              >
-                {drill.done && <Check className="w-3.5 h-3.5" />}
-              </span>
-              <span
-                className={`text-sm font-medium ${
-                  drill.done
-                    ? 'line-through text-[#64748B] dark:text-slate-400'
-                    : 'text-[#0B1A2D] dark:text-white'
-                }`}
-              >
-                {drill.label}
-              </span>
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <span
+                  className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition ${
+                    drill.done
+                      ? 'bg-[#7C3AED] border-[#7C3AED] dark:bg-[#B7F229] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
+                      : 'border-[#CBD5E1] dark:border-[#334155]'
+                  }`}
+                >
+                  {drill.done && <Check className="w-3.5 h-3.5" />}
+                </span>
+                <span
+                  className={`text-sm font-medium break-words ${
+                    drill.done
+                      ? 'line-through text-[#64748B] dark:text-slate-400'
+                      : 'text-[#0B1A2D] dark:text-white'
+                  }`}
+                >
+                  {drill.label}
+                </span>
+              </div>
+              {Number.isFinite(drill.durationMinutes) && (
+                <span className="text-xs font-bold text-[#64748B] dark:text-slate-300 tabular-nums whitespace-nowrap shrink-0">
+                  {drill.durationMinutes} min
+                </span>
+              )}
             </button>
           ))}
+          <div className="px-4 py-3 flex items-center justify-between gap-2 text-xs bg-[#F5F7F8]/60 dark:bg-[#071220]/50">
+            <span className="font-semibold text-[#64748B] dark:text-slate-400">
+              Suma de ejercicios
+            </span>
+            <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {drillMinutesTotal} min / {training.durationMinutes} min
+            </span>
+          </div>
         </div>
       </section>
 
-      {training.notes && (
+      {/* Nota del entrenador */}
+      {coachNoteText && (
         <section className={`${SP_CARD} p-5 space-y-1.5`}>
-          <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">Observaciones</h2>
-          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-            {training.notes}
+          <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Nota del entrenador
+          </h2>
+          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed break-words">
+            {coachNoteText}
           </p>
         </section>
       )}
@@ -1098,9 +1257,15 @@ export const NewTrainingFormPage: React.FC<{
   const [clubName, setClubName] = useState('Club Norte Indoor');
   const [dateIso, setDateIso] = useState('2026-12-28');
   const [timeHm, setTimeHm] = useState('18:30');
+  const [objective, setObjective] = useState('');
+  const [partnersText, setPartnersText] = useState('Diego Soto');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const partners = partnersText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     onSave({
       title: title.trim() || `Sesión de ${focus.toLowerCase()}`,
       focus,
@@ -1111,12 +1276,18 @@ export const NewTrainingFormPage: React.FC<{
       timeHm,
       durationMinutes: 60,
       status: 'scheduled',
+      attendanceConfirmed: false,
       intensity: 'Media',
+      objective:
+        objective.trim() ||
+        `Trabajar ${focus.toLowerCase()} aplicada a situaciones reales de punto.`,
+      partners,
+      coachNote: 'Mantener consistencia técnica y recuperar posición al centro tras cada golpe.',
       imageUrl: '/media/cap-coach-session.jpg',
       drills: [
-        { id: `d-${Date.now()}-1`, label: 'Calentamiento y movilidad (10 min)', done: false },
-        { id: `d-${Date.now()}-2`, label: `Bloque principal de ${focus.toLowerCase()} (35 min)`, done: false },
-        { id: `d-${Date.now()}-3`, label: 'Puntos condicionados (15 min)', done: false },
+        { id: `d-${Date.now()}-1`, label: 'Calentamiento y movilidad', durationMinutes: 10, done: false },
+        { id: `d-${Date.now()}-2`, label: `Bloque principal de ${focus.toLowerCase()}`, durationMinutes: 35, done: false },
+        { id: `d-${Date.now()}-3`, label: 'Puntos condicionados', durationMinutes: 15, done: false },
       ],
     });
   };
@@ -1211,6 +1382,32 @@ export const NewTrainingFormPage: React.FC<{
               className={SP_INPUT}
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Objetivo (opcional)
+          </label>
+          <input
+            type="text"
+            value={objective}
+            onChange={(e) => setObjective(e.target.value)}
+            placeholder="Ej. Ganar altura y profundidad en el globo defensivo"
+            className={SP_INPUT}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Compañeros (separados por comas)
+          </label>
+          <input
+            type="text"
+            value={partnersText}
+            onChange={(e) => setPartnersText(e.target.value)}
+            placeholder="Ej. Diego Soto, Elena Permuy"
+            className={SP_INPUT}
+          />
         </div>
       </section>
 

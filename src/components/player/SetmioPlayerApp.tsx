@@ -201,7 +201,17 @@ export const SetmioPlayerApp: React.FC = () => {
       notificaciones: 'Notificaciones',
       ajustes: 'Ajustes',
     };
-    document.title = `${map[route.kind]} — Setmio Player · ${state.profile.name}`;
+    const title = `${map[route.kind]} — Setmio Player · ${state.profile.name}`;
+    document.title = title;
+    const description =
+      'Setmio Player: tu nivel, entrenamientos, partidos y análisis en todos tus clubes.';
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
   }, [route.kind, state.profile.name]);
 
   // Scroll-collapse title observer (no duplicate title when visible!)
@@ -369,14 +379,61 @@ export const SetmioPlayerApp: React.FC = () => {
       trainings: prev.trainings.map((t) => {
         if (t.id !== trainingId) return t;
         nextStatus = t.status === 'completed' ? 'scheduled' : 'completed';
-        return { ...t, status: nextStatus };
+        return {
+          ...t,
+          status: nextStatus,
+          attendanceConfirmed: nextStatus === 'completed' ? true : false,
+        };
       }),
     }));
     triggerDemoToast(
-      nextStatus === 'completed' ? 'Sesión completada' : 'Sesión pendiente',
-      'Asistencia y métricas actualizadas.',
+      nextStatus === 'completed' ? 'Sesión completada' : 'Sesión programada',
+      'Asistencia y progreso actualizados.',
       'success'
     );
+  };
+
+  const handleToggleTrainingAttendance = (trainingId: string) => {
+    let nextConfirmed = false;
+    updateState((prev) => ({
+      ...prev,
+      trainings: prev.trainings.map((t) => {
+        if (t.id !== trainingId || t.status !== 'scheduled') return t;
+        nextConfirmed = !Boolean(t.attendanceConfirmed);
+        return { ...t, attendanceConfirmed: nextConfirmed };
+      }),
+    }));
+    triggerDemoToast(
+      nextConfirmed ? 'Asistencia confirmada' : 'Confirmación retirada',
+      nextConfirmed
+        ? 'Tu plaza y el resumen de asistencia se han actualizado.'
+        : 'La sesión vuelve a estar pendiente de confirmar.',
+      nextConfirmed ? 'success' : 'info'
+    );
+  };
+
+  const handleSetTrainingStatus = (
+    trainingId: string,
+    status: PlayerTrainingItem['status']
+  ) => {
+    updateState((prev) => ({
+      ...prev,
+      trainings: prev.trainings.map((t) => {
+        if (t.id !== trainingId) return t;
+        return {
+          ...t,
+          status,
+          attendanceConfirmed: status === 'completed' ? true : false,
+        };
+      }),
+    }));
+    const label =
+      status === 'completed'
+        ? 'Sesión completada'
+        : status === 'missed'
+        ? 'Marcada como ausente'
+        : 'Sesión programada';
+    triggerDemoToast(label, 'Asistencia y progreso actualizados.', 'success');
   };
 
   const handleToggleDrill = (trainingId: string, drillId: string) => {
@@ -550,6 +607,7 @@ export const SetmioPlayerApp: React.FC = () => {
     titleRef,
     onNavigate: navigate,
     onToggleTrainingDone: handleToggleTrainingDone,
+    onToggleTrainingAttendance: handleToggleTrainingAttendance,
     onDuplicateMatch: handleDuplicateMatch,
     onLogout: logoutOrExitDemo,
     isDark,
@@ -659,7 +717,8 @@ export const SetmioPlayerApp: React.FC = () => {
           <TrainingDetailView
             training={training}
             titleRef={titleRef}
-            onToggleStatus={handleToggleTrainingDone}
+            onToggleAttendance={handleToggleTrainingAttendance}
+            onSetStatus={handleSetTrainingStatus}
             onToggleDrill={handleToggleDrill}
             onDelete={handleDeleteTraining}
             onShare={handleShareText}
