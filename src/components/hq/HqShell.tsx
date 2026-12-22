@@ -26,9 +26,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AuditLogItem } from '../../types/database';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { HqNavSection, HqRoute } from './hqRoutes';
 import { HQ_DIVIDER_LIST_CLASS, HqTaskSheet, useHqShell } from './HqUI';
+import { formatCount, partitionHqDomains, resolveHqInvoices } from './hqData';
 
 interface HqNavItem {
   id: HqNavSection;
@@ -47,6 +49,8 @@ export interface HqShellProps {
   onOpenPublicWeb: () => void;
   onLogout: () => void;
   adminEmail: string;
+  platformAuditCount?: number;
+  latestPlatformAudit?: AuditLogItem[];
   children: React.ReactNode;
 }
 
@@ -58,9 +62,11 @@ export const HqShell: React.FC<HqShellProps> = ({
   onOpenPublicWeb,
   onLogout,
   adminEmail,
+  platformAuditCount = 0,
+  latestPlatformAudit = [],
   children,
 }) => {
-  const { tenants, saasInvoices, auditLogs, theme, toggleTheme, setTheme } = useApp();
+  const { tenants, saasInvoices, theme, toggleTheme, setTheme } = useApp();
   const {
     pageArchetype,
     stickyTitle,
@@ -103,22 +109,20 @@ export const HqShell: React.FC<HqShellProps> = ({
     };
   }, [notifOpen, profileMenuOpen]);
 
-  // Derived real notification items (zero invented alerts)
-  const pendingInvoices = saasInvoices.filter(
+  // Derived real notification items (coherent with visible Clientes & platform logs)
+  const resolvedInvoices = resolveHqInvoices(saasInvoices, tenants);
+  const pendingInvoices = resolvedInvoices.filter(
     (inv) => inv.status === 'pending' || inv.verifactu_status !== 'synced'
   );
-  const pendingDomains = tenants.flatMap((t) =>
-    t.domains
-      .filter((d) => !d.sslActive)
-      .map((d) => ({ tenantName: t.name, domain: d }))
-  );
-  const latestAudit = auditLogs.slice(0, 3);
+  const domainPartition = partitionHqDomains(tenants);
+  const pendingDomains = domainPartition.sslPendingAll;
+  const latestAudit = latestPlatformAudit.slice(0, 3);
   const notifCount = pendingInvoices.length + pendingDomains.length;
 
   const primaryNav: HqNavItem[] = [
     { id: 'overview', label: 'Resumen', icon: LayoutDashboard, route: { name: 'overview' } },
-    { id: 'tenants', label: 'Clubes', icon: Building2, route: { name: 'tenants' }, badge: tenants.length },
-    { id: 'billing', label: 'Facturas', icon: Receipt, route: { name: 'billing' }, badge: saasInvoices.length },
+    { id: 'tenants', label: 'Clientes', icon: Building2, route: { name: 'tenants' }, badge: tenants.length },
+    { id: 'billing', label: 'Facturas', icon: Receipt, route: { name: 'billing' }, badge: resolvedInvoices.length },
     { id: 'plans', label: 'Planes', icon: CreditCard, route: { name: 'plans' } },
   ];
 
@@ -128,9 +132,9 @@ export const HqShell: React.FC<HqShellProps> = ({
       label: 'Dominios',
       icon: Globe,
       route: { name: 'domains' },
-      badge: tenants.reduce((sum, t) => sum + t.domains.length, 0),
+      badge: domainPartition.primary.length,
     },
-    { id: 'audit', label: 'Auditoría', icon: Clock, route: { name: 'audit' }, badge: auditLogs.length },
+    { id: 'audit', label: 'Auditoría', icon: Clock, route: { name: 'audit' }, badge: platformAuditCount },
     { id: 'home_editor', label: 'Editar Inicio', icon: Layers, route: { name: 'home_editor' } },
   ];
 
@@ -443,13 +447,13 @@ export const HqShell: React.FC<HqShellProps> = ({
               </div>
             ) : (
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                {/* Search shortcut to Clubes */}
+                {/* Search shortcut to Clientes */}
                 <button
                   type="button"
                   onClick={() => handleNav({ name: 'tenants' })}
                   className="w-10 h-10 rounded-full flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-white dark:hover:bg-[#0E2239] border border-transparent hover:border-[#E5E7EB] dark:hover:border-[#1A314D] transition cursor-pointer shrink-0"
-                  title="Buscar clubes"
-                  aria-label="Buscar clubes"
+                  title="Buscar clientes"
+                  aria-label="Buscar clientes"
                 >
                   <Search className="w-[18px] h-[18px]" />
                 </button>
@@ -503,7 +507,7 @@ export const HqShell: React.FC<HqShellProps> = ({
                           Alertas de plataforma
                         </span>
                         <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
-                          {notifCount} pendientes
+                          {formatCount(notifCount, 'pendiente', 'pendientes')}
                         </span>
                       </div>
 
@@ -541,7 +545,7 @@ export const HqShell: React.FC<HqShellProps> = ({
                                 {item.domain.hostname}
                               </div>
                               <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                                {item.tenantName} · SSL pendiente
+                                {item.tenant.name} · {item.isWwwAlias ? 'Alias www · ' : ''}SSL pendiente
                               </div>
                             </div>
                             <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-0.5" />

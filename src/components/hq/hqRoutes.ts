@@ -111,7 +111,7 @@ export function parseHqPath(pathname?: string): HqRoute {
 
   const [s0, s1, s2] = segments;
 
-  if (s0 === 'clubes' || s0 === 'tenants') {
+  if (s0 === 'clubes' || s0 === 'clientes' || s0 === 'tenants') {
     if (!s1) return { name: 'tenants' };
     if (s1 === 'filtros') return { name: 'tenants_filters' };
     if (s1 === 'nuevo') return { name: 'tenant_new' };

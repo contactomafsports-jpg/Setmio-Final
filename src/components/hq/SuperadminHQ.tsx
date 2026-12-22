@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabase';
-import { Plan, PlanTier, Tenant, TenantDomain } from '../../types/database';
+import { AuditLogItem, Plan, PlanTier, Tenant, TenantDomain } from '../../types/database';
 import { HomeContent, loadHomeContent, resetHomeContent } from '../../content/home';
 import {
   buildHqPath,
@@ -66,6 +66,15 @@ import {
 } from './HqUI';
 import { HqShell } from './HqShell';
 import { HomeContentEditor } from './HomeContentEditor';
+import {
+  appendHqAuditLog,
+  formatAuditRole,
+  formatCount,
+  formatTenantType,
+  loadHqAuditLogs,
+  partitionHqDomains,
+  resolveHqInvoices,
+} from './hqData';
 
 /* ============================================================================
    HELPERS (Pure derivation from real app data · Zero hardcoded fake metrics)
@@ -170,7 +179,6 @@ export const SuperadminHQ: React.FC = () => {
     updatePlan,
     switchTenant,
     setCurrentView,
-    auditLogs,
     triggerDemoToast,
     currentUser,
     switchUserRole,
@@ -267,9 +275,21 @@ export const SuperadminHQ: React.FC = () => {
   const [domainSearch, setDomainSearch] = useState('');
   const [domainSslFilter, setDomainSslFilter] = useState<'all' | 'active' | 'pending'>('all');
   const [domainTypeFilter, setDomainTypeFilter] = useState<'all' | 'custom' | 'subdomain'>('all');
+  const [domainScopeFilter, setDomainScopeFilter] = useState<'all' | 'primary' | 'www_alias'>('all');
 
   const [auditSearch, setAuditSearch] = useState('');
   const [auditRoleFilter, setAuditRoleFilter] = useState<string>('all');
+
+  /* --- Platform-only HQ audit logs (never club-internal IoT events) --- */
+  const [hqAuditLogs, setHqAuditLogs] = useState<AuditLogItem[]>(() =>
+    loadHqAuditLogs(tenants, plans, saasInvoices)
+  );
+  const recordHqAudit = useCallback(
+    (entry: Omit<AuditLogItem, 'id' | 'timestamp'>) => {
+      setHqAuditLogs((prev) => appendHqAuditLog(prev, entry));
+    },
+    []
+  );
 
   /* --- Home content snapshot (re-read when leaving editor or visiting overview/home_editor) --- */
   const [homeContent, setHomeContent] = useState<HomeContent>(() => loadHomeContent());
@@ -284,6 +304,11 @@ export const SuperadminHQ: React.FC = () => {
   useHqScrollReset(rKey);
 
   /* --- Strictly Derived Aggregations --- */
+  const resolvedInvoices = useMemo(
+    () => resolveHqInvoices(saasInvoices, tenants),
+    [saasInvoices, tenants]
+  );
+
   const totalMRR = useMemo(
     () =>
       tenants.reduce((acc, t) => {
@@ -298,21 +323,11 @@ export const SuperadminHQ: React.FC = () => {
     [tenants]
   );
 
-  const allDomains = useMemo(
-    () =>
-      tenants.flatMap((t) =>
-        t.domains.map((domain) => ({
-          domain,
-          tenant: t,
-        }))
-      ),
-    [tenants]
-  );
-
-  const sslActiveDomainsCount = useMemo(
-    () => allDomains.filter((item) => item.domain.sslActive).length,
-    [allDomains]
-  );
+  const domainPartition = useMemo(() => partitionHqDomains(tenants), [tenants]);
+  const allDomains = domainPartition.all;
+  const primaryDomains = domainPartition.primary;
+  const wwwAliasDomains = domainPartition.wwwAliases;
+  const sslActivePrimaryCount = domainPartition.sslActivePrimary.length;
 
   const courtsTenantCount = useMemo(
     () => new Set(courts.map((c) => c.tenantId)).size,
@@ -320,8 +335,8 @@ export const SuperadminHQ: React.FC = () => {
   );
 
   const uniqueAuditRoles = useMemo(
-    () => Array.from(new Set(auditLogs.map((l) => l.role).filter(Boolean))).sort(),
-    [auditLogs]
+    () => Array.from(new Set(hqAuditLogs.map((l) => l.role).filter(Boolean))).sort(),
+    [hqAuditLogs]
   );
 
   const homeStats = useMemo(() => computeHomeContentStats(homeContent), [homeContent]);
@@ -347,7 +362,7 @@ export const SuperadminHQ: React.FC = () => {
 
   const filteredInvoices = useMemo(() => {
     const q = billingSearch.trim().toLowerCase();
-    return saasInvoices.filter((inv) => {
+    return resolvedInvoices.filter((inv) => {
       if (billingStatusFilter !== 'all' && inv.status !== billingStatusFilter) return false;
       if (billingGatewayFilter !== 'all' && inv.paymentGateway !== billingGatewayFilter) return false;
       if (billingVerifactuFilter !== 'all') {
@@ -362,7 +377,7 @@ export const SuperadminHQ: React.FC = () => {
         inv.customerNif.toLowerCase().includes(q)
       );
     });
-  }, [saasInvoices, billingSearch, billingStatusFilter, billingGatewayFilter, billingVerifactuFilter]);
+  }, [resolvedInvoices, billingSearch, billingStatusFilter, billingGatewayFilter, billingVerifactuFilter]);
 
   const billingActiveFilters =
     (billingStatusFilter !== 'all' ? 1 : 0) +
@@ -371,36 +386,42 @@ export const SuperadminHQ: React.FC = () => {
 
   const filteredDomains = useMemo(() => {
     const q = domainSearch.trim().toLowerCase();
-    return allDomains.filter(({ domain, tenant }) => {
+    return allDomains.filter(({ domain, tenant, isWwwAlias, rootHostname }) => {
       if (domainSslFilter === 'active' && !domain.sslActive) return false;
       if (domainSslFilter === 'pending' && domain.sslActive) return false;
       if (domainTypeFilter === 'custom' && !domain.isCustom) return false;
       if (domainTypeFilter === 'subdomain' && domain.isCustom) return false;
+      if (domainScopeFilter === 'primary' && isWwwAlias) return false;
+      if (domainScopeFilter === 'www_alias' && !isWwwAlias) return false;
       if (!q) return true;
       return (
         domain.hostname.toLowerCase().includes(q) ||
+        (rootHostname || '').toLowerCase().includes(q) ||
         tenant.name.toLowerCase().includes(q) ||
         tenant.slug.toLowerCase().includes(q)
       );
     });
-  }, [allDomains, domainSearch, domainSslFilter, domainTypeFilter]);
+  }, [allDomains, domainSearch, domainSslFilter, domainTypeFilter, domainScopeFilter]);
 
   const domainsActiveFilters =
-    (domainSslFilter !== 'all' ? 1 : 0) + (domainTypeFilter !== 'all' ? 1 : 0);
+    (domainSslFilter !== 'all' ? 1 : 0) +
+    (domainTypeFilter !== 'all' ? 1 : 0) +
+    (domainScopeFilter !== 'all' ? 1 : 0);
 
   const filteredAuditLogs = useMemo(() => {
     const q = auditSearch.trim().toLowerCase();
-    return auditLogs.filter((log) => {
+    return hqAuditLogs.filter((log) => {
       if (auditRoleFilter !== 'all' && log.role !== auditRoleFilter) return false;
       if (!q) return true;
       return (
         log.action.toLowerCase().includes(q) ||
         log.details.toLowerCase().includes(q) ||
         log.actor.toLowerCase().includes(q) ||
-        log.target.toLowerCase().includes(q)
+        log.target.toLowerCase().includes(q) ||
+        formatAuditRole(log.role).toLowerCase().includes(q)
       );
     });
-  }, [auditLogs, auditSearch, auditRoleFilter]);
+  }, [hqAuditLogs, auditSearch, auditRoleFilter]);
 
   const auditActiveFilters = auditRoleFilter !== 'all' ? 1 : 0;
 
@@ -460,7 +481,7 @@ export const SuperadminHQ: React.FC = () => {
          1. RESUMEN (OVERVIEW)
          ====================================================================== */
       case 'overview': {
-        const pendingInvoicesList = saasInvoices.filter(
+        const pendingInvoicesList = resolvedInvoices.filter(
           (i) => i.status === 'pending' || i.verifactu_status !== 'synced'
         );
         return (
@@ -475,7 +496,7 @@ export const SuperadminHQ: React.FC = () => {
                   className={HQ_BTN_SECONDARY}
                 >
                   <Building2 className="w-4 h-4" />
-                  <span>Ver clubes</span>
+                  <span>Ver clientes</span>
                 </button>
               }
             />
@@ -486,13 +507,16 @@ export const SuperadminHQ: React.FC = () => {
                   id: 'mrr',
                   label: 'MRR mensual',
                   value: formatCurrency(totalMRR),
-                  hint: `${tenants.length} suscripciones activas`,
+                  hint:
+                    activeTenantsCount === tenants.length
+                      ? formatCount(activeTenantsCount, 'suscripción activa', 'suscripciones activas')
+                      : `${activeTenantsCount} activas de ${tenants.length}`,
                   icon: DollarSign,
                   onClick: () => navigate({ name: 'billing' }),
                 },
                 {
                   id: 'tenants',
-                  label: 'Empresas',
+                  label: 'Clientes',
                   value: tenants.length,
                   hint: `${activeTenantsCount} en estado activo`,
                   icon: Building2,
@@ -502,14 +526,20 @@ export const SuperadminHQ: React.FC = () => {
                   id: 'courts',
                   label: 'Pistas registradas',
                   value: courts.length,
-                  hint: courtsTenantCount > 0 ? `En ${courtsTenantCount} entidad${courtsTenantCount === 1 ? '' : 'es'}` : 'Sin pistas',
+                  hint:
+                    courtsTenantCount > 0
+                      ? `En ${formatCount(courtsTenantCount, 'cliente', 'clientes')}`
+                      : 'Sin pistas',
                   icon: Activity,
                 },
                 {
                   id: 'domains',
                   label: 'Dominios SSL',
-                  value: `${sslActiveDomainsCount}/${allDomains.length}`,
-                  hint: `${allDomains.length} dominios configurados`,
+                  value: `${sslActivePrimaryCount}/${primaryDomains.length}`,
+                  hint:
+                    wwwAliasDomains.length > 0
+                      ? `+${formatCount(wwwAliasDomains.length, 'alias www', 'alias www')}`
+                      : formatCount(primaryDomains.length, 'dominio principal', 'dominios principales'),
                   icon: Globe,
                   onClick: () => navigate({ name: 'domains' }),
                 },
@@ -517,14 +547,14 @@ export const SuperadminHQ: React.FC = () => {
             />
 
             <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_.65fr] gap-5 items-start">
-              {/* Red de clubes */}
-              <section className="space-y-3" aria-labelledby="hq-overview-clubs-title">
+              {/* Red de clientes */}
+              <section className="space-y-3" aria-labelledby="hq-overview-clients-title">
                 <div className="flex items-center justify-between gap-2 px-1">
                   <h2
-                    id="hq-overview-clubs-title"
+                    id="hq-overview-clients-title"
                     className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight"
                   >
-                    Red de clubes
+                    Red de clientes
                   </h2>
                   <button
                     type="button"
@@ -538,7 +568,7 @@ export const SuperadminHQ: React.FC = () => {
 
                 {tenants.length === 0 ? (
                   <div className={`${HQ_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
-                    No hay empresas registradas todavía.
+                    No hay clientes registrados todavía.
                   </div>
                 ) : (
                   <div className={HQ_DIVIDER_LIST_CLASS}>
@@ -690,14 +720,14 @@ export const SuperadminHQ: React.FC = () => {
       }
 
       /* ======================================================================
-         2. CLUBES (LIST, FILTERS, NEW, DETAIL, EDIT)
+         2. CLIENTES (LIST, FILTERS, NEW, DETAIL, EDIT)
          ====================================================================== */
       case 'tenants':
         return (
           <div className="space-y-5">
             <HqCollapsibleTitle
-              eyebrow={`${tenants.length} entidades registradas`}
-              title="Clubes"
+              eyebrow={formatCount(tenants.length, 'cliente registrado', 'clientes registrados')}
+              title="Clientes"
               rightSlot={
                 <button
                   type="button"
@@ -705,7 +735,7 @@ export const SuperadminHQ: React.FC = () => {
                   className={HQ_BTN_PRIMARY}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Nuevo club</span>
+                  <span>Nuevo cliente</span>
                 </button>
               }
             />
@@ -713,7 +743,7 @@ export const SuperadminHQ: React.FC = () => {
             <HqSearchFilterRow
               searchValue={tenantSearch}
               onSearchChange={setTenantSearch}
-              placeholder="Buscar por nombre, ciudad o slug..."
+              placeholder="Buscar cliente o ciudad..."
               onOpenFilters={() => navigate({ name: 'tenants_filters' })}
               activeFiltersCount={tenantsActiveFilters}
             />
@@ -744,7 +774,7 @@ export const SuperadminHQ: React.FC = () => {
             {filteredTenants.length === 0 ? (
               <div className={`${HQ_CARD_CLASS} p-8 text-center space-y-3`}>
                 <p className="text-sm font-semibold text-[#0B1A2D] dark:text-white">
-                  No hay clubes que coincidan con tu búsqueda.
+                  No hay clientes que coincidan con tu búsqueda.
                 </p>
                 <button
                   type="button"
@@ -764,6 +794,7 @@ export const SuperadminHQ: React.FC = () => {
                   const plan = plans.find((p) => p.id === t.planId);
                   const status = tenantStatusBadge(t.status);
                   const primaryDomain = t.domains.find((d) => d.isPrimary) || t.domains[0];
+                  const tCourts = courts.filter((c) => c.tenantId === t.id).length;
                   return (
                     <button
                       key={t.id}
@@ -784,8 +815,8 @@ export const SuperadminHQ: React.FC = () => {
                             <span className={status.className}>{status.label}</span>
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                            {t.city}
-                            {t.region ? `, ${t.region}` : ''} · {primaryDomain?.hostname || `${t.slug}.setmio.com`}
+                            {formatTenantType(t.type)} · {t.city}
+                            {tCourts > 0 ? ` · ${formatCount(tCourts, 'pista', 'pistas')}` : ''} · {primaryDomain?.hostname || `${t.slug}.setmio.com`}
                           </div>
                         </div>
                       </div>
@@ -821,8 +852,8 @@ export const SuperadminHQ: React.FC = () => {
             onBack={() => goBackFrom(route)}
             onSave={(values) => {
               triggerDemoToast(
-                'Nuevo club registrado',
-                `Club "${values.name}" preparado con plan ${values.planId.toUpperCase()} en modo demostración.`,
+                'Nuevo cliente registrado',
+                `Cliente "${values.name}" preparado con plan ${values.planId.toUpperCase()} en modo demostración.`,
                 'success'
               );
               goBackFrom(route);
@@ -836,17 +867,17 @@ export const SuperadminHQ: React.FC = () => {
           return (
             <div className="space-y-4 max-w-xl mx-auto text-center py-10">
               <h1 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white">
-                Club no encontrado
+                Cliente no encontrado
               </h1>
               <p className="text-sm text-[#64748B] dark:text-slate-400">
-                La entidad solicitada no existe en la lista actual.
+                El cliente solicitado no existe en la lista actual.
               </p>
               <button
                 type="button"
                 onClick={() => navigate({ name: 'tenants' })}
                 className={HQ_BTN_PRIMARY}
               >
-                Volver a clubes
+                Volver a clientes
               </button>
             </div>
           );
@@ -854,8 +885,11 @@ export const SuperadminHQ: React.FC = () => {
 
         const plan = plans.find((p) => p.id === tenant.planId);
         const status = tenantStatusBadge(tenant.status);
-        const tenantInvoices = saasInvoices.filter((inv) => inv.tenantId === tenant.id);
+        const tenantInvoices = resolvedInvoices.filter((inv) => inv.tenantId === tenant.id);
         const tenantCourts = courts.filter((c) => c.tenantId === tenant.id);
+        const tenantDomainEntries = allDomains.filter((item) => item.tenant.id === tenant.id);
+        const tenantPrimaryCount = tenantDomainEntries.filter((d) => !d.isWwwAlias).length;
+        const tenantAliasCount = tenantDomainEntries.filter((d) => d.isWwwAlias).length;
 
         const actions: HqDetailAction[] = [
           {
@@ -886,7 +920,7 @@ export const SuperadminHQ: React.FC = () => {
             label: 'Verificar estado',
             icon: ShieldCheck,
             onClick: () =>
-              triggerDemoToast('Estado verificado', `Entidad ${tenant.name} operativa.`, 'info'),
+              triggerDemoToast('Estado verificado', `Cliente ${tenant.name} operativo.`, 'info'),
           },
           {
             id: 'billing',
@@ -936,7 +970,7 @@ export const SuperadminHQ: React.FC = () => {
             />
 
             <div className="space-y-5 text-left">
-              <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Resumen de la entidad">
+              <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Resumen del cliente">
                 <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                   <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
                     Información general
@@ -944,7 +978,7 @@ export const SuperadminHQ: React.FC = () => {
                 </div>
                 <HqInfoRow label="Nombre corto" value={tenant.shortName} />
                 <HqInfoRow label="Slug" value={tenant.slug} mono />
-                <HqInfoRow label="Tipo" value={tenant.type} />
+                <HqInfoRow label="Tipo" value={formatTenantType(tenant.type)} />
                 <HqInfoRow label="País / Región" value={`${tenant.country} · ${tenant.region}`} />
                 <HqInfoRow label="Dirección" value={tenant.address || 'Sin dirección'} />
                 <HqInfoRow label="Pistas registradas" value={tenantCourts.length} />
@@ -964,15 +998,16 @@ export const SuperadminHQ: React.FC = () => {
 
               <section className="space-y-2.5">
                 <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white px-1">
-                  Dominios ({tenant.domains.length})
+                  Dominios ({formatCount(tenantPrimaryCount, 'principal', 'principales')}
+                  {tenantAliasCount > 0 ? ` + ${tenantAliasCount} alias www` : ''})
                 </h2>
-                {tenant.domains.length === 0 ? (
+                {tenantDomainEntries.length === 0 ? (
                   <div className={`${HQ_CARD_CLASS} p-4 text-xs text-[#64748B] dark:text-slate-400`}>
-                    Esta entidad no tiene dominios configurados.
+                    Este cliente no tiene dominios configurados.
                   </div>
                 ) : (
                   <div className={HQ_DIVIDER_LIST_CLASS}>
-                    {tenant.domains.map((dom) => {
+                    {tenantDomainEntries.map(({ domain: dom, isWwwAlias, rootHostname }) => {
                       const dStatus = domainStatusLabel(dom.status);
                       return (
                         <button
@@ -990,7 +1025,15 @@ export const SuperadminHQ: React.FC = () => {
                               <span className={HQ_BADGE_NEUTRAL}>
                                 {dom.sslActive ? 'SSL activo' : 'SSL pendiente'}
                               </span>
+                              {isWwwAlias && (
+                                <span className={HQ_BADGE_NEUTRAL}>Alias www</span>
+                              )}
                             </div>
+                            {isWwwAlias && rootHostname && (
+                              <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 mt-1">
+                                Redirige a {rootHostname}
+                              </div>
+                            )}
                           </div>
                           <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
                         </button>
@@ -1006,7 +1049,7 @@ export const SuperadminHQ: React.FC = () => {
                 </h2>
                 {tenantInvoices.length === 0 ? (
                   <div className={`${HQ_CARD_CLASS} p-4 text-xs text-[#64748B] dark:text-slate-400`}>
-                    Sin facturas emitidas para esta entidad.
+                    Sin facturas emitidas para este cliente.
                   </div>
                 ) : (
                   <div className={HQ_DIVIDER_LIST_CLASS}>
@@ -1051,14 +1094,14 @@ export const SuperadminHQ: React.FC = () => {
           return (
             <div className="space-y-4 max-w-xl mx-auto text-center py-10">
               <h1 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white">
-                Club no encontrado
+                Cliente no encontrado
               </h1>
               <button
                 type="button"
                 onClick={() => navigate({ name: 'tenants' })}
                 className={HQ_BTN_PRIMARY}
               >
-                Volver a clubes
+                Volver a clientes
               </button>
             </div>
           );
@@ -1086,13 +1129,16 @@ export const SuperadminHQ: React.FC = () => {
          ====================================================================== */
       case 'billing': {
         const filteredTotal = filteredInvoices.reduce((sum, inv) => sum + inv.total, 0);
-        const stripeCount = filteredInvoices.filter((i) => i.paymentGateway === 'stripe').length;
-        const sepaCount = filteredInvoices.filter((i) => i.paymentGateway === 'sepa_b2b').length;
+        const filteredBase = filteredInvoices.reduce((sum, inv) => sum + inv.amount, 0);
+        const pendingAttentionCount = filteredInvoices.filter(
+          (i) => i.status !== 'paid' || i.verifactu_status !== 'synced'
+        ).length;
+        const invoicedClientsCount = new Set(resolvedInvoices.map((i) => i.tenantId)).size;
 
         return (
           <div className="space-y-5">
             <HqCollapsibleTitle
-              eyebrow={`${saasInvoices.length} facturas SaaS`}
+              eyebrow={formatCount(resolvedInvoices.length, 'factura SaaS', 'facturas SaaS')}
               title="Facturación"
               badge={
                 <span className={HQ_BADGE_SUCCESS}>
@@ -1106,23 +1152,23 @@ export const SuperadminHQ: React.FC = () => {
               items={[
                 {
                   id: 'total',
-                  label: 'Total listado',
+                  label: 'Total c/IVA',
                   value: formatCurrency(filteredTotal),
-                  hint: `${filteredInvoices.length} factura${filteredInvoices.length === 1 ? '' : 's'}`,
+                  hint: `Base ${formatCurrency(filteredBase)}`,
                   icon: DollarSign,
                 },
                 {
-                  id: 'stripe',
-                  label: 'Canal Stripe',
-                  value: stripeCount,
-                  hint: 'Tarjeta recurrente',
-                  icon: CreditCard,
+                  id: 'pending',
+                  label: 'Pendientes',
+                  value: pendingAttentionCount,
+                  hint: 'Cobro o AEAT',
+                  icon: Clock,
                 },
                 {
-                  id: 'sepa',
-                  label: 'Canal SEPA B2B',
-                  value: sepaCount,
-                  hint: 'Adeudo directo',
+                  id: 'clients',
+                  label: 'Facturados',
+                  value: `${invoicedClientsCount}/${tenants.length}`,
+                  hint: 'Clientes con factura',
                   icon: Landmark,
                 },
               ]}
@@ -1131,7 +1177,7 @@ export const SuperadminHQ: React.FC = () => {
             <HqSearchFilterRow
               searchValue={billingSearch}
               onSearchChange={setBillingSearch}
-              placeholder="Buscar por factura, club o NIF..."
+              placeholder="Buscar factura o cliente..."
               onOpenFilters={() => navigate({ name: 'billing_filters' })}
               activeFiltersCount={billingActiveFilters}
             />
@@ -1261,7 +1307,7 @@ export const SuperadminHQ: React.FC = () => {
         );
 
       case 'invoice_detail': {
-        const invoice = saasInvoices.find((i) => i.id === route.id);
+        const invoice = resolvedInvoices.find((i) => i.id === route.id);
         if (!invoice) {
           return (
             <div className="space-y-4 max-w-xl mx-auto text-center py-10">
@@ -1319,7 +1365,16 @@ export const SuperadminHQ: React.FC = () => {
                 label: 'Sincronizar AEAT',
                 icon: RefreshCw,
                 variant: 'primary',
-                onClick: () => syncSaasInvoiceVerifactu(invoice.id),
+                onClick: () => {
+                  syncSaasInvoiceVerifactu(invoice.id);
+                  recordHqAudit({
+                    actor: adminEmail,
+                    role: 'SUPERADMIN',
+                    action: 'Sincronización Veri*factu lanzada',
+                    target: `${invoice.number} · ${invoice.tenantName}`,
+                    details: `Envío manual de la factura SaaS ${invoice.number} (${formatCurrency(invoice.total)}) a AEAT.`,
+                  });
+                },
               },
             ];
 
@@ -1352,7 +1407,7 @@ export const SuperadminHQ: React.FC = () => {
           },
           {
             id: 'tenant',
-            label: 'Ver club',
+            label: 'Ver cliente',
             icon: Building2,
             dividerBefore: true,
             onClick: () => navigate({ name: 'tenant_detail', id: invoice.tenantId }),
@@ -1451,7 +1506,10 @@ export const SuperadminHQ: React.FC = () => {
 
             <div className={HQ_DIVIDER_LIST_CLASS}>
               {plans.map((p) => {
-                const subCount = tenants.filter((t) => t.planId === p.id).length;
+                const planTenants = tenants.filter((t) => t.planId === p.id);
+                const subCount = planTenants.length;
+                const tenantIdSet = new Set(planTenants.map((t) => t.id));
+                const planCourtsCount = courts.filter((c) => tenantIdSet.has(c.tenantId)).length;
                 const planMrr = subCount * p.priceMonthly;
                 return (
                   <button
@@ -1469,7 +1527,7 @@ export const SuperadminHQ: React.FC = () => {
                         {p.badge && <span className={HQ_BADGE_SUCCESS}>{p.badge}</span>}
                       </div>
                       <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                        Máx. {p.maxCourts} pistas · {subCount} club{subCount === 1 ? '' : 'es'} · MRR {formatCurrency(planMrr)}
+                        {formatCount(subCount, 'cliente', 'clientes')} · {formatCount(planCourtsCount, 'pista', 'pistas')} (Máx. {formatCount(p.maxCourts, 'pista', 'pistas')}) · MRR {formatCurrency(planMrr)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -1505,6 +1563,8 @@ export const SuperadminHQ: React.FC = () => {
         }
 
         const planTenants = tenants.filter((t) => t.planId === plan.id);
+        const planTenantIds = new Set(planTenants.map((t) => t.id));
+        const planCourtsCount = courts.filter((c) => planTenantIds.has(c.tenantId)).length;
         const planMrr = planTenants.length * plan.priceMonthly;
 
         const modules = [
@@ -1536,7 +1596,9 @@ export const SuperadminHQ: React.FC = () => {
               }
               secondaryMeta={
                 <>
-                  <span>{planTenants.length} club{planTenants.length === 1 ? '' : 'es'}</span>
+                  <span>{formatCount(planTenants.length, 'cliente', 'clientes')}</span>
+                  <span>·</span>
+                  <span>{formatCount(planCourtsCount, 'pista', 'pistas')}</span>
                   <span>·</span>
                   <span>MRR {formatCurrency(planMrr)}</span>
                 </>
@@ -1562,7 +1624,10 @@ export const SuperadminHQ: React.FC = () => {
                 <HqInfoRow label="Descripción" value={plan.description} />
                 <HqInfoRow label="Precio mensual" value={formatCurrency(plan.priceMonthly)} />
                 <HqInfoRow label="Precio anual" value={formatCurrency(plan.priceYearly)} />
-                <HqInfoRow label="Límite de pistas" value={plan.maxCourts} />
+                <HqInfoRow
+                  label="Límite de pistas"
+                  value={`Máx. ${formatCount(plan.maxCourts, 'pista', 'pistas')}`}
+                />
                 <HqInfoRow label="Límite de usuarios" value={plan.maxUsers} />
                 <HqInfoRow label="Almacenamiento" value={`${plan.storageLimitMb} MB`} />
               </section>
@@ -1588,11 +1653,11 @@ export const SuperadminHQ: React.FC = () => {
 
               <section className="space-y-2.5">
                 <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white px-1">
-                  Clubes en este plan ({planTenants.length})
+                  Clientes en este plan ({planTenants.length})
                 </h2>
                 {planTenants.length === 0 ? (
                   <div className={`${HQ_CARD_CLASS} p-4 text-xs text-[#64748B] dark:text-slate-400`}>
-                    Ningún club utiliza este plan actualmente.
+                    Ningún cliente utiliza este plan actualmente.
                   </div>
                 ) : (
                   <div className={HQ_DIVIDER_LIST_CLASS}>
@@ -1646,6 +1711,13 @@ export const SuperadminHQ: React.FC = () => {
             onBack={() => goBackFrom(route)}
             onSave={(patch) => {
               updatePlan(plan.id, patch);
+              recordHqAudit({
+                actor: adminEmail,
+                role: 'SUPERADMIN',
+                action: 'Plan de plataforma actualizado',
+                target: patch.name || plan.name,
+                details: `Tarifa mensual ${formatCurrency(patch.priceMonthly ?? plan.priceMonthly)} · Máx. ${formatCount(patch.maxCourts ?? plan.maxCourts, 'pista', 'pistas')}.`,
+              });
               triggerDemoToast(
                 'Plan actualizado',
                 `Cambios aplicados en el plan ${plan.name}.`,
@@ -1661,33 +1733,37 @@ export const SuperadminHQ: React.FC = () => {
          5. DOMINIOS (LIST, FILTERS, DETAIL)
          ====================================================================== */
       case 'domains': {
-        const pendingCount = allDomains.length - sslActiveDomainsCount;
         return (
           <div className="space-y-5">
             <HqCollapsibleTitle
-              eyebrow={`${allDomains.length} dominios registrados`}
+              eyebrow={`${formatCount(primaryDomains.length, 'dominio principal', 'dominios principales')}${
+                wwwAliasDomains.length > 0 ? ` · ${wwwAliasDomains.length} alias www` : ''
+              }`}
               title="Dominios"
             />
 
             <HqKPIStrip
               items={[
                 {
-                  id: 'total',
-                  label: 'Total',
-                  value: allDomains.length,
+                  id: 'primary',
+                  label: 'Principales',
+                  value: primaryDomains.length,
+                  hint: '1 por cliente',
                   icon: Globe,
                 },
                 {
                   id: 'active',
                   label: 'SSL activos',
-                  value: sslActiveDomainsCount,
+                  value: sslActivePrimaryCount,
+                  hint: `De ${primaryDomains.length} principales`,
                   icon: CheckCircle2,
                 },
                 {
-                  id: 'pending',
-                  label: 'SSL pendientes',
-                  value: pendingCount,
-                  icon: Clock,
+                  id: 'alias',
+                  label: 'Alias www',
+                  value: wwwAliasDomains.length,
+                  hint: 'Redirecciones',
+                  icon: ExternalLink,
                 },
               ]}
             />
@@ -1695,7 +1771,7 @@ export const SuperadminHQ: React.FC = () => {
             <HqSearchFilterRow
               searchValue={domainSearch}
               onSearchChange={setDomainSearch}
-              placeholder="Buscar por hostname o club..."
+              placeholder="Buscar dominio o cliente..."
               onOpenFilters={() => navigate({ name: 'domains_filters' })}
               activeFiltersCount={domainsActiveFilters}
             />
@@ -1712,11 +1788,17 @@ export const SuperadminHQ: React.FC = () => {
                     Tipo: {domainTypeFilter === 'custom' ? 'Propio' : 'Subdominio'}
                   </span>
                 )}
+                {domainScopeFilter !== 'all' && (
+                  <span className={HQ_BADGE_NEUTRAL}>
+                    Alcance: {domainScopeFilter === 'primary' ? 'Principales' : 'Alias www'}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setDomainSslFilter('all');
                     setDomainTypeFilter('all');
+                    setDomainScopeFilter('all');
                   }}
                   className="text-xs font-bold text-[#64748B] dark:text-slate-300 hover:underline cursor-pointer"
                 >
@@ -1736,6 +1818,7 @@ export const SuperadminHQ: React.FC = () => {
                     setDomainSearch('');
                     setDomainSslFilter('all');
                     setDomainTypeFilter('all');
+                    setDomainScopeFilter('all');
                   }}
                   className={HQ_BTN_SECONDARY}
                 >
@@ -1744,7 +1827,7 @@ export const SuperadminHQ: React.FC = () => {
               </div>
             ) : (
               <div className={HQ_DIVIDER_LIST_CLASS}>
-                {filteredDomains.map(({ domain, tenant }) => {
+                {filteredDomains.map(({ domain, tenant, isWwwAlias, rootHostname }) => {
                   const st = domainStatusLabel(domain.status);
                   return (
                     <button
@@ -1763,11 +1846,13 @@ export const SuperadminHQ: React.FC = () => {
                             {domain.sslActive ? 'SSL activo' : 'SSL pendiente'}
                           </span>
                           <span className={HQ_BADGE_NEUTRAL}>
-                            {domain.isCustom ? 'Propio' : 'Subdominio'}
+                            {isWwwAlias ? 'Alias www' : domain.isCustom ? 'Propio' : 'Subdominio'}
                           </span>
                         </div>
-                        <div className="text-xs text-[#64748B] dark:text-slate-400">
-                          {tenant.name}
+                        <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                          {isWwwAlias && rootHostname
+                            ? `Alias de ${rootHostname} · ${tenant.name}`
+                            : tenant.name}
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -1785,10 +1870,12 @@ export const SuperadminHQ: React.FC = () => {
           <DomainFiltersPage
             sslFilter={domainSslFilter}
             typeFilter={domainTypeFilter}
+            scopeFilter={domainScopeFilter}
             onBack={() => goBackFrom(route)}
-            onApply={(ssl, type) => {
+            onApply={(ssl, type, scope) => {
               setDomainSslFilter(ssl);
               setDomainTypeFilter(type);
+              setDomainScopeFilter(scope);
               goBackFrom(route);
             }}
           />
@@ -1813,7 +1900,7 @@ export const SuperadminHQ: React.FC = () => {
           );
         }
 
-        const { domain, tenant } = entry;
+        const { domain, tenant, isWwwAlias, rootHostname } = entry;
         const st = domainStatusLabel(domain.status);
         return (
           <div className="space-y-6 max-w-4xl mx-auto">
@@ -1827,19 +1914,31 @@ export const SuperadminHQ: React.FC = () => {
                   <span className={st.className}>{st.label}</span>
                   <span>·</span>
                   <span>{domain.sslActive ? 'SSL activo' : 'SSL pendiente'}</span>
+                  {isWwwAlias && (
+                    <>
+                      <span>·</span>
+                      <span className={HQ_BADGE_NEUTRAL}>Alias www</span>
+                    </>
+                  )}
                 </>
               }
               secondaryMeta={
                 <>
                   <span>{tenant.name}</span>
                   <span>·</span>
-                  <span>{domain.isCustom ? 'Dominio propio' : 'Subdominio Setmio'}</span>
+                  <span>
+                    {isWwwAlias && rootHostname
+                      ? `Redirige a ${rootHostname}`
+                      : domain.isCustom
+                        ? 'Dominio propio'
+                        : 'Subdominio Setmio'}
+                  </span>
                 </>
               }
               actions={[
                 {
                   id: 'tenant',
-                  label: 'Ver club',
+                  label: 'Ver cliente',
                   icon: Building2,
                   variant: 'primary',
                   onClick: () => navigate({ name: 'tenant_detail', id: tenant.id }),
@@ -1870,8 +1969,14 @@ export const SuperadminHQ: React.FC = () => {
                     Estado DNS y SSL
                   </h2>
                 </div>
-                <HqInfoRow label="Entidad" value={tenant.name} />
-                <HqInfoRow label="Principal" value={domain.isPrimary ? 'Sí' : 'No'} />
+                <HqInfoRow label="Cliente" value={tenant.name} />
+                <HqInfoRow
+                  label="Alcance"
+                  value={isWwwAlias ? 'Alias www (redirige al principal)' : 'Dominio principal'}
+                />
+                {isWwwAlias && rootHostname && (
+                  <HqInfoRow label="Alias de" value={rootHostname} mono />
+                )}
                 <HqInfoRow label="Tipo" value={domain.isCustom ? 'Dominio propio' : 'Subdominio'} />
                 <HqInfoRow label="SSL" value={domain.sslActive ? 'Activo' : 'Pendiente'} />
                 <HqInfoRow label="Verificado" value={domain.dnsVerifiedAt || 'No verificado'} />
@@ -1897,17 +2002,17 @@ export const SuperadminHQ: React.FC = () => {
          6. AUDITORÍA (LIST, FILTERS, DETAIL)
          ====================================================================== */
       case 'audit': {
-        const uniqueActors = new Set(auditLogs.map((l) => l.actor)).size;
+        const uniqueActors = new Set(hqAuditLogs.map((l) => l.actor)).size;
         return (
           <div className="space-y-5">
             <HqCollapsibleTitle
-              eyebrow={`${auditLogs.length} registros`}
+              eyebrow={formatCount(hqAuditLogs.length, 'registro de plataforma', 'registros de plataforma')}
               title="Auditoría"
             />
 
             <HqKPIStrip
               items={[
-                { id: 'logs', label: 'Registros', value: auditLogs.length, icon: FileText },
+                { id: 'logs', label: 'Registros', value: hqAuditLogs.length, icon: FileText },
                 { id: 'actors', label: 'Actores', value: uniqueActors, icon: ShieldCheck },
                 { id: 'roles', label: 'Roles', value: uniqueAuditRoles.length, icon: Clock },
               ]}
@@ -1916,14 +2021,14 @@ export const SuperadminHQ: React.FC = () => {
             <HqSearchFilterRow
               searchValue={auditSearch}
               onSearchChange={setAuditSearch}
-              placeholder="Buscar por acción, actor o detalle..."
+              placeholder="Buscar acción o actor..."
               onOpenFilters={() => navigate({ name: 'audit_filters' })}
               activeFiltersCount={auditActiveFilters}
             />
 
             {auditActiveFilters > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className={HQ_BADGE_NEUTRAL}>Rol: {auditRoleFilter}</span>
+                <span className={HQ_BADGE_NEUTRAL}>Rol: {formatAuditRole(auditRoleFilter)}</span>
                 <button
                   type="button"
                   onClick={() => setAuditRoleFilter('all')}
@@ -1964,7 +2069,7 @@ export const SuperadminHQ: React.FC = () => {
                         <span className="text-[14px] font-bold text-[#0B1A2D] dark:text-white break-words">
                           {log.action}
                         </span>
-                        <span className={HQ_BADGE_NEUTRAL}>{log.role}</span>
+                        <span className={HQ_BADGE_NEUTRAL}>{formatAuditRole(log.role)}</span>
                       </div>
                       <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                         {log.actor} · {log.timestamp}
@@ -1993,7 +2098,7 @@ export const SuperadminHQ: React.FC = () => {
         );
 
       case 'audit_detail': {
-        const log = auditLogs.find((l) => l.id === route.id);
+        const log = hqAuditLogs.find((l) => l.id === route.id);
         if (!log) {
           return (
             <div className="space-y-4 max-w-xl mx-auto text-center py-10">
@@ -2017,10 +2122,10 @@ export const SuperadminHQ: React.FC = () => {
               title={log.action}
               icon={Clock}
               onBack={() => goBackFrom(route)}
-              stickyBadge={<span className={HQ_BADGE_NEUTRAL}>{log.role}</span>}
+              stickyBadge={<span className={HQ_BADGE_NEUTRAL}>{formatAuditRole(log.role)}</span>}
               primaryMeta={
                 <>
-                  <span className={HQ_BADGE_NEUTRAL}>{log.role}</span>
+                  <span className={HQ_BADGE_NEUTRAL}>{formatAuditRole(log.role)}</span>
                   <span>·</span>
                   <span>{log.actor}</span>
                 </>
@@ -2046,7 +2151,7 @@ export const SuperadminHQ: React.FC = () => {
                 </div>
                 <HqInfoRow label="ID" value={log.id} mono />
                 <HqInfoRow label="Actor" value={log.actor} />
-                <HqInfoRow label="Rol" value={log.role} />
+                <HqInfoRow label="Rol" value={formatAuditRole(log.role)} />
                 <HqInfoRow label="Objetivo" value={log.target} />
                 <HqInfoRow label="Fecha y hora" value={log.timestamp} mono />
                 {log.venueName && <HqInfoRow label="Sede" value={log.venueName} />}
@@ -2177,6 +2282,13 @@ export const SuperadminHQ: React.FC = () => {
                     onClick={() => {
                       resetHomeContent();
                       setHomeContent(loadHomeContent());
+                      recordHqAudit({
+                        actor: adminEmail,
+                        role: 'SUPERADMIN',
+                        action: 'Contenido de Inicio restaurado',
+                        target: 'Web pública Setmio',
+                        details: 'Se han restablecido los contenidos editoriales originales de la portada pública.',
+                      });
                       triggerDemoToast(
                         'Inicio restaurado',
                         'Se han restablecido los contenidos originales.',
@@ -2206,6 +2318,15 @@ export const SuperadminHQ: React.FC = () => {
               hideToolbar
               onSaved={(title, desc, type) => {
                 setHomeContent(loadHomeContent());
+                if (type === 'success') {
+                  recordHqAudit({
+                    actor: adminEmail,
+                    role: 'SUPERADMIN',
+                    action: 'Contenido de Inicio publicado',
+                    target: 'Web pública Setmio',
+                    details: 'Cambios editoriales guardados en la portada pública de la plataforma.',
+                  });
+                }
                 triggerDemoToast(title, desc, type);
                 if (type === 'success') {
                   goBackFrom(route);
@@ -2235,6 +2356,8 @@ export const SuperadminHQ: React.FC = () => {
         onOpenPublicWeb={handlePreviewPublicHome}
         onLogout={logoutOrExitDemo}
         adminEmail={adminEmail}
+        platformAuditCount={hqAuditLogs.length}
+        latestPlatformAudit={hqAuditLogs}
       >
         {renderContent()}
       </HqShell>
@@ -2258,7 +2381,7 @@ const TenantFiltersPage: React.FC<{
 
   return (
     <HqFilterFormPage
-      eyebrow="Clubes"
+      eyebrow="Clientes"
       onBack={onBack}
       onApply={() => onApply(plan, status)}
       onClear={() => onApply('all', 'all')}
@@ -2303,8 +2426,8 @@ const TenantFormPage: React.FC<{
   return (
     <div className="space-y-5 pb-32 max-w-3xl mx-auto">
       <HqFormHeader
-        eyebrow="Clubes"
-        title={mode === 'create' ? 'Nuevo club' : 'Editar club'}
+        eyebrow="Clientes"
+        title={mode === 'create' ? 'Nuevo cliente' : 'Editar cliente'}
         onBack={onBack}
       />
 
@@ -2329,7 +2452,7 @@ const TenantFormPage: React.FC<{
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Club Pádel Vigo"
+              placeholder="Ej. Club o Academia Pádel"
               className={HQ_INPUT_CLASS}
             />
           </div>
@@ -2358,7 +2481,7 @@ const TenantFormPage: React.FC<{
               type="email"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
-              placeholder="contacto@club.com"
+              placeholder="contacto@cliente.com"
               className={HQ_INPUT_CLASS}
             />
           </div>
@@ -2380,7 +2503,7 @@ const TenantFormPage: React.FC<{
               ))}
             </select>
             <p className={`${HQ_FORM_HELPER_CLASS} mt-1.5`}>
-              En este entorno de demostración los cambios de entidad no se escriben en base de datos.
+              En este entorno de demostración los cambios de cliente no se escriben en base de datos.
             </p>
           </div>
         </section>
@@ -2389,7 +2512,7 @@ const TenantFormPage: React.FC<{
       <HqFormFooter
         formId={formId}
         onCancel={onBack}
-        submitLabel={mode === 'create' ? 'Crear club' : 'Guardar cambios'}
+        submitLabel={mode === 'create' ? 'Crear cliente' : 'Guardar cambios'}
       />
     </div>
   );
@@ -2655,19 +2778,35 @@ const PlanEditFormPage: React.FC<{
 const DomainFiltersPage: React.FC<{
   sslFilter: 'all' | 'active' | 'pending';
   typeFilter: 'all' | 'custom' | 'subdomain';
+  scopeFilter: 'all' | 'primary' | 'www_alias';
   onBack: () => void;
-  onApply: (ssl: 'all' | 'active' | 'pending', type: 'all' | 'custom' | 'subdomain') => void;
-}> = ({ sslFilter, typeFilter, onBack, onApply }) => {
+  onApply: (
+    ssl: 'all' | 'active' | 'pending',
+    type: 'all' | 'custom' | 'subdomain',
+    scope: 'all' | 'primary' | 'www_alias'
+  ) => void;
+}> = ({ sslFilter, typeFilter, scopeFilter, onBack, onApply }) => {
   const [ssl, setSsl] = useState(sslFilter);
   const [type, setType] = useState(typeFilter);
+  const [scope, setScope] = useState(scopeFilter);
 
   return (
     <HqFilterFormPage
       eyebrow="Dominios"
       onBack={onBack}
-      onApply={() => onApply(ssl, type)}
-      onClear={() => onApply('all', 'all')}
+      onApply={() => onApply(ssl, type, scope)}
+      onClear={() => onApply('all', 'all', 'all')}
     >
+      <HqFilterOptionGrid
+        label="Alcance"
+        value={scope}
+        onChange={setScope}
+        options={[
+          { value: 'all', label: 'Todos' },
+          { value: 'primary', label: 'Principales' },
+          { value: 'www_alias', label: 'Alias www' },
+        ]}
+      />
       <HqFilterOptionGrid
         label="Certificado SSL"
         value={ssl}
@@ -2713,7 +2852,7 @@ const AuditFiltersPage: React.FC<{
         onChange={setRole}
         options={[
           { value: 'all', label: 'Todos los roles' },
-          ...roles.map((r) => ({ value: r, label: r })),
+          ...roles.map((r) => ({ value: r, label: formatAuditRole(r) })),
         ]}
       />
     </HqFilterFormPage>

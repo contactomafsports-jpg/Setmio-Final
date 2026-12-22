@@ -770,23 +770,28 @@ export const HqKPIStrip: React.FC<{ items: HqKPIItem[]; className?: string }> = 
   className = '',
 }) => {
   if (!items.length) return null;
+  const count = items.length;
+  const isThreeCompact = count === 3;
   const cols =
-    items.length === 1
+    count === 1
       ? 'grid-cols-1'
-      : items.length === 2
+      : count === 2
         ? 'grid-cols-2'
-        : items.length === 3
-          ? 'grid-cols-2 sm:grid-cols-3'
+        : isThreeCompact
+          ? 'grid-cols-3'
           : 'grid-cols-2 lg:grid-cols-4';
 
+  const gap = isThreeCompact ? 'gap-2 sm:gap-3.5' : 'gap-2.5 sm:gap-3.5';
+
   return (
-    <div className={`grid ${cols} gap-3 sm:gap-3.5 ${className}`}>
-      {items.map((item, idx) => {
+    <div className={`grid ${cols} ${gap} items-stretch ${className}`}>
+      {items.map((item) => {
         const Icon = item.icon;
-        const span = items.length === 3 && idx === 0 ? 'col-span-2 sm:col-span-1' : 'col-span-1';
         const cls = [
-          span,
-          'w-full h-full min-w-0 text-left rounded-[20px] p-3.5 sm:p-4 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-start transition',
+          'col-span-1 w-full h-full min-w-0 text-left bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-start transition',
+          isThreeCompact
+            ? 'rounded-[18px] sm:rounded-[20px] px-2.5 py-2.5 sm:px-4 sm:py-3.5'
+            : 'rounded-[18px] sm:rounded-[20px] px-3 py-3 sm:p-4',
           item.onClick
             ? 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 active:scale-[0.99]'
             : '',
@@ -799,22 +804,38 @@ export const HqKPIStrip: React.FC<{ items: HqKPIItem[]; className?: string }> = 
             {Icon && (
               <div
                 aria-hidden="true"
-                className="w-7 h-7 rounded-[9px] bg-[#E5E7EB]/80 text-[#0B1A2D] dark:bg-[#1A314D] dark:text-slate-100 flex items-center justify-center shrink-0"
+                className="w-7 h-7 rounded-[9px] bg-[#E5E7EB] text-[#0B1A2D] dark:bg-[#1A314D] dark:text-slate-100 flex items-center justify-center shrink-0"
               >
                 <Icon className="w-[15px] h-[15px]" strokeWidth={2} />
               </div>
             )}
-            <div className={`${Icon ? 'mt-2' : ''} min-w-0`}>
-              <span className="block text-[clamp(18px,4.5vw,23px)] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums break-normal">
+            <div className={`${Icon ? (isThreeCompact ? 'mt-1.5 sm:mt-2' : 'mt-2') : ''} min-w-0`}>
+              <span
+                className={`block leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap ${
+                  isThreeCompact
+                    ? 'text-[clamp(14px,3.8vw,19px)] sm:text-[21px]'
+                    : 'text-[clamp(16px,4.4vw,22px)] sm:text-[23px]'
+                }`}
+              >
                 {item.value}
               </span>
             </div>
             <div className="mt-1 flex-1 flex flex-col justify-between gap-0.5 min-w-0">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug break-normal">
+              <span
+                className={`font-bold uppercase text-[#64748B] dark:text-slate-400 leading-[1.2] break-normal ${
+                  isThreeCompact
+                    ? 'text-[9.5px] sm:text-[10.5px] tracking-[0.015em] sm:tracking-wider'
+                    : 'text-[10px] sm:text-[10.5px] tracking-[0.03em] sm:tracking-wider'
+                }`}
+              >
                 {item.label}
               </span>
               {item.hint && (
-                <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug break-normal">
+                <p
+                  className={`font-medium text-[#64748B] dark:text-slate-400 leading-[1.2] break-normal ${
+                    isThreeCompact ? 'text-[10.5px] sm:text-[11.5px]' : 'text-[11px] sm:text-[11.5px]'
+                  }`}
+                >
                   {item.hint}
                 </p>
               )}
@@ -851,14 +872,14 @@ export const HqSearchFilterRow: React.FC<{
   return (
     <div className="flex items-center gap-2.5 w-full">
       <div className="relative flex-1 min-w-0">
-        <Search className="w-4.5 h-4.5 text-[#64748B] dark:text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="w-full min-h-[48px] h-12 pl-11 pr-10 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
+          className="w-full min-h-[48px] h-12 pl-10 pr-9 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] sm:text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
         />
         {searchValue && (
           <button

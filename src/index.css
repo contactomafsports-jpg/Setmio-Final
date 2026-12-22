@@ -240,14 +240,6 @@ body { margin: 0; min-width: 320px; background: var(--color-background); color: 
 /* Contenedores de Administración en Fondo #F5F7F8 (Claro) y #0B1A2D (Oscuro) */
 [data-admin-shell] { background: #F5F7F8; }
 .dark [data-admin-shell] { background: #0B1A2D; }
-[data-hq-shell] .bg-slate-900 { background-color: #FFFFFF; border-color: #E5E7EB; }
-[data-hq-shell] .bg-slate-950 { background-color: #F5F7F8; }
-[data-hq-shell] .border-slate-800 { border-color: #E5E7EB; }
-[data-hq-shell] .text-white { color: #0B1A2D; }
-.dark [data-hq-shell] .bg-slate-900 { background-color: #0E2239; border-color: #1A314D; }
-.dark [data-hq-shell] .bg-slate-950 { background-color: #071220; }
-.dark [data-hq-shell] .border-slate-800 { border-color: #1A314D; }
-.dark [data-hq-shell] .text-white { color: #FFFFFF; }
 
 /* Destellos de Luz Geométricos */
 .geometric-flare-violet {
