@@ -23,6 +23,8 @@ import {
   RotateCcw,
   Sun,
   Moon,
+  Pencil,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   DerivedPlayerStats,
@@ -35,6 +37,7 @@ import {
   formatLevelEs,
   formatShortDateEs,
 } from './setmioPlayerStore';
+import { LevelEvolutionChart, PlayerQrCard } from './SetmioPlayerDataWidgets';
 
 export const SP_CARD =
   'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px]';
@@ -248,10 +251,13 @@ export const SetmioPlayerHomeView: React.FC<SharedViewProps> = ({
     Math.round((stats.completedThisWeek / Math.max(1, state.weeklyGoalSessions)) * 100)
   );
 
+  const firstName =
+    state.profile.name.trim().split(/\s+/)[0] || SETMIO_PLAYER_PERSONA.firstName;
+
   return (
     <div className="space-y-6 pb-8">
       <PlayerPageHeading
-        title={`Hola, ${SETMIO_PLAYER_PERSONA.firstName}`}
+        title={`Hola, ${firstName}`}
         subtitle={`Nivel ${stats.levelFormatted} · ${stats.currentStreakLabel}`}
         titleRef={titleRef}
         rightSlot={
@@ -538,6 +544,8 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
   titleRef,
   onNavigate,
   onDuplicateMatch,
+  isDark,
+  onNotify,
 }) => {
   const [filter, setFilter] = useState<'all' | 'win' | 'loss' | 'Torneo'>('all');
 
@@ -551,14 +559,334 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
     return sorted;
   }, [state.matches, filter]);
 
+  const initials =
+    state.profile.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || SETMIO_PLAYER_PERSONA.initials;
+
+  const visibleProfileItems = [
+    state.privacy.showLevel && 'Nivel',
+    state.privacy.showClubs && 'Clubes',
+    state.privacy.showMatchHistory && 'Historial',
+  ].filter(Boolean) as string[];
+
+  const activeNotifications = [
+    state.privacy.notifyMatches && 'Partidos',
+    state.privacy.notifyTrainings && 'Entrenos',
+    state.privacy.notifyWeeklySummary && 'Resumen semanal',
+  ].filter(Boolean) as string[];
+
+  const handleCopyMemberCode = (code: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    onNotify('ID copiado', `Código ${code} listo para compartir.`, 'success');
+  };
+
   return (
     <div className="space-y-6 pb-8">
+      {/* Cabecera: exactamente UNA acción primaria (Editar) también en oscuro */}
       <PlayerPageHeading
         title="Datos"
-        subtitle={`${stats.matchesPlayed} partidos registrados · ${formatDecimalEs(stats.hoursOnCourt)} h en pista`}
+        subtitle={`Ficha completa · Nivel ${stats.levelFormatted}`}
         titleRef={titleRef}
         rightSlot={
-          <>
+          <button
+            type="button"
+            onClick={() => onNavigate({ kind: 'datos_edit' })}
+            className={SP_BTN_PRIMARY}
+          >
+            <Pencil className="w-4 h-4 shrink-0" />
+            <span>Editar</span>
+          </button>
+        }
+      />
+
+      {/* 1. Ficha del jugador en lectura (misma persona y foto que saludo, avatar y demo) */}
+      <section className={SP_CARD}>
+        <div className="p-5 sm:p-6 flex items-center gap-4 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+          <PlayerAvatar
+            name={state.profile.name}
+            initials={initials}
+            avatarUrl={SETMIO_PLAYER_PERSONA.avatarUrl}
+            sizeClass="w-16 h-16 sm:w-[72px] sm:h-[72px]"
+            textClass="text-lg"
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <h2 className="text-[20px] sm:text-[22px] font-extrabold text-[#0B1A2D] dark:text-white leading-tight break-words">
+              {state.profile.name}
+            </h2>
+            <p className="text-xs sm:text-sm font-medium text-[#64748B] dark:text-slate-300 leading-snug tabular-nums">
+              Nivel {stats.levelFormatted} · {state.profile.dominantHand} · {state.profile.preferredSide}
+            </p>
+            <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+              {state.profile.city} · En Setmio desde {state.profile.memberSince}
+            </p>
+          </div>
+        </div>
+
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+          <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Pala actual
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right break-words">
+              {state.profile.racket}
+            </span>
+          </div>
+
+          <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Clubes donde juega
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right leading-relaxed break-words">
+              {state.profile.clubs.length > 0
+                ? state.profile.clubs.join(' · ')
+                : 'Sin clubes asignados'}
+            </span>
+          </div>
+
+          <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Correo
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right break-all">
+              {state.profile.email}
+            </span>
+          </div>
+
+          <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Teléfono
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right tabular-nums">
+              {state.profile.phone}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. KPIs derivados de la misma fuente que Inicio y Análisis (sin ELO) */}
+      <section className={`${SP_CARD} p-5 grid grid-cols-2 lg:grid-cols-4 gap-5`}>
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Nivel Setmio</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            {stats.levelFormatted}
+          </div>
+          <div className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229] tabular-nums">
+            {stats.recentDeltaFormatted} en últimos {stats.matchesPlayed}
+          </div>
+        </div>
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Partidos</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            {stats.matchesPlayed}
+          </div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+            {stats.wins} ganados · {stats.losses} perdidos
+          </div>
+        </div>
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">% Victorias</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            {stats.winRatePct}%
+          </div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+            {stats.currentStreakLabel}
+          </div>
+        </div>
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Punto de oro</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            {stats.goldenPointPct}%
+          </div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+            {formatDecimalEs(stats.hoursOnCourt)} h en pista
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Evolución de nivel por fechas con valor en cada punto (sin ELO) */}
+      <section className={`${SP_CARD} p-5`}>
+        <LevelEvolutionChart
+          points={stats.levelEvolutionPoints}
+          baseLevel={SETMIO_PLAYER_PERSONA.baseLevel}
+          currentLevelFormatted={stats.levelFormatted}
+          isDark={isDark}
+        />
+      </section>
+
+      {/* 4. Compañeros habituales (detalle con URL propia /app/datos/companeros/:id, sin truncados) */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+            Compañeros habituales
+          </h2>
+          <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+            {stats.partnerStats.length} {stats.partnerStats.length === 1 ? 'pareja' : 'parejas'}
+          </span>
+        </div>
+        <div className={SP_DIVIDER_LIST}>
+          {stats.partnerStats.map((ps) => {
+            const partnerObj = state.partners.find((p) => p.name === ps.partnerName);
+            const partnerInitials =
+              partnerObj?.initials ||
+              ps.partnerName
+                .split(/\s+/)
+                .map((w) => w[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase();
+            return (
+              <div
+                key={ps.partnerName}
+                onClick={() => {
+                  if (ps.partnerId) {
+                    onNavigate({
+                      kind: 'partner_detail',
+                      id: ps.partnerId,
+                      from: 'datos',
+                    });
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && ps.partnerId) {
+                    e.preventDefault();
+                    onNavigate({
+                      kind: 'partner_detail',
+                      id: ps.partnerId,
+                      from: 'datos',
+                    });
+                  }
+                }}
+                className="p-4 sm:p-5 hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-start justify-between gap-3"
+              >
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <PlayerAvatar
+                    name={ps.partnerName}
+                    initials={partnerInitials}
+                    sizeClass="w-11 h-11"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                      {ps.partnerName}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-300 tabular-nums">
+                      <span>
+                        {ps.matches} {ps.matches === 1 ? 'partido' : 'partidos'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {ps.wins} {ps.wins === 1 ? 'victoria' : 'victorias'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-bold text-[#7C3AED] dark:text-[#B7F229]">
+                        {ps.winRatePct}% efectividad
+                      </span>
+                    </div>
+                    {partnerObj && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400">
+                        <span>Nivel {formatLevelEs(partnerObj.level)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{partnerObj.preferredSide}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{partnerObj.status}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 mt-1" />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 5. Carnet de jugador con QR real escaneable */}
+      <section className="space-y-3">
+        <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+          Carnet de jugador
+        </h2>
+        <PlayerQrCard
+          profile={state.profile}
+          levelFormatted={stats.levelFormatted}
+          currentLevel={stats.currentLevel}
+          onCopyId={handleCopyMemberCode}
+        />
+      </section>
+
+      {/* 6. Privacidad y preferencias en lectura con botón Editar */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldCheck className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229] shrink-0" />
+            <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
+              Privacidad y preferencias
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate({ kind: 'datos_privacy_edit' })}
+            className={SP_BTN_SECONDARY}
+          >
+            <Pencil className="w-3.5 h-3.5 shrink-0" />
+            <span>Editar</span>
+          </button>
+        </div>
+
+        <div className={SP_DIVIDER_LIST}>
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Visibilidad del perfil
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right">
+              {state.privacy.profileVisibility}
+            </span>
+          </div>
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Qué se ve de tu perfil
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right break-words">
+              {visibleProfileItems.length > 0
+                ? visibleProfileItems.join(' · ')
+                : 'Solo nombre y foto'}
+            </span>
+          </div>
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Notificaciones activas
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right break-words">
+              {activeNotifications.length > 0
+                ? activeNotifications.join(' · ')
+                : 'Ninguna activa'}
+            </span>
+          </div>
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+            <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 shrink-0">
+              Preferencias de juego
+            </span>
+            <span className="font-bold text-[#0B1A2D] dark:text-white sm:text-right break-words tabular-nums">
+              {state.privacy.preferredSchedule} · {state.privacy.preferredSurface} · {state.privacy.preferredFormat} · {state.weeklyGoalSessions} ses./sem
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Historial de partidos (mismos registros que alimentan todas las métricas) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+            Partidos registrados
+          </h2>
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onNavigate({ kind: 'datos_search' })}
@@ -571,85 +899,16 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate({ kind: 'datos_new' })}
-              className={SP_BTN_PRIMARY}
+              className={SP_BTN_SECONDARY}
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span>Nuevo</span>
+              <span>Registrar</span>
             </button>
-          </>
-        }
-      />
+          </div>
+        </div>
 
-      {/* KPIs tabulares derivados */}
-      <section className={`${SP_CARD} p-5 grid grid-cols-2 lg:grid-cols-4 gap-5`}>
-        <div className="space-y-0.5">
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Nivel actual</div>
-          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {stats.levelFormatted}
-          </div>
-          <div className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229] tabular-nums">
-            {stats.recentDeltaFormatted}
-          </div>
-        </div>
-        <div className="space-y-0.5">
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Balance</div>
-          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {stats.wins}G · {stats.losses}P
-          </div>
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-            {stats.winRatePct}% victorias
-          </div>
-        </div>
-        <div className="space-y-0.5">
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Media winners</div>
-          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {formatDecimalEs(stats.avgWinners)}
-          </div>
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-            {formatDecimalEs(stats.avgErrors)} errores / partido
-          </div>
-        </div>
-        <div className="space-y-0.5">
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Punto de oro</div>
-          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            {stats.goldenPointPct}%
-          </div>
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-            {stats.currentStreakLabel}
-          </div>
-        </div>
-      </section>
-
-      {/* Evolución mensual simple con barras limpias */}
-      <section className={`${SP_CARD} p-5 space-y-4`}>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
-            Evolución de nivel
-          </h2>
-          <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
-            Base {formatLevelEs(SETMIO_PLAYER_PERSONA.baseLevel)} → {stats.levelFormatted}
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {stats.monthlyEvolution.map((m) => (
-            <div
-              key={m.month}
-              className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1"
-            >
-              <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">{m.month}</div>
-              <div className="text-xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                {formatLevelEs(m.level)}
-              </div>
-              <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-                {m.wins}G · {m.losses}P
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Filtros interactivos con indicador de desplazamiento */}
-      <ScrollableChipRow ariaLabel="Filtrar partidos">
+        {/* Filtros interactivos con indicador de desplazamiento */}
+        <ScrollableChipRow ariaLabel="Filtrar partidos">
         {(
           [
             { id: 'all', label: `Todos (${stats.matchesPlayed})` },
@@ -740,6 +999,7 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
           ))}
         </div>
       )}
+      </section>
     </div>
   );
 };
@@ -1221,7 +1481,7 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
         {
           id: 'perfil',
           label: 'Mi perfil',
-          meta: `${SETMIO_PLAYER_PERSONA.name} · Nivel ${stats.levelFormatted}`,
+          meta: `${state.profile.name} · Nivel ${stats.levelFormatted}`,
           icon: User,
           route: { kind: 'perfil' },
         },
@@ -1259,18 +1519,26 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
       >
         <div className="flex items-center gap-3.5 min-w-0">
           <PlayerAvatar
-            name={SETMIO_PLAYER_PERSONA.name}
-            initials={SETMIO_PLAYER_PERSONA.initials}
+            name={state.profile.name}
+            initials={
+              state.profile.name
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((w) => w[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase() || SETMIO_PLAYER_PERSONA.initials
+            }
             avatarUrl={SETMIO_PLAYER_PERSONA.avatarUrl}
             sizeClass="w-12 h-12"
             textClass="text-sm"
           />
           <div className="min-w-0">
             <div className="text-[15.5px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
-              {SETMIO_PLAYER_PERSONA.name}
+              {state.profile.name}
             </div>
             <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 truncate tabular-nums">
-              {SETMIO_PLAYER_PERSONA.email} · Nivel {stats.levelFormatted}
+              {state.profile.email} · Nivel {stats.levelFormatted}
             </div>
           </div>
         </div>

@@ -19,6 +19,7 @@ import {
   Sun,
   Moon,
   Bell,
+  X,
 } from 'lucide-react';
 import {
   AVAILABLE_MULTI_CLUB_SLOTS,
@@ -27,6 +28,8 @@ import {
   PlayerInsightItem,
   PlayerMatchItem,
   PlayerPartnerItem,
+  PlayerPrivacyPreferences,
+  PlayerProfileData,
   PlayerTournamentItem,
   PlayerTrainingItem,
   SETMIO_PLAYER_PERSONA,
@@ -550,22 +553,22 @@ export const PartnerDetailView: React.FC<{
         ]}
       />
 
-      <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-4`}>
-        <div>
-          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Juntos</div>
+      <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-3 sm:gap-4`}>
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Partidos</div>
           <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
             {matchesTogether.length}
           </div>
         </div>
-        <div>
+        <div className="min-w-0">
           <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Victorias</div>
           <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
             {wins}
           </div>
         </div>
-        <div>
+        <div className="min-w-0">
           <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Efectividad</div>
-          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+          <div className="text-2xl font-extrabold text-[#7C3AED] dark:text-[#B7F229] tabular-nums mt-0.5">
             {pct}%
           </div>
         </div>
@@ -588,12 +591,29 @@ export const PartnerDetailView: React.FC<{
                 onClick={() => onOpenMatch(m.id)}
                 className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
               >
-                <div className="min-w-0">
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {m.result === 'win' ? 'Victoria' : 'Derrota'} · {formatShortDateEs(m.dateIso)} · {m.score}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                    <span
+                      className={`font-bold ${
+                        m.result === 'win'
+                          ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                          : 'text-[#64748B] dark:text-slate-400'
+                      }`}
+                    >
+                      {m.result === 'win' ? 'Victoria' : 'Derrota'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatShortDateEs(m.dateIso)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                      {m.score}
+                    </span>
                   </div>
-                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 truncate">
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                     vs {m.opponents}
+                  </div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                    {m.clubName} · {m.format}
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
@@ -1486,62 +1506,589 @@ export const TournamentsPage: React.FC<{
 );
 
 export const PlayerProfilePage: React.FC<{
+  profile: PlayerProfileData;
   stats: DerivedPlayerStats;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
-}> = ({ stats, titleRef }) => (
-  <div className="space-y-6 pb-10">
-    <DetailHeaderCentered
-      title={SETMIO_PLAYER_PERSONA.name}
-      titleRef={titleRef}
-      imageUrl={SETMIO_PLAYER_PERSONA.avatarUrl}
-      avatarInitials={SETMIO_PLAYER_PERSONA.initials}
-      metaLine={`${SETMIO_PLAYER_PERSONA.roleLabel} · Nivel ${stats.levelFormatted}`}
-      secondaryMetaLine={`${SETMIO_PLAYER_PERSONA.city} · En Setmio desde ${SETMIO_PLAYER_PERSONA.memberSince}`}
-    />
+  onEdit?: () => void;
+}> = ({ profile, stats, titleRef, onEdit }) => {
+  const initials =
+    profile.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || SETMIO_PLAYER_PERSONA.initials;
 
-    <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-4`}>
-      <div>
-        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Partidos</div>
-        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
-          {stats.matchesPlayed}
-        </div>
-      </div>
-      <div>
-        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Victorias</div>
-        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
-          {stats.winRatePct}%
-        </div>
-      </div>
-      <div>
-        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Asistencia</div>
-        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
-          {stats.attendancePct}%
-        </div>
-      </div>
-    </section>
+  return (
+    <div className="space-y-6 pb-10">
+      <DetailHeaderCentered
+        title={profile.name}
+        titleRef={titleRef}
+        imageUrl={SETMIO_PLAYER_PERSONA.avatarUrl}
+        avatarInitials={initials}
+        metaLine={`${SETMIO_PLAYER_PERSONA.roleLabel} · Nivel ${stats.levelFormatted}`}
+        secondaryMetaLine={`${profile.city} · En Setmio desde ${profile.memberSince}`}
+        primaryAction={
+          onEdit
+            ? { label: 'Editar ficha', onClick: onEdit }
+            : undefined
+        }
+      />
 
-    <section className={SP_DIVIDER_LIST}>
-      <div className="p-4 flex items-center justify-between text-sm">
-        <span className="text-[#64748B] dark:text-slate-400">Correo</span>
-        <span className="font-bold text-[#0B1A2D] dark:text-white">
-          {SETMIO_PLAYER_PERSONA.email}
-        </span>
+      <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-4`}>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Partidos</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {stats.matchesPlayed}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Victorias</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {stats.winRatePct}%
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Asistencia</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {stats.attendancePct}%
+          </div>
+        </div>
+      </section>
+
+      <section className={SP_DIVIDER_LIST}>
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Correo</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white break-all">{profile.email}</span>
+        </div>
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Teléfono</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+            {profile.phone}
+          </span>
+        </div>
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Posición</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white">
+            {profile.preferredSide} · {profile.dominantHand}
+          </span>
+        </div>
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Pala</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white">{profile.racket}</span>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+/* ============================================================================
+   EDIT FORMS OPENED FROM DATOS (/app/datos/editar & /app/datos/privacidad)
+   ============================================================================ */
+
+export const EditPlayerProfileFormPage: React.FC<{
+  profile: PlayerProfileData;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onSave: (next: PlayerProfileData) => void;
+  onCancel: () => void;
+}> = ({ profile, titleRef, onSave, onCancel }) => {
+  const [name, setName] = useState(profile.name);
+  const [dominantHand, setDominantHand] = useState<PlayerProfileData['dominantHand']>(
+    profile.dominantHand
+  );
+  const [preferredSide, setPreferredSide] = useState<PlayerProfileData['preferredSide']>(
+    profile.preferredSide
+  );
+  const [racket, setRacket] = useState(profile.racket);
+  const [clubs, setClubs] = useState<string[]>(profile.clubs);
+  const [newClub, setNewClub] = useState('');
+  const [email, setEmail] = useState(profile.email);
+  const [phone, setPhone] = useState(profile.phone);
+  const [city, setCity] = useState(profile.city);
+
+  const handleAddClub = () => {
+    const trimmed = newClub.trim();
+    if (!trimmed) return;
+    if (!clubs.includes(trimmed)) {
+      setClubs((prev) => [...prev, trimmed]);
+    }
+    setNewClub('');
+  };
+
+  const handleRemoveClub = (clubName: string) => {
+    setClubs((prev) => prev.filter((c) => c !== clubName));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...profile,
+      name: name.trim() || profile.name,
+      dominantHand,
+      preferredSide,
+      racket: racket.trim() || profile.racket,
+      clubs,
+      email: email.trim() || profile.email,
+      phone: phone.trim() || profile.phone,
+      city: city.trim() || profile.city,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5 pb-12">
+      <div className="space-y-1">
+        <h1
+          ref={titleRef}
+          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+        >
+          Editar ficha del jugador
+        </h1>
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+          Los cambios se aplican en Datos, Inicio y tu carnet Setmio Player.
+        </p>
       </div>
-      <div className="p-4 flex items-center justify-between text-sm">
-        <span className="text-[#64748B] dark:text-slate-400">Teléfono</span>
-        <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-          {SETMIO_PLAYER_PERSONA.phone}
-        </span>
+
+      <section className={`${SP_CARD} p-5 space-y-4`}>
+        <div className="space-y-1.5">
+          <label
+            htmlFor="sp-edit-name"
+            className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block"
+          >
+            Nombre completo
+          </label>
+          <input
+            id="sp-edit-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className={SP_INPUT}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block">
+              Mano dominante
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {(['Diestro', 'Zurdo'] as const).map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => setDominantHand(h)}
+                  className={`${SP_CHIP_BASE} ${
+                    dominantHand === h ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                  }`}
+                >
+                  {h}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block">
+              Posición preferida
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {(['Revés', 'Drive', 'Ambas'] as const).map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  onClick={() => setPreferredSide(side)}
+                  className={`${SP_CHIP_BASE} ${
+                    preferredSide === side ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                  }`}
+                >
+                  {side}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="sp-edit-racket"
+            className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block"
+          >
+            Pala habitual
+          </label>
+          <input
+            id="sp-edit-racket"
+            type="text"
+            value={racket}
+            onChange={(e) => setRacket(e.target.value)}
+            placeholder="Marca y modelo"
+            className={SP_INPUT}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label
+            htmlFor="sp-edit-club"
+            className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block"
+          >
+            Clubes donde juega
+          </label>
+          {clubs.length > 0 && (
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[14px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8]/60 dark:bg-[#071220] overflow-hidden">
+              {clubs.map((club) => (
+                <div
+                  key={club}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="font-semibold text-[#0B1A2D] dark:text-white break-words min-w-0">
+                    {club}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveClub(club)}
+                    aria-label={`Quitar ${club}`}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <input
+              id="sp-edit-club"
+              type="text"
+              value={newClub}
+              onChange={(e) => setNewClub(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddClub();
+                }
+              }}
+              placeholder="Añadir otro club"
+              className={SP_INPUT}
+            />
+            <button
+              type="button"
+              onClick={handleAddClub}
+              className={SP_BTN_SECONDARY}
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Añadir</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${SP_CARD} p-5 space-y-4`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Datos de contacto
+        </h2>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="sp-edit-email"
+            className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block"
+          >
+            Correo electrónico
+          </label>
+          <input
+            id="sp-edit-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className={SP_INPUT}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="sp-edit-phone"
+              className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block"
+            >
+              Teléfono
+            </label>
+            <input
+              id="sp-edit-phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="sp-edit-city"
+              className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block"
+            >
+              Ciudad
+            </label>
+            <input
+              id="sp-edit-city"
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+        </div>
+      </section>
+
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
+        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
+          Cancelar
+        </button>
+        <button type="submit" className={SP_BTN_PRIMARY}>
+          Guardar cambios
+        </button>
       </div>
-      <div className="p-4 flex items-center justify-between text-sm">
-        <span className="text-[#64748B] dark:text-slate-400">Posición</span>
-        <span className="font-bold text-[#0B1A2D] dark:text-white">
-          {SETMIO_PLAYER_PERSONA.preferredSide} · {SETMIO_PLAYER_PERSONA.dominantHand}
-        </span>
+    </form>
+  );
+};
+
+export const EditPlayerPrivacyFormPage: React.FC<{
+  privacy: PlayerPrivacyPreferences;
+  weeklyGoalSessions: number;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onSave: (nextPrivacy: PlayerPrivacyPreferences, nextWeeklyGoal: number) => void;
+  onCancel: () => void;
+}> = ({ privacy, weeklyGoalSessions, titleRef, onSave, onCancel }) => {
+  const [draft, setDraft] = useState<PlayerPrivacyPreferences>(privacy);
+  const [goal, setGoal] = useState<number>(weeklyGoalSessions);
+
+  const toggleField = (
+    key:
+      | 'showLevel'
+      | 'showClubs'
+      | 'showMatchHistory'
+      | 'notifyMatches'
+      | 'notifyTrainings'
+      | 'notifyWeeklySummary'
+  ) => {
+    setDraft((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(draft, goal);
+  };
+
+  const renderToggleRow = (
+    label: string,
+    description: string,
+    checked: boolean,
+    onToggle: () => void
+  ) => (
+    <button
+      type="button"
+      onClick={onToggle}
+      role="switch"
+      aria-checked={checked}
+      className="w-full p-4 flex items-center justify-between gap-4 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+    >
+      <div className="min-w-0">
+        <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{label}</div>
+        <div className="text-xs text-[#64748B] dark:text-slate-400">{description}</div>
       </div>
-    </section>
-  </div>
-);
+      <span
+        className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+          checked ? 'bg-[#7C3AED] dark:bg-[#B7F229]' : 'bg-[#CBD5E1] dark:bg-[#1A314D]'
+        }`}
+      >
+        <span
+          className={`w-5 h-5 rounded-full bg-white dark:bg-[#0B1A2D] shadow-xs transition-transform ${
+            checked ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </span>
+    </button>
+  );
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5 pb-12">
+      <div className="space-y-1">
+        <h1
+          ref={titleRef}
+          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+        >
+          Privacidad y preferencias
+        </h1>
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+          Elige qué ven otros jugadores, qué avisos recibes y cómo prefieres jugar.
+        </p>
+      </div>
+
+      {/* Qué se ve de tu perfil */}
+      <section className={`${SP_CARD} overflow-hidden`}>
+        <div className="p-5 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+          <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Qué se ve de tu perfil
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {(['Público', 'Solo amigos', 'Privado'] as const).map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setDraft((p) => ({ ...p, profileVisibility: opt }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.profileVisibility === opt ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+          {renderToggleRow(
+            'Mostrar nivel Setmio',
+            'Visible en tu carnet y al proponer partidos',
+            draft.showLevel,
+            () => toggleField('showLevel')
+          )}
+          {renderToggleRow(
+            'Mostrar clubes donde juego',
+            'Ayuda a encontrar pareja cerca de ti',
+            draft.showClubs,
+            () => toggleField('showClubs')
+          )}
+          {renderToggleRow(
+            'Mostrar historial de partidos',
+            'Resultados y compañeros habituales',
+            draft.showMatchHistory,
+            () => toggleField('showMatchHistory')
+          )}
+        </div>
+      </section>
+
+      {/* Notificaciones */}
+      <section className={SP_DIVIDER_LIST}>
+        <div className="px-5 pt-4 pb-2">
+          <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Notificaciones
+          </h2>
+        </div>
+        {renderToggleRow(
+          'Partidos e invitaciones',
+          'Avisos cuando alguien te propone jugar o confirma resultado',
+          draft.notifyMatches,
+          () => toggleField('notifyMatches')
+        )}
+        {renderToggleRow(
+          'Recordatorios de entrenamientos',
+          'Aviso previo a cada sesión programada',
+          draft.notifyTrainings,
+          () => toggleField('notifyTrainings')
+        )}
+        {renderToggleRow(
+          'Resumen semanal',
+          'Balance de partidos, nivel y progreso de la semana',
+          draft.notifyWeeklySummary,
+          () => toggleField('notifyWeeklySummary')
+        )}
+      </section>
+
+      {/* Preferencias de juego */}
+      <section className={`${SP_CARD} p-5 space-y-4`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Preferencias de juego
+        </h2>
+
+        <div className="space-y-1.5">
+          <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block">
+            Franja horaria preferida
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {(['Mañanas', 'Mediodía', 'Tardes', 'Noches'] as const).map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                onClick={() => setDraft((p) => ({ ...p, preferredSchedule: slot }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.preferredSchedule === slot ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {slot}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block">
+            Superficie habitual
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {(['Indoor', 'Outdoor', 'Indistinto'] as const).map((surf) => (
+              <button
+                key={surf}
+                type="button"
+                onClick={() => setDraft((p) => ({ ...p, preferredSurface: surf }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.preferredSurface === surf ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {surf}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block">
+            Formato habitual
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {(['Competitivo', 'Amistoso', 'Torneo'] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => setDraft((p) => ({ ...p, preferredFormat: fmt }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.preferredFormat === fmt ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {fmt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200 block">
+            Objetivo semanal de sesiones
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {[2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setGoal(n)}
+                className={`${SP_CHIP_BASE} ${goal === n ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+              >
+                {n} / semana
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
+        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
+          Cancelar
+        </button>
+        <button type="submit" className={SP_BTN_PRIMARY}>
+          Guardar preferencias
+        </button>
+      </div>
+    </form>
+  );
+};
 
 export const PlayerSettingsPage: React.FC<{
   state: SetmioPlayerState;

@@ -21,6 +21,8 @@ import {
   PlayerAvailableSlot,
   PlayerMatchItem,
   PlayerPartnerItem,
+  PlayerPrivacyPreferences,
+  PlayerProfileData,
   PlayerTrainingItem,
   SETMIO_PLAYER_PERSONA,
   SetmioPlayerPrimaryTab,
@@ -46,6 +48,8 @@ import {
 import {
   AnalysisSearchFormPage,
   DatosSearchFormPage,
+  EditPlayerPrivacyFormPage,
+  EditPlayerProfileFormPage,
   FriendsPage,
   InsightDetailView,
   MatchDetailView,
@@ -174,6 +178,8 @@ export const SetmioPlayerApp: React.FC = () => {
     const map: Record<SetmioPlayerRoute['kind'], string> = {
       inicio: 'Inicio',
       datos: 'Datos',
+      datos_edit: 'Editar ficha',
+      datos_privacy_edit: 'Privacidad y preferencias',
       datos_search: 'Buscar partidos',
       datos_new: 'Registrar partido',
       match_detail: 'Detalle de partido',
@@ -184,7 +190,7 @@ export const SetmioPlayerApp: React.FC = () => {
       analisis: 'Análisis',
       analisis_search: 'Buscar análisis',
       insight_detail: 'Análisis',
-      partner_detail: 'Pareja',
+      partner_detail: 'Compañero',
       mas: 'Más',
       reservar: 'Reservar pista',
       mis_reservas: 'Mis reservas',
@@ -195,8 +201,8 @@ export const SetmioPlayerApp: React.FC = () => {
       notificaciones: 'Notificaciones',
       ajustes: 'Ajustes',
     };
-    document.title = `${map[route.kind]} — Setmio Player · ${SETMIO_PLAYER_PERSONA.name}`;
-  }, [route.kind]);
+    document.title = `${map[route.kind]} — Setmio Player · ${state.profile.name}`;
+  }, [route.kind, state.profile.name]);
 
   // Scroll-collapse title observer (no duplicate title when visible!)
   useLayoutEffect(() => {
@@ -241,6 +247,8 @@ export const SetmioPlayerApp: React.FC = () => {
 
   const handleBack = useCallback(() => {
     switch (route.kind) {
+      case 'datos_edit':
+      case 'datos_privacy_edit':
       case 'datos_search':
       case 'datos_new':
         navigate({ kind: 'datos' });
@@ -264,7 +272,9 @@ export const SetmioPlayerApp: React.FC = () => {
       case 'partner_detail':
         navigate({
           kind:
-            route.from === 'amigos'
+            route.from === 'datos'
+              ? 'datos'
+              : route.from === 'amigos'
               ? 'amigos'
               : route.from === 'inicio'
               ? 'inicio'
@@ -291,9 +301,13 @@ export const SetmioPlayerApp: React.FC = () => {
   const stickyTitle = useMemo(() => {
     switch (route.kind) {
       case 'inicio':
-        return `Hola, ${SETMIO_PLAYER_PERSONA.firstName}`;
+        return `Hola, ${state.profile.name.trim().split(/\s+/)[0] || SETMIO_PLAYER_PERSONA.firstName}`;
       case 'datos':
         return 'Datos';
+      case 'datos_edit':
+        return 'Editar ficha';
+      case 'datos_privacy_edit':
+        return 'Privacidad y preferencias';
       case 'datos_search':
         return 'Buscar partidos';
       case 'datos_new':
@@ -339,7 +353,7 @@ export const SetmioPlayerApp: React.FC = () => {
         return tor ? tor.title : 'Torneo';
       }
       case 'perfil':
-        return SETMIO_PLAYER_PERSONA.name;
+        return state.profile.name;
       case 'notificaciones':
         return 'Notificaciones';
       case 'ajustes':
@@ -491,7 +505,7 @@ export const SetmioPlayerApp: React.FC = () => {
       initials: initials || 'JP',
       preferredSide: side,
       level,
-      city: SETMIO_PLAYER_PERSONA.city,
+      city: state.profile.city,
       usualClub: 'Club Norte Indoor',
       status: 'Disponible',
       isFriend: true,
@@ -505,6 +519,29 @@ export const SetmioPlayerApp: React.FC = () => {
       navigator.clipboard.writeText(text).catch(() => {});
     }
     triggerDemoToast('Copiado', 'Resumen listo para compartir.', 'success');
+  };
+
+  const handleSaveProfile = (nextProfile: PlayerProfileData) => {
+    updateState((prev) => ({ ...prev, profile: nextProfile }));
+    triggerDemoToast('Ficha actualizada', 'Tus datos se han guardado correctamente.', 'success');
+    navigate({ kind: 'datos' }, true);
+  };
+
+  const handleSavePrivacy = (
+    nextPrivacy: PlayerPrivacyPreferences,
+    nextWeeklyGoal: number
+  ) => {
+    updateState((prev) => ({
+      ...prev,
+      privacy: nextPrivacy,
+      weeklyGoalSessions: nextWeeklyGoal,
+    }));
+    triggerDemoToast(
+      'Preferencias guardadas',
+      'Tu privacidad y preferencias se han actualizado.',
+      'success'
+    );
+    navigate({ kind: 'datos' }, true);
   };
 
   const sharedProps = {
@@ -526,6 +563,25 @@ export const SetmioPlayerApp: React.FC = () => {
         return <SetmioPlayerHomeView {...sharedProps} />;
       case 'datos':
         return <SetmioPlayerDataView {...sharedProps} />;
+      case 'datos_edit':
+        return (
+          <EditPlayerProfileFormPage
+            profile={state.profile}
+            titleRef={titleRef}
+            onSave={handleSaveProfile}
+            onCancel={() => navigate({ kind: 'datos' })}
+          />
+        );
+      case 'datos_privacy_edit':
+        return (
+          <EditPlayerPrivacyFormPage
+            privacy={state.privacy}
+            weeklyGoalSessions={state.weeklyGoalSessions}
+            titleRef={titleRef}
+            onSave={handleSavePrivacy}
+            onCancel={() => navigate({ kind: 'datos' })}
+          />
+        );
       case 'datos_search':
         return (
           <DatosSearchFormPage state={state} titleRef={titleRef} onNavigate={navigate} />
@@ -655,10 +711,10 @@ export const SetmioPlayerApp: React.FC = () => {
               </h1>
               <button
                 type="button"
-                onClick={() => navigate({ kind: 'analisis' })}
+                onClick={() => navigate({ kind: route.from === 'datos' ? 'datos' : 'analisis' })}
                 className="text-sm font-bold text-[#7C3AED] dark:text-[#B7F229] cursor-pointer"
               >
-                Volver a Análisis
+                {route.from === 'datos' ? 'Volver a Datos' : 'Volver a Análisis'}
               </button>
             </div>
           );
@@ -676,7 +732,13 @@ export const SetmioPlayerApp: React.FC = () => {
                 'success'
               )
             }
-            onOpenMatch={(id) => navigate({ kind: 'match_detail', id, from: 'analisis' })}
+            onOpenMatch={(id) =>
+              navigate({
+                kind: 'match_detail',
+                id,
+                from: route.from === 'datos' ? 'datos' : 'analisis',
+              })
+            }
           />
         );
       }
@@ -742,7 +804,14 @@ export const SetmioPlayerApp: React.FC = () => {
         );
       }
       case 'perfil':
-        return <PlayerProfilePage stats={stats} titleRef={titleRef} />;
+        return (
+          <PlayerProfilePage
+            profile={state.profile}
+            stats={stats}
+            titleRef={titleRef}
+            onEdit={() => navigate({ kind: 'datos_edit' })}
+          />
+        );
       case 'notificaciones':
         return (
           <div className="space-y-4 pb-10">
@@ -892,18 +961,26 @@ export const SetmioPlayerApp: React.FC = () => {
             className={`flex items-center gap-2.5 min-w-0 cursor-pointer text-left ${
               isSidebarCollapsed ? 'justify-center' : 'flex-1'
             }`}
-            aria-label={`Cuenta · ${SETMIO_PLAYER_PERSONA.name}`}
+            aria-label={`Cuenta · ${state.profile.name}`}
           >
             <PlayerAvatar
-              name={SETMIO_PLAYER_PERSONA.name}
-              initials={SETMIO_PLAYER_PERSONA.initials}
+              name={state.profile.name}
+              initials={
+                state.profile.name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .map((w) => w[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase() || SETMIO_PLAYER_PERSONA.initials
+              }
               avatarUrl={SETMIO_PLAYER_PERSONA.avatarUrl}
               sizeClass="w-8 h-8"
             />
             {!isSidebarCollapsed && (
               <div className="min-w-0">
                 <div className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
-                  {SETMIO_PLAYER_PERSONA.name}
+                  {state.profile.name}
                 </div>
                 <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate">
                   {SETMIO_PLAYER_PERSONA.roleLabel}

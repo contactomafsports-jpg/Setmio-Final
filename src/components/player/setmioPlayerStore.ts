@@ -10,6 +10,8 @@ export type SetmioPlayerPrimaryTab =
 export type SetmioPlayerRoute =
   | { kind: 'inicio' }
   | { kind: 'datos' }
+  | { kind: 'datos_edit' }
+  | { kind: 'datos_privacy_edit' }
   | { kind: 'datos_search' }
   | { kind: 'datos_new' }
   | { kind: 'match_detail'; id: string; from?: 'inicio' | 'datos' | 'analisis' }
@@ -20,7 +22,7 @@ export type SetmioPlayerRoute =
   | { kind: 'analisis' }
   | { kind: 'analisis_search' }
   | { kind: 'insight_detail'; id: string; from?: 'inicio' | 'analisis' }
-  | { kind: 'partner_detail'; id: string; from?: 'inicio' | 'analisis' | 'amigos' }
+  | { kind: 'partner_detail'; id: string; from?: 'inicio' | 'datos' | 'analisis' | 'amigos' }
   | { kind: 'mas' }
   | { kind: 'reservar' }
   | { kind: 'mis_reservas' }
@@ -30,6 +32,32 @@ export type SetmioPlayerRoute =
   | { kind: 'perfil' }
   | { kind: 'notificaciones' }
   | { kind: 'ajustes' };
+
+export interface PlayerProfileData {
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  dominantHand: 'Diestro' | 'Zurdo';
+  preferredSide: 'Revés' | 'Drive' | 'Ambas';
+  racket: string;
+  clubs: string[];
+  memberCode: string;
+  memberSince: string;
+}
+
+export interface PlayerPrivacyPreferences {
+  profileVisibility: 'Público' | 'Solo amigos' | 'Privado';
+  showLevel: boolean;
+  showClubs: boolean;
+  showMatchHistory: boolean;
+  notifyMatches: boolean;
+  notifyTrainings: boolean;
+  notifyWeeklySummary: boolean;
+  preferredSchedule: 'Mañanas' | 'Mediodía' | 'Tardes' | 'Noches';
+  preferredSurface: 'Indoor' | 'Outdoor' | 'Indistinto';
+  preferredFormat: 'Competitivo' | 'Amistoso' | 'Torneo';
+}
 
 export const SETMIO_PLAYER_PERSONA = {
   id: 'player-carlos-mendez',
@@ -155,6 +183,8 @@ export interface PlayerAvailableSlot {
 }
 
 export interface SetmioPlayerState {
+  profile: PlayerProfileData;
+  privacy: PlayerPrivacyPreferences;
   matches: PlayerMatchItem[];
   trainings: PlayerTrainingItem[];
   insights: PlayerInsightItem[];
@@ -164,6 +194,16 @@ export interface SetmioPlayerState {
   weeklyGoalSessions: number;
   notificationsEnabled: boolean;
   reminderHoursBefore: number;
+}
+
+export interface LevelEvolutionPoint {
+  id: string;
+  dateIso: string;
+  dateLabel: string;
+  level: number;
+  delta: number;
+  result?: 'win' | 'loss';
+  isBase?: boolean;
 }
 
 export interface DerivedPlayerStats {
@@ -195,6 +235,7 @@ export interface DerivedPlayerStats {
     partnerId: string | null;
     matches: number;
     wins: number;
+    losses: number;
     winRatePct: number;
   }>;
   monthlyEvolution: Array<{
@@ -203,9 +244,43 @@ export interface DerivedPlayerStats {
     wins: number;
     losses: number;
   }>;
+  levelEvolutionPoints: LevelEvolutionPoint[];
 }
 
+export const INITIAL_PLAYER_PROFILE: PlayerProfileData = {
+  name: SETMIO_PLAYER_PERSONA.name,
+  email: SETMIO_PLAYER_PERSONA.email,
+  phone: SETMIO_PLAYER_PERSONA.phone,
+  city: SETMIO_PLAYER_PERSONA.city,
+  dominantHand: SETMIO_PLAYER_PERSONA.dominantHand,
+  preferredSide: SETMIO_PLAYER_PERSONA.preferredSide,
+  racket: 'Bullpadel Vertex 04 Comfort',
+  clubs: [
+    'Club Norte Indoor',
+    'Atlantic Pádel Club',
+    'Ría Sport Center',
+    'Complejo O Burgo',
+  ],
+  memberCode: 'SP-2024-CM01',
+  memberSince: SETMIO_PLAYER_PERSONA.memberSince,
+};
+
+export const INITIAL_PLAYER_PRIVACY: PlayerPrivacyPreferences = {
+  profileVisibility: 'Solo amigos',
+  showLevel: true,
+  showClubs: true,
+  showMatchHistory: true,
+  notifyMatches: true,
+  notifyTrainings: true,
+  notifyWeeklySummary: false,
+  preferredSchedule: 'Tardes',
+  preferredSurface: 'Indoor',
+  preferredFormat: 'Competitivo',
+};
+
 export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
+  profile: INITIAL_PLAYER_PROFILE,
+  privacy: INITIAL_PLAYER_PRIVACY,
   matches: [
     {
       id: 'm-12',
@@ -715,6 +790,17 @@ export function loadSetmioPlayerState(): SetmioPlayerState {
     return {
       ...INITIAL_PLAYER_STATE,
       ...parsed,
+      profile: {
+        ...INITIAL_PLAYER_PROFILE,
+        ...(parsed.profile || {}),
+        clubs: Array.isArray(parsed.profile?.clubs)
+          ? parsed.profile.clubs
+          : INITIAL_PLAYER_PROFILE.clubs,
+      },
+      privacy: {
+        ...INITIAL_PLAYER_PRIVACY,
+        ...(parsed.privacy || {}),
+      },
       matches: parsed.matches,
       trainings: parsed.trainings,
       insights: Array.isArray(parsed.insights) ? parsed.insights : INITIAL_PLAYER_STATE.insights,
@@ -860,15 +946,26 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
         partnerId: matchedPartner?.id ?? null,
         matches: agg.matches,
         wins: agg.wins,
+        losses: agg.matches - agg.wins,
         winRatePct: agg.matches > 0 ? Math.round((agg.wins / agg.matches) * 100) : 0,
       };
     })
     .sort((a, b) => b.matches - a.matches || b.winRatePct - a.winRatePct);
 
-  // Evolution timeline by month strictly derived from matches
+  // Evolution timeline by month & exact date points strictly derived from matches
   const chronological = [...sortedMatches].reverse();
   let running = SETMIO_PLAYER_PERSONA.baseLevel;
   const monthAgg = new Map<string, { level: number; wins: number; losses: number }>();
+  const levelEvolutionPoints: LevelEvolutionPoint[] = [
+    {
+      id: 'base',
+      dateIso: chronological[0]?.dateIso || '2026-11-01',
+      dateLabel: 'Inicio',
+      level: running,
+      delta: 0,
+      isBase: true,
+    },
+  ];
   const monthLabels: Record<string, string> = {
     '09': 'Sep',
     '10': 'Oct',
@@ -877,6 +974,14 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
   };
   for (const m of chronological) {
     running = Math.round((running + m.levelDelta) * 100) / 100;
+    levelEvolutionPoints.push({
+      id: m.id,
+      dateIso: m.dateIso,
+      dateLabel: formatShortDateEs(m.dateIso),
+      level: running,
+      delta: m.levelDelta,
+      result: m.result,
+    });
     const key = m.dateIso.slice(5, 7);
     const label = monthLabels[key] || m.dateIso.slice(5, 7);
     const prev = monthAgg.get(label) || { level: running, wins: 0, losses: 0 };
@@ -917,6 +1022,7 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
     latestMatch: sortedMatches[0] || null,
     partnerStats,
     monthlyEvolution,
+    levelEvolutionPoints,
   };
 }
 
@@ -944,8 +1050,18 @@ export function parseSetmioPlayerLocation(pathname: string, search = ''): Setmio
 
   // Datos
   if (normalized === '/app/datos') return { kind: 'datos' };
+  if (normalized === '/app/datos/editar') return { kind: 'datos_edit' };
+  if (normalized === '/app/datos/privacidad') return { kind: 'datos_privacy_edit' };
   if (normalized === '/app/datos/buscar') return { kind: 'datos_search' };
   if (normalized === '/app/datos/registrar') return { kind: 'datos_new' };
+  const datosPartnerMatch = normalized.match(/^\/app\/datos\/companeros\/([^/]+)$/);
+  if (datosPartnerMatch) {
+    return {
+      kind: 'partner_detail',
+      id: decodeURIComponent(datosPartnerMatch[1]),
+      from: 'datos',
+    };
+  }
   const matchMatch = normalized.match(/^\/app\/datos\/partidos\/([^/]+)$/);
   if (matchMatch) {
     return {
@@ -978,7 +1094,9 @@ export function parseSetmioPlayerLocation(pathname: string, search = ''): Setmio
       kind: 'partner_detail',
       id: decodeURIComponent(partnerMatch[1]),
       from:
-        fromParam === 'inicio' || fromParam === 'amigos' ? fromParam : 'analisis',
+        fromParam === 'inicio' || fromParam === 'amigos' || fromParam === 'datos'
+          ? fromParam
+          : 'analisis',
     };
   }
   const insightMatch = normalized.match(/^\/app\/analisis\/([^/]+)$/);
@@ -1013,6 +1131,10 @@ export function buildSetmioPlayerUrl(route: SetmioPlayerRoute): string {
       return '/app';
     case 'datos':
       return '/app/datos';
+    case 'datos_edit':
+      return '/app/datos/editar';
+    case 'datos_privacy_edit':
+      return '/app/datos/privacidad';
     case 'datos_search':
       return '/app/datos/buscar';
     case 'datos_new':
@@ -1040,6 +1162,9 @@ export function buildSetmioPlayerUrl(route: SetmioPlayerRoute): string {
         route.from === 'inicio' ? '?from=inicio' : ''
       }`;
     case 'partner_detail':
+      if (route.from === 'datos') {
+        return `/app/datos/companeros/${encodeURIComponent(route.id)}`;
+      }
       return `/app/analisis/parejas/${encodeURIComponent(route.id)}${
         route.from && route.from !== 'analisis' ? `?from=${route.from}` : ''
       }`;
@@ -1069,6 +1194,8 @@ export function getPrimaryTabForRoute(route: SetmioPlayerRoute): SetmioPlayerPri
     case 'inicio':
       return 'inicio';
     case 'datos':
+    case 'datos_edit':
+    case 'datos_privacy_edit':
     case 'datos_search':
     case 'datos_new':
     case 'match_detail':
@@ -1081,8 +1208,9 @@ export function getPrimaryTabForRoute(route: SetmioPlayerRoute): SetmioPlayerPri
     case 'analisis':
     case 'analisis_search':
     case 'insight_detail':
-    case 'partner_detail':
       return 'analisis';
+    case 'partner_detail':
+      return route.from === 'datos' ? 'datos' : 'analisis';
     default:
       return 'mas';
   }
