@@ -53,9 +53,8 @@ const COUNTRY_LABELS: Record<string, string> = {
 };
 
 const PLAN_TIER_LABELS: Record<string, string> = {
-  free: 'Gratuito',
   starter: 'Inicial',
-  pro: 'Profesional',
+  pro: 'Club',
   elite: 'Élite',
 };
 
@@ -124,6 +123,27 @@ export function formatCountryName(country?: string | null): string {
   return COUNTRY_LABELS[raw.toUpperCase()] || raw;
 }
 
+export function normalizeHqPlanName(plan: Plan): string {
+  const raw = (plan.name || '').trim();
+  if (plan.id === 'pro' && (!raw || raw.toLowerCase() === 'setmio pro')) {
+    return 'Setmio Club';
+  }
+  return raw || `Setmio ${formatPlanTierLabel(plan.id)}`;
+}
+
+/**
+ * Returns only paid subscription plans for /superadmin (no Free plan)
+ * and ensures the club plan never collides with the 'Setmio Pro' product name.
+ */
+export function getHqPlans(plans: Plan[]): Plan[] {
+  return plans
+    .filter((p) => p.id !== 'free' && (p.priceMonthly > 0 || p.priceYearly > 0))
+    .map((p) => ({
+      ...p,
+      name: normalizeHqPlanName(p),
+    }));
+}
+
 export function formatPlanTierLabel(planId?: string | null): string {
   const key = (planId || '').trim().toLowerCase();
   return PLAN_TIER_LABELS[key] || (planId ? planId.charAt(0).toUpperCase() + planId.slice(1) : 'Plan');
@@ -131,8 +151,12 @@ export function formatPlanTierLabel(planId?: string | null): string {
 
 export function formatPlanName(planId?: string | null, plans: Plan[] = []): string {
   if (!planId) return 'Sin plan asignado';
-  const matched = plans.find((p) => p.id === planId);
+  const normalizedPlans = getHqPlans(plans);
+  const matched = normalizedPlans.find((p) => p.id === planId);
   if (matched?.name) return matched.name;
+  const fallback = plans.find((p) => p.id === planId);
+  if (fallback) return normalizeHqPlanName(fallback);
+  if (planId === 'pro') return 'Setmio Club';
   const label = formatPlanTierLabel(planId);
   return label.startsWith('Setmio') ? label : `Setmio ${label}`;
 }
@@ -295,6 +319,112 @@ export function resolveHqInvoices(
       total,
       customerNif: (client.taxId || '').trim() || inv.customerNif,
       customerAddress: (client.address || '').trim() || inv.customerAddress,
+    };
+  });
+}
+
+export type HqSubscriptionStatus = 'active' | 'pending' | 'suspended';
+
+export interface HqSubscriptionItem {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  tenantType: TenantType;
+  avatarUrl?: string;
+  city: string;
+  planId: Plan['id'];
+  planName: string;
+  status: HqSubscriptionStatus;
+  billingPeriod: 'monthly' | 'yearly';
+  amount: number;
+  taxAmount: number;
+  totalAmount: number;
+  nextRenewalDate: string;
+  isEstimatedRenewal: boolean;
+  paymentGateway: PlatformSaaSInvoice['paymentGateway'] | null;
+  lastInvoice: PlatformSaaSInvoice | null;
+  invoicesCount: number;
+}
+
+function addBillingPeriodIso(dateStr: string, period: 'monthly' | 'yearly'): string {
+  const { date } = parseFlexibleDate(dateStr);
+  const base = date || new Date();
+  const next = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  if (period === 'yearly') {
+    next.setFullYear(next.getFullYear() + 1);
+  } else {
+    next.setMonth(next.getMonth() + 1);
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+}
+
+function getNextMonthStartIso(): string {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+}
+
+/**
+ * Derives one subscription record per client from visible clients,
+ * paid plans (normalized without Free/Setmio Pro), and resolved invoices.
+ */
+export function buildHqSubscriptions(
+  tenants: Tenant[],
+  plans: Plan[],
+  invoices: PlatformSaaSInvoice[]
+): HqSubscriptionItem[] {
+  const hqPlans = getHqPlans(plans);
+  const planById = new Map(hqPlans.map((p) => [p.id, p]));
+  const defaultPlan = hqPlans[0];
+
+  return tenants.map((tenant) => {
+    const clientInvoices = invoices
+      .filter((inv) => inv.tenantId === tenant.id)
+      .sort((a, b) => (b.issueDate || '').localeCompare(a.issueDate || ''));
+    const lastInvoice = clientInvoices[0] || null;
+
+    const plan = planById.get(tenant.planId) || defaultPlan;
+    const billingPeriod: 'monthly' | 'yearly' = lastInvoice?.billingPeriod || 'monthly';
+    const amount = plan
+      ? roundCurrency(billingPeriod === 'yearly' ? plan.priceYearly : plan.priceMonthly)
+      : roundCurrency(lastInvoice?.amount || 0);
+    const taxAmount = roundCurrency(amount * IVA_RATE);
+    const totalAmount = roundCurrency(amount + taxAmount);
+
+    let status: HqSubscriptionStatus = 'active';
+    if (tenant.status === 'suspended') {
+      status = 'suspended';
+    } else if (lastInvoice && lastInvoice.status !== 'paid') {
+      status = 'pending';
+    } else if (tenant.status !== 'active') {
+      status = 'pending';
+    }
+
+    const nextRenewalDate = lastInvoice?.issueDate
+      ? addBillingPeriodIso(lastInvoice.issueDate, billingPeriod)
+      : getNextMonthStartIso();
+
+    return {
+      id: tenant.id,
+      tenantId: tenant.id,
+      tenantName: tenant.name,
+      tenantType: tenant.type,
+      avatarUrl: tenant.branding?.logoUrl,
+      city: tenant.city,
+      planId: plan?.id || tenant.planId,
+      planName: plan?.name || formatPlanName(tenant.planId, plans),
+      status,
+      billingPeriod,
+      amount,
+      taxAmount,
+      totalAmount,
+      nextRenewalDate,
+      isEstimatedRenewal: !lastInvoice,
+      paymentGateway: lastInvoice?.paymentGateway || null,
+      lastInvoice,
+      invoicesCount: clientInvoices.length,
     };
   });
 }

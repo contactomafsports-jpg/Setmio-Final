@@ -18,6 +18,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Receipt,
+  Repeat,
   Search,
   ShieldCheck,
   Sun,
@@ -127,6 +128,13 @@ export const HqShell: React.FC<HqShellProps> = ({
   ];
 
   const platformNav: HqNavItem[] = [
+    {
+      id: 'subscriptions',
+      label: 'Suscripciones',
+      icon: Repeat,
+      route: { name: 'subscriptions' },
+      badge: tenants.length,
+    },
     {
       id: 'domains',
       label: 'Dominios',

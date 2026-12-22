@@ -13,6 +13,9 @@ export type HqRouteName =
   | 'plans'
   | 'plan_detail'
   | 'plan_edit'
+  | 'subscriptions'
+  | 'subscriptions_filters'
+  | 'subscription_detail'
   | 'domains'
   | 'domains_filters'
   | 'domain_detail'
@@ -32,6 +35,7 @@ export type HqNavSection =
   | 'tenants'
   | 'billing'
   | 'plans'
+  | 'subscriptions'
   | 'domains'
   | 'audit'
   | 'home_editor';
@@ -72,6 +76,12 @@ export function buildHqPath(route: HqRoute, basePath?: '/superadmin' | '/hq'): s
       return `${base}/planes/${enc(route.id)}`;
     case 'plan_edit':
       return `${base}/planes/${enc(route.id)}/editar`;
+    case 'subscriptions':
+      return `${base}/suscripciones`;
+    case 'subscriptions_filters':
+      return `${base}/suscripciones/filtros`;
+    case 'subscription_detail':
+      return `${base}/suscripciones/${enc(route.id)}`;
     case 'domains':
       return `${base}/dominios`;
     case 'domains_filters':
@@ -131,6 +141,12 @@ export function parseHqPath(pathname?: string): HqRoute {
     return { name: 'plan_detail', id: s1 };
   }
 
+  if (s0 === 'suscripciones' || s0 === 'subscriptions') {
+    if (!s1) return { name: 'subscriptions' };
+    if (s1 === 'filtros') return { name: 'subscriptions_filters' };
+    return { name: 'subscription_detail', id: s1 };
+  }
+
   if (s0 === 'dominios' || s0 === 'domains') {
     if (!s1) return { name: 'domains' };
     if (s1 === 'filtros') return { name: 'domains_filters' };
@@ -155,6 +171,7 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
   switch (route.name) {
     case 'tenants_filters':
     case 'billing_filters':
+    case 'subscriptions_filters':
     case 'domains_filters':
     case 'audit_filters':
     case 'tenant_new':
@@ -165,6 +182,7 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
     case 'tenant_detail':
     case 'invoice_detail':
     case 'plan_detail':
+    case 'subscription_detail':
     case 'domain_detail':
     case 'audit_detail':
       return 'detalle';
@@ -191,6 +209,10 @@ export function getHqActiveSection(route: HqRoute): HqNavSection {
     case 'plan_detail':
     case 'plan_edit':
       return 'plans';
+    case 'subscriptions':
+    case 'subscriptions_filters':
+    case 'subscription_detail':
+      return 'subscriptions';
     case 'domains':
     case 'domains_filters':
     case 'domain_detail':
@@ -220,6 +242,9 @@ export function getHqDefaultParent(route: HqRoute): HqRoute {
       return { name: 'plans' };
     case 'plan_edit':
       return route.id ? { name: 'plan_detail', id: route.id } : { name: 'plans' };
+    case 'subscriptions_filters':
+    case 'subscription_detail':
+      return { name: 'subscriptions' };
     case 'domains_filters':
     case 'domain_detail':
       return { name: 'domains' };

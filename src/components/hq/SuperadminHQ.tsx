@@ -19,6 +19,7 @@ import {
   Plus,
   Receipt,
   RefreshCw,
+  Repeat,
   RotateCcw,
   Send,
   ShieldCheck,
@@ -68,6 +69,7 @@ import { HqShell } from './HqShell';
 import { HomeContentEditor } from './HomeContentEditor';
 import {
   appendHqAuditLog,
+  buildHqSubscriptions,
   formatAuditCategory,
   formatAuditRole,
   formatCount,
@@ -80,6 +82,8 @@ import {
   formatSpanishDateTime,
   formatTenantType,
   getHqClientTaxId,
+  getHqPlans,
+  HqSubscriptionStatus,
   loadHqAuditLogs,
   partitionHqDomains,
   resolveHqInvoices,
@@ -113,8 +117,14 @@ function getInitials(label: string): string {
 
 function tenantStatusBadge(status: Tenant['status']) {
   if (status === 'active') return { label: 'Activo', className: HQ_BADGE_SUCCESS };
-  if (status === 'trial') return { label: 'Prueba', className: HQ_BADGE_WARNING };
-  return { label: 'Suspendido', className: HQ_BADGE_DANGER };
+  if (status === 'suspended') return { label: 'Suspendido', className: HQ_BADGE_DANGER };
+  return { label: 'Pendiente', className: HQ_BADGE_WARNING };
+}
+
+function subscriptionStatusBadge(status: HqSubscriptionStatus) {
+  if (status === 'active') return { label: 'Activa', className: HQ_BADGE_SUCCESS };
+  if (status === 'suspended') return { label: 'Suspendida', className: HQ_BADGE_DANGER };
+  return { label: 'Pendiente', className: HQ_BADGE_WARNING };
 }
 
 function domainStatusLabel(status: TenantDomain['status']): { label: string; className: string } {
@@ -286,12 +296,19 @@ export const SuperadminHQ: React.FC = () => {
   const [domainTypeFilter, setDomainTypeFilter] = useState<'all' | 'custom' | 'subdomain'>('all');
   const [domainScopeFilter, setDomainScopeFilter] = useState<'all' | 'primary' | 'www_alias'>('all');
 
+  const [subSearch, setSubSearch] = useState('');
+  const [subPlanFilter, setSubPlanFilter] = useState<'all' | PlanTier>('all');
+  const [subStatusFilter, setSubStatusFilter] = useState<'all' | HqSubscriptionStatus>('all');
+
   const [auditSearch, setAuditSearch] = useState('');
   const [auditRoleFilter, setAuditRoleFilter] = useState<string>('all');
 
+  /* --- Normalized paid plans only (no Free plan, 'Setmio Club' for clubs) --- */
+  const hqPlans = useMemo(() => getHqPlans(plans), [plans]);
+
   /* --- Platform-only HQ audit logs (never club-internal IoT events) --- */
   const [hqAuditLogs, setHqAuditLogs] = useState<AuditLogItem[]>(() =>
-    loadHqAuditLogs(tenants, plans, saasInvoices)
+    loadHqAuditLogs(tenants, getHqPlans(plans), saasInvoices)
   );
   const recordHqAudit = useCallback(
     (entry: Omit<AuditLogItem, 'id' | 'timestamp'>) => {
@@ -314,17 +331,40 @@ export const SuperadminHQ: React.FC = () => {
 
   /* --- Strictly Derived Aggregations --- */
   const resolvedInvoices = useMemo(
-    () => resolveHqInvoices(saasInvoices, tenants, plans),
-    [saasInvoices, tenants, plans]
+    () => resolveHqInvoices(saasInvoices, tenants, hqPlans),
+    [saasInvoices, tenants, hqPlans]
   );
+
+  const subscriptions = useMemo(
+    () => buildHqSubscriptions(tenants, hqPlans, resolvedInvoices),
+    [tenants, hqPlans, resolvedInvoices]
+  );
+
+  const filteredSubscriptions = useMemo(() => {
+    const q = subSearch.trim().toLowerCase();
+    return subscriptions.filter((sub) => {
+      if (subPlanFilter !== 'all' && sub.planId !== subPlanFilter) return false;
+      if (subStatusFilter !== 'all' && sub.status !== subStatusFilter) return false;
+      if (!q) return true;
+      return (
+        sub.tenantName.toLowerCase().includes(q) ||
+        sub.planName.toLowerCase().includes(q) ||
+        sub.city.toLowerCase().includes(q) ||
+        formatTenantType(sub.tenantType).toLowerCase().includes(q)
+      );
+    });
+  }, [subscriptions, subSearch, subPlanFilter, subStatusFilter]);
+
+  const subsActiveFilters =
+    (subPlanFilter !== 'all' ? 1 : 0) + (subStatusFilter !== 'all' ? 1 : 0);
 
   const totalMRR = useMemo(
     () =>
       tenants.reduce((acc, t) => {
-        const p = plans.find((plan) => plan.id === t.planId);
+        const p = hqPlans.find((plan) => plan.id === t.planId);
         return acc + (p?.priceMonthly || 0);
       }, 0),
-    [tenants, plans]
+    [tenants, hqPlans]
   );
 
   const activeTenantsCount = useMemo(
@@ -582,7 +622,7 @@ export const SuperadminHQ: React.FC = () => {
                 ) : (
                   <div className={HQ_DIVIDER_LIST_CLASS}>
                     {tenants.map((t) => {
-                      const plan = plans.find((p) => p.id === t.planId);
+                      const plan = hqPlans.find((p) => p.id === t.planId);
                       const status = tenantStatusBadge(t.status);
                       return (
                         <button
@@ -604,7 +644,7 @@ export const SuperadminHQ: React.FC = () => {
                               </div>
                               <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 break-words">
                                 {t.city}
-                                {t.region ? `, ${t.region}` : ''} · {plan ? `${plan.name} (${formatCurrency(plan.priceMonthly)}/mes)` : formatPlanName(t.planId, plans)}
+                                {t.region ? `, ${t.region}` : ''} · {plan ? `${plan.name} (${formatCurrency(plan.priceMonthly)}/mes)` : formatPlanName(t.planId, hqPlans)}
                               </div>
                             </div>
                           </div>
@@ -761,7 +801,7 @@ export const SuperadminHQ: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 {tenantPlanFilter !== 'all' && (
                   <span className={HQ_BADGE_NEUTRAL}>
-                    Plan: {formatPlanName(tenantPlanFilter, plans)}
+                    Plan: {formatPlanName(tenantPlanFilter, hqPlans)}
                   </span>
                 )}
                 {tenantStatusFilter !== 'all' && (
@@ -822,7 +862,7 @@ export const SuperadminHQ: React.FC = () => {
                             <span className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
                               {t.name}
                             </span>
-                            <span className={HQ_BADGE_NEUTRAL}>{formatPlanName(t.planId, plans)}</span>
+                            <span className={HQ_BADGE_NEUTRAL}>{formatPlanName(t.planId, hqPlans)}</span>
                             <span className={status.className}>{status.label}</span>
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
@@ -845,7 +885,7 @@ export const SuperadminHQ: React.FC = () => {
           <TenantFiltersPage
             planFilter={tenantPlanFilter}
             statusFilter={tenantStatusFilter}
-            plans={plans}
+            plans={hqPlans}
             onBack={() => goBackFrom(route)}
             onApply={(nextPlan, nextStatus) => {
               setTenantPlanFilter(nextPlan);
@@ -859,12 +899,12 @@ export const SuperadminHQ: React.FC = () => {
         return (
           <TenantFormPage
             mode="create"
-            plans={plans}
+            plans={hqPlans}
             onBack={() => goBackFrom(route)}
             onSave={(values) => {
               triggerDemoToast(
                 'Nuevo cliente registrado',
-                `Cliente "${values.name}" preparado con plan ${formatPlanName(values.planId, plans)} en modo demostración.`,
+                `Cliente "${values.name}" preparado con plan ${formatPlanName(values.planId, hqPlans)} en modo demostración.`,
                 'success'
               );
               goBackFrom(route);
@@ -894,7 +934,7 @@ export const SuperadminHQ: React.FC = () => {
           );
         }
 
-        const plan = plans.find((p) => p.id === tenant.planId);
+        const plan = hqPlans.find((p) => p.id === tenant.planId);
         const status = tenantStatusBadge(tenant.status);
         const tenantInvoices = resolvedInvoices.filter((inv) => inv.tenantId === tenant.id);
         const tenantCourts = courts.filter((c) => c.tenantId === tenant.id);
@@ -935,10 +975,16 @@ export const SuperadminHQ: React.FC = () => {
               triggerDemoToast('Estado verificado', `Cliente ${tenant.name} operativo.`, 'info'),
           },
           {
+            id: 'subscription',
+            label: 'Ver suscripción',
+            icon: Repeat,
+            dividerBefore: true,
+            onClick: () => navigate({ name: 'subscription_detail', id: tenant.id }),
+          },
+          {
             id: 'billing',
             label: 'Ver facturación',
             icon: Receipt,
-            dividerBefore: true,
             onClick: () => {
               setBillingSearch(tenant.name);
               navigate({ name: 'billing' });
@@ -958,7 +1004,7 @@ export const SuperadminHQ: React.FC = () => {
                 <>
                   <span className={status.className}>{status.label}</span>
                   <span>·</span>
-                  <span>{formatPlanName(tenant.planId, plans)}</span>
+                  <span>{formatPlanName(tenant.planId, hqPlans)}</span>
                   {plan && (
                     <>
                       <span>·</span>
@@ -991,7 +1037,7 @@ export const SuperadminHQ: React.FC = () => {
                 <HqInfoRow label="Nombre corto" value={tenant.shortName} />
                 <HqInfoRow label="Dirección web" value={`${tenant.slug}.setmio.com`} />
                 <HqInfoRow label="Tipo" value={formatTenantType(tenant.type)} />
-                <HqInfoRow label="Plan" value={formatPlanName(tenant.planId, plans)} />
+                <HqInfoRow label="Plan" value={formatPlanName(tenant.planId, hqPlans)} />
                 <HqInfoRow
                   label="País y región"
                   value={`${formatCountryName(tenant.country)}${tenant.region ? ` · ${tenant.region}` : ''}`}
@@ -1126,7 +1172,7 @@ export const SuperadminHQ: React.FC = () => {
           <TenantFormPage
             mode="edit"
             initialTenant={tenant}
-            plans={plans}
+            plans={hqPlans}
             onBack={() => goBackFrom(route)}
             onSave={(values) => {
               triggerDemoToast(
@@ -1288,7 +1334,7 @@ export const SuperadminHQ: React.FC = () => {
                         {inv.tenantName}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400">
-                        {formatSpanishDateShort(inv.issueDate)} · {formatInvoiceGateway(inv.paymentGateway, true)} · {formatPlanName(inv.planId, plans)}
+                        {formatSpanishDateShort(inv.issueDate)} · {formatInvoiceGateway(inv.paymentGateway, true)} · {formatPlanName(inv.planId, hqPlans)}
                       </div>
                     </div>
 
@@ -1469,7 +1515,7 @@ export const SuperadminHQ: React.FC = () => {
                   label="Periodo"
                   value={invoice.billingPeriod === 'monthly' ? 'Mensual' : 'Anual'}
                 />
-                <HqInfoRow label="Plan" value={formatPlanName(invoice.planId, plans)} />
+                <HqInfoRow label="Plan" value={formatPlanName(invoice.planId, hqPlans)} />
               </section>
 
               <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Datos fiscales">
@@ -1516,12 +1562,12 @@ export const SuperadminHQ: React.FC = () => {
         return (
           <div className="space-y-5">
             <HqCollapsibleTitle
-              eyebrow={`${plans.length} planes en catálogo`}
+              eyebrow={`${formatCount(hqPlans.length, 'plan de suscripción', 'planes de suscripción')}`}
               title="Planes"
             />
 
             <div className={HQ_DIVIDER_LIST_CLASS}>
-              {plans.map((p) => {
+              {hqPlans.map((p) => {
                 const planTenants = tenants.filter((t) => t.planId === p.id);
                 const subCount = planTenants.length;
                 const tenantIdSet = new Set(planTenants.map((t) => t.id));
@@ -1560,7 +1606,7 @@ export const SuperadminHQ: React.FC = () => {
         );
 
       case 'plan_detail': {
-        const plan = plans.find((p) => p.id === route.id);
+        const plan = hqPlans.find((p) => p.id === route.id);
         if (!plan) {
           return (
             <div className="space-y-4 max-w-xl mx-auto text-center py-10">
@@ -1704,7 +1750,7 @@ export const SuperadminHQ: React.FC = () => {
       }
 
       case 'plan_edit': {
-        const plan = plans.find((p) => p.id === route.id);
+        const plan = hqPlans.find((p) => p.id === route.id);
         if (!plan) {
           return (
             <div className="space-y-4 max-w-xl mx-auto text-center py-10">
@@ -1736,12 +1782,320 @@ export const SuperadminHQ: React.FC = () => {
               });
               triggerDemoToast(
                 'Plan actualizado',
-                `Cambios aplicados en el plan ${plan.name}.`,
+                `Cambios aplicados en el plan ${patch.name || plan.name}.`,
                 'success'
               );
               goBackFrom(route);
             }}
           />
+        );
+      }
+
+      /* ======================================================================
+         4B. SUSCRIPCIONES (SEPARATE FROM FACTURAS · IN MÁS & SIDEBAR)
+         ====================================================================== */
+      case 'subscriptions': {
+        const activeSubsCount = subscriptions.filter((s) => s.status === 'active').length;
+        const pendingSubsCount = subscriptions.filter((s) => s.status !== 'active').length;
+        const filteredMonthlySum = filteredSubscriptions.reduce((sum, s) => {
+          const p = hqPlans.find((pl) => pl.id === s.planId);
+          return sum + (p?.priceMonthly ?? s.amount);
+        }, 0);
+
+        return (
+          <div className="space-y-5">
+            <HqCollapsibleTitle
+              eyebrow={formatCount(subscriptions.length, 'suscripción registrada', 'suscripciones registradas')}
+              title="Suscripciones"
+            />
+
+            <HqKPIStrip
+              items={[
+                {
+                  id: 'mrr',
+                  label: 'MRR mensual',
+                  value: formatCurrency(filteredMonthlySum),
+                  hint: `${formatCount(filteredSubscriptions.length, 'cliente', 'clientes')}`,
+                  icon: DollarSign,
+                },
+                {
+                  id: 'active',
+                  label: 'Activas',
+                  value: activeSubsCount,
+                  hint: `De ${subscriptions.length} clientes`,
+                  icon: CheckCircle2,
+                },
+                {
+                  id: 'pending',
+                  label: 'Por revisar',
+                  value: pendingSubsCount,
+                  hint: 'Pendiente o susp.',
+                  icon: Clock,
+                },
+              ]}
+            />
+
+            <HqSearchFilterRow
+              searchValue={subSearch}
+              onSearchChange={setSubSearch}
+              placeholder="Buscar cliente o plan..."
+              onOpenFilters={() => navigate({ name: 'subscriptions_filters' })}
+              activeFiltersCount={subsActiveFilters}
+            />
+
+            {subsActiveFilters > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {subPlanFilter !== 'all' && (
+                  <span className={HQ_BADGE_NEUTRAL}>
+                    Plan: {formatPlanName(subPlanFilter, hqPlans)}
+                  </span>
+                )}
+                {subStatusFilter !== 'all' && (
+                  <span className={HQ_BADGE_NEUTRAL}>
+                    Estado: {subscriptionStatusBadge(subStatusFilter).label}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubPlanFilter('all');
+                    setSubStatusFilter('all');
+                  }}
+                  className="text-xs font-bold text-[#64748B] dark:text-slate-300 hover:underline cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            )}
+
+            {filteredSubscriptions.length === 0 ? (
+              <div className={`${HQ_CARD_CLASS} p-8 text-center space-y-3`}>
+                <p className="text-sm font-semibold text-[#0B1A2D] dark:text-white">
+                  No hay suscripciones que coincidan con tu búsqueda.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubSearch('');
+                    setSubPlanFilter('all');
+                    setSubStatusFilter('all');
+                  }}
+                  className={HQ_BTN_SECONDARY}
+                >
+                  Limpiar búsqueda y filtros
+                </button>
+              </div>
+            ) : (
+              <div className={HQ_DIVIDER_LIST_CLASS}>
+                {filteredSubscriptions.map((sub) => {
+                  const st = subscriptionStatusBadge(sub.status);
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => navigate({ name: 'subscription_detail', id: sub.id })}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                    >
+                      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                        <div className="w-11 h-11 rounded-full bg-[#0B1A2D] dark:bg-[#1A314D] text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                          {getInitials(sub.tenantName)}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                              {sub.tenantName}
+                            </span>
+                            <span className={HQ_BADGE_NEUTRAL}>{sub.planName}</span>
+                            <span className={st.className}>{st.label}</span>
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                            {formatTenantType(sub.tenantType)} · Renueva {formatSpanishDateShort(sub.nextRenewalDate)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[14px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                          {formatCurrency(sub.amount)}/{sub.billingPeriod === 'yearly' ? 'año' : 'mes'}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      case 'subscriptions_filters':
+        return (
+          <SubscriptionsFiltersPage
+            planFilter={subPlanFilter}
+            statusFilter={subStatusFilter}
+            plans={hqPlans}
+            onBack={() => goBackFrom(route)}
+            onApply={(nextPlan, nextStatus) => {
+              setSubPlanFilter(nextPlan);
+              setSubStatusFilter(nextStatus);
+              goBackFrom(route);
+            }}
+          />
+        );
+
+      case 'subscription_detail': {
+        const sub = subscriptions.find((s) => s.id === route.id);
+        if (!sub) {
+          return (
+            <div className="space-y-4 max-w-xl mx-auto text-center py-10">
+              <h1 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white">
+                Suscripción no encontrada
+              </h1>
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'subscriptions' })}
+                className={HQ_BTN_PRIMARY}
+              >
+                Volver a suscripciones
+              </button>
+            </div>
+          );
+        }
+
+        const st = subscriptionStatusBadge(sub.status);
+        const subInvoices = resolvedInvoices.filter((inv) => inv.tenantId === sub.tenantId);
+
+        return (
+          <div className="space-y-6 max-w-4xl mx-auto">
+            <HqDetailHeader
+              title={sub.tenantName}
+              initials={getInitials(sub.tenantName)}
+              avatarUrl={sub.avatarUrl}
+              onBack={() => goBackFrom(route)}
+              stickyBadge={<span className={st.className}>{st.label}</span>}
+              primaryMeta={
+                <>
+                  <span className={st.className}>{st.label}</span>
+                  <span>·</span>
+                  <span>{sub.planName}</span>
+                  <span>·</span>
+                  <span className="tabular-nums">
+                    {formatCurrency(sub.amount)}/{sub.billingPeriod === 'yearly' ? 'año' : 'mes'}
+                  </span>
+                </>
+              }
+              secondaryMeta={
+                <span>
+                  Próxima renovación: {formatSpanishDate(sub.nextRenewalDate)}
+                  {sub.isEstimatedRenewal ? ' (estimada)' : ''}
+                </span>
+              }
+              actions={[
+                {
+                  id: 'client',
+                  label: 'Ver cliente',
+                  icon: Building2,
+                  variant: 'primary',
+                  onClick: () => navigate({ name: 'tenant_detail', id: sub.tenantId }),
+                },
+              ]}
+              menuItems={[
+                {
+                  id: 'plan',
+                  label: 'Ver plan',
+                  icon: CreditCard,
+                  onClick: () => navigate({ name: 'plan_detail', id: sub.planId }),
+                },
+                {
+                  id: 'billing',
+                  label: 'Ver facturación',
+                  icon: Receipt,
+                  dividerBefore: true,
+                  onClick: () => {
+                    setBillingSearch(sub.tenantName);
+                    navigate({ name: 'billing' });
+                  },
+                },
+              ]}
+            />
+
+            <div className="space-y-5 text-left">
+              <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Resumen de la suscripción">
+                <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                    Resumen de la suscripción
+                  </h2>
+                </div>
+                <HqInfoRow label="Cliente" value={sub.tenantName} />
+                <HqInfoRow label="Tipo" value={formatTenantType(sub.tenantType)} />
+                <HqInfoRow label="Plan" value={sub.planName} />
+                <HqInfoRow
+                  label="Estado"
+                  value={<span className={st.className}>{st.label}</span>}
+                />
+                <HqInfoRow
+                  label="Ciclo"
+                  value={sub.billingPeriod === 'yearly' ? 'Anual' : 'Mensual'}
+                />
+                <HqInfoRow
+                  label="Próxima renovación"
+                  value={`${formatSpanishDate(sub.nextRenewalDate)}${sub.isEstimatedRenewal ? ' (estimada)' : ''}`}
+                />
+                <HqInfoRow
+                  label="Método de pago"
+                  value={sub.paymentGateway ? formatInvoiceGateway(sub.paymentGateway) : 'Pendiente de asignar'}
+                />
+              </section>
+
+              <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Importe por ciclo">
+                <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                    Importe por ciclo
+                  </h2>
+                </div>
+                <HqInfoRow label="Base imponible" value={formatCurrency(sub.amount)} />
+                <HqInfoRow label="IVA (21 %)" value={formatCurrency(sub.taxAmount)} />
+                <HqInfoRow label="Total por ciclo" value={formatCurrency(sub.totalAmount)} />
+              </section>
+
+              <section className="space-y-2.5">
+                <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white px-1">
+                  Facturas vinculadas ({subInvoices.length})
+                </h2>
+                {subInvoices.length === 0 ? (
+                  <div className={`${HQ_CARD_CLASS} p-4 text-xs text-[#64748B] dark:text-slate-400`}>
+                    Sin facturas emitidas todavía para esta suscripción.
+                  </div>
+                ) : (
+                  <div className={HQ_DIVIDER_LIST_CLASS}>
+                    {subInvoices.map((inv) => (
+                      <button
+                        key={inv.id}
+                        type="button"
+                        onClick={() => navigate({ name: 'invoice_detail', id: inv.id })}
+                        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-extrabold text-[#0B1A2D] dark:text-white">
+                              {inv.number}
+                            </span>
+                            <span className={inv.status === 'paid' ? HQ_BADGE_SUCCESS : HQ_BADGE_WARNING}>
+                              {inv.status === 'paid' ? 'Cobrada' : inv.status === 'pending' ? 'Pendiente' : 'Fallida'}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                            {formatSpanishDateShort(inv.issueDate)} · {formatCurrency(inv.total)}
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
         );
       }
 
@@ -2412,7 +2766,6 @@ const TenantFiltersPage: React.FC<{
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'active', label: 'Activo' },
-          { value: 'trial', label: 'En prueba' },
           { value: 'suspended', label: 'Suspendido' },
         ]}
       />
@@ -2429,7 +2782,12 @@ const TenantFormPage: React.FC<{
 }> = ({ mode, initialTenant, plans, onBack, onSave }) => {
   const [name, setName] = useState(initialTenant?.name || '');
   const [city, setCity] = useState(initialTenant?.city || '');
-  const [planId, setPlanId] = useState<PlanTier>(initialTenant?.planId || 'pro');
+  const defaultPlanId = (plans.find((p) => p.id === 'pro') || plans[0])?.id || 'pro';
+  const [planId, setPlanId] = useState<PlanTier>(
+    initialTenant && plans.some((p) => p.id === initialTenant.planId)
+      ? initialTenant.planId
+      : defaultPlanId
+  );
   const [contactEmail, setContactEmail] = useState(initialTenant?.contactEmail || '');
   const formId = 'hq-tenant-form';
 
@@ -2636,8 +2994,8 @@ const PlanEditFormPage: React.FC<{
           onSave({
             name: name.trim() || plan.name,
             description: description.trim(),
-            priceMonthly: Math.max(0, parseFloat(priceMonthly) || 0),
-            priceYearly: Math.max(0, parseFloat(priceYearly) || 0),
+            priceMonthly: Math.max(1, parseFloat(priceMonthly) || 1),
+            priceYearly: Math.max(1, parseFloat(priceYearly) || 1),
             maxCourts: Math.max(1, parseInt(maxCourts, 10) || 1),
             maxUsers: Math.max(1, parseInt(maxUsers, 10) || 1),
             storageLimitMb: Math.max(100, parseInt(storageLimitMb, 10) || 100),
@@ -2692,7 +3050,7 @@ const PlanEditFormPage: React.FC<{
                 id="hq-plan-monthly"
                 type="number"
                 step="0.01"
-                min="0"
+                min="1"
                 value={priceMonthly}
                 onChange={(e) => setPriceMonthly(e.target.value)}
                 className={HQ_INPUT_CLASS}
@@ -2706,7 +3064,7 @@ const PlanEditFormPage: React.FC<{
                 id="hq-plan-yearly"
                 type="number"
                 step="0.01"
-                min="0"
+                min="1"
                 value={priceYearly}
                 onChange={(e) => setPriceYearly(e.target.value)}
                 className={HQ_INPUT_CLASS}
@@ -2863,6 +3221,47 @@ const AuditFiltersPage: React.FC<{
         options={[
           { value: 'all', label: 'Todos los roles' },
           ...roles.map((r) => ({ value: r, label: formatAuditRole(r) })),
+        ]}
+      />
+    </HqFilterFormPage>
+  );
+};
+
+const SubscriptionsFiltersPage: React.FC<{
+  planFilter: 'all' | PlanTier;
+  statusFilter: 'all' | HqSubscriptionStatus;
+  plans: Plan[];
+  onBack: () => void;
+  onApply: (plan: 'all' | PlanTier, status: 'all' | HqSubscriptionStatus) => void;
+}> = ({ planFilter, statusFilter, plans, onBack, onApply }) => {
+  const [plan, setPlan] = useState<'all' | PlanTier>(planFilter);
+  const [status, setStatus] = useState<'all' | HqSubscriptionStatus>(statusFilter);
+
+  return (
+    <HqFilterFormPage
+      eyebrow="Suscripciones"
+      onBack={onBack}
+      onApply={() => onApply(plan, status)}
+      onClear={() => onApply('all', 'all')}
+    >
+      <HqFilterOptionGrid
+        label="Plan"
+        value={plan}
+        onChange={setPlan}
+        options={[
+          { value: 'all', label: 'Todos los planes' },
+          ...plans.map((p) => ({ value: p.id, label: p.name })),
+        ]}
+      />
+      <HqFilterOptionGrid
+        label="Estado"
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: 'all', label: 'Todos' },
+          { value: 'active', label: 'Activa' },
+          { value: 'pending', label: 'Pendiente' },
+          { value: 'suspended', label: 'Suspendida' },
         ]}
       />
     </HqFilterFormPage>
