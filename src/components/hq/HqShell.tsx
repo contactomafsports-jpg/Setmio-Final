@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Bell,
   Bot,
@@ -24,6 +25,7 @@ import {
   ShieldCheck,
   Sun,
   User,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -52,6 +54,9 @@ export interface HqShellProps {
   onLogout: () => void;
   adminEmail: string;
   platformAuditCount?: number;
+  platformUsersCount?: number;
+  openIncidentsCount?: number;
+  activeTenantName?: string;
   latestPlatformAudit?: AuditLogItem[];
   children: React.ReactNode;
 }
@@ -65,6 +70,9 @@ export const HqShell: React.FC<HqShellProps> = ({
   onLogout,
   adminEmail,
   platformAuditCount = 0,
+  platformUsersCount = 0,
+  openIncidentsCount = 0,
+  activeTenantName,
   latestPlatformAudit = [],
   children,
 }) => {
@@ -143,6 +151,8 @@ export const HqShell: React.FC<HqShellProps> = ({
       route: { name: 'domains' },
       badge: domainPartition.primary.length,
     },
+    { id: 'users', label: 'Usuarios', icon: Users, route: { name: 'users' }, badge: platformUsersCount || undefined },
+    { id: 'incidents', label: 'Incidencias', icon: AlertCircle, route: { name: 'incidents' }, badge: openIncidentsCount > 0 ? openIncidentsCount : undefined },
     { id: 'audit', label: 'Auditoría', icon: Clock, route: { name: 'audit' }, badge: platformAuditCount },
     { id: 'ai_agent', label: 'Agente IA', icon: Bot, route: { name: 'ai_agent' }, badge: 4 },
     { id: 'home_editor', label: 'Editar Inicio', icon: Layers, route: { name: 'home_editor' } },
@@ -653,7 +663,14 @@ export const HqShell: React.FC<HqShellProps> = ({
                         className="w-full min-h-[42px] px-3 rounded-[14px] text-left text-xs font-bold flex items-center gap-2.5 text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
                       >
                         <Building2 className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0" />
-                        <span>Panel club activo</span>
+                        <span className="min-w-0 flex flex-col">
+                          <span className="leading-tight">Panel club activo</span>
+                          {activeTenantName && (
+                            <span className="text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 truncate max-w-[170px]">
+                              {activeTenantName}
+                            </span>
+                          )}
+                        </span>
                       </button>
 
                       <button
@@ -953,9 +970,16 @@ export const HqShell: React.FC<HqShellProps> = ({
                   }}
                   className="w-full min-h-[46px] flex items-center justify-between gap-3 px-2 py-2 rounded-xl hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 text-[13.5px] font-semibold transition text-left cursor-pointer"
                 >
-                  <span className="flex items-center gap-3">
+                  <span className="flex items-center gap-3 min-w-0">
                     <Building2 className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
-                    <span>Panel club activo</span>
+                    <span className="min-w-0 flex flex-col">
+                      <span className="leading-tight">Panel club activo</span>
+                      {activeTenantName && (
+                        <span className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate">
+                          {activeTenantName}
+                        </span>
+                      )}
+                    </span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
                 </button>

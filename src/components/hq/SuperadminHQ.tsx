@@ -107,6 +107,28 @@ import {
   HqAiAgentListPage,
 } from './HqAiAgentViews';
 import {
+  HqIncidentSeverity,
+  HqIncidentStatus,
+  HqUserRoleCode,
+  HqUserStatus,
+  buildHqPlatformIncidents,
+  buildHqPlatformUsers,
+  consumeHqViewContext,
+  formatIncidentStatus,
+  loadHqIncidentStatusOverrides,
+  saveHqIncidentStatusOverride,
+  saveHqViewContext,
+} from './hqOpsStore';
+import {
+  HqIncidentDetailPage,
+  HqIncidentsFiltersPage,
+  HqIncidentsListPage,
+  HqUserDetailPage,
+  HqUsersFiltersPage,
+  HqUsersListPage,
+  HqViewSwitchSheet,
+} from './HqOpsViews';
+import {
   appendHqAuditLog,
   buildHqSubscriptions,
   formatAuditCategory,
@@ -232,6 +254,7 @@ function routeKeyOf(route: HqRoute): string {
 export const SuperadminHQ: React.FC = () => {
   const {
     tenants,
+    currentTenant,
     plans,
     courts,
     updatePlan,
@@ -361,6 +384,20 @@ export const SuperadminHQ: React.FC = () => {
   const [aiSearch, setAiSearch] = useState('');
   const [aiEnabledFilter, setAiEnabledFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
   const [aiConnectionFilter, setAiConnectionFilter] = useState<'all' | HqAiConnectionStatus>('all');
+
+  /* --- Platform Users, Incidents & View Switch Context --- */
+  const [usersSearch, setUsersSearch] = useState('');
+  const [usersRoleFilter, setUsersRoleFilter] = useState<'all' | HqUserRoleCode>('all');
+  const [usersStatusFilter, setUsersStatusFilter] = useState<'all' | HqUserStatus>('all');
+
+  const [incidentsSearch, setIncidentsSearch] = useState('');
+  const [incidentsStatusFilter, setIncidentsStatusFilter] = useState<'all' | HqIncidentStatus>('all');
+  const [incidentsSeverityFilter, setIncidentsSeverityFilter] = useState<'all' | HqIncidentSeverity>('all');
+  const [incidentOverrides, setIncidentOverrides] = useState<Record<string, HqIncidentStatus>>(() =>
+    loadHqIncidentStatusOverrides()
+  );
+
+  const [viewSwitchMode, setViewSwitchMode] = useState<'club_admin' | 'player_mode' | null>(null);
 
   /* --- Home content & multi-language CMS snapshot --- */
   const [homeContent, setHomeContent] = useState<HomeContent>(() => loadHomeContent());
@@ -543,20 +580,120 @@ export const SuperadminHQ: React.FC = () => {
 
   const handleOpenTenantAdmin = useCallback(
     (tenantId: string) => {
-      switchTenant(tenantId);
+      const target = tenants.find((t) => t.id === tenantId) || currentTenant;
+      recordHqAudit({
+        actor: currentUser.email || ALLOWED_SUPERADMIN_EMAIL,
+        role: 'SUPERADMIN',
+        action: 'Acceso a Panel club activo',
+        target: target.name,
+        details: `Entrada desde Setmio HQ al panel de gestión de ${target.name} (${formatTenantType(target.type)}).`,
+      });
+      saveHqViewContext({
+        mode: 'club_admin',
+        tenantId: target.id,
+        tenantName: target.name,
+      });
+      switchTenant(target.id);
+      triggerDemoToast(
+        `Viendo ${target.name}`,
+        'Para volver a superadministrador, abre /superadmin o usa el menú de cuenta.',
+        'info'
+      );
       setCurrentView('admin');
     },
-    [switchTenant, setCurrentView]
+    [tenants, currentTenant, recordHqAudit, currentUser.email, switchTenant, triggerDemoToast, setCurrentView]
   );
 
   const handleOpenActiveClubAdmin = useCallback(() => {
-    setCurrentView('admin');
-  }, [setCurrentView]);
+    setViewSwitchMode('club_admin');
+  }, []);
 
   const handleOpenPlayerMode = useCallback(() => {
-    switchUserRole('PLAYER');
-    setCurrentView('player');
-  }, [switchUserRole, setCurrentView]);
+    setViewSwitchMode('player_mode');
+  }, []);
+
+  const handleConfirmViewSwitch = useCallback(
+    (target: Tenant, mode: 'club_admin' | 'player_mode') => {
+      const label = mode === 'club_admin' ? 'Panel club activo' : 'Modo jugador';
+      recordHqAudit({
+        actor: currentUser.email || ALLOWED_SUPERADMIN_EMAIL,
+        role: 'SUPERADMIN',
+        action: `Acceso a ${label}`,
+        target: target.name,
+        details: `Cambio de vista desde Setmio HQ hacia ${label} de ${target.name} (${formatTenantType(target.type)}).`,
+      });
+      saveHqViewContext({
+        mode,
+        tenantId: target.id,
+        tenantName: target.name,
+      });
+      switchTenant(target.id);
+      setViewSwitchMode(null);
+      triggerDemoToast(
+        `${label} · ${target.name}`,
+        'Para volver a superadministrador, abre /superadmin o usa el selector de cuenta.',
+        'info'
+      );
+      if (mode === 'player_mode') {
+        switchUserRole('PLAYER');
+        setCurrentView('player');
+      } else {
+        setCurrentView('admin');
+      }
+    },
+    [recordHqAudit, currentUser.email, switchTenant, switchUserRole, triggerDemoToast, setCurrentView]
+  );
+
+  /* --- Derived Platform Users & Incidents --- */
+  const hqUsers = useMemo(
+    () =>
+      buildHqPlatformUsers({
+        adminEmail: currentUser.email || ALLOWED_SUPERADMIN_EMAIL,
+        tenants,
+        auditLogs: hqAuditLogs,
+        plans: hqPlans,
+      }),
+    [currentUser.email, tenants, hqAuditLogs, hqPlans]
+  );
+
+  const hqIncidents = useMemo(
+    () =>
+      buildHqPlatformIncidents({
+        tenants,
+        resolvedInvoices,
+        aiChannels,
+        statusOverrides: incidentOverrides,
+      }),
+    [tenants, resolvedInvoices, aiChannels, incidentOverrides]
+  );
+
+  const openIncidentsCount = useMemo(
+    () => hqIncidents.filter((inc) => inc.status !== 'resolved').length,
+    [hqIncidents]
+  );
+
+  /* --- Log return to Setmio HQ when coming back from Panel club activo / Modo jugador --- */
+  const returnLoggedRef = useRef(false);
+  useEffect(() => {
+    if (returnLoggedRef.current) return;
+    if (!sessionConfirmed) return;
+    const prevCtx = consumeHqViewContext();
+    if (!prevCtx) return;
+    returnLoggedRef.current = true;
+    const fromLabel = prevCtx.mode === 'player_mode' ? 'Modo jugador' : 'Panel club activo';
+    recordHqAudit({
+      actor: currentUser.email || ALLOWED_SUPERADMIN_EMAIL,
+      role: 'SUPERADMIN',
+      action: 'Regreso a Setmio HQ',
+      target: prevCtx.tenantName,
+      details: `Retorno al panel de superadministrador tras revisar ${fromLabel} de ${prevCtx.tenantName}.`,
+    });
+    triggerDemoToast(
+      'De vuelta en Setmio HQ',
+      `Se ha registrado el regreso desde ${fromLabel} (${prevCtx.tenantName}) en Auditoría.`,
+      'info'
+    );
+  }, [sessionConfirmed, currentUser.email, recordHqAudit, triggerDemoToast]);
 
   const handleCopy = useCallback(
     (text: string, label: string) => {
@@ -3185,6 +3322,164 @@ export const SuperadminHQ: React.FC = () => {
           />
         );
       }
+
+      /* ======================================================================
+         9. USUARIOS Y ROLES DE PLATAFORMA
+         ====================================================================== */
+      case 'users':
+        return (
+          <HqUsersListPage
+            users={hqUsers}
+            search={usersSearch}
+            onSearchChange={setUsersSearch}
+            roleFilter={usersRoleFilter}
+            statusFilter={usersStatusFilter}
+            onClearFilters={() => {
+              setUsersRoleFilter('all');
+              setUsersStatusFilter('all');
+            }}
+            onOpenFilters={() => navigate({ name: 'users_filters' })}
+            onOpenUser={(id) => navigate({ name: 'user_detail', id })}
+          />
+        );
+
+      case 'users_filters':
+        return (
+          <HqUsersFiltersPage
+            roleFilter={usersRoleFilter}
+            statusFilter={usersStatusFilter}
+            onBack={() => goBackFrom(route)}
+            onApply={({ roleFilter: r, statusFilter: s }) => {
+              setUsersRoleFilter(r);
+              setUsersStatusFilter(s);
+              goBackFrom(route);
+            }}
+            onClear={() => {
+              setUsersRoleFilter('all');
+              setUsersStatusFilter('all');
+              goBackFrom(route);
+            }}
+          />
+        );
+
+      case 'user_detail': {
+        const user = hqUsers.find((u) => u.id === route.id) || null;
+        if (!user) {
+          return (
+            <div className={`${HQ_CARD_CLASS} p-8 text-center space-y-3`}>
+              <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                Usuario no encontrado
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'users' })}
+                className={HQ_BTN_SECONDARY}
+              >
+                Volver a Usuarios
+              </button>
+            </div>
+          );
+        }
+        return (
+          <HqUserDetailPage
+            user={user}
+            auditLogs={hqAuditLogs}
+            onBack={() => goBackFrom(route)}
+            onOpenTenant={(tenantId) => navigate({ name: 'tenant_detail', id: tenantId })}
+            onOpenAudit={() => navigate({ name: 'audit' })}
+            onOpenAuditItem={(id) => navigate({ name: 'audit_detail', id })}
+            onCopyEmail={() => handleCopy(user.email, 'Correo')}
+          />
+        );
+      }
+
+      /* ======================================================================
+         10. INCIDENCIAS DE PLATAFORMA (DERIVADAS DE LA OPERATIVA REAL)
+         ====================================================================== */
+      case 'incidents':
+        return (
+          <HqIncidentsListPage
+            incidents={hqIncidents}
+            search={incidentsSearch}
+            onSearchChange={setIncidentsSearch}
+            statusFilter={incidentsStatusFilter}
+            severityFilter={incidentsSeverityFilter}
+            onClearFilters={() => {
+              setIncidentsStatusFilter('all');
+              setIncidentsSeverityFilter('all');
+            }}
+            onOpenFilters={() => navigate({ name: 'incidents_filters' })}
+            onOpenIncident={(id) => navigate({ name: 'incident_detail', id })}
+          />
+        );
+
+      case 'incidents_filters':
+        return (
+          <HqIncidentsFiltersPage
+            statusFilter={incidentsStatusFilter}
+            severityFilter={incidentsSeverityFilter}
+            onBack={() => goBackFrom(route)}
+            onApply={({ statusFilter: s, severityFilter: sev }) => {
+              setIncidentsStatusFilter(s);
+              setIncidentsSeverityFilter(sev);
+              goBackFrom(route);
+            }}
+            onClear={() => {
+              setIncidentsStatusFilter('all');
+              setIncidentsSeverityFilter('all');
+              goBackFrom(route);
+            }}
+          />
+        );
+
+      case 'incident_detail': {
+        const incident = hqIncidents.find((i) => i.id === route.id) || null;
+        if (!incident) {
+          return (
+            <div className={`${HQ_CARD_CLASS} p-8 text-center space-y-3`}>
+              <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                Incidencia no encontrada
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'incidents' })}
+                className={HQ_BTN_SECONDARY}
+              >
+                Volver a Incidencias
+              </button>
+            </div>
+          );
+        }
+        return (
+          <HqIncidentDetailPage
+            incident={incident}
+            onBack={() => goBackFrom(route)}
+            onOpenTarget={() => navigate(incident.targetRoute)}
+            onChangeStatus={(nextStatus) => {
+              const nextMap = saveHqIncidentStatusOverride(incident.id, nextStatus);
+              setIncidentOverrides(nextMap);
+              recordHqAudit({
+                actor: adminEmail,
+                role: 'SUPERADMIN',
+                action: `Incidencia marcada como ${formatIncidentStatus(nextStatus).toLowerCase()}`,
+                target: incident.title,
+                details: `Estado actualizado a ${formatIncidentStatus(nextStatus)} (${incident.categoryLabel}).`,
+              });
+              triggerDemoToast(
+                'Estado actualizado',
+                `${incident.title}: ${formatIncidentStatus(nextStatus)}.`,
+                'success'
+              );
+            }}
+            onCopyDetail={() =>
+              handleCopy(
+                `${incident.title} · ${incident.statusLabel} · Prioridad ${incident.severityLabel} · ${incident.summary}`,
+                'Incidencia'
+              )
+            }
+          />
+        );
+      }
     }
   };
 
@@ -3199,10 +3494,21 @@ export const SuperadminHQ: React.FC = () => {
         onLogout={logoutOrExitDemo}
         adminEmail={adminEmail}
         platformAuditCount={hqAuditLogs.length}
+        platformUsersCount={hqUsers.length}
+        openIncidentsCount={openIncidentsCount}
+        activeTenantName={currentTenant?.name}
         latestPlatformAudit={hqAuditLogs}
       >
         {renderContent()}
       </HqShell>
+
+      <HqViewSwitchSheet
+        mode={viewSwitchMode}
+        tenants={tenants}
+        defaultTenantId={currentTenant?.id || tenants[0]?.id || ''}
+        onClose={() => setViewSwitchMode(null)}
+        onConfirm={handleConfirmViewSwitch}
+      />
     </HqShellProvider>
   );
 };

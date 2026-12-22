@@ -29,7 +29,13 @@ export type HqRouteName =
   | 'ai_agent'
   | 'ai_agent_filters'
   | 'ai_agent_detail'
-  | 'ai_agent_edit';
+  | 'ai_agent_edit'
+  | 'users'
+  | 'users_filters'
+  | 'user_detail'
+  | 'incidents'
+  | 'incidents_filters'
+  | 'incident_detail';
 
 export interface HqRoute {
   name: HqRouteName;
@@ -45,7 +51,9 @@ export type HqNavSection =
   | 'domains'
   | 'audit'
   | 'home_editor'
-  | 'ai_agent';
+  | 'ai_agent'
+  | 'users'
+  | 'incidents';
 
 export function getHqBasePath(pathname?: string): '/superadmin' | '/hq' {
   const path = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/superadmin');
@@ -117,6 +125,18 @@ export function buildHqPath(route: HqRoute, basePath?: '/superadmin' | '/hq'): s
       return `${base}/agente-ia/${enc(route.id)}`;
     case 'ai_agent_edit':
       return `${base}/agente-ia/${enc(route.id)}/editar`;
+    case 'users':
+      return `${base}/usuarios`;
+    case 'users_filters':
+      return `${base}/usuarios/filtros`;
+    case 'user_detail':
+      return `${base}/usuarios/${enc(route.id)}`;
+    case 'incidents':
+      return `${base}/incidencias`;
+    case 'incidents_filters':
+      return `${base}/incidencias/filtros`;
+    case 'incident_detail':
+      return `${base}/incidencias/${enc(route.id)}`;
     default:
       return base;
   }
@@ -192,6 +212,18 @@ export function parseHqPath(pathname?: string): HqRoute {
     return { name: 'ai_agent_detail', id: s1 };
   }
 
+  if (s0 === 'usuarios' || s0 === 'users') {
+    if (!s1) return { name: 'users' };
+    if (s1 === 'filtros') return { name: 'users_filters' };
+    return { name: 'user_detail', id: s1 };
+  }
+
+  if (s0 === 'incidencias' || s0 === 'incidents') {
+    if (!s1) return { name: 'incidents' };
+    if (s1 === 'filtros') return { name: 'incidents_filters' };
+    return { name: 'incident_detail', id: s1 };
+  }
+
   return { name: 'overview' };
 }
 
@@ -208,6 +240,8 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
     case 'home_editor_edit':
     case 'ai_agent_filters':
     case 'ai_agent_edit':
+    case 'users_filters':
+    case 'incidents_filters':
       return 'formulario';
     case 'tenant_detail':
     case 'invoice_detail':
@@ -217,6 +251,8 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
     case 'audit_detail':
     case 'home_editor_preview':
     case 'ai_agent_detail':
+    case 'user_detail':
+    case 'incident_detail':
       return 'detalle';
     case 'home_editor_history':
       return 'secundaria';
@@ -265,6 +301,14 @@ export function getHqActiveSection(route: HqRoute): HqNavSection {
     case 'ai_agent_detail':
     case 'ai_agent_edit':
       return 'ai_agent';
+    case 'users':
+    case 'users_filters':
+    case 'user_detail':
+      return 'users';
+    case 'incidents':
+    case 'incidents_filters':
+    case 'incident_detail':
+      return 'incidents';
   }
 }
 
@@ -301,6 +345,12 @@ export function getHqDefaultParent(route: HqRoute): HqRoute {
       return { name: 'ai_agent' };
     case 'ai_agent_edit':
       return route.id ? { name: 'ai_agent_detail', id: route.id } : { name: 'ai_agent' };
+    case 'users_filters':
+    case 'user_detail':
+      return { name: 'users' };
+    case 'incidents_filters':
+    case 'incident_detail':
+      return { name: 'incidents' };
     default:
       return { name: 'overview' };
   }
