@@ -23,6 +23,9 @@ import {
 } from 'lucide-react';
 import {
   AVAILABLE_MULTI_CLUB_SLOTS,
+  ANALYSIS_PERIOD_OPTIONS,
+  AnalysisFilterState,
+  DEFAULT_ANALYSIS_FILTERS,
   DerivedPlayerStats,
   PlayerAvailableSlot,
   PlayerInsightItem,
@@ -35,6 +38,7 @@ import {
   SETMIO_PLAYER_PERSONA,
   SetmioPlayerRoute,
   SetmioPlayerState,
+  filterMatchesForAnalysis,
   formatDecimalEs,
   formatLevelEs,
   formatLongDateEs,
@@ -1017,6 +1021,215 @@ export const TrainingsSearchFormPage: React.FC<{
         ))}
       </div>
     </div>
+  );
+};
+
+export const AnalysisFiltersFormPage: React.FC<{
+  state: SetmioPlayerState;
+  filters: AnalysisFilterState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onApply: (next: AnalysisFilterState) => void;
+  onCancel: () => void;
+}> = ({ state, filters, titleRef, onApply, onCancel }) => {
+  const [draft, setDraft] = useState<AnalysisFilterState>(filters);
+
+  const partnerOptions = useMemo(() => {
+    const names = Array.from(new Set(state.matches.map((m) => m.partnerName))).sort((a, b) =>
+      a.localeCompare(b, 'es')
+    );
+    return names;
+  }, [state.matches]);
+
+  const previewMatches = useMemo(
+    () => filterMatchesForAnalysis(state.matches, draft),
+    [state.matches, draft]
+  );
+
+  const hasChanges =
+    draft.period !== 'all' ||
+    draft.result !== 'all' ||
+    draft.surface !== 'all' ||
+    draft.format !== 'all' ||
+    draft.partner !== 'all';
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onApply(draft);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 pb-10">
+      <div className="space-y-1">
+        <h1
+          ref={titleRef}
+          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+        >
+          Periodo y filtros
+        </h1>
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 tabular-nums">
+          {previewMatches.length}{' '}
+          {previewMatches.length === 1 ? 'partido coincide' : 'partidos coinciden'} con esta selección.
+        </p>
+      </div>
+
+      <section className={`${SP_CARD} p-5 space-y-5`}>
+        {/* Periodo */}
+        <div className="space-y-2">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Periodo
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {ANALYSIS_PERIOD_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDraft((prev) => ({ ...prev, period: opt.id }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.period === opt.id ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Resultado */}
+        <div className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Resultado
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'all', label: 'Todos' },
+                { id: 'win', label: 'Victorias' },
+                { id: 'loss', label: 'Derrotas' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDraft((prev) => ({ ...prev, result: opt.id }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.result === opt.id ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Superficie */}
+        <div className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Superficie
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'all', label: 'Todas' },
+                { id: 'Indoor Cristal', label: 'Indoor Cristal' },
+                { id: 'Outdoor Panorámica', label: 'Outdoor Panorámica' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDraft((prev) => ({ ...prev, surface: opt.id }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.surface === opt.id ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Modalidad */}
+        <div className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Modalidad
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'all', label: 'Todas' },
+                { id: 'Competitivo', label: 'Competitivo' },
+                { id: 'Amistoso', label: 'Amistoso' },
+                { id: 'Torneo', label: 'Torneo' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDraft((prev) => ({ ...prev, format: opt.id }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.format === opt.id ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Pareja */}
+        {partnerOptions.length > 0 && (
+          <div className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Pareja
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDraft((prev) => ({ ...prev, partner: 'all' }))}
+                className={`${SP_CHIP_BASE} ${
+                  draft.partner === 'all' ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                }`}
+              >
+                Todas
+              </button>
+              {partnerOptions.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setDraft((prev) => ({ ...prev, partner: name }))}
+                  className={`${SP_CHIP_BASE} ${
+                    draft.partner === name ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setDraft(DEFAULT_ANALYSIS_FILTERS)}
+          disabled={!hasChanges}
+          className={`${SP_BTN_SECONDARY} disabled:opacity-45 disabled:cursor-not-allowed`}
+        >
+          <RotateCcw className="w-4 h-4 shrink-0" />
+          <span>Restablecer</span>
+        </button>
+
+        <div className="flex items-center gap-2.5 ml-auto">
+          <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
+            Cancelar
+          </button>
+          <button type="submit" className={SP_BTN_PRIMARY}>
+            <span>Aplicar filtros</span>
+          </button>
+        </div>
+      </div>
+    </form>
   );
 };
 

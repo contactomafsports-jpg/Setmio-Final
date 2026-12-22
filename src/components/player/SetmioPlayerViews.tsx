@@ -27,16 +27,21 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
+  AnalysisFilterState,
+  DEFAULT_ANALYSIS_FILTERS,
   DerivedPlayerStats,
   PlayerMatchItem,
   PlayerTrainingItem,
   SETMIO_PLAYER_PERSONA,
   SetmioPlayerRoute,
   SetmioPlayerState,
+  deriveAnalysisData,
   deriveTrainingSummary,
+  filterMatchesForAnalysis,
   formatDecimalEs,
   formatLevelEs,
   formatShortDateEs,
+  getAnalysisPeriodLabel,
 } from './setmioPlayerStore';
 import { LevelEvolutionChart, PlayerQrCard } from './SetmioPlayerDataWidgets';
 
@@ -222,6 +227,8 @@ interface SharedViewProps {
   onToggleTrainingDone: (trainingId: string) => void;
   onToggleTrainingAttendance: (trainingId: string) => void;
   onDuplicateMatch: (match: PlayerMatchItem) => void;
+  analysisFilters: AnalysisFilterState;
+  onUpdateAnalysisFilters: (next: AnalysisFilterState) => void;
   onLogout: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
@@ -1450,200 +1457,458 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
 
 export const SetmioPlayerAnalysisView: React.FC<SharedViewProps> = ({
   state,
-  stats,
   titleRef,
+  isDark,
+  analysisFilters,
+  onUpdateAnalysisFilters,
   onNavigate,
   onNotify,
 }) => {
-  const [category, setCategory] = useState<'all' | 'Ataque' | 'Defensa' | 'Táctica'>('all');
+  const visibleMatches = useMemo(
+    () => filterMatchesForAnalysis(state.matches, analysisFilters),
+    [state.matches, analysisFilters]
+  );
 
-  const filteredInsights = useMemo(() => {
-    if (category === 'all') return state.insights;
-    return state.insights.filter((i) => i.category === category);
-  }, [state.insights, category]);
+  const periodLabel = getAnalysisPeriodLabel(analysisFilters.period);
+  const isFiltered =
+    analysisFilters.period !== 'all' ||
+    analysisFilters.result !== 'all' ||
+    analysisFilters.surface !== 'all' ||
+    analysisFilters.format !== 'all' ||
+    analysisFilters.partner !== 'all';
+
+  const analysis = useMemo(
+    () =>
+      deriveAnalysisData(
+        state.matches,
+        visibleMatches,
+        state.partners,
+        analysisFilters.period === 'all' ? 'Base' : 'Inicio'
+      ),
+    [state.matches, visibleMatches, state.partners, analysisFilters.period]
+  );
+
+  const activeFilterTags = useMemo(() => {
+    const tags: Array<{ key: string; label: string }> = [
+      { key: 'period', label: periodLabel },
+    ];
+    if (analysisFilters.result !== 'all') {
+      tags.push({
+        key: 'result',
+        label: analysisFilters.result === 'win' ? 'Victorias' : 'Derrotas',
+      });
+    }
+    if (analysisFilters.surface !== 'all') {
+      tags.push({ key: 'surface', label: analysisFilters.surface });
+    }
+    if (analysisFilters.format !== 'all') {
+      tags.push({ key: 'format', label: analysisFilters.format });
+    }
+    if (analysisFilters.partner !== 'all') {
+      tags.push({ key: 'partner', label: `Con ${analysisFilters.partner}` });
+    }
+    return tags;
+  }, [analysisFilters, periodLabel]);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-10">
       <PlayerPageHeading
         title="Análisis"
-        subtitle={`Lectura basada en tus ${stats.matchesPlayed} partidos y ${stats.trainingsCompleted} entrenamientos`}
+        subtitle={`${periodLabel} · ${analysis.matchesPlayed} ${
+          analysis.matchesPlayed === 1 ? 'partido' : 'partidos'
+        }`}
         titleRef={titleRef}
+        stackActionsOnMobile
         rightSlot={
           <button
             type="button"
-            onClick={() => onNavigate({ kind: 'analisis_search' })}
-            aria-label="Buscar análisis"
-            title="Buscar análisis"
-            className={SP_ICON_BTN}
+            onClick={() => onNavigate({ kind: 'analisis_filters' })}
+            className={SP_BTN_PRIMARY}
           >
-            <Search className="w-[18px] h-[18px]" />
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span>Periodo y filtros</span>
           </button>
         }
       />
 
-      {/* Filtros con indicador de desplazamiento */}
-      <ScrollableChipRow ariaLabel="Filtrar análisis">
-        {(
-          [
-            { id: 'all', label: 'Todo' },
-            { id: 'Táctica', label: 'Táctica' },
-            { id: 'Ataque', label: 'Ataque' },
-            { id: 'Defensa', label: 'Defensa' },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setCategory(item.id)}
-            className={`${SP_CHIP_BASE} ${category === item.id ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+      {/* Resumen de periodo y filtros activos */}
+      <div className="flex flex-wrap items-center gap-2">
+        {activeFilterTags.map((tag) => (
+          <span
+            key={tag.key}
+            className="min-h-[32px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center"
           >
-            {item.label}
-          </button>
+            {tag.label}
+          </span>
         ))}
-      </ScrollableChipRow>
+        {isFiltered && (
+          <button
+            type="button"
+            onClick={() => onUpdateAnalysisFilters(DEFAULT_ANALYSIS_FILTERS)}
+            className="min-h-[32px] px-2.5 text-xs font-bold text-[#7C3AED] dark:text-[#B7F229] hover:underline cursor-pointer"
+          >
+            Limpiar filtros
+          </button>
+        )}
+      </div>
 
-      {/* Claves tácticas */}
-      <section className="space-y-3">
-        <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-          Claves del juego
-        </h2>
-        <div className={SP_DIVIDER_LIST}>
-          {filteredInsights.map((insight) => (
-            <div
-              key={insight.id}
-              onClick={() =>
-                onNavigate({ kind: 'insight_detail', id: insight.id, from: 'analisis' })
-              }
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onNavigate({ kind: 'insight_detail', id: insight.id, from: 'analisis' });
-                }
-              }}
-              className="p-4 sm:p-5 hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-center justify-between gap-3"
+      {analysis.matchesPlayed === 0 ? (
+        <section className={`${SP_CARD} p-8 text-center space-y-3`}>
+          <p className="text-base font-extrabold text-[#0B1A2D] dark:text-white">
+            Sin partidos en este periodo o filtro
+          </p>
+          <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+            Ajusta el periodo o limpia los filtros para volver a ver las métricas.
+          </p>
+          <div className="pt-1 flex justify-center">
+            <button
+              type="button"
+              onClick={() => onUpdateAnalysisFilters(DEFAULT_ANALYSIS_FILTERS)}
+              className={SP_BTN_SECONDARY}
             >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="text-xs text-[#64748B] dark:text-slate-400">
-                  <span className="font-bold text-[#7C3AED] dark:text-[#B7F229]">
-                    {insight.impactLabel}
-                  </span>
-                  <span aria-hidden="true"> · </span>
-                  <span>{insight.category}</span>
-                  <span aria-hidden="true"> · </span>
-                  <span className="tabular-nums font-semibold text-[#0B1A2D] dark:text-slate-200">
-                    {insight.metricValue}
-                  </span>
-                </div>
-                <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                  {insight.title}
-                </div>
-                <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
-                  {insight.summary}
-                </p>
+              <RotateCcw className="w-4 h-4 shrink-0" />
+              <span>Ver todo el historial</span>
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* 1. KPIs recalculados exclusivamente desde la lista visible */}
+          <section className={`${SP_CARD} p-5 grid grid-cols-2 lg:grid-cols-4 gap-5`}>
+            <div className="space-y-1 min-w-0">
+              <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                Nivel Setmio
               </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {insight.recommendedTrainingId && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigate({
-                        kind: 'training_detail',
-                        id: insight.recommendedTrainingId!,
-                        from: 'entrenamientos',
-                      });
-                    }}
-                    className="min-h-[36px] px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB] dark:hover:bg-[#132A45] text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer transition whitespace-nowrap hidden sm:inline-flex items-center"
-                  >
-                    Ver plan
-                  </button>
-                )}
-                <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
+              <div className="text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums leading-none">
+                {analysis.levelFormatted}
+              </div>
+              <div className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229] tabular-nums">
+                {analysis.deltaFormatted} en este periodo
               </div>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* Rendimiento por pareja derivado de los partidos visibles */}
-      <section className="space-y-3">
-        <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-          Rendimiento por pareja
-        </h2>
-        <div className={SP_DIVIDER_LIST}>
-          {stats.partnerStats.map((ps) => {
-            const partnerObj = state.partners.find((p) => p.name === ps.partnerName);
-            const initials =
-              partnerObj?.initials ||
-              ps.partnerName
-                .split(' ')
-                .map((w) => w[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase();
-            return (
-              <div
-                key={ps.partnerName}
-                onClick={() => {
-                  if (ps.partnerId) {
-                    onNavigate({
-                      kind: 'partner_detail',
-                      id: ps.partnerId,
-                      from: 'analisis',
-                    });
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if ((e.key === 'Enter' || e.key === ' ') && ps.partnerId) {
-                    e.preventDefault();
-                    onNavigate({
-                      kind: 'partner_detail',
-                      id: ps.partnerId,
-                      from: 'analisis',
-                    });
-                  }
-                }}
-                className="p-4 sm:p-5 hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <PlayerAvatar name={ps.partnerName} initials={initials} sizeClass="w-10 h-10" />
-                  <div className="min-w-0">
-                    <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                      {ps.partnerName}
+            <div className="space-y-1 min-w-0">
+              <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                Partidos
+              </div>
+              <div className="text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums leading-none">
+                {analysis.matchesPlayed}
+              </div>
+              <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+                {analysis.wins} ganados · {analysis.losses} perdidos
+              </div>
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                % Victorias
+              </div>
+              <div className="text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums leading-none">
+                {analysis.winRatePct}%
+              </div>
+              <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 break-words">
+                {analysis.currentStreakLabel}
+              </div>
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                Punto de oro
+              </div>
+              <div className="text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums leading-none">
+                {analysis.gpTotal > 0 ? `${analysis.goldenPointPct}%` : '—'}
+              </div>
+              <div className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+                {analysis.gpWon}/{analysis.gpTotal} · {formatDecimalEs(analysis.avgWinners)}W /{' '}
+                {formatDecimalEs(analysis.avgErrors)}E
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Evolución de nivel con valor exacto en cada punto y fecha legible */}
+          <section className={`${SP_CARD} p-5`}>
+            <LevelEvolutionChart
+              points={analysis.levelEvolutionPoints}
+              baseLevel={analysis.startLevel}
+              currentLevelFormatted={analysis.levelFormatted}
+              isDark={isDark}
+              title="Evolución de nivel en el periodo"
+              baseLabel={analysisFilters.period === 'all' ? 'Base' : 'Inicio periodo'}
+              showCalculationNote={false}
+            />
+          </section>
+
+          {/* 3. Recomendaciones breves derivadas solo de los datos visibles */}
+          {analysis.recommendations.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                Lectura de tus datos
+              </h2>
+              <div className={SP_DIVIDER_LIST}>
+                {analysis.recommendations.map((rec) => (
+                  <div key={rec.id} className="p-4 sm:p-5 space-y-1">
+                    <div className="text-xs font-bold text-[#7C3AED] dark:text-[#B7F229]">
+                      {rec.label}
                     </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {ps.matches} {ps.matches === 1 ? 'partido' : 'partidos'} · {ps.wins}G · {ps.winRatePct}% victorias
+                    <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                      {rec.title}
+                    </div>
+                    <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed break-words">
+                      {rec.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 4. Parejas derivadas de los partidos visibles */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                Parejas
+              </h2>
+              <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                {analysis.partnerStats.length}{' '}
+                {analysis.partnerStats.length === 1 ? 'pareja' : 'parejas'}
+              </span>
+            </div>
+            <div className={SP_DIVIDER_LIST}>
+              {analysis.partnerStats.map((ps) => {
+                const partnerObj = state.partners.find((p) => p.name === ps.partnerName);
+                const initials =
+                  partnerObj?.initials ||
+                  ps.partnerName
+                    .split(/\s+/)
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
+                return (
+                  <article
+                    key={ps.partnerName}
+                    className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (ps.partnerId) {
+                          onNavigate({
+                            kind: 'partner_detail',
+                            id: ps.partnerId,
+                            from: 'analisis',
+                          });
+                        }
+                      }}
+                      className={`flex items-start gap-3 min-w-0 flex-1 text-left ${
+                        ps.partnerId ? 'cursor-pointer' : 'cursor-default'
+                      }`}
+                    >
+                      <PlayerAvatar name={ps.partnerName} initials={initials} sizeClass="w-10 h-10" />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                          {ps.partnerName}
+                        </div>
+                        <div className="text-xs text-[#64748B] dark:text-slate-300 tabular-nums break-words">
+                          {ps.matches} {ps.matches === 1 ? 'partido' : 'partidos'} · {ps.wins}{' '}
+                          {ps.wins === 1 ? 'victoria' : 'victorias'} · {ps.losses}{' '}
+                          {ps.losses === 1 ? 'derrota' : 'derrotas'} ·{' '}
+                          <span className="font-bold text-[#7C3AED] dark:text-[#B7F229]">
+                            {ps.winRatePct}%
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNotify(
+                          'Invitación enviada',
+                          `Has propuesto partido a ${ps.partnerName}.`,
+                          'success'
+                        )
+                      }
+                      className="min-h-[38px] px-3.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB] dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer transition whitespace-nowrap shrink-0"
+                    >
+                      Invitar
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 5. Rivales derivados de los partidos visibles */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                Rivales
+              </h2>
+              <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                {analysis.rivalStats.length}{' '}
+                {analysis.rivalStats.length === 1 ? 'pareja rival' : 'parejas rivales'}
+              </span>
+            </div>
+            <div className={SP_DIVIDER_LIST}>
+              {analysis.rivalStats.map((rv) => (
+                <div
+                  key={rv.opponents}
+                  className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                      {rv.opponents}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-300 tabular-nums break-words">
+                      {rv.matches} {rv.matches === 1 ? 'partido' : 'partidos'} · {rv.wins}{' '}
+                      {rv.wins === 1 ? 'victoria' : 'victorias'} · {rv.losses}{' '}
+                      {rv.losses === 1 ? 'derrota' : 'derrotas'}
                     </div>
                   </div>
+                  <span className="text-sm font-extrabold text-[#7C3AED] dark:text-[#B7F229] tabular-nums shrink-0">
+                    {rv.winRatePct}%
+                  </span>
                 </div>
+              ))}
+            </div>
+          </section>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNotify(
-                        'Invitación enviada',
-                        `Has propuesto partido a ${ps.partnerName}.`,
-                        'success'
-                      );
-                    }}
-                    className="min-h-[36px] px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB] dark:hover:bg-[#132A45] text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer transition whitespace-nowrap"
+          {/* 6. Superficie (solo si hay datos en los partidos visibles) */}
+          {analysis.surfaceStats.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                Superficie
+              </h2>
+              <div className={SP_DIVIDER_LIST}>
+                {analysis.surfaceStats.map((s) => (
+                  <div
+                    key={s.surface}
+                    className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
                   >
-                    Invitar
-                  </button>
-                  <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
-                </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                        {s.surface}
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-300 tabular-nums break-words">
+                        {s.matches} {s.matches === 1 ? 'partido' : 'partidos'} · {s.wins}{' '}
+                        {s.wins === 1 ? 'victoria' : 'victorias'} · {formatDecimalEs(s.avgErrors)}{' '}
+                        errores/partido
+                      </div>
+                    </div>
+                    <span className="text-sm font-extrabold text-[#7C3AED] dark:text-[#B7F229] tabular-nums shrink-0">
+                      {s.winRatePct}%
+                    </span>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
-      </section>
+            </section>
+          )}
+
+          {/* 7. Torneos (solo si existen partidos de torneo en la selección visible) */}
+          {analysis.tournamentMatches.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Torneos
+                </h2>
+                <span className="text-xs font-bold text-[#7C3AED] dark:text-[#B7F229] tabular-nums">
+                  {analysis.tournamentWins}/{analysis.tournamentMatches.length} ({analysis.tournamentWinRatePct}%)
+                </span>
+              </div>
+              <div className={SP_DIVIDER_LIST}>
+                {analysis.tournamentMatches.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() =>
+                      onNavigate({ kind: 'match_detail', id: m.id, from: 'analisis' })
+                    }
+                    className="w-full p-4 sm:p-5 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                        <span
+                          className={`font-bold ${
+                            m.result === 'win'
+                              ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                              : 'text-[#64748B] dark:text-slate-400'
+                          }`}
+                        >
+                          {m.result === 'win' ? 'Victoria' : 'Derrota'}
+                        </span>{' '}
+                        · {formatShortDateEs(m.dateIso)} · {m.score}
+                      </div>
+                      <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                        Con {m.partnerName} vs {m.opponents}
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                        {m.clubName} · {m.surface}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 8. Lista de partidos del periodo (cada uno abre detalle con vuelta a Análisis) */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                Partidos del periodo
+              </h2>
+              <span className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                {analysis.matchesPlayed}{' '}
+                {analysis.matchesPlayed === 1 ? 'partido' : 'partidos'}
+              </span>
+            </div>
+            <div className={SP_DIVIDER_LIST}>
+              {analysis.matches.map((match) => (
+                <button
+                  key={match.id}
+                  type="button"
+                  onClick={() =>
+                    onNavigate({ kind: 'match_detail', id: match.id, from: 'analisis' })
+                  }
+                  className="w-full p-4 sm:p-5 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer flex items-start justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                      <span
+                        className={`font-bold ${
+                          match.result === 'win'
+                            ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                            : 'text-[#64748B] dark:text-slate-400'
+                        }`}
+                      >
+                        {match.result === 'win' ? 'Victoria' : 'Derrota'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatShortDateEs(match.dateIso)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {match.levelDelta >= 0 ? '+' : ''}
+                        {formatLevelEs(match.levelDelta)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{match.format}</span>
+                    </div>
+                    <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                      Con {match.partnerName} vs {match.opponents}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                      {match.clubName} · {match.surface} · {match.score}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 mt-1" />
+                </button>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 };

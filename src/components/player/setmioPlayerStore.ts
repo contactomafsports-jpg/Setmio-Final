@@ -20,6 +20,7 @@ export type SetmioPlayerRoute =
   | { kind: 'entrenamientos_new' }
   | { kind: 'training_detail'; id: string; from?: 'inicio' | 'entrenamientos' }
   | { kind: 'analisis' }
+  | { kind: 'analisis_filters' }
   | { kind: 'analisis_search' }
   | { kind: 'insight_detail'; id: string; from?: 'inicio' | 'analisis' }
   | { kind: 'partner_detail'; id: string; from?: 'inicio' | 'datos' | 'analisis' | 'amigos' }
@@ -1048,6 +1049,419 @@ export function formatLongDateEs(isoDate: string): string {
   return `${d} de ${months[(m - 1 + 12) % 12]} de ${y}`;
 }
 
+export type AnalysisPeriodId = 'all' | '30d' | '14d' | 'this_month' | 'prev_month';
+
+export interface AnalysisFilterState {
+  period: AnalysisPeriodId;
+  result: 'all' | 'win' | 'loss';
+  surface: 'all' | PlayerMatchItem['surface'];
+  format: 'all' | PlayerMatchItem['format'];
+  partner: string; // 'all' or exact partnerName
+}
+
+export const DEFAULT_ANALYSIS_FILTERS: AnalysisFilterState = {
+  period: 'all',
+  result: 'all',
+  surface: 'all',
+  format: 'all',
+  partner: 'all',
+};
+
+export const ANALYSIS_PERIOD_OPTIONS: Array<{ id: AnalysisPeriodId; label: string }> = [
+  { id: 'all', label: 'Todo el historial' },
+  { id: '30d', label: 'Últimos 30 días' },
+  { id: '14d', label: 'Últimos 14 días' },
+  { id: 'this_month', label: 'Diciembre 2026' },
+  { id: 'prev_month', label: 'Noviembre 2026' },
+];
+
+const ANALYSIS_FILTERS_KEY = 'setmio_player_analysis_filters_v1';
+
+export function loadAnalysisFilters(): AnalysisFilterState {
+  if (typeof window === 'undefined') return DEFAULT_ANALYSIS_FILTERS;
+  try {
+    const raw = window.localStorage.getItem(ANALYSIS_FILTERS_KEY);
+    if (!raw) return DEFAULT_ANALYSIS_FILTERS;
+    const parsed = JSON.parse(raw) as Partial<AnalysisFilterState>;
+    const validPeriods: AnalysisPeriodId[] = ['all', '30d', '14d', 'this_month', 'prev_month'];
+    return {
+      period: parsed.period && validPeriods.includes(parsed.period) ? parsed.period : 'all',
+      result:
+        parsed.result === 'win' || parsed.result === 'loss' ? parsed.result : 'all',
+      surface:
+        parsed.surface === 'Indoor Cristal' || parsed.surface === 'Outdoor Panorámica'
+          ? parsed.surface
+          : 'all',
+      format:
+        parsed.format === 'Competitivo' ||
+        parsed.format === 'Amistoso' ||
+        parsed.format === 'Torneo'
+          ? parsed.format
+          : 'all',
+      partner: typeof parsed.partner === 'string' && parsed.partner.trim() ? parsed.partner : 'all',
+    };
+  } catch {
+    return DEFAULT_ANALYSIS_FILTERS;
+  }
+}
+
+export function saveAnalysisFilters(filters: AnalysisFilterState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ANALYSIS_FILTERS_KEY, JSON.stringify(filters));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getAnalysisPeriodLabel(period: AnalysisPeriodId): string {
+  return ANALYSIS_PERIOD_OPTIONS.find((p) => p.id === period)?.label || 'Todo el historial';
+}
+
+function addDaysIso(isoDate: string, deltaDays: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return isoDate;
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+export function filterMatchesForAnalysis(
+  matches: PlayerMatchItem[],
+  filters: AnalysisFilterState
+): PlayerMatchItem[] {
+  const sorted = [...matches].sort((a, b) =>
+    `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`)
+  );
+  const anchorIso = sorted[0]?.dateIso || '2026-12-20';
+  const min30d = addDaysIso(anchorIso, -29);
+  const min14d = addDaysIso(anchorIso, -13);
+
+  return sorted.filter((m) => {
+    if (filters.period === '30d' && m.dateIso < min30d) return false;
+    if (filters.period === '14d' && m.dateIso < min14d) return false;
+    if (filters.period === 'this_month' && !m.dateIso.startsWith('2026-12')) return false;
+    if (filters.period === 'prev_month' && !m.dateIso.startsWith('2026-11')) return false;
+    if (filters.result !== 'all' && m.result !== filters.result) return false;
+    if (filters.surface !== 'all' && m.surface !== filters.surface) return false;
+    if (filters.format !== 'all' && m.format !== filters.format) return false;
+    if (filters.partner !== 'all' && m.partnerName !== filters.partner) return false;
+    return true;
+  });
+}
+
+export interface AnalysisRecommendation {
+  id: string;
+  label: string;
+  title: string;
+  detail: string;
+}
+
+export interface DerivedAnalysisData {
+  matches: PlayerMatchItem[];
+  matchesPlayed: number;
+  wins: number;
+  losses: number;
+  winRatePct: number;
+  currentStreakLabel: string;
+  currentStreakCount: number;
+  currentStreakType: 'win' | 'loss' | 'none';
+  startLevel: number;
+  endLevel: number;
+  levelFormatted: string;
+  deltaTotal: number;
+  deltaFormatted: string;
+  levelEvolutionPoints: LevelEvolutionPoint[];
+  avgWinners: number;
+  avgErrors: number;
+  gpWon: number;
+  gpTotal: number;
+  goldenPointPct: number;
+  partnerStats: Array<{
+    partnerName: string;
+    partnerId: string | null;
+    matches: number;
+    wins: number;
+    losses: number;
+    winRatePct: number;
+  }>;
+  rivalStats: Array<{
+    opponents: string;
+    matches: number;
+    wins: number;
+    losses: number;
+    winRatePct: number;
+  }>;
+  surfaceStats: Array<{
+    surface: PlayerMatchItem['surface'];
+    matches: number;
+    wins: number;
+    losses: number;
+    winRatePct: number;
+    avgErrors: number;
+  }>;
+  tournamentMatches: PlayerMatchItem[];
+  tournamentWins: number;
+  tournamentWinRatePct: number;
+  recommendations: AnalysisRecommendation[];
+}
+
+/**
+ * Single consistent derivation engine for Análisis (/app/analisis).
+ * Every metric is strictly computed from `visibleMatches`, while keeping each match's
+ * true chronological level relative to the full history.
+ */
+export function deriveAnalysisData(
+  allMatches: PlayerMatchItem[],
+  visibleMatches: PlayerMatchItem[],
+  partners: PlayerPartnerItem[],
+  startLabel = 'Base'
+): DerivedAnalysisData {
+  // True running level per match across full chronological history
+  const allChrono = [...allMatches].sort((a, b) =>
+    `${a.dateIso}T${a.timeHm}`.localeCompare(`${b.dateIso}T${b.timeHm}`)
+  );
+  let histRunning: number = SETMIO_PLAYER_PERSONA.baseLevel;
+  const levelByMatchId = new Map<string, { before: number; after: number }>();
+  for (const m of allChrono) {
+    const before = histRunning;
+    const after = Math.round((histRunning + (Number.isFinite(m.levelDelta) ? m.levelDelta : 0)) * 100) / 100;
+    levelByMatchId.set(m.id, { before, after });
+    histRunning = after;
+  }
+
+  const sortedVisible = [...visibleMatches].sort((a, b) =>
+    `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`)
+  );
+  const visibleChrono = [...sortedVisible].reverse();
+
+  const matchesPlayed = sortedVisible.length;
+  const wins = sortedVisible.filter((m) => m.result === 'win').length;
+  const losses = matchesPlayed - wins;
+  const winRatePct = matchesPlayed > 0 ? Math.round((wins / matchesPlayed) * 100) : 0;
+
+  // Streak strictly from newest visible matches
+  let currentStreakType: 'win' | 'loss' | 'none' = 'none';
+  let currentStreakCount = 0;
+  if (sortedVisible.length > 0) {
+    currentStreakType = sortedVisible[0].result;
+    for (const m of sortedVisible) {
+      if (m.result === currentStreakType) currentStreakCount += 1;
+      else break;
+    }
+  }
+  const currentStreakLabel =
+    currentStreakType === 'win'
+      ? `Racha: ${currentStreakCount} ${currentStreakCount === 1 ? 'victoria' : 'victorias'}`
+      : currentStreakType === 'loss'
+      ? `Racha: ${currentStreakCount} ${currentStreakCount === 1 ? 'derrota' : 'derrotas'}`
+      : 'Sin racha';
+
+  // Level evolution over visible matches anchored to the real pre-slice level
+  const firstMeta = visibleChrono[0] ? levelByMatchId.get(visibleChrono[0].id) : undefined;
+  const startLevel = firstMeta ? firstMeta.before : SETMIO_PLAYER_PERSONA.baseLevel;
+  let running = startLevel;
+  const levelEvolutionPoints: LevelEvolutionPoint[] = [
+    {
+      id: 'slice-base',
+      dateIso: visibleChrono[0]?.dateIso || '2026-11-01',
+      dateLabel: startLabel,
+      level: running,
+      delta: 0,
+      isBase: true,
+    },
+  ];
+  let deltaTotal = 0;
+  for (const m of visibleChrono) {
+    const d = Number.isFinite(m.levelDelta) ? m.levelDelta : 0;
+    deltaTotal = Math.round((deltaTotal + d) * 100) / 100;
+    running = Math.round((running + d) * 100) / 100;
+    levelEvolutionPoints.push({
+      id: m.id,
+      dateIso: m.dateIso,
+      dateLabel: formatShortDateEs(m.dateIso),
+      level: running,
+      delta: d,
+      result: m.result,
+    });
+  }
+  const endLevel = running;
+  const deltaFormatted = `${deltaTotal >= 0 ? '+' : ''}${formatLevelEs(deltaTotal)}`;
+
+  const avgWinners =
+    matchesPlayed > 0
+      ? Math.round((sortedVisible.reduce((a, m) => a + m.winners, 0) / matchesPlayed) * 10) / 10
+      : 0;
+  const avgErrors =
+    matchesPlayed > 0
+      ? Math.round((sortedVisible.reduce((a, m) => a + m.unforcedErrors, 0) / matchesPlayed) * 10) / 10
+      : 0;
+  const gpWon = sortedVisible.reduce((a, m) => a + m.goldenPointsWon, 0);
+  const gpTotal = sortedVisible.reduce((a, m) => a + m.goldenPointsTotal, 0);
+  const goldenPointPct = gpTotal > 0 ? Math.round((gpWon / gpTotal) * 100) : 0;
+
+  // Partners strictly from visibleMatches
+  const partnerMap = new Map<string, { matches: number; wins: number }>();
+  for (const m of sortedVisible) {
+    const prev = partnerMap.get(m.partnerName) || { matches: 0, wins: 0 };
+    partnerMap.set(m.partnerName, {
+      matches: prev.matches + 1,
+      wins: prev.wins + (m.result === 'win' ? 1 : 0),
+    });
+  }
+  const partnerStats = Array.from(partnerMap.entries())
+    .map(([partnerName, agg]) => ({
+      partnerName,
+      partnerId: partners.find((p) => p.name === partnerName)?.id ?? null,
+      matches: agg.matches,
+      wins: agg.wins,
+      losses: agg.matches - agg.wins,
+      winRatePct: agg.matches > 0 ? Math.round((agg.wins / agg.matches) * 100) : 0,
+    }))
+    .sort((a, b) => b.matches - a.matches || b.winRatePct - a.winRatePct);
+
+  // Rivals strictly from visibleMatches
+  const rivalMap = new Map<string, { matches: number; wins: number }>();
+  for (const m of sortedVisible) {
+    const prev = rivalMap.get(m.opponents) || { matches: 0, wins: 0 };
+    rivalMap.set(m.opponents, {
+      matches: prev.matches + 1,
+      wins: prev.wins + (m.result === 'win' ? 1 : 0),
+    });
+  }
+  const rivalStats = Array.from(rivalMap.entries())
+    .map(([opponents, agg]) => ({
+      opponents,
+      matches: agg.matches,
+      wins: agg.wins,
+      losses: agg.matches - agg.wins,
+      winRatePct: agg.matches > 0 ? Math.round((agg.wins / agg.matches) * 100) : 0,
+    }))
+    .sort((a, b) => b.matches - a.matches || b.winRatePct - a.winRatePct);
+
+  // Surfaces strictly from visibleMatches
+  const surfaceMap = new Map<
+    PlayerMatchItem['surface'],
+    { matches: number; wins: number; errors: number }
+  >();
+  for (const m of sortedVisible) {
+    const prev = surfaceMap.get(m.surface) || { matches: 0, wins: 0, errors: 0 };
+    surfaceMap.set(m.surface, {
+      matches: prev.matches + 1,
+      wins: prev.wins + (m.result === 'win' ? 1 : 0),
+      errors: prev.errors + m.unforcedErrors,
+    });
+  }
+  const surfaceStats = Array.from(surfaceMap.entries()).map(([surface, agg]) => ({
+    surface,
+    matches: agg.matches,
+    wins: agg.wins,
+    losses: agg.matches - agg.wins,
+    winRatePct: agg.matches > 0 ? Math.round((agg.wins / agg.matches) * 100) : 0,
+    avgErrors: agg.matches > 0 ? Math.round((agg.errors / agg.matches) * 10) / 10 : 0,
+  }));
+
+  // Tournaments strictly from visibleMatches
+  const tournamentMatches = sortedVisible.filter((m) => m.format === 'Torneo');
+  const tournamentWins = tournamentMatches.filter((m) => m.result === 'win').length;
+  const tournamentWinRatePct =
+    tournamentMatches.length > 0
+      ? Math.round((tournamentWins / tournamentMatches.length) * 100)
+      : 0;
+
+  // Factual short recommendations strictly derived from visible numbers (zero invented text)
+  const recommendations: AnalysisRecommendation[] = [];
+
+  if (gpTotal > 0) {
+    recommendations.push({
+      id: 'rec-gp',
+      label: 'Puntos de oro',
+      title:
+        goldenPointPct >= 55
+          ? `Buen cierre en punto de oro (${goldenPointPct}%)`
+          : `Margen de mejora en punto de oro (${goldenPointPct}%)`,
+      detail: `Has ganado ${gpWon} de ${gpTotal} puntos decisivos en ${matchesPlayed === 1 ? 'el partido visible' : `los ${matchesPlayed} partidos visibles`}.`,
+    });
+  }
+
+  const indoor = surfaceStats.find((s) => s.surface === 'Indoor Cristal');
+  const outdoor = surfaceStats.find((s) => s.surface === 'Outdoor Panorámica');
+  if (indoor && outdoor) {
+    const moreErrorsSurface =
+      outdoor.avgErrors > indoor.avgErrors ? outdoor : indoor.avgErrors > outdoor.avgErrors ? indoor : null;
+    if (moreErrorsSurface) {
+      const other = moreErrorsSurface === outdoor ? indoor : outdoor;
+      recommendations.push({
+        id: 'rec-surface',
+        label: 'Superficie',
+        title: `Más errores en ${moreErrorsSurface.surface === 'Outdoor Panorámica' ? 'exterior' : 'indoor'}`,
+        detail: `${formatDecimalEs(moreErrorsSurface.avgErrors)} errores/partido en ${moreErrorsSurface.surface} frente a ${formatDecimalEs(other.avgErrors)} en ${other.surface}.`,
+      });
+    }
+  }
+
+  if (partnerStats.length > 0) {
+    const topPartner = [...partnerStats].sort(
+      (a, b) => b.winRatePct - a.winRatePct || b.matches - a.matches
+    )[0];
+    recommendations.push({
+      id: 'rec-partner',
+      label: 'Pareja',
+      title: `Mejor balance con ${topPartner.partnerName}`,
+      detail: `${topPartner.wins} ${topPartner.wins === 1 ? 'victoria' : 'victorias'} en ${topPartner.matches} ${topPartner.matches === 1 ? 'partido' : 'partidos'} (${topPartner.winRatePct}%).`,
+    });
+  }
+
+  if (matchesPlayed > 0 && avgErrors > avgWinners) {
+    recommendations.push({
+      id: 'rec-ratio',
+      label: 'Consistencia',
+      title: 'Errores por encima de ganadores',
+      detail: `Promedio de ${formatDecimalEs(avgErrors)} errores no forzados frente a ${formatDecimalEs(avgWinners)} winners por partido.`,
+    });
+  }
+
+  if (tournamentMatches.length > 0) {
+    recommendations.push({
+      id: 'rec-tournament',
+      label: 'Torneos',
+      title: `Balance en torneos: ${tournamentWins} de ${tournamentMatches.length}`,
+      detail: `${tournamentWinRatePct}% de victorias en los partidos de torneo incluidos en este filtro.`,
+    });
+  }
+
+  return {
+    matches: sortedVisible,
+    matchesPlayed,
+    wins,
+    losses,
+    winRatePct,
+    currentStreakLabel,
+    currentStreakCount,
+    currentStreakType,
+    startLevel,
+    endLevel,
+    levelFormatted: formatLevelEs(endLevel),
+    deltaTotal,
+    deltaFormatted,
+    levelEvolutionPoints,
+    avgWinners,
+    avgErrors,
+    gpWon,
+    gpTotal,
+    goldenPointPct,
+    partnerStats,
+    rivalStats,
+    surfaceStats,
+    tournamentMatches,
+    tournamentWins,
+    tournamentWinRatePct,
+    recommendations,
+  };
+}
+
 /**
  * Single source of truth for EVERY numeric indicator across Inicio, Datos, Entrenamientos, Análisis and Más.
  */
@@ -1284,6 +1698,7 @@ export function parseSetmioPlayerLocation(pathname: string, search = ''): Setmio
 
   // Análisis
   if (normalized === '/app/analisis') return { kind: 'analisis' };
+  if (normalized === '/app/analisis/filtros') return { kind: 'analisis_filters' };
   if (normalized === '/app/analisis/buscar') return { kind: 'analisis_search' };
   const partnerMatch = normalized.match(/^\/app\/analisis\/parejas\/([^/]+)$/);
   if (partnerMatch) {
@@ -1352,6 +1767,8 @@ export function buildSetmioPlayerUrl(route: SetmioPlayerRoute): string {
       }`;
     case 'analisis':
       return '/app/analisis';
+    case 'analisis_filters':
+      return '/app/analisis/filtros';
     case 'analisis_search':
       return '/app/analisis/buscar';
     case 'insight_detail':
@@ -1403,6 +1820,7 @@ export function getPrimaryTabForRoute(route: SetmioPlayerRoute): SetmioPlayerPri
     case 'training_detail':
       return 'entrenamientos';
     case 'analisis':
+    case 'analisis_filters':
     case 'analisis_search':
     case 'insight_detail':
       return 'analisis';

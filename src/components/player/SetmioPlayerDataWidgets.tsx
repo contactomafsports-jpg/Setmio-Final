@@ -16,7 +16,18 @@ export const LevelEvolutionChart: React.FC<{
   baseLevel: number;
   currentLevelFormatted: string;
   isDark: boolean;
-}> = ({ points, baseLevel, currentLevelFormatted, isDark }) => {
+  title?: string;
+  baseLabel?: string;
+  showCalculationNote?: boolean;
+}> = ({
+  points,
+  baseLevel,
+  currentLevelFormatted,
+  isDark,
+  title = 'Evolución de nivel',
+  baseLabel = 'Base',
+  showCalculationNote = true,
+}) => {
   const safePoints = points.length > 0 ? points : [];
   const levels = safePoints.map((p) => p.level);
   const minVal = levels.length ? Math.min(...levels) : baseLevel;
@@ -65,10 +76,10 @@ export const LevelEvolutionChart: React.FC<{
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="space-y-0.5">
           <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
-            Evolución de nivel
+            {title}
           </h2>
           <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-            Base {formatLevelEs(baseLevel)} → Actual {currentLevelFormatted}
+            {baseLabel} {formatLevelEs(baseLevel)} → Final {currentLevelFormatted}
           </p>
         </div>
         {coords.length > 5 && (
@@ -165,10 +176,12 @@ export const LevelEvolutionChart: React.FC<{
       </div>
 
       {/* Explicación breve en lenguaje natural (sin ELO) */}
-      <p className="text-xs leading-relaxed text-[#64748B] dark:text-slate-300 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-        <span className="font-bold text-[#0B1A2D] dark:text-white">Cómo se calcula: </span>
-        Tu nivel Setmio parte de {formatLevelEs(baseLevel)} y se actualiza tras cada partido registrado según el resultado y la dificultad de la pareja rival (sube cuando ganas y se ajusta ligeramente si pierdes).
-      </p>
+      {showCalculationNote && (
+        <p className="text-xs leading-relaxed text-[#64748B] dark:text-slate-300 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <span className="font-bold text-[#0B1A2D] dark:text-white">Cómo se calcula: </span>
+          Tu nivel Setmio parte de {formatLevelEs(baseLevel)} y se actualiza tras cada partido registrado según el resultado y la dificultad de la pareja rival (sube cuando ganas y se ajusta ligeramente si pierdes).
+        </p>
+      )}
     </div>
   );
 };

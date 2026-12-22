@@ -18,6 +18,7 @@ import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
 import {
+  AnalysisFilterState,
   PlayerAvailableSlot,
   PlayerMatchItem,
   PlayerPartnerItem,
@@ -32,9 +33,11 @@ import {
   derivePlayerStats,
   getPrimaryTabForRoute,
   isPrincipalPlayerRoute,
+  loadAnalysisFilters,
   loadSetmioPlayerState,
   parseSetmioPlayerLocation,
   resetSetmioPlayerState,
+  saveAnalysisFilters,
   saveSetmioPlayerState,
 } from './setmioPlayerStore';
 import {
@@ -46,6 +49,7 @@ import {
   SetmioPlayerTrainingsView,
 } from './SetmioPlayerViews';
 import {
+  AnalysisFiltersFormPage,
   AnalysisSearchFormPage,
   DatosSearchFormPage,
   EditPlayerPrivacyFormPage,
@@ -99,6 +103,9 @@ export const SetmioPlayerApp: React.FC = () => {
   const isDark = theme === 'dark';
 
   const [state, setState] = useState<SetmioPlayerState>(() => loadSetmioPlayerState());
+  const [analysisFilters, setAnalysisFilters] = useState<AnalysisFilterState>(() =>
+    loadAnalysisFilters()
+  );
   const [route, setRoute] = useState<SetmioPlayerRoute>(() =>
     typeof window !== 'undefined'
       ? parseSetmioPlayerLocation(window.location.pathname, window.location.search)
@@ -188,6 +195,7 @@ export const SetmioPlayerApp: React.FC = () => {
       entrenamientos_new: 'Nuevo entrenamiento',
       training_detail: 'Detalle de entrenamiento',
       analisis: 'Análisis',
+      analisis_filters: 'Periodo y filtros',
       analisis_search: 'Buscar análisis',
       insight_detail: 'Análisis',
       partner_detail: 'Compañero',
@@ -273,6 +281,7 @@ export const SetmioPlayerApp: React.FC = () => {
       case 'training_detail':
         navigate({ kind: route.from || 'entrenamientos' });
         return;
+      case 'analisis_filters':
       case 'analisis_search':
         navigate({ kind: 'analisis' });
         return;
@@ -338,6 +347,8 @@ export const SetmioPlayerApp: React.FC = () => {
       }
       case 'analisis':
         return 'Análisis';
+      case 'analisis_filters':
+        return 'Periodo y filtros';
       case 'analisis_search':
         return 'Buscar análisis';
       case 'insight_detail': {
@@ -601,6 +612,11 @@ export const SetmioPlayerApp: React.FC = () => {
     navigate({ kind: 'datos' }, true);
   };
 
+  const handleUpdateAnalysisFilters = useCallback((next: AnalysisFilterState) => {
+    setAnalysisFilters(next);
+    saveAnalysisFilters(next);
+  }, []);
+
   const sharedProps = {
     state,
     stats,
@@ -609,6 +625,8 @@ export const SetmioPlayerApp: React.FC = () => {
     onToggleTrainingDone: handleToggleTrainingDone,
     onToggleTrainingAttendance: handleToggleTrainingAttendance,
     onDuplicateMatch: handleDuplicateMatch,
+    analysisFilters,
+    onUpdateAnalysisFilters: handleUpdateAnalysisFilters,
     onLogout: logoutOrExitDemo,
     isDark,
     onToggleTheme: toggleTheme,
@@ -727,6 +745,24 @@ export const SetmioPlayerApp: React.FC = () => {
       }
       case 'analisis':
         return <SetmioPlayerAnalysisView {...sharedProps} />;
+      case 'analisis_filters':
+        return (
+          <AnalysisFiltersFormPage
+            state={state}
+            filters={analysisFilters}
+            titleRef={titleRef}
+            onApply={(next) => {
+              handleUpdateAnalysisFilters(next);
+              triggerDemoToast(
+                'Filtros aplicados',
+                'Métricas, gráfico y partidos actualizados.',
+                'success'
+              );
+              navigate({ kind: 'analisis' }, true);
+            }}
+            onCancel={() => navigate({ kind: 'analisis' })}
+          />
+        );
       case 'analisis_search':
         return (
           <AnalysisSearchFormPage state={state} titleRef={titleRef} onNavigate={navigate} />
