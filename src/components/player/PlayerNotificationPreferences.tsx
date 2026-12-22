@@ -54,19 +54,19 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
 
   const accentBtnClass = isWhiteLabelPlayerPreview
     ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] hover:opacity-90'
-    : 'bg-emerald-600 hover:bg-emerald-500 text-white';
+    : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white';
 
   const emphasisTextClass = isWhiteLabelPlayerPreview
     ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
-    : 'text-emerald-600 dark:text-emerald-400';
+    : 'text-[#7C3AED] dark:text-[#B7F229]';
 
   const iconBoxClass = isWhiteLabelPlayerPreview
     ? 'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
-    : 'bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400';
+    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#7C3AED] dark:text-[#B7F229]';
 
   const toggleCheckedClass = isWhiteLabelPlayerPreview
     ? 'peer-checked:bg-[var(--club-primary)] dark:peer-checked:bg-[var(--club-accent)]'
-    : 'peer-checked:bg-emerald-600';
+    : 'peer-checked:bg-[#7C3AED] dark:peer-checked:bg-[#B7F229]';
 
   const channelItems = [
     {

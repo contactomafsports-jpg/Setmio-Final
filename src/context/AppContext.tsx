@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import carlosPlayerAvatar from '../assets/images/carlos_mendez_avatar_1797932677208.jpg';
 import {
   Tenant,
   UserRole,
@@ -951,14 +952,15 @@ const readRoute = () => {
   }
   if (remainingPath === '/app' || remainingPath.startsWith('/app/')) {
     const player = (Object.entries(routeForPlayerTab).find(([, route]) => route === remainingPath)?.[0] || 'dashboard') as PlayerTab;
+    const isClubScopedApp = Boolean(activeClubSlug);
     return {
       view: 'player' as MainView,
       page: 'home' as PublicPage,
       admin: 'dashboard' as AdminTab,
       player,
-      clubSlug: activeClubSlug,
+      clubSlug: isClubScopedApp ? activeClubSlug : null,
       isCorporate: false,
-      isWhiteLabelPlayer: false,
+      isWhiteLabelPlayer: isClubScopedApp,
     };
   }
 
@@ -1867,7 +1869,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedCourtsForBooking, setSelectedCourtsForBooking] = useState<string[]>([]);
   const [currentUser, setCurrentUser] = useState<UserSession>(() => {
-    if (initialRoute.view === 'player') return ROLE_PROFILES.PLAYER;
+    if (initialRoute.view === 'player') {
+      const isWL =
+        'isWhiteLabelPlayer' in initialRoute && Boolean(initialRoute.isWhiteLabelPlayer);
+      return isWL
+        ? ROLE_PROFILES.PLAYER
+        : {
+            id: 'player-carlos-mendez',
+            name: 'Carlos Méndez',
+            email: 'carlos.mendez@setmio.app',
+            role: 'PLAYER',
+            avatarUrl: carlosPlayerAvatar,
+            playLevel: 3.85,
+          };
+    }
     if (initialRoute.view === 'coach') {
       return initialRoute.clubSlug === 'varelacoach'
         ? INDEPENDENT_COACH_PROFILE
@@ -2590,10 +2605,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         } else if (route.view === 'player') {
           const isWL =
-            Boolean(route.clubSlug) ||
-            ('isWhiteLabelPlayer' in route && Boolean(route.isWhiteLabelPlayer));
+            'isWhiteLabelPlayer' in route && Boolean(route.isWhiteLabelPlayer);
           setIsWhiteLabelPlayerPreview(isWL);
-          setCurrentUser(ROLE_PROFILES.PLAYER);
+          setCurrentUser(
+            isWL
+              ? ROLE_PROFILES.PLAYER
+              : {
+                  id: 'player-carlos-mendez',
+                  name: 'Carlos Méndez',
+                  email: 'carlos.mendez@setmio.app',
+                  role: 'PLAYER',
+                  avatarUrl: carlosPlayerAvatar,
+                  playLevel: 3.85,
+                }
+          );
         }
       } else {
         if (route.view === 'coach') {
@@ -2608,7 +2633,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else if (route.view === 'player') {
           const isWL = 'isWhiteLabelPlayer' in route && Boolean(route.isWhiteLabelPlayer);
           setIsWhiteLabelPlayerPreview(isWL);
-          setCurrentUser(ROLE_PROFILES.PLAYER);
+          setCurrentUser(
+            isWL
+              ? ROLE_PROFILES.PLAYER
+              : {
+                  id: 'player-carlos-mendez',
+                  name: 'Carlos Méndez',
+                  email: 'carlos.mendez@setmio.app',
+                  role: 'PLAYER',
+                  avatarUrl: carlosPlayerAvatar,
+                  playLevel: 3.85,
+                }
+          );
         }
       }
     };
@@ -2652,8 +2688,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isWhiteLabelPlayerPreview, setIsWhiteLabelPlayerPreview] = useState<boolean>(
     () =>
       initialRoute.view === 'player' &&
-      (Boolean(initialRoute.clubSlug) ||
-        ('isWhiteLabelPlayer' in initialRoute && Boolean(initialRoute.isWhiteLabelPlayer)))
+      'isWhiteLabelPlayer' in initialRoute &&
+      Boolean(initialRoute.isWhiteLabelPlayer)
   );
 
   useEffect(() => {
@@ -2751,16 +2787,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         currentPath.startsWith('/jugador/') ||
         currentPath === `${prefix}/jugador` ||
         currentPath.startsWith(`${prefix}/jugador/`));
+    const preserveSetmioPlayerRoute =
+      currentView === 'player' &&
+      !isWhiteLabelPlayerPreview &&
+      (currentPath === '/app' || currentPath.startsWith('/app/'));
     const path = bookingRouteOverride
       ? bookingRouteOverride
       : currentView === 'admin'
       ? `${prefix}${routeForAdminTab[adminTab]}`
       : currentView === 'player'
-        ? preserveJugadorSubRoute
+        ? preserveJugadorSubRoute || preserveSetmioPlayerRoute
           ? currentPath
           : isWhiteLabelPlayerPreview
             ? `${prefix}/jugador`
-            : `${prefix}${routeForPlayerTab[playerTab]}`
+            : '/app'
         : currentView === 'coach'
           ? preserveCoachSubRoute
             ? currentPath
@@ -4224,9 +4264,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (clubTenant) setCurrentTenantId(clubTenant.id);
 
         setIsWhiteLabelPlayerPreview(false);
-        setCurrentUser(ROLE_PROFILES.PLAYER);
+        setCurrentUser({
+          id: 'player-carlos-mendez',
+          name: 'Carlos Méndez',
+          email: 'carlos.mendez@setmio.app',
+          role: 'PLAYER',
+          avatarUrl: carlosPlayerAvatar,
+          playLevel: 3.85,
+        });
         setCurrentViewState('player');
-        triggerDemoToast('Demo Setmio Player', 'App neutra B2C para jugador amateur (reserva multiclub, ELO y partidos).', 'success');
+        if (typeof window !== 'undefined' && window.location.pathname !== '/app') {
+          window.history.pushState({ setmioPlayer: true }, '', '/app');
+        }
+        triggerDemoToast('Setmio Player', 'Tu progreso, entrenamientos y partidos en un solo lugar.', 'success');
       }
     },
     [

@@ -1,0 +1,1099 @@
+import carlosAvatar from '../../assets/images/carlos_mendez_avatar_1797932677208.jpg';
+
+export type SetmioPlayerPrimaryTab =
+  | 'inicio'
+  | 'datos'
+  | 'entrenamientos'
+  | 'analisis'
+  | 'mas';
+
+export type SetmioPlayerRoute =
+  | { kind: 'inicio' }
+  | { kind: 'datos' }
+  | { kind: 'datos_search' }
+  | { kind: 'datos_new' }
+  | { kind: 'match_detail'; id: string; from?: 'inicio' | 'datos' | 'analisis' }
+  | { kind: 'entrenamientos' }
+  | { kind: 'entrenamientos_search' }
+  | { kind: 'entrenamientos_new' }
+  | { kind: 'training_detail'; id: string; from?: 'inicio' | 'entrenamientos' }
+  | { kind: 'analisis' }
+  | { kind: 'analisis_search' }
+  | { kind: 'insight_detail'; id: string; from?: 'inicio' | 'analisis' }
+  | { kind: 'partner_detail'; id: string; from?: 'inicio' | 'analisis' | 'amigos' }
+  | { kind: 'mas' }
+  | { kind: 'reservar' }
+  | { kind: 'mis_reservas' }
+  | { kind: 'amigos' }
+  | { kind: 'torneos' }
+  | { kind: 'torneo_detail'; id: string }
+  | { kind: 'perfil' }
+  | { kind: 'notificaciones' }
+  | { kind: 'ajustes' };
+
+export const SETMIO_PLAYER_PERSONA = {
+  id: 'player-carlos-mendez',
+  name: 'Carlos Méndez',
+  firstName: 'Carlos',
+  initials: 'CM',
+  email: 'carlos.mendez@setmio.app',
+  phone: '+34 622 418 905',
+  city: 'A Coruña',
+  roleLabel: 'Jugador · Setmio Player',
+  dominantHand: 'Diestro',
+  preferredSide: 'Revés',
+  baseLevel: 3.72,
+  targetLevel: 4.10,
+  avatarUrl: carlosAvatar,
+  memberSince: '2024',
+} as const;
+
+export interface PlayerMatchItem {
+  id: string;
+  dateIso: string; // YYYY-MM-DD
+  timeHm: string; // HH:mm
+  clubName: string;
+  courtLabel: string;
+  surface: 'Indoor Cristal' | 'Outdoor Panorámica';
+  format: 'Competitivo' | 'Amistoso' | 'Torneo';
+  partnerName: string;
+  opponents: string;
+  score: string;
+  result: 'win' | 'loss';
+  levelDelta: number; // e.g. +0.04 or -0.02
+  durationMinutes: number;
+  unforcedErrors: number;
+  winners: number;
+  goldenPointsWon: number;
+  goldenPointsTotal: number;
+  imageUrl: string;
+  notes?: string;
+}
+
+export interface PlayerTrainingItem {
+  id: string;
+  dateIso: string;
+  timeHm: string;
+  title: string;
+  focus: 'Técnica' | 'Táctica' | 'Físico' | 'Remate';
+  coachName: string;
+  clubName: string;
+  courtLabel: string;
+  durationMinutes: number;
+  status: 'completed' | 'scheduled' | 'missed';
+  intensity: 'Alta' | 'Media' | 'Baja';
+  drills: { id: string; label: string; done: boolean }[];
+  imageUrl: string;
+  notes?: string;
+}
+
+export interface PlayerInsightItem {
+  id: string;
+  title: string;
+  category: 'Ataque' | 'Defensa' | 'Táctica' | 'Físico';
+  summary: string;
+  detail: string;
+  impactLabel: string;
+  metricLabel: string;
+  metricValue: string;
+  recommendedTrainingId?: string;
+  actionItems: string[];
+  imageUrl: string;
+}
+
+export interface PlayerPartnerItem {
+  id: string;
+  name: string;
+  initials: string;
+  preferredSide: 'Drive' | 'Revés' | 'Ambas';
+  level: number;
+  city: string;
+  usualClub: string;
+  avatarUrl?: string;
+  status: 'Disponible' | 'En partido' | 'Fuera de línea';
+  isFriend: boolean;
+}
+
+export interface PlayerTournamentItem {
+  id: string;
+  title: string;
+  clubName: string;
+  city: string;
+  dateLabel: string;
+  category: string;
+  format: string;
+  status: 'Inscrito' | 'Inscripción abierta' | 'Finalizado';
+  partnerName: string;
+  entryFee: number;
+  imageUrl: string;
+  notes: string;
+}
+
+export interface PlayerReservationItem {
+  id: string;
+  clubName: string;
+  city: string;
+  courtLabel: string;
+  dateIso: string;
+  timeHm: string;
+  durationMinutes: 60 | 90;
+  priceTotal: number;
+  status: 'Confirmada' | 'Cancelada';
+  accessPin: string;
+}
+
+export interface PlayerAvailableSlot {
+  id: string;
+  clubName: string;
+  city: string;
+  courtLabel: string;
+  surface: string;
+  dateIso: string;
+  timeHm: string;
+  durationMinutes: 60 | 90;
+  priceTotal: number;
+}
+
+export interface SetmioPlayerState {
+  matches: PlayerMatchItem[];
+  trainings: PlayerTrainingItem[];
+  insights: PlayerInsightItem[];
+  partners: PlayerPartnerItem[];
+  tournaments: PlayerTournamentItem[];
+  reservations: PlayerReservationItem[];
+  weeklyGoalSessions: number;
+  notificationsEnabled: boolean;
+  reminderHoursBefore: number;
+}
+
+export interface DerivedPlayerStats {
+  matchesPlayed: number;
+  wins: number;
+  losses: number;
+  winRatePct: number;
+  currentLevel: number;
+  levelFormatted: string;
+  recentDelta: number;
+  recentDeltaFormatted: string;
+  currentStreakLabel: string;
+  currentStreakCount: number;
+  currentStreakType: 'win' | 'loss' | 'none';
+  trainingsTotal: number;
+  trainingsCompleted: number;
+  trainingsScheduled: number;
+  trainingsMissed: number;
+  attendancePct: number;
+  hoursOnCourt: number;
+  avgWinners: number;
+  avgErrors: number;
+  goldenPointPct: number;
+  completedThisWeek: number;
+  upcomingTraining: PlayerTrainingItem | null;
+  latestMatch: PlayerMatchItem | null;
+  partnerStats: Array<{
+    partnerName: string;
+    partnerId: string | null;
+    matches: number;
+    wins: number;
+    winRatePct: number;
+  }>;
+  monthlyEvolution: Array<{
+    month: string;
+    level: number;
+    wins: number;
+    losses: number;
+  }>;
+}
+
+export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
+  matches: [
+    {
+      id: 'm-12',
+      dateIso: '2026-12-20',
+      timeHm: '19:30',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista Central 1',
+      surface: 'Indoor Cristal',
+      format: 'Competitivo',
+      partnerName: 'Diego Soto',
+      opponents: 'J. Morales / A. Prieto',
+      score: '6-4, 7-5',
+      result: 'win',
+      levelDelta: 0.04,
+      durationMinutes: 90,
+      unforcedErrors: 9,
+      winners: 16,
+      goldenPointsWon: 5,
+      goldenPointsTotal: 7,
+      imageUrl: '/media/player-court.jpg',
+      notes: 'Buen ritmo de víbora cruzada al revés. Cerramos el segundo set defendiendo tres bolas de break.',
+    },
+    {
+      id: 'm-11',
+      dateIso: '2026-12-17',
+      timeHm: '20:00',
+      clubName: 'Atlantic Pádel Club',
+      courtLabel: 'Pista 3',
+      surface: 'Indoor Cristal',
+      format: 'Torneo',
+      partnerName: 'Elena Permuy',
+      opponents: 'M. Gil / S. Roldán',
+      score: '6-2, 6-4',
+      result: 'win',
+      levelDelta: 0.03,
+      durationMinutes: 75,
+      unforcedErrors: 7,
+      winners: 14,
+      goldenPointsWon: 4,
+      goldenPointsTotal: 6,
+      imageUrl: '/media/cap-tournament-court.jpg',
+      notes: 'Excelente coordinación en red con Elena. Muy pocos errores en globo alto.',
+    },
+    {
+      id: 'm-10',
+      dateIso: '2026-12-14',
+      timeHm: '18:00',
+      clubName: 'Ría Sport Center',
+      courtLabel: 'Pista Panorámica 2',
+      surface: 'Outdoor Panorámica',
+      format: 'Competitivo',
+      partnerName: 'Lucas Piñeiro',
+      opponents: 'R. Vázquez / P. Castro',
+      score: '4-6, 6-4, 3-6',
+      result: 'loss',
+      levelDelta: -0.02,
+      durationMinutes: 105,
+      unforcedErrors: 15,
+      winners: 11,
+      goldenPointsWon: 2,
+      goldenPointsTotal: 6,
+      imageUrl: '/media/para-jugadores.jpg',
+      notes: 'El viento condicionó el globo en el tercer set. Toca trabajar la salida de pared de revés.',
+    },
+    {
+      id: 'm-09',
+      dateIso: '2026-12-11',
+      timeHm: '19:00',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista 4',
+      surface: 'Indoor Cristal',
+      format: 'Competitivo',
+      partnerName: 'Diego Soto',
+      opponents: 'D. Núñez / F. León',
+      score: '6-3, 6-3',
+      result: 'win',
+      levelDelta: 0.03,
+      durationMinutes: 75,
+      unforcedErrors: 8,
+      winners: 15,
+      goldenPointsWon: 3,
+      goldenPointsTotal: 4,
+      imageUrl: '/media/jugador-inicio.jpg',
+      notes: 'Dominamos desde el resto bajo al centro. Primera vez sin ceder ningún saque.',
+    },
+    {
+      id: 'm-08',
+      dateIso: '2026-12-06',
+      timeHm: '11:30',
+      clubName: 'Complejo O Burgo',
+      courtLabel: 'Pista 2',
+      surface: 'Outdoor Panorámica',
+      format: 'Amistoso',
+      partnerName: 'Elena Permuy',
+      opponents: 'C. Pardo / I. Blanco',
+      score: '7-5, 6-4',
+      result: 'win',
+      levelDelta: 0.02,
+      durationMinutes: 90,
+      unforcedErrors: 10,
+      winners: 13,
+      goldenPointsWon: 4,
+      goldenPointsTotal: 6,
+      imageUrl: '/media/setmio-player-fondo.jpg',
+      notes: 'Partido equilibrado con muchos intercambios largos de fondo.',
+    },
+    {
+      id: 'm-07',
+      dateIso: '2026-12-02',
+      timeHm: '21:00',
+      clubName: 'Atlantic Pádel Club',
+      courtLabel: 'Pista 1',
+      surface: 'Indoor Cristal',
+      format: 'Competitivo',
+      partnerName: 'Lucas Piñeiro',
+      opponents: 'H. Ramos / J. Alonso',
+      score: '6-7, 4-6',
+      result: 'loss',
+      levelDelta: -0.02,
+      durationMinutes: 90,
+      unforcedErrors: 14,
+      winners: 10,
+      goldenPointsWon: 2,
+      goldenPointsTotal: 5,
+      imageUrl: '/media/player-court.jpg',
+      notes: 'Perdimos el tie-break por dos bandejas demasiado cortas.',
+    },
+    {
+      id: 'm-06',
+      dateIso: '2026-11-26',
+      timeHm: '19:30',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista 2',
+      surface: 'Indoor Cristal',
+      format: 'Competitivo',
+      partnerName: 'Diego Soto',
+      opponents: 'A. Domínguez / L. Rivas',
+      score: '6-4, 6-2',
+      result: 'win',
+      levelDelta: 0.03,
+      durationMinutes: 80,
+      unforcedErrors: 9,
+      winners: 14,
+      goldenPointsWon: 3,
+      goldenPointsTotal: 5,
+      imageUrl: '/media/cap-team-huddle.jpg',
+    },
+    {
+      id: 'm-05',
+      dateIso: '2026-11-19',
+      timeHm: '18:30',
+      clubName: 'Ría Sport Center',
+      courtLabel: 'Pista 5',
+      surface: 'Indoor Cristal',
+      format: 'Amistoso',
+      partnerName: 'Lucas Piñeiro',
+      opponents: 'S. Campos / M. Torres',
+      score: '7-6, 3-6, 6-4',
+      result: 'win',
+      levelDelta: 0.02,
+      durationMinutes: 105,
+      unforcedErrors: 12,
+      winners: 15,
+      goldenPointsWon: 4,
+      goldenPointsTotal: 7,
+      imageUrl: '/media/para-jugadores.jpg',
+    },
+  ],
+  trainings: [
+    {
+      id: 't-08',
+      dateIso: '2026-12-23',
+      timeHm: '18:30',
+      title: 'Bandeja profunda y transición a red',
+      focus: 'Táctica',
+      coachName: 'Laura Domínguez',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista 3',
+      durationMinutes: 60,
+      status: 'scheduled',
+      intensity: 'Media',
+      imageUrl: '/media/cap-coach-session.jpg',
+      notes: 'Priorizar peso hacia adelante y colocación al ángulo de cristal.',
+      drills: [
+        { id: 'd-1', label: 'Calentamiento cruzado de derechas (10 min)', done: true },
+        { id: 'd-2', label: 'Bandeja a reja con recuperación al centro (20 min)', done: false },
+        { id: 'd-3', label: 'Puntos condicionados desde globo corto (20 min)', done: false },
+        { id: 'd-4', label: 'Descarga y revisión de vídeo (10 min)', done: false },
+      ],
+    },
+    {
+      id: 't-07',
+      dateIso: '2026-12-26',
+      timeHm: '11:00',
+      title: 'Potencia de piernas y desplazamientos laterales',
+      focus: 'Físico',
+      coachName: 'Javier Ortega',
+      clubName: 'Atlantic Pádel Club',
+      courtLabel: 'Zona Funcional',
+      durationMinutes: 60,
+      status: 'scheduled',
+      intensity: 'Alta',
+      imageUrl: '/media/cap-academy-group.jpg',
+      notes: 'Bloque corto explosivo para mejorar llegada al primer paso en red.',
+      drills: [
+        { id: 'd-5', label: 'Movilidad de cadera y tobillo (10 min)', done: false },
+        { id: 'd-6', label: 'Frenadas y cambios de dirección (25 min)', done: false },
+        { id: 'd-7', label: 'Circuitos de pliometría baja (15 min)', done: false },
+        { id: 'd-8', label: 'Estiramiento guiado (10 min)', done: false },
+      ],
+    },
+    {
+      id: 't-06',
+      dateIso: '2026-12-19',
+      timeHm: '18:30',
+      title: 'Víbora al cuerpo y cierre de volea',
+      focus: 'Técnica',
+      coachName: 'Laura Domínguez',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista 3',
+      durationMinutes: 60,
+      status: 'completed',
+      intensity: 'Media',
+      imageUrl: '/media/cap-coach-session.jpg',
+      notes: 'Mejora notable en el punto de impacto adelantado en el lado de revés.',
+      drills: [
+        { id: 'd-9', label: 'Secuencia globo + víbora a pared lateral', done: true },
+        { id: 'd-10', label: 'Volea de bloqueo ante bajada rápida', done: true },
+        { id: 'd-11', label: 'Tie-breaks a 7 con punto de oro', done: true },
+      ],
+    },
+    {
+      id: 't-05',
+      dateIso: '2026-12-15',
+      timeHm: '19:00',
+      title: 'Salida de pared de revés y globo tenso',
+      focus: 'Técnica',
+      coachName: 'Laura Domínguez',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista 1',
+      durationMinutes: 60,
+      status: 'completed',
+      intensity: 'Media',
+      imageUrl: '/media/player-court.jpg',
+      drills: [
+        { id: 'd-12', label: 'Lectura de doble pared baja', done: true },
+        { id: 'd-13', label: 'Globo defensivo tras chiquita', done: true },
+      ],
+    },
+    {
+      id: 't-04',
+      dateIso: '2026-12-10',
+      timeHm: '20:00',
+      title: 'Remate x3 desde zona media',
+      focus: 'Remate',
+      coachName: 'Miguel Herrero',
+      clubName: 'Ría Sport Center',
+      courtLabel: 'Pista 2',
+      durationMinutes: 60,
+      status: 'completed',
+      intensity: 'Alta',
+      imageUrl: '/media/cap-tournament-court.jpg',
+      drills: [
+        { id: 'd-14', label: 'Armado rápido y arqueo de espalda', done: true },
+        { id: 'd-15', label: 'Efecto liftado contra cristal lateral', done: true },
+      ],
+    },
+    {
+      id: 't-03',
+      dateIso: '2026-12-04',
+      timeHm: '18:30',
+      title: 'Juego aéreo en pareja y coberturas',
+      focus: 'Táctica',
+      coachName: 'Laura Domínguez',
+      clubName: 'Club Norte Indoor',
+      courtLabel: 'Pista 3',
+      durationMinutes: 60,
+      status: 'missed',
+      intensity: 'Media',
+      imageUrl: '/media/cap-academy-group.jpg',
+      notes: 'Sesión aplazada por molestia leve en el gemelo.',
+      drills: [
+        { id: 'd-16', label: 'Desplazamiento espejo en red', done: false },
+        { id: 'd-17', label: 'Defensa cruzada ante remate rival', done: false },
+      ],
+    },
+  ],
+  insights: [
+    {
+      id: 'ins-01',
+      title: 'Sólido en puntos de oro',
+      category: 'Táctica',
+      summary: 'Has ganado el 59 % de los puntos decisivos en tus últimos 8 partidos.',
+      detail: 'En los puntos de oro cuando restas en el lado del revés, priorizar el resto bajo al centro está forzando voleas defensivas de los rivales y abriendo huecos claros para tu pareja.',
+      impactLabel: 'Fortaleza',
+      metricLabel: 'Efectividad',
+      metricValue: '59 %',
+      recommendedTrainingId: 't-08',
+      imageUrl: '/media/cap-tournament-court.jpg',
+      actionItems: [
+        'Mantener el resto bloqueado al centro en ventajas rivales.',
+        'Acordar señal de cambio de lado con Diego en bolas clave.',
+        'Evitar globos cortos con ventaja 40-40.',
+      ],
+    },
+    {
+      id: 'ins-02',
+      title: 'Reduce errores en pista exterior',
+      category: 'Defensa',
+      summary: 'En outdoor tus errores no forzados suben un 36 % frente a indoor.',
+      detail: 'Tus dos partidos más irregulares se jugaron en pistas panorámicas exteriores. Ajustar la altura del globo y usar más chiquitas al pie reduce el riesgo cuando cambia el viento.',
+      impactLabel: 'Área de mejora',
+      metricLabel: 'Errores outdoor',
+      metricValue: '12,5 / partido',
+      recommendedTrainingId: 't-05',
+      imageUrl: '/media/para-jugadores.jpg',
+      actionItems: [
+        'Bajar medio metro la altura del globo cuando hay racha frontal.',
+        'Priorizar bandeja segura con margen al centro.',
+        'Calentar 5 minutos más las salidas de pared antes del primer set.',
+      ],
+    },
+    {
+      id: 'ins-03',
+      title: 'Química alta con Diego Soto',
+      category: 'Ataque',
+      summary: 'Invictos en los 3 últimos partidos disputados juntos.',
+      detail: 'La combinación de tu revés agresivo con la estabilidad de Diego en el drive equilibra la red. Producís más winners por partido que con cualquier otra pareja del trimestre.',
+      impactLabel: 'Pareja destacada',
+      metricLabel: 'Balance',
+      metricValue: '3 - 0',
+      recommendedTrainingId: 't-08',
+      imageUrl: '/media/cap-team-huddle.jpg',
+      actionItems: [
+        'Reservar un entrenamiento conjunto semanal de transiciones.',
+        'Inscribir la pareja en el Open Invierno de enero.',
+      ],
+    },
+  ],
+  partners: [
+    {
+      id: 'p-diego',
+      name: 'Diego Soto',
+      initials: 'DS',
+      preferredSide: 'Drive',
+      level: 3.90,
+      city: 'A Coruña',
+      usualClub: 'Club Norte Indoor',
+      status: 'Disponible',
+      isFriend: true,
+    },
+    {
+      id: 'p-elena',
+      name: 'Elena Permuy',
+      initials: 'EP',
+      preferredSide: 'Drive',
+      level: 3.82,
+      city: 'A Coruña',
+      usualClub: 'Atlantic Pádel Club',
+      status: 'Disponible',
+      isFriend: true,
+    },
+    {
+      id: 'p-lucas',
+      name: 'Lucas Piñeiro',
+      initials: 'LP',
+      preferredSide: 'Ambas',
+      level: 3.78,
+      city: 'Oleiros',
+      usualClub: 'Ría Sport Center',
+      status: 'En partido',
+      isFriend: true,
+    },
+    {
+      id: 'p-paula',
+      name: 'Paula Rivas',
+      initials: 'PR',
+      preferredSide: 'Revés',
+      level: 3.95,
+      city: 'A Coruña',
+      usualClub: 'Complejo O Burgo',
+      status: 'Disponible',
+      isFriend: true,
+    },
+  ],
+  tournaments: [
+    {
+      id: 'tor-01',
+      title: 'Open Invierno Ciudad de A Coruña',
+      clubName: 'Club Norte Indoor',
+      city: 'A Coruña',
+      dateLabel: '16–18 ene 2027',
+      category: '2ª Categoría Masculina',
+      format: 'Cuadro + Consolación',
+      status: 'Inscrito',
+      partnerName: 'Diego Soto',
+      entryFee: 24,
+      imageUrl: '/media/cap-tournament-court.jpg',
+      notes: 'Mínimo dos partidos garantizados. Bola oficial Head Pro S.',
+    },
+    {
+      id: 'tor-02',
+      title: 'Americano Mixto Nocturno',
+      clubName: 'Atlantic Pádel Club',
+      city: 'A Coruña',
+      dateLabel: '29 dic 2026',
+      category: 'Nivel 3.5 – 4.2',
+      format: 'Liguilla de 6 rondas',
+      status: 'Inscripción abierta',
+      partnerName: 'Elena Permuy',
+      entryFee: 18,
+      imageUrl: '/media/player-court.jpg',
+      notes: 'Incluye hidratación y cena ligera tras la final.',
+    },
+    {
+      id: 'tor-03',
+      title: 'Copa Ría de Otoño',
+      clubName: 'Ría Sport Center',
+      city: 'Oleiros',
+      dateLabel: '14 nov 2026',
+      category: '2ª Categoría Masculina',
+      format: 'Semifinalistas',
+      status: 'Finalizado',
+      partnerName: 'Lucas Piñeiro',
+      entryFee: 22,
+      imageUrl: '/media/cap-team-huddle.jpg',
+      notes: 'Buen torneo alcanzando semifinales tras vencer dos cruces duros.',
+    },
+  ],
+  reservations: [
+    {
+      id: 'res-01',
+      clubName: 'Club Norte Indoor',
+      city: 'A Coruña',
+      courtLabel: 'Pista Central 1',
+      dateIso: '2026-12-27',
+      timeHm: '19:00',
+      durationMinutes: 90,
+      priceTotal: 36,
+      status: 'Confirmada',
+      accessPin: '7412#',
+    },
+  ],
+  weeklyGoalSessions: 3,
+  notificationsEnabled: true,
+  reminderHoursBefore: 2,
+};
+
+export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
+  {
+    id: 'slot-01',
+    clubName: 'Club Norte Indoor',
+    city: 'A Coruña',
+    courtLabel: 'Pista 2 · Cristal',
+    surface: 'Indoor',
+    dateIso: '2026-12-23',
+    timeHm: '20:30',
+    durationMinutes: 90,
+    priceTotal: 36,
+  },
+  {
+    id: 'slot-02',
+    clubName: 'Atlantic Pádel Club',
+    city: 'A Coruña',
+    courtLabel: 'Pista 4 · Panorámica',
+    surface: 'Indoor',
+    dateIso: '2026-12-24',
+    timeHm: '11:00',
+    durationMinutes: 90,
+    priceTotal: 32,
+  },
+  {
+    id: 'slot-03',
+    clubName: 'Ría Sport Center',
+    city: 'Oleiros',
+    courtLabel: 'Pista 1 · Exterior',
+    surface: 'Outdoor',
+    dateIso: '2026-12-24',
+    timeHm: '17:30',
+    durationMinutes: 90,
+    priceTotal: 24,
+  },
+  {
+    id: 'slot-04',
+    clubName: 'Complejo O Burgo',
+    city: 'Culleredo',
+    courtLabel: 'Pista 3 · Cristal',
+    surface: 'Indoor',
+    dateIso: '2026-12-26',
+    timeHm: '18:00',
+    durationMinutes: 60,
+    priceTotal: 22,
+  },
+];
+
+const STORAGE_KEY = 'setmio_player_demo_state_v1';
+
+export function loadSetmioPlayerState(): SetmioPlayerState {
+  if (typeof window === 'undefined') return INITIAL_PLAYER_STATE;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return INITIAL_PLAYER_STATE;
+    const parsed = JSON.parse(raw) as Partial<SetmioPlayerState>;
+    if (!parsed || !Array.isArray(parsed.matches) || !Array.isArray(parsed.trainings)) {
+      return INITIAL_PLAYER_STATE;
+    }
+    return {
+      ...INITIAL_PLAYER_STATE,
+      ...parsed,
+      matches: parsed.matches,
+      trainings: parsed.trainings,
+      insights: Array.isArray(parsed.insights) ? parsed.insights : INITIAL_PLAYER_STATE.insights,
+      partners: Array.isArray(parsed.partners) ? parsed.partners : INITIAL_PLAYER_STATE.partners,
+      tournaments: Array.isArray(parsed.tournaments) ? parsed.tournaments : INITIAL_PLAYER_STATE.tournaments,
+      reservations: Array.isArray(parsed.reservations) ? parsed.reservations : INITIAL_PLAYER_STATE.reservations,
+    };
+  } catch {
+    return INITIAL_PLAYER_STATE;
+  }
+}
+
+export function saveSetmioPlayerState(state: SetmioPlayerState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function resetSetmioPlayerState(): SetmioPlayerState {
+  saveSetmioPlayerState(INITIAL_PLAYER_STATE);
+  return INITIAL_PLAYER_STATE;
+}
+
+export function formatLevelEs(level: number): string {
+  return (Math.round(level * 100) / 100).toFixed(2).replace('.', ',');
+}
+
+export function formatDecimalEs(value: number, decimals = 1): string {
+  const factor = Math.pow(10, decimals);
+  return (Math.round(value * factor) / factor).toFixed(decimals).replace('.', ',');
+}
+
+export function formatShortDateEs(isoDate: string): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return isoDate;
+  const [y, m, d] = parts;
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  return `${d} ${months[(m - 1 + 12) % 12]}`;
+}
+
+export function formatLongDateEs(isoDate: string): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return isoDate;
+  const [y, m, d] = parts;
+  const months = [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  ];
+  return `${d} de ${months[(m - 1 + 12) % 12]} de ${y}`;
+}
+
+/**
+ * Single source of truth for EVERY numeric indicator across Inicio, Datos, Entrenamientos, Análisis and Más.
+ */
+export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats {
+  const sortedMatches = [...state.matches].sort((a, b) => {
+    const ka = `${a.dateIso}T${a.timeHm}`;
+    const kb = `${b.dateIso}T${b.timeHm}`;
+    return kb.localeCompare(ka);
+  });
+
+  const matchesPlayed = sortedMatches.length;
+  const wins = sortedMatches.filter((m) => m.result === 'win').length;
+  const losses = matchesPlayed - wins;
+  const winRatePct = matchesPlayed > 0 ? Math.round((wins / matchesPlayed) * 100) : 0;
+
+  const totalDelta = sortedMatches.reduce((acc, m) => acc + (Number.isFinite(m.levelDelta) ? m.levelDelta : 0), 0);
+  const currentLevel = Math.round((SETMIO_PLAYER_PERSONA.baseLevel + totalDelta) * 100) / 100;
+  const recentDelta = Math.round(totalDelta * 100) / 100;
+  const recentDeltaFormatted = `${recentDelta >= 0 ? '+' : ''}${formatLevelEs(recentDelta)}`;
+
+  // Streak strictly from newest chronological matches
+  let currentStreakType: 'win' | 'loss' | 'none' = 'none';
+  let currentStreakCount = 0;
+  if (sortedMatches.length > 0) {
+    currentStreakType = sortedMatches[0].result;
+    for (const m of sortedMatches) {
+      if (m.result === currentStreakType) currentStreakCount += 1;
+      else break;
+    }
+  }
+  const currentStreakLabel =
+    currentStreakType === 'win'
+      ? `${currentStreakCount} ${currentStreakCount === 1 ? 'victoria' : 'victorias'}`
+      : currentStreakType === 'loss'
+      ? `${currentStreakCount} ${currentStreakCount === 1 ? 'derrota' : 'derrotas'}`
+      : 'Sin racha';
+
+  // Trainings & attendance strictly derived from past/closed trainings (completed + missed)
+  const trainingsTotal = state.trainings.length;
+  const trainingsCompleted = state.trainings.filter((t) => t.status === 'completed').length;
+  const trainingsScheduled = state.trainings.filter((t) => t.status === 'scheduled').length;
+  const trainingsMissed = state.trainings.filter((t) => t.status === 'missed').length;
+  const closedTrainings = trainingsCompleted + trainingsMissed;
+  const attendancePct =
+    closedTrainings > 0 ? Math.round((trainingsCompleted / closedTrainings) * 100) : 0;
+
+  const matchMinutes = sortedMatches.reduce((acc, m) => acc + m.durationMinutes, 0);
+  const trainingMinutes = state.trainings
+    .filter((t) => t.status === 'completed')
+    .reduce((acc, t) => acc + t.durationMinutes, 0);
+  const hoursOnCourt = Math.round(((matchMinutes + trainingMinutes) / 60) * 10) / 10;
+
+  const avgWinners =
+    matchesPlayed > 0
+      ? Math.round((sortedMatches.reduce((a, m) => a + m.winners, 0) / matchesPlayed) * 10) / 10
+      : 0;
+  const avgErrors =
+    matchesPlayed > 0
+      ? Math.round((sortedMatches.reduce((a, m) => a + m.unforcedErrors, 0) / matchesPlayed) * 10) / 10
+      : 0;
+  const gpWon = sortedMatches.reduce((a, m) => a + m.goldenPointsWon, 0);
+  const gpTotal = sortedMatches.reduce((a, m) => a + m.goldenPointsTotal, 0);
+  const goldenPointPct = gpTotal > 0 ? Math.round((gpWon / gpTotal) * 100) : 0;
+
+  // Completed in recent 7-day window (relative to latest match/training anchor so demo stays realistic)
+  const upcomingTraining =
+    [...state.trainings]
+      .filter((t) => t.status === 'scheduled')
+      .sort((a, b) => `${a.dateIso}T${a.timeHm}`.localeCompare(`${b.dateIso}T${b.timeHm}`))[0] ||
+    null;
+  const completedThisWeek = state.trainings.filter(
+    (t) => t.status === 'completed' && t.dateIso >= '2026-12-15'
+  ).length;
+
+  // Partner stats strictly derived from matches
+  const partnerMap = new Map<string, { matches: number; wins: number }>();
+  for (const m of sortedMatches) {
+    const prev = partnerMap.get(m.partnerName) || { matches: 0, wins: 0 };
+    partnerMap.set(m.partnerName, {
+      matches: prev.matches + 1,
+      wins: prev.wins + (m.result === 'win' ? 1 : 0),
+    });
+  }
+  const partnerStats = Array.from(partnerMap.entries())
+    .map(([partnerName, agg]) => {
+      const matchedPartner = state.partners.find((p) => p.name === partnerName);
+      return {
+        partnerName,
+        partnerId: matchedPartner?.id ?? null,
+        matches: agg.matches,
+        wins: agg.wins,
+        winRatePct: agg.matches > 0 ? Math.round((agg.wins / agg.matches) * 100) : 0,
+      };
+    })
+    .sort((a, b) => b.matches - a.matches || b.winRatePct - a.winRatePct);
+
+  // Evolution timeline by month strictly derived from matches
+  const chronological = [...sortedMatches].reverse();
+  let running = SETMIO_PLAYER_PERSONA.baseLevel;
+  const monthAgg = new Map<string, { level: number; wins: number; losses: number }>();
+  const monthLabels: Record<string, string> = {
+    '09': 'Sep',
+    '10': 'Oct',
+    '11': 'Nov',
+    '12': 'Dic',
+  };
+  for (const m of chronological) {
+    running = Math.round((running + m.levelDelta) * 100) / 100;
+    const key = m.dateIso.slice(5, 7);
+    const label = monthLabels[key] || m.dateIso.slice(5, 7);
+    const prev = monthAgg.get(label) || { level: running, wins: 0, losses: 0 };
+    monthAgg.set(label, {
+      level: running,
+      wins: prev.wins + (m.result === 'win' ? 1 : 0),
+      losses: prev.losses + (m.result === 'loss' ? 1 : 0),
+    });
+  }
+  const monthlyEvolution = Array.from(monthAgg.entries()).map(([month, data]) => ({
+    month,
+    ...data,
+  }));
+
+  return {
+    matchesPlayed,
+    wins,
+    losses,
+    winRatePct,
+    currentLevel,
+    levelFormatted: formatLevelEs(currentLevel),
+    recentDelta,
+    recentDeltaFormatted,
+    currentStreakLabel,
+    currentStreakCount,
+    currentStreakType,
+    trainingsTotal,
+    trainingsCompleted,
+    trainingsScheduled,
+    trainingsMissed,
+    attendancePct,
+    hoursOnCourt,
+    avgWinners,
+    avgErrors,
+    goldenPointPct,
+    completedThisWeek,
+    upcomingTraining,
+    latestMatch: sortedMatches[0] || null,
+    partnerStats,
+    monthlyEvolution,
+  };
+}
+
+/* ============================================================================
+   CANONICAL URL ROUTER (/app/...) — SURVIVES RELOAD & DIRECT ENTRY
+   ============================================================================ */
+
+export function parseSetmioPlayerLocation(pathname: string, search = ''): SetmioPlayerRoute {
+  const clean = (pathname || '/app').replace(/\/+$/, '') || '/app';
+  const params = new URLSearchParams(search || '');
+  const fromParam = params.get('from');
+
+  // Legacy player aliases cleanly mapped inside Setmio Player
+  const normalized = clean
+    .replace(/^\/app\/reservas$/, '/app/mas/reservar')
+    .replace(/^\/app\/partidos$/, '/app/datos')
+    .replace(/^\/app\/estadisticas$/, '/app/datos')
+    .replace(/^\/app\/escuela$/, '/app/entrenamientos')
+    .replace(/^\/app\/entrenador$/, '/app/analisis')
+    .replace(/^\/app\/favoritos$/, '/app/mas/amigos');
+
+  if (normalized === '/app' || normalized === '/app/inicio') {
+    return { kind: 'inicio' };
+  }
+
+  // Datos
+  if (normalized === '/app/datos') return { kind: 'datos' };
+  if (normalized === '/app/datos/buscar') return { kind: 'datos_search' };
+  if (normalized === '/app/datos/registrar') return { kind: 'datos_new' };
+  const matchMatch = normalized.match(/^\/app\/datos\/partidos\/([^/]+)$/);
+  if (matchMatch) {
+    return {
+      kind: 'match_detail',
+      id: decodeURIComponent(matchMatch[1]),
+      from:
+        fromParam === 'inicio' || fromParam === 'analisis' ? fromParam : 'datos',
+    };
+  }
+
+  // Entrenamientos
+  if (normalized === '/app/entrenamientos') return { kind: 'entrenamientos' };
+  if (normalized === '/app/entrenamientos/buscar') return { kind: 'entrenamientos_search' };
+  if (normalized === '/app/entrenamientos/nuevo') return { kind: 'entrenamientos_new' };
+  const trainMatch = normalized.match(/^\/app\/entrenamientos\/([^/]+)$/);
+  if (trainMatch) {
+    return {
+      kind: 'training_detail',
+      id: decodeURIComponent(trainMatch[1]),
+      from: fromParam === 'inicio' ? 'inicio' : 'entrenamientos',
+    };
+  }
+
+  // Análisis
+  if (normalized === '/app/analisis') return { kind: 'analisis' };
+  if (normalized === '/app/analisis/buscar') return { kind: 'analisis_search' };
+  const partnerMatch = normalized.match(/^\/app\/analisis\/parejas\/([^/]+)$/);
+  if (partnerMatch) {
+    return {
+      kind: 'partner_detail',
+      id: decodeURIComponent(partnerMatch[1]),
+      from:
+        fromParam === 'inicio' || fromParam === 'amigos' ? fromParam : 'analisis',
+    };
+  }
+  const insightMatch = normalized.match(/^\/app\/analisis\/([^/]+)$/);
+  if (insightMatch) {
+    return {
+      kind: 'insight_detail',
+      id: decodeURIComponent(insightMatch[1]),
+      from: fromParam === 'inicio' ? 'inicio' : 'analisis',
+    };
+  }
+
+  // Más & secondary pages
+  if (normalized === '/app/mas') return { kind: 'mas' };
+  if (normalized === '/app/mas/reservar') return { kind: 'reservar' };
+  if (normalized === '/app/mas/reservas') return { kind: 'mis_reservas' };
+  if (normalized === '/app/mas/amigos') return { kind: 'amigos' };
+  if (normalized === '/app/mas/torneos') return { kind: 'torneos' };
+  const torMatch = normalized.match(/^\/app\/mas\/torneos\/([^/]+)$/);
+  if (torMatch) {
+    return { kind: 'torneo_detail', id: decodeURIComponent(torMatch[1]) };
+  }
+  if (normalized === '/app/mas/perfil') return { kind: 'perfil' };
+  if (normalized === '/app/mas/notificaciones') return { kind: 'notificaciones' };
+  if (normalized === '/app/mas/ajustes') return { kind: 'ajustes' };
+
+  return { kind: 'inicio' };
+}
+
+export function buildSetmioPlayerUrl(route: SetmioPlayerRoute): string {
+  switch (route.kind) {
+    case 'inicio':
+      return '/app';
+    case 'datos':
+      return '/app/datos';
+    case 'datos_search':
+      return '/app/datos/buscar';
+    case 'datos_new':
+      return '/app/datos/registrar';
+    case 'match_detail':
+      return `/app/datos/partidos/${encodeURIComponent(route.id)}${
+        route.from && route.from !== 'datos' ? `?from=${route.from}` : ''
+      }`;
+    case 'entrenamientos':
+      return '/app/entrenamientos';
+    case 'entrenamientos_search':
+      return '/app/entrenamientos/buscar';
+    case 'entrenamientos_new':
+      return '/app/entrenamientos/nuevo';
+    case 'training_detail':
+      return `/app/entrenamientos/${encodeURIComponent(route.id)}${
+        route.from === 'inicio' ? '?from=inicio' : ''
+      }`;
+    case 'analisis':
+      return '/app/analisis';
+    case 'analisis_search':
+      return '/app/analisis/buscar';
+    case 'insight_detail':
+      return `/app/analisis/${encodeURIComponent(route.id)}${
+        route.from === 'inicio' ? '?from=inicio' : ''
+      }`;
+    case 'partner_detail':
+      return `/app/analisis/parejas/${encodeURIComponent(route.id)}${
+        route.from && route.from !== 'analisis' ? `?from=${route.from}` : ''
+      }`;
+    case 'mas':
+      return '/app/mas';
+    case 'reservar':
+      return '/app/mas/reservar';
+    case 'mis_reservas':
+      return '/app/mas/reservas';
+    case 'amigos':
+      return '/app/mas/amigos';
+    case 'torneos':
+      return '/app/mas/torneos';
+    case 'torneo_detail':
+      return `/app/mas/torneos/${encodeURIComponent(route.id)}`;
+    case 'perfil':
+      return '/app/mas/perfil';
+    case 'notificaciones':
+      return '/app/mas/notificaciones';
+    case 'ajustes':
+      return '/app/mas/ajustes';
+  }
+}
+
+export function getPrimaryTabForRoute(route: SetmioPlayerRoute): SetmioPlayerPrimaryTab {
+  switch (route.kind) {
+    case 'inicio':
+      return 'inicio';
+    case 'datos':
+    case 'datos_search':
+    case 'datos_new':
+    case 'match_detail':
+      return 'datos';
+    case 'entrenamientos':
+    case 'entrenamientos_search':
+    case 'entrenamientos_new':
+    case 'training_detail':
+      return 'entrenamientos';
+    case 'analisis':
+    case 'analisis_search':
+    case 'insight_detail':
+    case 'partner_detail':
+      return 'analisis';
+    default:
+      return 'mas';
+  }
+}
+
+export function isPrincipalPlayerRoute(route: SetmioPlayerRoute): boolean {
+  return (
+    route.kind === 'inicio' ||
+    route.kind === 'datos' ||
+    route.kind === 'entrenamientos' ||
+    route.kind === 'analisis' ||
+    route.kind === 'mas'
+  );
+}

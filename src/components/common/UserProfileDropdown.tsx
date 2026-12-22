@@ -103,6 +103,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
   const isClubAdminVariant = variant === 'admin' && currentTenant?.type === 'PADEL_CLUB';
   const isWhiteLabelClubPlayer = variant === 'player' && isWhiteLabelPlayerPreview;
+  const isStandaloneSetmioPlayer = variant === 'player' && !isWhiteLabelPlayerPreview;
   const isClubScopedLang = isClubAdminVariant || isWhiteLabelClubPlayer;
   const activeMenuLang = isClubScopedLang ? adminLanguage : language;
   const availableLanguages = isClubScopedLang
@@ -217,7 +218,11 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
       onOpenProfileModal();
     } else if (variant === 'player') {
       if (typeof window !== 'undefined') {
-        window.history.pushState(null, '', '/jugador/perfil');
+        window.history.pushState(
+          null,
+          '',
+          isWhiteLabelPlayerPreview ? '/jugador/perfil' : '/app/mas/perfil'
+        );
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
     }
@@ -228,11 +233,19 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     logoutOrExitDemo();
   };
 
-  const displayUserName = isClubAdminVariant
+  const displayUserName = isStandaloneSetmioPlayer
+    ? currentUser.name.split(' (')[0].trim()
+    : isClubAdminVariant
     ? formatAdminUserDisplayName(currentUser.name, currentUser.role, adminLanguage)
     : variant === 'coach' && currentTenant?.type === 'PADEL_CLUB'
     ? formatAdminUserDisplayName(currentUser.name, currentUser.role, 'es')
     : currentUser.name;
+
+  const displayUserSubtitle = isStandaloneSetmioPlayer
+    ? 'carlos.mendez@setmio.app'
+    : variant === 'admin' && currentTenant?.shortName
+    ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || (isClubAdminVariant ? adminT(adminLanguage, 'role.fallbackAdmin') : 'Admin')}`
+    : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`;
 
   const userInitials = currentUser.name
     .split(' ')
@@ -309,9 +322,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 {displayUserName}
               </div>
               <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                {variant === 'admin' && currentTenant?.shortName
-                  ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || (isClubAdminVariant ? adminT(adminLanguage, 'role.fallbackAdmin') : 'Admin')}`
-                  : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
+                {displayUserSubtitle}
               </div>
             </div>
           </div>
@@ -537,9 +548,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                       {displayUserName}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                      {variant === 'admin' && currentTenant?.shortName
-                        ? `${currentTenant.shortName} · ${isReceptionRole ? (isClubAdminVariant ? adminT(adminLanguage, 'demoRole.club-reception') : 'Recepción') : currentUser.email || (isClubAdminVariant ? adminT(adminLanguage, 'role.fallbackAdmin') : 'Admin')}`
-                        : currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
+                      {displayUserSubtitle}
                     </div>
                   </div>
                 </div>

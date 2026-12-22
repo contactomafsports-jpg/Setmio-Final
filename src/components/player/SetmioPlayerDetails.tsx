@@ -1,0 +1,1638 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronRight,
+  Copy,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  Trophy,
+  Dumbbell,
+  Sparkles,
+  Calendar,
+  MapPin,
+  Users,
+  Sun,
+  Moon,
+  Bell,
+} from 'lucide-react';
+import {
+  AVAILABLE_MULTI_CLUB_SLOTS,
+  DerivedPlayerStats,
+  PlayerAvailableSlot,
+  PlayerInsightItem,
+  PlayerMatchItem,
+  PlayerPartnerItem,
+  PlayerTournamentItem,
+  PlayerTrainingItem,
+  SETMIO_PLAYER_PERSONA,
+  SetmioPlayerRoute,
+  SetmioPlayerState,
+  formatDecimalEs,
+  formatLevelEs,
+  formatLongDateEs,
+  formatShortDateEs,
+} from './setmioPlayerStore';
+import {
+  PlayerAvatar,
+  SP_BTN_PRIMARY,
+  SP_BTN_SECONDARY,
+  SP_CARD,
+  SP_CHIP_ACTIVE,
+  SP_CHIP_BASE,
+  SP_CHIP_INACTIVE,
+  SP_DIVIDER_LIST,
+} from './SetmioPlayerViews';
+
+const SP_INPUT =
+  'w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:focus:ring-[#B7F229] transition-colors';
+
+interface DetailMenuAction {
+  id: string;
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  danger?: boolean;
+  onClick: () => void;
+}
+
+/**
+ * Unboxed executive detail header matching admin club's centered-media-above-title pattern.
+ * Menu button "⋯ Más" ALWAYS renders visible text alongside the icon.
+ */
+const DetailHeaderCentered: React.FC<{
+  title: string;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  imageUrl?: string;
+  fallbackIcon?: React.ComponentType<{ className?: string }>;
+  avatarInitials?: string;
+  metaLine: string;
+  secondaryMetaLine?: string;
+  primaryAction?: { label: string; icon?: React.ComponentType<{ className?: string }>; onClick: () => void };
+  secondaryAction?: { label: string; icon?: React.ComponentType<{ className?: string }>; onClick: () => void };
+  menuItems?: DetailMenuAction[];
+}> = ({
+  title,
+  titleRef,
+  imageUrl,
+  fallbackIcon: FallbackIcon = Trophy,
+  avatarInitials,
+  metaLine,
+  secondaryMetaLine,
+  primaryAction,
+  secondaryAction,
+  menuItems = [],
+}) => {
+  const [imgErr, setImgErr] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setImgErr(false);
+  }, [imageUrl]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onOut = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOut);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOut);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  return (
+    <header className="w-full pt-1 pb-2 flex flex-col items-center text-center">
+      {/* Centered media directly above title, zero outer container */}
+      {avatarInitials && !imageUrl ? (
+        <div className="w-24 h-24 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
+          <span className="text-2xl font-extrabold text-[#B7F229] select-none">
+            {avatarInitials}
+          </span>
+        </div>
+      ) : (
+        <div
+          className={`overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0 ${
+            avatarInitials ? 'w-24 h-24 rounded-full' : 'w-28 h-20 sm:w-36 sm:h-24 rounded-[20px]'
+          }`}
+        >
+          {imageUrl && !imgErr ? (
+            <img
+              src={imageUrl}
+              alt={title}
+              referrerPolicy="no-referrer"
+              onError={() => setImgErr(true)}
+              className="w-full h-full object-cover block"
+            />
+          ) : (
+            <FallbackIcon className="w-8 h-8 text-[#B7F229]/75" />
+          )}
+        </div>
+      )}
+
+      <h1
+        ref={titleRef}
+        className="mt-4 text-[22px] sm:text-[26px] leading-[1.2] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center text-balance max-w-2xl"
+      >
+        {title}
+      </h1>
+
+      <p className="mt-1.5 text-[13px] sm:text-sm font-semibold text-[#0B1A2D]/85 dark:text-slate-200 leading-snug max-w-xl">
+        {metaLine}
+      </p>
+      {secondaryMetaLine && (
+        <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 leading-snug max-w-xl">
+          {secondaryMetaLine}
+        </p>
+      )}
+
+      {(primaryAction || secondaryAction || menuItems.length > 0) && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 w-full">
+          {primaryAction && (
+            <button
+              type="button"
+              onClick={primaryAction.onClick}
+              className={SP_BTN_PRIMARY}
+            >
+              {primaryAction.icon && <primaryAction.icon className="w-4 h-4 shrink-0" />}
+              <span>{primaryAction.label}</span>
+            </button>
+          )}
+          {secondaryAction && (
+            <button
+              type="button"
+              onClick={secondaryAction.onClick}
+              className={SP_BTN_SECONDARY}
+            >
+              {secondaryAction.icon && <secondaryAction.icon className="w-4 h-4 shrink-0" />}
+              <span>{secondaryAction.label}</span>
+            </button>
+          )}
+          {menuItems.length > 0 && (
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                className={SP_BTN_SECONDARY}
+              >
+                <MoreHorizontal className="w-4 h-4 shrink-0" />
+                <span>Más</span>
+              </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-2 w-52 rounded-[18px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-50 text-left"
+                >
+                  {menuItems.map((item) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          item.onClick();
+                        }}
+                        className={`w-full min-h-[42px] px-3 py-2 rounded-[12px] text-xs font-bold flex items-center gap-2.5 transition cursor-pointer ${
+                          item.danger
+                            ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
+                            : 'text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
+                        }`}
+                      >
+                        {ItemIcon && <ItemIcon className="w-4 h-4 shrink-0" />}
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </header>
+  );
+};
+
+/* ============================================================================
+   DETAIL VIEWS (NO OUTER CONTAINER AROUND HEADER)
+   ============================================================================ */
+
+export const MatchDetailView: React.FC<{
+  match: PlayerMatchItem;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onBack: () => void;
+  onDuplicate: (m: PlayerMatchItem) => void;
+  onDelete: (id: string) => void;
+  onShare: (text: string) => void;
+}> = ({ match, titleRef, onDuplicate, onDelete, onShare }) => {
+  const gpPct =
+    match.goldenPointsTotal > 0
+      ? Math.round((match.goldenPointsWon / match.goldenPointsTotal) * 100)
+      : 0;
+
+  return (
+    <div className="space-y-6 pb-10">
+      <DetailHeaderCentered
+        title={`Con ${match.partnerName} vs ${match.opponents}`}
+        titleRef={titleRef}
+        imageUrl={match.imageUrl}
+        fallbackIcon={Trophy}
+        metaLine={`${match.result === 'win' ? 'Victoria' : 'Derrota'} · ${match.score} · ${match.levelDelta >= 0 ? '+' : ''}${formatLevelEs(match.levelDelta)}`}
+        secondaryMetaLine={`${formatLongDateEs(match.dateIso)} · ${match.timeHm} · ${match.clubName}`}
+        primaryAction={{
+          label: 'Repetir partido',
+          icon: RotateCcw,
+          onClick: () => onDuplicate(match),
+        }}
+        menuItems={[
+          {
+            id: 'share',
+            label: 'Copiar resumen',
+            icon: Copy,
+            onClick: () =>
+              onShare(
+                `${match.result === 'win' ? 'Victoria' : 'Derrota'} ${match.score} · Con ${match.partnerName} vs ${match.opponents} (${match.clubName})`
+              ),
+          },
+          {
+            id: 'delete',
+            label: 'Eliminar partido',
+            icon: Trash2,
+            danger: true,
+            onClick: () => onDelete(match.id),
+          },
+        ]}
+      />
+
+      <section className={`${SP_CARD} p-5 grid grid-cols-2 sm:grid-cols-4 gap-4`}>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Winners</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {match.winners}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Errores</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {match.unforcedErrors}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Punto de oro</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {gpPct}%
+          </div>
+          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+            {match.goldenPointsWon} / {match.goldenPointsTotal}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Duración</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {match.durationMinutes} min
+          </div>
+        </div>
+      </section>
+
+      <section className={SP_DIVIDER_LIST}>
+        <div className="p-4 flex items-center justify-between gap-3 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Club</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white text-right">
+            {match.clubName}
+          </span>
+        </div>
+        <div className="p-4 flex items-center justify-between gap-3 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Pista</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white text-right">
+            {match.courtLabel} · {match.surface}
+          </span>
+        </div>
+        <div className="p-4 flex items-center justify-between gap-3 text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Modalidad</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white text-right">
+            {match.format}
+          </span>
+        </div>
+      </section>
+
+      {match.notes && (
+        <section className={`${SP_CARD} p-5 space-y-1.5`}>
+          <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">Notas</h2>
+          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+            {match.notes}
+          </p>
+        </section>
+      )}
+    </div>
+  );
+};
+
+export const TrainingDetailView: React.FC<{
+  training: PlayerTrainingItem;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onToggleStatus: (id: string) => void;
+  onToggleDrill: (trainingId: string, drillId: string) => void;
+  onDelete: (id: string) => void;
+  onShare: (text: string) => void;
+}> = ({ training, titleRef, onToggleStatus, onToggleDrill, onDelete, onShare }) => {
+  const doneCount = training.drills.filter((d) => d.done).length;
+  const statusLabel =
+    training.status === 'completed'
+      ? 'Completada'
+      : training.status === 'scheduled'
+      ? 'Programada'
+      : 'Ausente';
+
+  return (
+    <div className="space-y-6 pb-10">
+      <DetailHeaderCentered
+        title={training.title}
+        titleRef={titleRef}
+        imageUrl={training.imageUrl}
+        fallbackIcon={Dumbbell}
+        metaLine={`${statusLabel} · ${training.focus} · ${training.durationMinutes} min`}
+        secondaryMetaLine={`${formatLongDateEs(training.dateIso)} · ${training.timeHm} · ${training.clubName}`}
+        primaryAction={{
+          label: training.status === 'completed' ? 'Marcar pendiente' : 'Completar sesión',
+          icon: Check,
+          onClick: () => onToggleStatus(training.id),
+        }}
+        menuItems={[
+          {
+            id: 'copy',
+            label: 'Copiar ficha',
+            icon: Copy,
+            onClick: () =>
+              onShare(`${training.title} · ${training.clubName} (${formatShortDateEs(training.dateIso)} ${training.timeHm})`),
+          },
+          {
+            id: 'delete',
+            label: 'Eliminar sesión',
+            icon: Trash2,
+            danger: true,
+            onClick: () => onDelete(training.id),
+          },
+        ]}
+      />
+
+      <section className={SP_DIVIDER_LIST}>
+        <div className="p-4 flex items-center justify-between text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Entrenador</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white">{training.coachName}</span>
+        </div>
+        <div className="p-4 flex items-center justify-between text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Lugar</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white">
+            {training.clubName} · {training.courtLabel}
+          </span>
+        </div>
+        <div className="p-4 flex items-center justify-between text-sm">
+          <span className="text-[#64748B] dark:text-slate-400">Intensidad</span>
+          <span className="font-bold text-[#0B1A2D] dark:text-white">{training.intensity}</span>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Bloques de trabajo
+          </h2>
+          <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+            {doneCount} / {training.drills.length}
+          </span>
+        </div>
+        <div className={SP_DIVIDER_LIST}>
+          {training.drills.map((drill) => (
+            <button
+              key={drill.id}
+              type="button"
+              onClick={() => onToggleDrill(training.id, drill.id)}
+              className="w-full p-4 flex items-center gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+            >
+              <span
+                className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition ${
+                  drill.done
+                    ? 'bg-[#7C3AED] border-[#7C3AED] dark:bg-[#B7F229] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
+                    : 'border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                {drill.done && <Check className="w-3.5 h-3.5" />}
+              </span>
+              <span
+                className={`text-sm font-medium ${
+                  drill.done
+                    ? 'line-through text-[#64748B] dark:text-slate-400'
+                    : 'text-[#0B1A2D] dark:text-white'
+                }`}
+              >
+                {drill.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {training.notes && (
+        <section className={`${SP_CARD} p-5 space-y-1.5`}>
+          <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">Observaciones</h2>
+          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+            {training.notes}
+          </p>
+        </section>
+      )}
+    </div>
+  );
+};
+
+export const InsightDetailView: React.FC<{
+  insight: PlayerInsightItem;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onOpenTraining: (id: string) => void;
+  onShare: (text: string) => void;
+}> = ({ insight, titleRef, onOpenTraining, onShare }) => (
+  <div className="space-y-6 pb-10">
+    <DetailHeaderCentered
+      title={insight.title}
+      titleRef={titleRef}
+      imageUrl={insight.imageUrl}
+      fallbackIcon={Sparkles}
+      metaLine={`${insight.impactLabel} · ${insight.category}`}
+      secondaryMetaLine={`${insight.metricLabel}: ${insight.metricValue}`}
+      primaryAction={
+        insight.recommendedTrainingId
+          ? {
+              label: 'Abrir entreno',
+              icon: Dumbbell,
+              onClick: () => onOpenTraining(insight.recommendedTrainingId!),
+            }
+          : undefined
+      }
+      menuItems={[
+        {
+          id: 'copy',
+          label: 'Copiar insight',
+          icon: Copy,
+          onClick: () => onShare(`${insight.title} — ${insight.summary}`),
+        },
+      ]}
+    />
+
+    <section className={`${SP_CARD} p-5 space-y-2`}>
+      <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">Lectura completa</h2>
+      <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+        {insight.detail}
+      </p>
+    </section>
+
+    <section className="space-y-2.5">
+      <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+        Pasos recomendados
+      </h2>
+      <div className={SP_DIVIDER_LIST}>
+        {insight.actionItems.map((step, i) => (
+          <div key={i} className="p-4 flex items-start gap-3 text-sm text-[#0B1A2D] dark:text-slate-100">
+            <span className="w-6 h-6 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums text-[#7C3AED] dark:text-[#B7F229]">
+              {i + 1}
+            </span>
+            <span className="leading-relaxed">{step}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+);
+
+export const PartnerDetailView: React.FC<{
+  partner: PlayerPartnerItem;
+  matchesTogether: PlayerMatchItem[];
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onInvite: () => void;
+  onOpenMatch: (id: string) => void;
+}> = ({ partner, matchesTogether, titleRef, onInvite, onOpenMatch }) => {
+  const wins = matchesTogether.filter((m) => m.result === 'win').length;
+  const pct = matchesTogether.length > 0 ? Math.round((wins / matchesTogether.length) * 100) : 0;
+
+  return (
+    <div className="space-y-6 pb-10">
+      <DetailHeaderCentered
+        title={partner.name}
+        titleRef={titleRef}
+        avatarInitials={partner.initials}
+        metaLine={`Nivel ${formatLevelEs(partner.level)} · ${partner.preferredSide} · ${partner.status}`}
+        secondaryMetaLine={`${partner.usualClub} · ${partner.city}`}
+        primaryAction={{
+          label: 'Proponer partido',
+          icon: Calendar,
+          onClick: onInvite,
+        }}
+        menuItems={[
+          {
+            id: 'invite-copy',
+            label: 'Copiar contacto',
+            icon: Copy,
+            onClick: onInvite,
+          },
+        ]}
+      />
+
+      <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-4`}>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Juntos</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {matchesTogether.length}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Victorias</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {wins}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Efectividad</div>
+          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+            {pct}%
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-2.5">
+        <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Historial juntos
+        </h2>
+        {matchesTogether.length === 0 ? (
+          <div className={`${SP_CARD} p-6 text-center text-xs text-[#64748B] dark:text-slate-400`}>
+            Aún no hay partidos registrados con {partner.name}.
+          </div>
+        ) : (
+          <div className={SP_DIVIDER_LIST}>
+            {matchesTogether.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onOpenMatch(m.id)}
+                className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {m.result === 'win' ? 'Victoria' : 'Derrota'} · {formatShortDateEs(m.dateIso)} · {m.score}
+                  </div>
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 truncate">
+                    vs {m.opponents}
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};
+
+export const TournamentDetailView: React.FC<{
+  tournament: PlayerTournamentItem;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onToggleEnroll: (id: string) => void;
+}> = ({ tournament, titleRef, onToggleEnroll }) => (
+  <div className="space-y-6 pb-10">
+    <DetailHeaderCentered
+      title={tournament.title}
+      titleRef={titleRef}
+      imageUrl={tournament.imageUrl}
+      fallbackIcon={Trophy}
+      metaLine={`${tournament.status} · ${tournament.category}`}
+      secondaryMetaLine={`${tournament.dateLabel} · ${tournament.clubName}`}
+      primaryAction={
+        tournament.status !== 'Finalizado'
+          ? {
+              label: tournament.status === 'Inscrito' ? 'Cancelar inscripción' : 'Inscribirme',
+              icon: Check,
+              onClick: () => onToggleEnroll(tournament.id),
+            }
+          : undefined
+      }
+    />
+
+    <section className={SP_DIVIDER_LIST}>
+      <div className="p-4 flex items-center justify-between text-sm">
+        <span className="text-[#64748B] dark:text-slate-400">Pareja</span>
+        <span className="font-bold text-[#0B1A2D] dark:text-white">{tournament.partnerName}</span>
+      </div>
+      <div className="p-4 flex items-center justify-between text-sm">
+        <span className="text-[#64748B] dark:text-slate-400">Formato</span>
+        <span className="font-bold text-[#0B1A2D] dark:text-white">{tournament.format}</span>
+      </div>
+      <div className="p-4 flex items-center justify-between text-sm">
+        <span className="text-[#64748B] dark:text-slate-400">Inscripción</span>
+        <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+          {formatDecimalEs(tournament.entryFee, 2)} €
+        </span>
+      </div>
+    </section>
+
+    <section className={`${SP_CARD} p-5 space-y-1.5`}>
+      <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">Información</h2>
+      <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+        {tournament.notes}
+      </p>
+    </section>
+  </div>
+);
+
+/* ============================================================================
+   SEARCH FORM PAGES (opened by the search icon button on lists)
+   ============================================================================ */
+
+export const DatosSearchFormPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onNavigate: (r: SetmioPlayerRoute) => void;
+}> = ({ state, titleRef, onNavigate }) => {
+  const [query, setQuery] = useState('');
+  const [resultFilter, setResultFilter] = useState<'all' | 'win' | 'loss'>('all');
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.matches.filter((m) => {
+      if (resultFilter !== 'all' && m.result !== resultFilter) return false;
+      if (!q) return true;
+      return `${m.partnerName} ${m.opponents} ${m.clubName} ${m.score} ${m.format}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [state.matches, query, resultFilter]);
+
+  return (
+    <div className="space-y-5 pb-10">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Buscar partidos
+      </h1>
+
+      <form
+        onSubmit={(e) => e.preventDefault()}
+        className={`${SP_CARD} p-4 sm:p-5 space-y-4`}
+      >
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            autoFocus
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Pareja, rival, club o marcador..."
+            className={`${SP_INPUT} pl-10`}
+          />
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {(
+            [
+              { id: 'all', label: 'Todos' },
+              { id: 'win', label: 'Victorias' },
+              { id: 'loss', label: 'Derrotas' },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setResultFilter(f.id)}
+              className={`${SP_CHIP_BASE} ${resultFilter === f.id ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </form>
+
+      <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums px-1">
+        {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+      </div>
+
+      {results.length === 0 ? (
+        <div className={`${SP_CARD} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
+          Sin coincidencias para «{query}».
+        </div>
+      ) : (
+        <div className={SP_DIVIDER_LIST}>
+          {results.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onNavigate({ kind: 'match_detail', id: m.id, from: 'datos' })}
+              className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+            >
+              <div className="min-w-0">
+                <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {m.result === 'win' ? 'Victoria' : 'Derrota'} · {formatShortDateEs(m.dateIso)} · {m.score}
+                </div>
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 truncate">
+                  Con {m.partnerName} vs {m.opponents}
+                </div>
+                <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                  {m.clubName}
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const TrainingsSearchFormPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onNavigate: (r: SetmioPlayerRoute) => void;
+}> = ({ state, titleRef, onNavigate }) => {
+  const [query, setQuery] = useState('');
+  const [focus, setFocus] = useState<'all' | PlayerTrainingItem['focus']>('all');
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.trainings.filter((t) => {
+      if (focus !== 'all' && t.focus !== focus) return false;
+      if (!q) return true;
+      return `${t.title} ${t.coachName} ${t.clubName} ${t.focus}`.toLowerCase().includes(q);
+    });
+  }, [state.trainings, query, focus]);
+
+  return (
+    <div className="space-y-5 pb-10">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Buscar entrenamientos
+      </h1>
+
+      <form onSubmit={(e) => e.preventDefault()} className={`${SP_CARD} p-4 sm:p-5 space-y-4`}>
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            autoFocus
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Sesión, entrenador o club..."
+            className={`${SP_INPUT} pl-10`}
+          />
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {(['all', 'Técnica', 'Táctica', 'Físico', 'Remate'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFocus(f)}
+              className={`${SP_CHIP_BASE} ${focus === f ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+            >
+              {f === 'all' ? 'Todos' : f}
+            </button>
+          ))}
+        </div>
+      </form>
+
+      <div className={SP_DIVIDER_LIST}>
+        {results.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() =>
+              onNavigate({ kind: 'training_detail', id: item.id, from: 'entrenamientos' })
+            }
+            className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+          >
+            <div className="min-w-0">
+              <div className="text-xs text-[#64748B] dark:text-slate-400">
+                {item.focus} · {formatShortDateEs(item.dateIso)}, {item.timeHm}
+              </div>
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 truncate">
+                {item.title}
+              </div>
+              <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                {item.coachName} · {item.clubName}
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const AnalysisSearchFormPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onNavigate: (r: SetmioPlayerRoute) => void;
+}> = ({ state, titleRef, onNavigate }) => {
+  const [query, setQuery] = useState('');
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.insights.filter((i) =>
+      !q ? true : `${i.title} ${i.category} ${i.summary}`.toLowerCase().includes(q)
+    );
+  }, [state.insights, query]);
+
+  return (
+    <div className="space-y-5 pb-10">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Buscar en análisis
+      </h1>
+
+      <form onSubmit={(e) => e.preventDefault()} className={`${SP_CARD} p-4 sm:p-5`}>
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            autoFocus
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Fortaleza, táctica, pareja..."
+            className={`${SP_INPUT} pl-10`}
+          />
+        </div>
+      </form>
+
+      <div className={SP_DIVIDER_LIST}>
+        {results.map((ins) => (
+          <button
+            key={ins.id}
+            type="button"
+            onClick={() => onNavigate({ kind: 'insight_detail', id: ins.id, from: 'analisis' })}
+            className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+          >
+            <div className="min-w-0">
+              <div className="text-xs text-[#64748B] dark:text-slate-400">
+                {ins.impactLabel} · {ins.category}
+              </div>
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
+                {ins.title}
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   CREATE FORM PAGES
+   ============================================================================ */
+
+export const NewMatchFormPage: React.FC<{
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onSave: (match: Omit<PlayerMatchItem, 'id'>) => void;
+  onCancel: () => void;
+}> = ({ titleRef, onSave, onCancel }) => {
+  const [partnerName, setPartnerName] = useState('Diego Soto');
+  const [opponents, setOpponents] = useState('');
+  const [clubName, setClubName] = useState('Club Norte Indoor');
+  const [score, setScore] = useState('6-4, 6-3');
+  const [result, setResult] = useState<'win' | 'loss'>('win');
+  const [format, setFormat] = useState<PlayerMatchItem['format']>('Competitivo');
+  const [notes, setNotes] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      dateIso: '2026-12-22',
+      timeHm: '19:30',
+      clubName: clubName.trim() || 'Club Norte Indoor',
+      courtLabel: 'Pista 1',
+      surface: 'Indoor Cristal',
+      format,
+      partnerName: partnerName.trim() || 'Diego Soto',
+      opponents: opponents.trim() || 'Rivales locales',
+      score: score.trim() || '6-4, 6-3',
+      result,
+      levelDelta: result === 'win' ? 0.03 : -0.02,
+      durationMinutes: 90,
+      unforcedErrors: result === 'win' ? 8 : 13,
+      winners: result === 'win' ? 14 : 10,
+      goldenPointsWon: result === 'win' ? 4 : 2,
+      goldenPointsTotal: 6,
+      imageUrl: '/media/player-court.jpg',
+      notes: notes.trim() || undefined,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5 pb-10">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Registrar partido
+      </h1>
+
+      <section className={`${SP_CARD} p-5 space-y-4`}>
+        <div className="grid grid-cols-2 gap-2">
+          {(['win', 'loss'] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setResult(r)}
+              className={`min-h-[44px] rounded-full border text-sm font-bold transition cursor-pointer ${
+                result === r
+                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+              }`}
+            >
+              {r === 'win' ? 'Victoria' : 'Derrota'}
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Pareja
+          </label>
+          <input
+            type="text"
+            value={partnerName}
+            onChange={(e) => setPartnerName(e.target.value)}
+            className={SP_INPUT}
+            required
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Rivales
+          </label>
+          <input
+            type="text"
+            value={opponents}
+            onChange={(e) => setOpponents(e.target.value)}
+            placeholder="Ej. M. López / R. Díaz"
+            className={SP_INPUT}
+            required
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Marcador
+            </label>
+            <input
+              type="text"
+              value={score}
+              onChange={(e) => setScore(e.target.value)}
+              className={SP_INPUT}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Club
+            </label>
+            <input
+              type="text"
+              value={clubName}
+              onChange={(e) => setClubName(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Modalidad
+          </label>
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {(['Competitivo', 'Amistoso', 'Torneo'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFormat(f)}
+                className={`${SP_CHIP_BASE} ${format === f ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Notas (opcional)
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            placeholder="Sensaciones, golpes clave..."
+            className={`${SP_INPUT} min-h-[88px] resize-none`}
+          />
+        </div>
+      </section>
+
+      <div className="flex items-center justify-end gap-2.5">
+        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
+          Cancelar
+        </button>
+        <button type="submit" className={SP_BTN_PRIMARY}>
+          Guardar partido
+        </button>
+      </div>
+    </form>
+  );
+};
+
+export const NewTrainingFormPage: React.FC<{
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onSave: (training: Omit<PlayerTrainingItem, 'id'>) => void;
+  onCancel: () => void;
+}> = ({ titleRef, onSave, onCancel }) => {
+  const [title, setTitle] = useState('');
+  const [focus, setFocus] = useState<PlayerTrainingItem['focus']>('Táctica');
+  const [coachName, setCoachName] = useState('Laura Domínguez');
+  const [clubName, setClubName] = useState('Club Norte Indoor');
+  const [dateIso, setDateIso] = useState('2026-12-28');
+  const [timeHm, setTimeHm] = useState('18:30');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      title: title.trim() || `Sesión de ${focus.toLowerCase()}`,
+      focus,
+      coachName: coachName.trim() || 'Laura Domínguez',
+      clubName: clubName.trim() || 'Club Norte Indoor',
+      courtLabel: 'Pista 2',
+      dateIso,
+      timeHm,
+      durationMinutes: 60,
+      status: 'scheduled',
+      intensity: 'Media',
+      imageUrl: '/media/cap-coach-session.jpg',
+      drills: [
+        { id: `d-${Date.now()}-1`, label: 'Calentamiento y movilidad (10 min)', done: false },
+        { id: `d-${Date.now()}-2`, label: `Bloque principal de ${focus.toLowerCase()} (35 min)`, done: false },
+        { id: `d-${Date.now()}-3`, label: 'Puntos condicionados (15 min)', done: false },
+      ],
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5 pb-10">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Nuevo entrenamiento
+      </h1>
+
+      <section className={`${SP_CARD} p-5 space-y-4`}>
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Título de la sesión
+          </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ej. Globo defensivo y transición"
+            className={SP_INPUT}
+            required
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+            Enfoque
+          </label>
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {(['Técnica', 'Táctica', 'Físico', 'Remate'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFocus(f)}
+                className={`${SP_CHIP_BASE} ${focus === f ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Fecha
+            </label>
+            <input
+              type="date"
+              value={dateIso}
+              onChange={(e) => setDateIso(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Hora
+            </label>
+            <input
+              type="time"
+              value={timeHm}
+              onChange={(e) => setTimeHm(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Entrenador
+            </label>
+            <input
+              type="text"
+              value={coachName}
+              onChange={(e) => setCoachName(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Club
+            </label>
+            <input
+              type="text"
+              value={clubName}
+              onChange={(e) => setClubName(e.target.value)}
+              className={SP_INPUT}
+            />
+          </div>
+        </div>
+      </section>
+
+      <div className="flex items-center justify-end gap-2.5">
+        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
+          Cancelar
+        </button>
+        <button type="submit" className={SP_BTN_PRIMARY}>
+          Programar sesión
+        </button>
+      </div>
+    </form>
+  );
+};
+
+/* ============================================================================
+   SECONDARY PAGES UNDER "MÁS"
+   ============================================================================ */
+
+export const ReserveCourtSecondaryPage: React.FC<{
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onReserve: (slot: PlayerAvailableSlot) => void;
+}> = ({ titleRef, onReserve }) => (
+  <div className="space-y-5 pb-10">
+    <div className="space-y-1">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Reservar pista
+      </h1>
+      <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+        Disponibilidad secundaria en clubes asociados.
+      </p>
+    </div>
+
+    <div className={SP_DIVIDER_LIST}>
+      {AVAILABLE_MULTI_CLUB_SLOTS.map((slot) => (
+        <div
+          key={slot.id}
+          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="min-w-0 space-y-1">
+            <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
+              {slot.clubName}
+            </div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">
+              {slot.courtLabel} · {slot.surface} · {slot.city}
+            </div>
+            <div className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
+              {formatShortDateEs(slot.dateIso)}, {slot.timeHm} · {slot.durationMinutes} min · {formatDecimalEs(slot.priceTotal, 2)} €
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onReserve(slot)}
+            className={`${SP_BTN_SECONDARY} self-start sm:self-auto`}
+          >
+            Reservar
+          </button>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+export const MyReservationsPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onCancelReservation: (id: string) => void;
+  onGoReserve: () => void;
+}> = ({ state, titleRef, onCancelReservation, onGoReserve }) => (
+  <div className="space-y-5 pb-10">
+    <div className="flex items-center justify-between gap-3">
+      <h1
+        ref={titleRef}
+        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+      >
+        Mis reservas
+      </h1>
+      <button type="button" onClick={onGoReserve} className={SP_BTN_SECONDARY}>
+        Buscar pista
+      </button>
+    </div>
+
+    {state.reservations.length === 0 ? (
+      <div className={`${SP_CARD} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
+        No tienes reservas registradas.
+      </div>
+    ) : (
+      <div className={SP_DIVIDER_LIST}>
+        {state.reservations.map((r) => (
+          <div key={r.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                {r.status} · {formatShortDateEs(r.dateIso)}, {r.timeHm} · PIN {r.accessPin}
+              </div>
+              <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
+                {r.clubName} · {r.courtLabel}
+              </div>
+              <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                {r.city} · {r.durationMinutes} min · {formatDecimalEs(r.priceTotal, 2)} €
+              </div>
+            </div>
+            {r.status === 'Confirmada' && (
+              <button
+                type="button"
+                onClick={() => onCancelReservation(r.id)}
+                className="min-h-[38px] px-3.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition self-start sm:self-auto"
+              >
+                Cancelar
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
+export const FriendsPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onNavigate: (r: SetmioPlayerRoute) => void;
+  onAddPartner: (name: string, level: number, side: PlayerPartnerItem['preferredSide']) => void;
+  onInvite: (name: string) => void;
+}> = ({ state, titleRef, onNavigate, onAddPartner, onInvite }) => {
+  const [name, setName] = useState('');
+  const [side, setSide] = useState<PlayerPartnerItem['preferredSide']>('Drive');
+  const [showAdd, setShowAdd] = useState(false);
+
+  return (
+    <div className="space-y-5 pb-10">
+      <div className="flex items-center justify-between gap-3">
+        <h1
+          ref={titleRef}
+          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+        >
+          Amigos y parejas
+        </h1>
+        <button
+          type="button"
+          onClick={() => setShowAdd((p) => !p)}
+          className={SP_BTN_PRIMARY}
+        >
+          <Plus className="w-4 h-4" />
+          <span>Añadir</span>
+        </button>
+      </div>
+
+      {showAdd && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            onAddPartner(name.trim(), 3.8, side);
+            setName('');
+            setShowAdd(false);
+          }}
+          className={`${SP_CARD} p-4 space-y-3`}
+        >
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nombre y apellido"
+            className={SP_INPUT}
+            required
+          />
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              {(['Drive', 'Revés', 'Ambas'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSide(s)}
+                  className={`${SP_CHIP_BASE} ${side === s ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <button type="submit" className={SP_BTN_SECONDARY}>
+              Guardar
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className={SP_DIVIDER_LIST}>
+        {state.partners.map((p) => (
+          <div
+            key={p.id}
+            onClick={() => onNavigate({ kind: 'partner_detail', id: p.id, from: 'amigos' })}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onNavigate({ kind: 'partner_detail', id: p.id, from: 'amigos' });
+              }
+            }}
+            className="p-4 flex items-center justify-between gap-3 hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <PlayerAvatar name={p.name} initials={p.initials} />
+              <div className="min-w-0">
+                <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                  {p.name}
+                </div>
+                <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                  Nivel {formatLevelEs(p.level)} · {p.preferredSide} · {p.status}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInvite(p.name);
+                }}
+                className="min-h-[36px] px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer transition"
+              >
+                Invitar
+              </button>
+              <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const TournamentsPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onNavigate: (r: SetmioPlayerRoute) => void;
+}> = ({ state, titleRef, onNavigate }) => (
+  <div className="space-y-5 pb-10">
+    <h1
+      ref={titleRef}
+      className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+    >
+      Torneos
+    </h1>
+    <div className={SP_DIVIDER_LIST}>
+      {state.tournaments.map((tor) => (
+        <button
+          key={tor.id}
+          type="button"
+          onClick={() => onNavigate({ kind: 'torneo_detail', id: tor.id })}
+          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+        >
+          <div className="min-w-0 space-y-1">
+            <div className="text-xs text-[#64748B] dark:text-slate-400">
+              <span
+                className={`font-bold ${
+                  tor.status === 'Inscrito'
+                    ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                    : 'text-[#64748B] dark:text-slate-300'
+                }`}
+              >
+                {tor.status}
+              </span>
+              <span aria-hidden="true"> · </span>
+              <span>{tor.dateLabel}</span>
+            </div>
+            <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate">
+              {tor.title}
+            </div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+              {tor.clubName} · {tor.category}
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+export const PlayerProfilePage: React.FC<{
+  stats: DerivedPlayerStats;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+}> = ({ stats, titleRef }) => (
+  <div className="space-y-6 pb-10">
+    <DetailHeaderCentered
+      title={SETMIO_PLAYER_PERSONA.name}
+      titleRef={titleRef}
+      imageUrl={SETMIO_PLAYER_PERSONA.avatarUrl}
+      avatarInitials={SETMIO_PLAYER_PERSONA.initials}
+      metaLine={`${SETMIO_PLAYER_PERSONA.roleLabel} · Nivel ${stats.levelFormatted}`}
+      secondaryMetaLine={`${SETMIO_PLAYER_PERSONA.city} · En Setmio desde ${SETMIO_PLAYER_PERSONA.memberSince}`}
+    />
+
+    <section className={`${SP_CARD} p-5 grid grid-cols-3 gap-4`}>
+      <div>
+        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Partidos</div>
+        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+          {stats.matchesPlayed}
+        </div>
+      </div>
+      <div>
+        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Victorias</div>
+        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+          {stats.winRatePct}%
+        </div>
+      </div>
+      <div>
+        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">Asistencia</div>
+        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+          {stats.attendancePct}%
+        </div>
+      </div>
+    </section>
+
+    <section className={SP_DIVIDER_LIST}>
+      <div className="p-4 flex items-center justify-between text-sm">
+        <span className="text-[#64748B] dark:text-slate-400">Correo</span>
+        <span className="font-bold text-[#0B1A2D] dark:text-white">
+          {SETMIO_PLAYER_PERSONA.email}
+        </span>
+      </div>
+      <div className="p-4 flex items-center justify-between text-sm">
+        <span className="text-[#64748B] dark:text-slate-400">Teléfono</span>
+        <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+          {SETMIO_PLAYER_PERSONA.phone}
+        </span>
+      </div>
+      <div className="p-4 flex items-center justify-between text-sm">
+        <span className="text-[#64748B] dark:text-slate-400">Posición</span>
+        <span className="font-bold text-[#0B1A2D] dark:text-white">
+          {SETMIO_PLAYER_PERSONA.preferredSide} · {SETMIO_PLAYER_PERSONA.dominantHand}
+        </span>
+      </div>
+    </section>
+  </div>
+);
+
+export const PlayerSettingsPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onChangeWeeklyGoal: (n: number) => void;
+  onToggleNotifications: () => void;
+  onResetDemo: () => void;
+}> = ({
+  state,
+  titleRef,
+  isDark,
+  onToggleTheme,
+  onChangeWeeklyGoal,
+  onToggleNotifications,
+  onResetDemo,
+}) => (
+  <div className="space-y-6 pb-10">
+    <h1
+      ref={titleRef}
+      className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+    >
+      Ajustes y preferencias
+    </h1>
+
+    <section className={SP_DIVIDER_LIST}>
+      <div className="p-4 flex items-center justify-between gap-3">
+        <div>
+          <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+            Objetivo semanal de entreno
+          </div>
+          <div className="text-xs text-[#64748B] dark:text-slate-400">
+            Sesiones por semana en Inicio
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {[2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => onChangeWeeklyGoal(n)}
+              className={`w-9 h-9 rounded-full text-xs font-bold border transition cursor-pointer tabular-nums ${
+                state.weeklyGoalSessions === n
+                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+              }`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onToggleNotifications}
+        className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+      >
+        <div className="flex items-center gap-3">
+          <Bell className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229]" />
+          <div>
+            <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              Recordatorios en la app
+            </div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">
+              {state.notificationsEnabled ? 'Activados' : 'Desactivados'}
+            </div>
+          </div>
+        </div>
+        <span className="text-xs font-bold text-[#7C3AED] dark:text-[#B7F229]">
+          {state.notificationsEnabled ? 'Sí' : 'No'}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+      >
+        <div className="flex items-center gap-3">
+          {isDark ? (
+            <Moon className="w-4 h-4 text-[#B7F229]" />
+          ) : (
+            <Sun className="w-4 h-4 text-[#0B1A2D]" />
+          )}
+          <div>
+            <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              Apariencia
+            </div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">
+              {isDark ? 'Modo oscuro' : 'Modo claro'}
+            </div>
+          </div>
+        </div>
+        <span className="text-xs font-bold text-[#7C3AED] dark:text-[#B7F229]">Cambiar</span>
+      </button>
+    </section>
+
+    <div className="pt-2">
+      <button type="button" onClick={onResetDemo} className={SP_BTN_SECONDARY}>
+        <RotateCcw className="w-4 h-4" />
+        <span>Restablecer datos de demo</span>
+      </button>
+    </div>
+  </div>
+);

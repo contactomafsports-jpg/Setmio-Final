@@ -42,6 +42,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   } = useApp();
 
   const isWlPlayer = variant === 'player' && isWhiteLabelPlayerPreview;
+  const isStandalonePlayer = variant === 'player' && !isWhiteLabelPlayerPreview;
   const navConfig = getAdminNavConfig(
     currentTenant,
     currentUser,
@@ -51,6 +52,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   );
   const isClubStaffCoach = variant === 'coach' && currentTenant.type === 'PADEL_CLUB';
   const useAdminChromeSize = variant === 'admin' || isClubStaffCoach;
+  const useModernChrome = useAdminChromeSize || isWlPlayer || isStandalonePlayer;
   const isClubReception = variant === 'admin' && navConfig.isReception;
   const canOpenSettings =
     variant === 'player' ||
@@ -64,7 +66,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       'agenda'
     )) as any;
   const canJumpToNotification = (notif: NotificationItem) => {
-    if (isClubStaffCoach || isWlPlayer) return false;
+    if (isClubStaffCoach || variant === 'player') return false;
     return canAccessAdminTab(resolveNotifOrigin(notif), navConfig);
   };
   const ECONOMIC_METADATA_KEY_RE =
@@ -117,6 +119,50 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   const [isOpen, setIsOpen] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'booking' | 'match' | 'system'>('all');
   const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
+  const [standaloneNotifications, setStandaloneNotifications] = useState<NotificationItem[]>([
+    {
+      id: 'sp-notif-1',
+      title: 'Reserva confirmada en Club Norte Indoor',
+      message: 'Pista 3 cubierta reservada para el viernes a las 19:00 (90 min).',
+      type: 'booking',
+      timestamp: 'Hoy, 10:15',
+      read: false,
+      originLabel: 'Mis reservas',
+      metadata: {
+        Club: 'Club Norte Indoor',
+        Pista: 'Pista 3 — Panorámica cubierta',
+        Horario: 'Viernes, 19:00 – 20:30 (90 min)',
+      },
+    },
+    {
+      id: 'sp-notif-2',
+      title: 'Resultado validado · +0,04 de nivel',
+      message: 'Tu victoria en Atlantic Pádel Club frente a Diego Pardo y Hugo Castro ya figura en tu análisis.',
+      type: 'match',
+      timestamp: 'Ayer, 21:40',
+      read: false,
+      originLabel: 'Datos y partidos',
+      metadata: {
+        Club: 'Atlantic Pádel Club',
+        Marcador: '6-4, 7-5',
+        Compañero: 'Sofía Vidal',
+      },
+    },
+    {
+      id: 'sp-notif-3',
+      title: 'Sesión técnica registrada',
+      message: 'Entrenamiento de bandeja y salida de pared completado en Ría Sport Center.',
+      type: 'match',
+      timestamp: 'Hace 2 días',
+      read: true,
+      originLabel: 'Entrenamientos',
+      metadata: {
+        Club: 'Ría Sport Center',
+        Duración: '60 min',
+        Foco: 'Bandeja y salida de pared',
+      },
+    },
+  ]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close on outside click
@@ -134,7 +180,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     };
   }, [isOpen]);
 
-  const visibleNotifications = notifications
+  const sourceNotifications = isStandalonePlayer ? standaloneNotifications : notifications;
+
+  const visibleNotifications = sourceNotifications
     .filter((item, index, self) => self.findIndex((n) => n.id === item.id) === index)
     .filter((item) => {
       const combinedText = `${item.title} ${item.message} ${item.originLabel || ''}`;
@@ -206,7 +254,11 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     if (variant === 'player') {
       setCurrentView('player');
       if (typeof window !== 'undefined') {
-        window.history.pushState(null, '', '/jugador/perfil/notificaciones');
+        const target = isWlPlayer
+          ? '/jugador/perfil/notificaciones'
+          : '/app/mas/notificaciones';
+        window.history.pushState(null, '', target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }
     } else {
       setCurrentView('admin');
@@ -247,6 +299,20 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
         case 'system':
         default:
           return <Info className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />;
+      }
+    }
+    if (isStandalonePlayer) {
+      switch (type) {
+        case 'booking':
+          return <Calendar className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD]" />;
+        case 'match':
+        case 'tournament':
+          return <Trophy className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229]" />;
+        case 'payment':
+          return <CreditCard className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD]" />;
+        case 'system':
+        default:
+          return <Info className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD]" />;
       }
     }
     switch (type) {
@@ -297,11 +363,23 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   };
 
   const handleNotificationClick = (notif: NotificationItem) => {
-    if (markSingleNotificationAsRead) {
+    if (isStandalonePlayer) {
+      setStandaloneNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
+      );
+    } else if (markSingleNotificationAsRead) {
       markSingleNotificationAsRead(notif.id);
     }
     setSelectedNotification(notif);
     setIsOpen(false);
+  };
+
+  const handleMarkAllRead = () => {
+    if (isStandalonePlayer) {
+      setStandaloneNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } else {
+      markNotificationsAsRead();
+    }
   };
 
   const handleDirectAction = (notif: NotificationItem) => {
@@ -381,19 +459,21 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           className={`relative ${
-            useAdminChromeSize ? 'w-11 h-11' : isWlPlayer ? 'w-10 h-10' : 'w-8 h-8 sm:w-8.5 sm:h-8.5'
+            useAdminChromeSize ? 'w-11 h-11' : isWlPlayer || isStandalonePlayer ? 'w-10 h-10' : 'w-8 h-8 sm:w-8.5 sm:h-8.5'
           } flex items-center justify-center shrink-0 rounded-full text-[#0B1A2D] dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer`}
           title={nt('notif.centerTitle')}
           aria-label={nt('notif.openAria')}
           aria-expanded={isOpen}
         >
-          <Bell className={`${useAdminChromeSize || isWlPlayer ? 'w-[18px] h-[18px]' : 'w-4 h-4'} shrink-0 text-[#0B1A2D] dark:text-slate-200`} />
+          <Bell className={`${useModernChrome ? 'w-[18px] h-[18px]' : 'w-4 h-4'} shrink-0 text-[#0B1A2D] dark:text-slate-200`} />
           {visibleUnreadCount > 0 && (
             <span
               className={`absolute -top-0.5 -right-0.5 min-w-[17px] h-4 px-1 rounded-full font-black text-[9px] flex items-center justify-center leading-none ring-2 ring-white dark:ring-[#0B1A2D] shadow-2xs pointer-events-none animate-in zoom-in-75 duration-150 ${
                 isWlPlayer
                   ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
-                  : 'bg-[#B7F229] text-[#0B1A2D]'
+                  : isStandalonePlayer
+                    ? 'bg-[#7C3AED] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                    : 'bg-[#B7F229] text-[#0B1A2D]'
               }`}
             >
               {visibleUnreadCount > 9 ? '9+' : visibleUnreadCount}
@@ -411,7 +491,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
               aria-hidden="true"
             />
 
-            <div className={`fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 max-w-sm sm:max-w-none max-h-[calc(100dvh-5.5rem)] ${useAdminChromeSize || isWlPlayer ? 'rounded-[22px]' : 'rounded-2xl'} bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-0 z-50 animate-in fade-in-50 zoom-in-95 duration-100 text-xs overflow-hidden flex flex-col`}>
+            <div className={`fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 max-w-sm sm:max-w-none max-h-[calc(100dvh-5.5rem)] ${useModernChrome ? 'rounded-[22px]' : 'rounded-2xl'} bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-0 z-50 animate-in fade-in-50 zoom-in-95 duration-100 text-xs overflow-hidden flex flex-col`}>
             {/* Header */}
             <div className="p-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between bg-[#F5F7F8]/80 dark:bg-[#071220]/60 shrink-0">
               <div className="flex items-center gap-2">
@@ -419,7 +499,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   className={`p-1.5 rounded-lg ${
                     isWlPlayer
                       ? 'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
-                      : 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                      : isStandalonePlayer
+                        ? 'bg-[#7C3AED]/10 dark:bg-[#7C3AED]/20 text-[#7C3AED] dark:text-[#C4B5FD]'
+                        : 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                   }`}
                 >
                   <Bell className="w-4 h-4" />
@@ -442,11 +524,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 {visibleUnreadCount > 0 && (
                   <button
                     type="button"
-                    onClick={markNotificationsAsRead}
-                    className={`px-2.5 py-1 ${useAdminChromeSize || isWlPlayer ? 'rounded-full min-h-[36px]' : 'rounded-lg'} text-[10px] font-bold ${
+                    onClick={handleMarkAllRead}
+                    className={`px-2.5 py-1 ${useModernChrome ? 'rounded-full min-h-[36px]' : 'rounded-lg'} text-[10px] font-bold ${
                       isWlPlayer
                         ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
-                        : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                        : isStandalonePlayer
+                          ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                          : 'text-[#0B1A2D] dark:text-[#B7F229]'
                     } hover:bg-slate-100 dark:hover:bg-white/[0.06] transition flex items-center gap-1 cursor-pointer`}
                     title={nt('notif.markAllReadTitle')}
                   >
@@ -458,7 +542,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   type="button"
                   onClick={() => setIsOpen(false)}
                   aria-label={nt('notif.closeAria')}
-                  className={`${useAdminChromeSize || isWlPlayer ? 'w-10 h-10 rounded-full flex items-center justify-center' : 'p-1 rounded-lg'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer`}
+                  className={`${useModernChrome ? 'w-10 h-10 rounded-full flex items-center justify-center' : 'p-1 rounded-lg'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -471,7 +555,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 { id: 'all', label: nt('notif.filter.all') },
                 { id: 'booking', label: nt('notif.filter.booking') },
                 { id: 'match', label: nt('notif.filter.match') },
-                ...(!isClubStaffCoach && !isClubReception && !isWlPlayer
+                ...(!isClubStaffCoach && !isClubReception && !isWlPlayer && !isStandalonePlayer
                   ? [{ id: 'system', label: nt('notif.filter.system') }]
                   : []),
               ].map((f) => (
@@ -479,11 +563,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   key={f.id}
                   type="button"
                   onClick={() => setFilterType(f.id as any)}
-                  className={`px-3 py-1 ${useAdminChromeSize || isWlPlayer ? 'min-h-[36px] rounded-full' : 'rounded-lg'} text-[11px] font-bold transition shrink-0 cursor-pointer ${
+                  className={`px-3 py-1 ${useModernChrome ? 'min-h-[36px] rounded-full' : 'rounded-lg'} text-[11px] font-bold transition shrink-0 cursor-pointer ${
                     filterType === f.id
                       ? isWlPlayer
                         ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
-                        : 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : isStandalonePlayer
+                          ? 'bg-[#7C3AED] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                   }`}
                 >
@@ -509,7 +595,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                       !notif.read
                         ? isWlPlayer
                           ? 'bg-[var(--club-tint)]/70 dark:bg-[var(--club-accent-tint)]/40'
-                          : 'bg-[#F0FCCF]/40 dark:bg-[#B7F229]/[0.06]'
+                          : isStandalonePlayer
+                            ? 'bg-[#7C3AED]/[0.05] dark:bg-[#7C3AED]/[0.12]'
+                            : 'bg-[#F0FCCF]/40 dark:bg-[#B7F229]/[0.06]'
                         : ''
                     }`}
                   >
@@ -538,7 +626,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                         className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
                           isWlPlayer
                             ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)]'
-                            : 'bg-[#B7F229] ring-2 ring-[#B7F229]/30'
+                            : isStandalonePlayer
+                              ? 'bg-[#7C3AED] dark:bg-[#B7F229]'
+                              : 'bg-[#B7F229] ring-2 ring-[#B7F229]/30'
                         }`}
                       />
                     )}
@@ -553,10 +643,12 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={handleOpenPreferences}
-                  className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 ${useAdminChromeSize || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 ${
+                  className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 ${useModernChrome ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 ${
                     isWlPlayer
                       ? 'hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] dark:hover:text-[var(--club-emphasis-dark)]'
-                      : 'hover:border-[#B7F229] dark:hover:text-[#B7F229]'
+                      : isStandalonePlayer
+                        ? 'hover:border-[#7C3AED] dark:hover:border-[#B7F229] dark:hover:text-[#B7F229]'
+                        : 'hover:border-[#B7F229] dark:hover:text-[#B7F229]'
                   } transition text-xs font-bold cursor-pointer shadow-2xs`}
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -597,7 +689,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={() => setSelectedNotification(null)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 ${useAdminChromeSize || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer shrink-0`}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 ${useModernChrome ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer shrink-0`}
                 >
                   <ChevronLeft className="w-4 h-4 shrink-0" />
                   <span>{nt('dialog.back')}</span>
@@ -610,14 +702,14 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5 truncate">
                     <span>{selectedNotification.timestamp}</span>
                     <span>·</span>
-                    <span className={`font-bold ${isWlPlayer ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]' : 'text-[#0B1A2D] dark:text-[#B7F229]'}`}>{nt('notif.detail.read')}</span>
+                    <span className={`font-bold ${isWlPlayer ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]' : isStandalonePlayer ? 'text-[#7C3AED] dark:text-[#B7F229]' : 'text-[#0B1A2D] dark:text-[#B7F229]'}`}>{nt('notif.detail.read')}</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setSelectedNotification(null)}
-                  className={`${useAdminChromeSize || isWlPlayer ? 'w-11 h-11 rounded-full flex items-center justify-center' : 'p-1.5 rounded-xl'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer shrink-0`}
+                  className={`${useModernChrome ? 'w-11 h-11 rounded-full flex items-center justify-center' : 'p-1.5 rounded-xl'} text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer shrink-0`}
                   title={nt('notif.detail.closeAria')}
                   aria-label={nt('notif.detail.closeAria')}
                 >
@@ -699,7 +791,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                 <button
                   type="button"
                   onClick={() => setSelectedNotification(null)}
-                  className={`w-full sm:w-auto px-5 py-2.5 ${useAdminChromeSize || isWlPlayer ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer text-center`}
+                  className={`w-full sm:w-auto px-5 py-2.5 ${useModernChrome ? 'min-h-[44px] rounded-full' : 'rounded-xl'} bg-[#F5F7F8] hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer text-center`}
                 >
                   {nt('dialog.close')}
                 </button>

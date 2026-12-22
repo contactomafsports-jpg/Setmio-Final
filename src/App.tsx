@@ -1381,11 +1381,11 @@ export function App() {
     </AppErrorBoundary>
   )}
 
-      {/* 3. Floating AI Agent (Draggable, session memory, hidden on admin, coach, hq & white-label club player views) */}
+      {/* 3. Floating AI Agent (Draggable, session memory, hidden on admin, coach, hq & player app shells) */}
       {currentView !== 'admin' &&
         currentView !== 'coach' &&
         currentView !== 'hq' &&
-        !(currentView === 'player' && isWhiteLabelPlayerPreview) && <DraggableAIAgent />}
+        currentView !== 'player' && <DraggableAIAgent />}
 
       {/* 4. WhatsApp Floating CTA button */}
       <WhatsAppFloat />
@@ -1420,6 +1420,7 @@ export function App() {
 
       {/* 8. Demo Action Notification Toast */}
       {demoToast && (() => {
+        const isPlayerToast = currentView === 'player';
         const isWhiteLabelPlayerToast = currentView === 'player' && isWhiteLabelPlayerPreview;
         const isWhiteLabelToast =
           (currentView === 'public' && !isCorporateLanding) || isWhiteLabelPlayerToast;
@@ -1432,11 +1433,11 @@ export function App() {
               : undefined
           }
           className={`fixed ${
-            isWhiteLabelPlayerToast
-              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
+            isPlayerToast
+              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-6'
               : 'top-16 sm:top-20'
           } right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-3.5 sm:p-4 shadow-2xl flex items-start gap-3 animate-in fade-in ${
-            isWhiteLabelPlayerToast ? 'slide-in-from-bottom-3' : 'slide-in-from-top-3'
+            isPlayerToast ? 'slide-in-from-bottom-3' : 'slide-in-from-top-3'
           } duration-150 ${
             isWhiteLabelToast
               ? 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'
