@@ -42,7 +42,7 @@ import {
   HQ_BTN_SECONDARY,
   HQ_CARD_CLASS,
   HQ_DIVIDER_LIST_CLASS,
-  HqFormHeader,
+  HqCollapsibleTitle,
   useHqScrollReset,
 } from './HqUI';
 
@@ -326,7 +326,7 @@ export const HomeCmsHistoryRow: React.FC<{ entry: HomeCmsHistoryEntry }> = ({ en
             {formatSpanishDateTime(entry.timestamp)}
           </span>
           <span>Versión v{entry.version}</span>
-          <span className="truncate max-w-[240px]">{entry.actor}</span>
+          <span className="break-words">{entry.actor}</span>
         </div>
       </div>
     </div>
@@ -387,7 +387,7 @@ export const HomeCmsPreviewPage: React.FC<{
 
   return (
     <div className="space-y-5 pb-12 max-w-5xl mx-auto">
-      <HqFormHeader
+      <HqCollapsibleTitle
         eyebrow="CMS · Web pública Setmio"
         title="Vista previa de Inicio"
         onBack={onBack}
@@ -723,7 +723,7 @@ export const HomeCmsHistoryPage: React.FC<{
 
   return (
     <div className="space-y-5 pb-12 max-w-4xl mx-auto">
-      <HqFormHeader
+      <HqCollapsibleTitle
         eyebrow="CMS · Web pública Setmio"
         title="Historial de cambios"
         onBack={onBack}

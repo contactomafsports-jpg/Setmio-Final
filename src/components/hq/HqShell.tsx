@@ -417,7 +417,7 @@ export const HqShell: React.FC<HqShellProps> = ({
             <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
               {isSubPageMode ? (
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  {backAction && (
+                  {backAction && pageArchetype !== 'formulario' && (
                     <button
                       type="button"
                       onClick={backAction}
@@ -429,7 +429,7 @@ export const HqShell: React.FC<HqShellProps> = ({
                     </button>
                   )}
                   {pageArchetype === 'formulario' && !showCollapsedTitle && (
-                    <div className="inline-flex min-w-0 max-w-[130px] items-center">
+                    <div className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center animate-in fade-in duration-150 motion-reduce:animate-none">
                       <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
                     </div>
                   )}

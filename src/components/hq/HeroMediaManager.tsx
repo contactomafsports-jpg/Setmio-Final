@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { HQ_FORM_LABEL_CLASS, HQ_INPUT_CLASS } from './HqUI';
 
 const SUPERADMIN_EMAIL = 'contactomafsports@gmail.com';
 const HERO_BUCKET = 'media';
@@ -191,7 +192,7 @@ async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventory
     .order('updated_at', { ascending: false });
 
   if (rowsErr) {
-    throw new Error(`Error leyendo public.site_content: ${rowsErr.message}`);
+    throw new Error(`No se pudieron cargar los datos de portada: ${rowsErr.message}`);
   }
 
   const typedRows = (rows || []) as Array<{
@@ -250,7 +251,7 @@ async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventory
     .list(HERO_PREFIX, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
 
   if (listErr) {
-    throw new Error(`Error listando bucket media/hero: ${listErr.message}`);
+    throw new Error(`No se pudieron listar los archivos de portada: ${listErr.message}`);
   }
 
   for (const item of heroItems || []) {
@@ -477,7 +478,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
     try {
       await getVerifiedAdminSession();
       if (!supabase) {
-        throw new Error('Supabase Storage no está configurado en el navegador.');
+        throw new Error('El almacenamiento multimedia no está disponible en este entorno.');
       }
 
       let width = 0;
@@ -511,7 +512,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         });
 
       if (uploadErr) {
-        throw new Error(`No se pudo subir al bucket media: ${uploadErr.message}`);
+        throw new Error(`No se pudo subir el archivo: ${uploadErr.message}`);
       }
 
       const { data: pubUrlData } = supabase.storage.from(HERO_BUCKET).getPublicUrl(storagePath);
@@ -529,10 +530,10 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
       applyInventoryState(updated);
       const okText =
         kind === 'video'
-          ? `Vídeo "${file.name}" (${formatFileSize(file.size)}, ${width}×${height}) subido al bucket media y guardado en site_content.`
-          : `Imagen "${file.name}" (${formatFileSize(file.size)}) subida al bucket media y guardada en site_content.`;
+          ? `Vídeo "${file.name}" (${formatFileSize(file.size)}, ${width}×${height}) guardado como portada.`
+          : `Imagen "${file.name}" (${formatFileSize(file.size)}) guardada como portada.`;
       setSuccessMsg(okText);
-      onNotify?.('Hero actualizado en Supabase', okText, 'success');
+      onNotify?.('Portada actualizada', okText, 'success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'No se pudo subir el archivo.';
       setErrorMsg(msg);
@@ -562,10 +563,10 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
       }
       const msg =
         key === 'video_url' && !cleanUrl
-          ? 'Vídeo del Hero desactivado. Inicio mostrará solo la imagen póster.'
-          : 'Medio del Hero activado en public.site_content.';
+          ? 'Vídeo de portada desactivado. Inicio mostrará solo la imagen principal.'
+          : 'Archivo de portada activado correctamente.';
       setSuccessMsg(msg);
-      onNotify?.('Hero actualizado', msg, 'success');
+      onNotify?.('Portada actualizada', msg, 'success');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo activar el medio.');
     } finally {
@@ -588,7 +589,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         }
       );
       applyInventoryState(updated);
-      setSuccessMsg(`Archivo eliminado del bucket media: ${file.name}`);
+      setSuccessMsg(`Archivo eliminado de la portada: ${file.name}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo eliminar el archivo.');
     } finally {
@@ -629,7 +630,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
       applyInventoryState(updated);
       const deletedFilesCount = updated.deletedFiles || 0;
       const deletedRowsCount = updated.deletedRows || 0;
-      const msg = `Limpieza completada: ${deletedFilesCount} archivo(s) del bucket media y ${deletedRowsCount} fila(s) obsoleta(s) de site_content eliminados.`;
+      const msg = `Limpieza completada: ${deletedFilesCount} archivo(s) y ${deletedRowsCount} registro(s) antiguo(s) eliminados.`;
       setSuccessMsg(msg);
       onNotify?.('Medios sin usar eliminados', msg, 'success');
     } catch (err) {
@@ -645,31 +646,30 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
   const effectivePoster = activeImageUrl || fallbackPosterUrl || '/media/hero.jpg';
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-4">
+    <div className="p-4 sm:p-5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B1A2D] dark:text-white">
-            <Film className="w-4 h-4 text-[#8B5CF6]" />
-            <span>Gestor de Medios del Hero (Supabase Storage &amp; site_content)</span>
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-2 text-[13px] font-extrabold text-[#0B1A2D] dark:text-white">
+            <Film className="w-4 h-4 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+            <span>Archivos multimedia de la portada</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Solo para el Hero de Inicio. Bucket <code className="font-mono">media</code> y fila{' '}
-            <code className="font-mono">page=&apos;inicio&apos;, section=&apos;hero&apos;, key=&apos;video_url&apos;</code>. Vídeo máx. 1080p y 15 MB.
+          <p className="text-[12px] text-[#64748B] dark:text-slate-400">
+            Solo para la portada de Inicio. Vídeo máximo 1080p y 15 MB.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {activeEmail && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold border border-[#E5E7EB] dark:border-[#1A314D]">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Sesión activa: {activeEmail}</span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold border border-[#E5E7EB] dark:border-[#1A314D] break-words">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>Sesión: {activeEmail}</span>
             </span>
           )}
           <button
             type="button"
             onClick={() => void loadInventory()}
             disabled={loading || busyAction !== null}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[11px] font-semibold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] cursor-pointer disabled:opacity-50"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] cursor-pointer disabled:opacity-50 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualizar</span>
@@ -719,16 +719,16 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
           </span>
         </div>
 
-        <div className="space-y-2.5 min-w-0">
-          <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-            Estado en <code className="font-mono">public.site_content</code>
+        <div className="space-y-3 min-w-0">
+          <div className="text-[13px] font-bold text-[#0B1A2D] dark:text-white">
+            Vídeo activo de portada
           </div>
-          <div className="text-[11px] text-slate-600 dark:text-slate-300 break-all font-mono bg-slate-50 dark:bg-[#071220] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#1A314D]">
-            video_url: {activeVideoUrl || '(vacío — Inicio muestra la imagen póster)'}
+          <div className="text-[12px] text-[#64748B] dark:text-slate-300 break-words bg-[#F5F7F8] dark:bg-[#071220] px-3 py-2 rounded-[12px] border border-[#E5E7EB] dark:border-[#1A314D]">
+            {activeVideoUrl || 'Sin vídeo activo (Inicio muestra la imagen de portada)'}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#1A314D] dark:hover:bg-[#244266] text-white text-xs font-bold cursor-pointer transition">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <label className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#1A314D] dark:hover:bg-[#244266] text-white text-xs font-bold cursor-pointer transition">
               <Upload className="w-3.5 h-3.5" />
               <span>
                 {busyAction === 'upload_video' ? 'Subiendo vídeo...' : 'Subir vídeo (máx. 1080p / 15 MB)'}
@@ -746,9 +746,9 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
               />
             </label>
 
-            <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white text-xs font-bold cursor-pointer transition">
+            <label className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs font-bold cursor-pointer transition">
               <ImageIcon className="w-3.5 h-3.5" />
-              <span>{busyAction === 'upload_image' ? 'Subiendo póster...' : 'Subir imagen póster'}</span>
+              <span>{busyAction === 'upload_image' ? 'Subiendo imagen...' : 'Subir imagen póster'}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -767,50 +767,50 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                 type="button"
                 disabled={busyAction !== null}
                 onClick={() => void handleActivateUrl('video_url', '')}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer disabled:opacity-50"
+                className="min-h-[42px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer disabled:opacity-50 transition"
               >
-                Dejar solo imagen póster
+                Dejar solo imagen
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* Lista de medios guardados para el Hero + botón de limpieza */}
+      {/* Lista de medios guardados para la portada + botón de limpieza */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-            Vídeos e imágenes del Hero guardados en Storage (<code className="font-mono">media</code>): {files.length}
+          <div className="text-[13px] font-bold text-[#0B1A2D] dark:text-white">
+            Archivos guardados para la portada: {files.length}
           </div>
 
           <button
             type="button"
             disabled={busyAction !== null || totalUnusedCount === 0}
             onClick={() => void handleCleanupUnused()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 dark:disabled:bg-[#132944] text-white disabled:text-slate-400 text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 disabled:opacity-50 disabled:bg-[#F5F7F8] dark:disabled:bg-[#0E2239] disabled:border-[#E5E7EB] dark:disabled:border-[#1A314D] text-rose-700 dark:text-rose-300 disabled:text-[#64748B] text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>
               {busyAction === 'cleanup'
                 ? 'Eliminando...'
-                : `Eliminar medios viejos sin usar (${totalUnusedCount})`}
+                : `Limpiar archivos sin usar (${totalUnusedCount})`}
             </span>
           </button>
         </div>
 
         {files.length === 0 ? (
-          <div className="p-4 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs text-slate-500 dark:text-slate-400">
-            No hay archivos guardados para el Hero todavía en el bucket <code className="font-mono">media</code>.
+          <div className="p-4 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400">
+            No hay archivos guardados para la portada todavía.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-[#1A314D] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] overflow-hidden">
+          <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[16px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
             {files.map((file) => (
               <div
                 key={file.path}
-                className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-14 h-10 rounded-lg overflow-hidden bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D] shrink-0 flex items-center justify-center">
+                  <div className="w-14 h-10 rounded-[10px] overflow-hidden bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] shrink-0 flex items-center justify-center">
                     {file.kind === 'video' ? (
                       <Film className="w-4 h-4 text-[#B7F229]" />
                     ) : (
@@ -819,11 +819,11 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate max-w-[260px]">
+                      <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white break-words">
                         {file.name}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
                           file.isActive
                             ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
                             : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
@@ -831,11 +831,11 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                       >
                         {file.isActive ? 'Activo' : 'Sin usar'}
                       </span>
-                      <span className="text-[10px] uppercase font-mono text-slate-500 dark:text-slate-400">
+                      <span className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400">
                         {file.kind === 'video' ? 'Vídeo' : 'Imagen'}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                       <span>Tamaño: {formatFileSize(file.sizeBytes)}</span>
                       <span>Fecha: {formatDate(file.updatedAt || file.createdAt)}</span>
                     </div>
@@ -854,7 +854,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                             file.publicUrl
                           )
                         }
-                        className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 transition"
                       >
                         Usar como activo
                       </button>
@@ -863,9 +863,9 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                         disabled={busyAction !== null}
                         onClick={() => void handleDeleteSingleFile(file)}
                         aria-label={`Eliminar ${file.name}`}
-                        className="p-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50"
+                        className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50 transition"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </>
                   )}
@@ -876,11 +876,11 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         )}
       </div>
 
-      {/* Punto focal y alt del Hero */}
-      <div className="p-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] space-y-3">
+      {/* Encuadre y texto alternativo */}
+      <div className="p-4 rounded-[16px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-            Encuadre (punto focal) y texto alternativo (alt)
+          <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white">
+            Encuadre y texto alternativo
           </span>
           <div className="flex flex-wrap gap-1.5">
             {[
@@ -897,7 +897,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                   setFocalInput(preset.value);
                   onDraftFocalPointChange?.(preset.value);
                 }}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition ${
+                className={`min-h-[34px] px-3 rounded-full text-[11.5px] font-bold border cursor-pointer transition ${
                   focalInput === preset.value
                     ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#1A314D] dark:text-white dark:border-[#64748B]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
@@ -908,12 +908,13 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr_auto] gap-2 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr_auto] gap-3 items-end">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              Punto focal CSS
+            <label htmlFor="hq-hero-focal" className={HQ_FORM_LABEL_CLASS}>
+              Punto focal
             </label>
             <input
+              id="hq-hero-focal"
               type="text"
               value={focalInput}
               onChange={(e) => {
@@ -921,14 +922,15 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                 onDraftFocalPointChange?.(e.target.value);
               }}
               placeholder="50% 50%"
-              className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white"
+              className={HQ_INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              Texto alternativo (alt) de la foto/póster
+            <label htmlFor="hq-hero-alt" className={HQ_FORM_LABEL_CLASS}>
+              Texto alternativo de la imagen
             </label>
             <input
+              id="hq-hero-alt"
               type="text"
               value={altInput}
               onChange={(e) => {
@@ -936,7 +938,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
                 onDraftImageAltChange?.(e.target.value);
               }}
               placeholder="Pista de pádel contemporánea gestionada con Setmio Pro"
-              className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs text-[#0B1A2D] dark:text-white"
+              className={HQ_INPUT_CLASS}
             />
           </div>
           <button
@@ -958,44 +960,45 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
               )
                 .then((updated) => {
                   applyInventoryState(updated);
-                  setSuccessMsg('Punto focal y texto alternativo guardados en site_content.');
-                  onNotify?.('Hero actualizado', 'Punto focal y texto alternativo guardados.', 'success');
+                  setSuccessMsg('Encuadre y texto alternativo guardados.');
+                  onNotify?.('Portada actualizada', 'Encuadre y texto alternativo guardados.', 'success');
                 })
                 .catch((err) => {
                   setErrorMsg(
-                    err instanceof Error ? err.message : 'No se pudieron guardar los metadatos del Hero.'
+                    err instanceof Error ? err.message : 'No se pudieron guardar los ajustes de la portada.'
                   );
                 })
                 .finally(() => setBusyAction(null));
             }}
-            className="px-4 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+            className="min-h-[46px] px-4 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0 transition"
           >
-            {busyAction === 'meta' ? 'Guardando...' : 'Guardar encuadre y alt'}
+            {busyAction === 'meta' ? 'Guardando...' : 'Guardar encuadre'}
           </button>
         </div>
       </div>
 
-      {/* Pegar URL pública directa si se desea */}
-      <div className="pt-1 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
-        <div className="flex-1">
-          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-            URL pública directa en <code className="font-mono">site_content (key=&apos;video_url&apos;)</code>
+      {/* Pegar enlace directo si se desea */}
+      <div className="pt-1 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+        <div className="flex-1 min-w-0">
+          <label htmlFor="hq-hero-manual-video" className={HQ_FORM_LABEL_CLASS}>
+            Enlace directo al vídeo de portada
           </label>
           <input
+            id="hq-hero-manual-video"
             type="text"
             value={manualVideoInput}
             onChange={(e) => setManualVideoInput(e.target.value)}
-            placeholder="https://...supabase.co/storage/v1/object/public/media/hero/..."
-            className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white"
+            placeholder="https://.../video-portada.mp4"
+            className={HQ_INPUT_CLASS}
           />
         </div>
         <button
           type="button"
           disabled={busyAction !== null}
           onClick={() => void handleActivateUrl('video_url', manualVideoInput)}
-          className="px-4 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+          className="min-h-[46px] px-4 py-2 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0 transition"
         >
-          Guardar URL en site_content
+          Guardar enlace de vídeo
         </button>
       </div>
     </div>

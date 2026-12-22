@@ -55,6 +55,7 @@ import {
   HqInfoRow,
   HqKPIStrip,
   HqSearchFilterRow,
+  HqSwitchRow,
   useHqScrollReset,
 } from './HqUI';
 
@@ -292,7 +293,7 @@ export const HqAiAgentFiltersPage: React.FC<{
     connectionFilter: 'all' | HqAiConnectionStatus;
   }) => void;
   onClear: () => void;
-}> = ({ enabledFilter, connectionFilter, onBack, onApply, onClear }) => {
+}> = ({ enabledFilter, connectionFilter, onBack, onApply }) => {
   const [draftEnabled, setDraftEnabled] = useState(enabledFilter);
   const [draftConn, setDraftConn] = useState(connectionFilter);
 
@@ -301,7 +302,11 @@ export const HqAiAgentFiltersPage: React.FC<{
       eyebrow="Agente IA · Plataforma"
       onBack={onBack}
       onApply={() => onApply({ enabledFilter: draftEnabled, connectionFilter: draftConn })}
-      onClear={onClear}
+      canClear={draftEnabled !== 'all' || draftConn !== 'all'}
+      onClear={() => {
+        setDraftEnabled('all');
+        setDraftConn('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Configuración del canal"
@@ -567,28 +572,23 @@ export const HqAiAgentEditPage: React.FC<{
       >
         {/* 1. Estado y cuenta prevista */}
         <section className={HQ_FORM_SECTION_CLASS}>
-          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>1. Estado y vinculación</h2>
+          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>Estado y vinculación</h2>
 
-          <label className="flex items-start gap-3 p-3.5 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer">
-            <input
-              type="checkbox"
+          <div className="px-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+            <HqSwitchRow
+              label="Canal habilitado en la plataforma"
+              description="Define si este canal aparece habilitado en el panel y en Editar Inicio. No sustituye la conexión real con el proveedor."
               checked={draft.enabled}
-              onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-              className="mt-0.5 rounded border-slate-300"
+              onChange={(checked) => setDraft({ ...draft, enabled: checked })}
             />
-            <div className="space-y-0.5">
-              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                Canal habilitado en la plataforma
-              </div>
-              <p className={HQ_FORM_HELPER_CLASS}>
-                Define si este canal aparece habilitado en el panel y en la sección Editar Inicio. No sustituye la conexión real con el proveedor.
-              </p>
-            </div>
-          </label>
+          </div>
 
           <div>
-            <label className={HQ_FORM_LABEL_CLASS}>{draft.endpointOrHandleLabel}</label>
+            <label htmlFor={`${formId}-account`} className={HQ_FORM_LABEL_CLASS}>
+              {draft.endpointOrHandleLabel}
+            </label>
             <input
+              id={`${formId}-account`}
               type="text"
               value={draft.accountIdentifier}
               onChange={(e) => setDraft({ ...draft, accountIdentifier: e.target.value })}
@@ -597,19 +597,22 @@ export const HqAiAgentEditPage: React.FC<{
             />
             <p className={`mt-1.5 ${HQ_FORM_HELPER_CLASS}`}>
               Estado resultante:{' '}
-              <strong>{formatAiConnectionStatus(previewConnectionStatus)}</strong>. Guardar este dato deja el canal preparado, sin activar una conexión real hasta verificarlo técnicamente.
+              <strong>{formatAiConnectionStatus(previewConnectionStatus)}</strong>. Guardar este dato deja el canal preparado, sin activar una conexión real hasta verificarlo.
             </p>
           </div>
         </section>
 
         {/* 2. Identidad y comportamiento */}
         <section className={HQ_FORM_SECTION_CLASS}>
-          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>2. Identidad y comportamiento</h2>
+          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>Identidad y comportamiento</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Nombre del asistente en este canal</label>
+              <label htmlFor={`${formId}-name`} className={HQ_FORM_LABEL_CLASS}>
+                Nombre del asistente en este canal
+              </label>
               <input
+                id={`${formId}-name`}
                 type="text"
                 value={draft.assistantName}
                 onChange={(e) => setDraft({ ...draft, assistantName: e.target.value })}
@@ -617,8 +620,11 @@ export const HqAiAgentEditPage: React.FC<{
               />
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Idioma principal</label>
+              <label htmlFor={`${formId}-lang`} className={HQ_FORM_LABEL_CLASS}>
+                Idioma principal
+              </label>
               <input
+                id={`${formId}-lang`}
                 type="text"
                 value={draft.primaryLanguage}
                 onChange={(e) => setDraft({ ...draft, primaryLanguage: e.target.value })}
@@ -626,8 +632,11 @@ export const HqAiAgentEditPage: React.FC<{
               />
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Tono de respuesta</label>
+              <label htmlFor={`${formId}-tone`} className={HQ_FORM_LABEL_CLASS}>
+                Tono de respuesta
+              </label>
               <select
+                id={`${formId}-tone`}
                 value={draft.tone}
                 onChange={(e) => setDraft({ ...draft, tone: e.target.value as HqAiTone })}
                 className={HQ_INPUT_CLASS}
@@ -640,8 +649,11 @@ export const HqAiAgentEditPage: React.FC<{
               </select>
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Longitud habitual</label>
+              <label htmlFor={`${formId}-length`} className={HQ_FORM_LABEL_CLASS}>
+                Longitud habitual
+              </label>
               <select
+                id={`${formId}-length`}
                 value={draft.responseLength}
                 onChange={(e) =>
                   setDraft({ ...draft, responseLength: e.target.value as HqAiResponseLength })
@@ -656,8 +668,11 @@ export const HqAiAgentEditPage: React.FC<{
               </select>
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Gestión de reservas</label>
+              <label htmlFor={`${formId}-booking`} className={HQ_FORM_LABEL_CLASS}>
+                Gestión de reservas
+              </label>
               <select
+                id={`${formId}-booking`}
                 value={draft.bookingMode}
                 onChange={(e) =>
                   setDraft({ ...draft, bookingMode: e.target.value as HqAiBookingMode })
@@ -672,8 +687,11 @@ export const HqAiAgentEditPage: React.FC<{
               </select>
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Horario de atención</label>
+              <label htmlFor={`${formId}-schedule`} className={HQ_FORM_LABEL_CLASS}>
+                Horario de atención
+              </label>
               <input
+                id={`${formId}-schedule`}
                 type="text"
                 value={draft.scheduleLabel}
                 onChange={(e) => setDraft({ ...draft, scheduleLabel: e.target.value })}
@@ -685,11 +703,14 @@ export const HqAiAgentEditPage: React.FC<{
 
         {/* 3. Instrucciones específicas */}
         <section className={HQ_FORM_SECTION_CLASS}>
-          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>3. Instrucciones del canal</h2>
+          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>Instrucciones del canal</h2>
 
           <div>
-            <label className={HQ_FORM_LABEL_CLASS}>Resumen corto del canal</label>
+            <label htmlFor={`${formId}-summary`} className={HQ_FORM_LABEL_CLASS}>
+              Resumen corto del canal
+            </label>
             <input
+              id={`${formId}-summary`}
               type="text"
               value={draft.summary}
               onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
@@ -698,42 +719,54 @@ export const HqAiAgentEditPage: React.FC<{
           </div>
 
           <div>
-            <label className={HQ_FORM_LABEL_CLASS}>Mensaje de bienvenida</label>
+            <label htmlFor={`${formId}-welcome`} className={HQ_FORM_LABEL_CLASS}>
+              Mensaje de bienvenida
+            </label>
             <textarea
+              id={`${formId}-welcome`}
               rows={2}
               value={draft.welcomeMessage}
               onChange={(e) => setDraft({ ...draft, welcomeMessage: e.target.value })}
-              className={HQ_INPUT_CLASS}
+              className={`${HQ_INPUT_CLASS} resize-y`}
             />
           </div>
 
           <div>
-            <label className={HQ_FORM_LABEL_CLASS}>Directrices e instrucciones específicas</label>
+            <label htmlFor={`${formId}-instructions`} className={HQ_FORM_LABEL_CLASS}>
+              Directrices e instrucciones específicas
+            </label>
             <textarea
+              id={`${formId}-instructions`}
               rows={4}
               value={draft.instructions}
               onChange={(e) => setDraft({ ...draft, instructions: e.target.value })}
-              className={HQ_INPUT_CLASS}
+              className={`${HQ_INPUT_CLASS} resize-y`}
             />
-            <p className={`mt-1 ${HQ_FORM_HELPER_CLASS}`}>
+            <p className={`mt-1.5 ${HQ_FORM_HELPER_CLASS}`}>
               Indica qué temas priorizar, qué datos pedir y cómo orientar al usuario en {draft.name}.
             </p>
           </div>
 
           <div>
-            <label className={HQ_FORM_LABEL_CLASS}>Límites y qué debe evitar</label>
+            <label htmlFor={`${formId}-restrictions`} className={HQ_FORM_LABEL_CLASS}>
+              Límites y qué debe evitar
+            </label>
             <textarea
+              id={`${formId}-restrictions`}
               rows={3}
               value={draft.restrictions}
               onChange={(e) => setDraft({ ...draft, restrictions: e.target.value })}
-              className={HQ_INPUT_CLASS}
+              className={`${HQ_INPUT_CLASS} resize-y`}
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Pregunta de ejemplo</label>
+              <label htmlFor={`${formId}-sample-q`} className={HQ_FORM_LABEL_CLASS}>
+                Pregunta de ejemplo
+              </label>
               <input
+                id={`${formId}-sample-q`}
                 type="text"
                 value={draft.sampleQuestion}
                 onChange={(e) => setDraft({ ...draft, sampleQuestion: e.target.value })}
@@ -741,8 +774,11 @@ export const HqAiAgentEditPage: React.FC<{
               />
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Respuesta orientativa</label>
+              <label htmlFor={`${formId}-sample-a`} className={HQ_FORM_LABEL_CLASS}>
+                Respuesta orientativa
+              </label>
               <input
+                id={`${formId}-sample-a`}
                 type="text"
                 value={draft.sampleAnswer}
                 onChange={(e) => setDraft({ ...draft, sampleAnswer: e.target.value })}
@@ -754,22 +790,23 @@ export const HqAiAgentEditPage: React.FC<{
 
         {/* 4. Derivación al equipo humano */}
         <section className={HQ_FORM_SECTION_CLASS}>
-          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>4. Derivación al equipo</h2>
+          <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>Derivación al equipo</h2>
 
-          <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-            <input
-              type="checkbox"
+          <div className="px-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+            <HqSwitchRow
+              label="Permitir derivar conversaciones a una persona del equipo"
               checked={draft.handoffEnabled}
-              onChange={(e) => setDraft({ ...draft, handoffEnabled: e.target.checked })}
-              className="rounded border-slate-300"
+              onChange={(checked) => setDraft({ ...draft, handoffEnabled: checked })}
             />
-            <span>Permitir derivar conversaciones a una persona del equipo</span>
-          </label>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Correo o contacto de escalado</label>
+              <label htmlFor={`${formId}-handoff-contact`} className={HQ_FORM_LABEL_CLASS}>
+                Correo o contacto de escalado
+              </label>
               <input
+                id={`${formId}-handoff-contact`}
                 type="text"
                 value={draft.handoffContact}
                 onChange={(e) => setDraft({ ...draft, handoffContact: e.target.value })}
@@ -778,8 +815,11 @@ export const HqAiAgentEditPage: React.FC<{
               />
             </div>
             <div>
-              <label className={HQ_FORM_LABEL_CLASS}>Mensaje al derivar</label>
+              <label htmlFor={`${formId}-handoff-msg`} className={HQ_FORM_LABEL_CLASS}>
+                Mensaje al derivar
+              </label>
               <input
+                id={`${formId}-handoff-msg`}
                 type="text"
                 value={draft.handoffMessage}
                 onChange={(e) => setDraft({ ...draft, handoffMessage: e.target.value })}

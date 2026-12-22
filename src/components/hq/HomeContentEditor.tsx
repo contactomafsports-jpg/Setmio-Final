@@ -33,7 +33,15 @@ import {
   saveHomeCmsDraft,
 } from './homeCmsStore';
 import { HomeCmsLanguageStrip, HomeHeroPreviewCard } from './HomeCmsViews';
-import { HQ_BADGE_NEUTRAL, HQ_BADGE_SUCCESS, HQ_BADGE_WARNING } from './HqUI';
+import {
+  HQ_BADGE_NEUTRAL,
+  HQ_BADGE_SUCCESS,
+  HQ_BADGE_WARNING,
+  HQ_FORM_LABEL_CLASS,
+  HQ_FORM_SECTION_CLASS,
+  HQ_INPUT_CLASS,
+  HqSwitchRow,
+} from './HqUI';
 
 interface HomeContentEditorProps {
   selectedLanguage?: PublicLanguageCode;
@@ -132,11 +140,9 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
     }
   }, [activeLang, cmsState]);
 
-  const inputClass =
-    'w-full min-h-[44px] rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5 py-2.5 text-[13.5px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
-  const labelClass = 'block text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5';
-  const cardClass =
-    'p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4 shadow-2xs';
+  const inputClass = HQ_INPUT_CLASS;
+  const labelClass = HQ_FORM_LABEL_CLASS;
+  const cardClass = HQ_FORM_SECTION_CLASS;
 
   const commitState = (next: HomeCmsState) => {
     if (!externalState) setInternalState(next);
@@ -328,21 +334,20 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           <span>1. Portada principal (Hero) · {langName}</span>
         </div>
 
-        <label className="flex items-center gap-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
+        <div className="px-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+          <HqSwitchRow
+            compact
+            label="Mostrar transición inicial con el logo oficial al cargar Inicio"
             checked={draft.introBrand.enabled}
-            onChange={(e) => {
+            onChange={(checked) => {
               setMediaDirty(true);
               setDraft({
                 ...draft,
-                introBrand: { ...draft.introBrand, enabled: e.target.checked },
+                introBrand: { ...draft.introBrand, enabled: checked },
               });
             }}
-            className="rounded border-slate-300"
           />
-          <span>Mostrar transición inicial sutil con el logo oficial al cargar Inicio</span>
-        </label>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4" dir={rtl ? 'rtl' : 'ltr'}>
           <div className="md:col-span-2">
@@ -928,17 +933,22 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 className="p-3 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                  <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white break-words">
                     {ch.name}
                   </span>
-                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#64748B] dark:text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={ch.enabled}
-                      onChange={(e) => {
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
+                      {ch.enabled ? 'Activo' : 'Inactivo'}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={ch.enabled}
+                      aria-label={`Activar canal ${ch.name}`}
+                      onClick={() => {
                         setMediaDirty(true);
                         const nextChannels = [...draft.platformSection.aiAgent.channels];
-                        nextChannels[idx] = { ...ch, enabled: e.target.checked };
+                        nextChannels[idx] = { ...ch, enabled: !ch.enabled };
                         setDraft({
                           ...draft,
                           platformSection: {
@@ -950,10 +960,21 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                           },
                         });
                       }}
-                      className="rounded border-slate-300"
-                    />
-                    <span>{ch.enabled ? 'Activo' : 'Inactivo'}</span>
-                  </label>
+                      className={`w-10 h-6 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer flex items-center ${
+                        ch.enabled
+                          ? 'bg-[#0B1A2D] border border-[#0B1A2D] dark:bg-[#0B1A2D] dark:border-[#B7F229]/60'
+                          : 'bg-[#E5E7EB] border border-[#E5E7EB] dark:bg-[#0E2239] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full transition-transform ${
+                          ch.enabled
+                            ? 'translate-x-4 bg-[#B7F229]'
+                            : 'translate-x-0 bg-white dark:bg-[#64748B]'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
                 <input
                   type="text"

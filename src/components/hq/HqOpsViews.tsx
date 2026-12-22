@@ -218,7 +218,7 @@ export const HqUsersFiltersPage: React.FC<{
   onBack: () => void;
   onApply: (next: { roleFilter: 'all' | HqUserRoleCode; statusFilter: 'all' | HqUserStatus }) => void;
   onClear: () => void;
-}> = ({ roleFilter, statusFilter, onBack, onApply, onClear }) => {
+}> = ({ roleFilter, statusFilter, onBack, onApply }) => {
   const [draftRole, setDraftRole] = useState(roleFilter);
   const [draftStatus, setDraftStatus] = useState(statusFilter);
 
@@ -227,13 +227,17 @@ export const HqUsersFiltersPage: React.FC<{
       eyebrow="Usuarios y roles · Plataforma"
       onBack={onBack}
       onApply={() => onApply({ roleFilter: draftRole, statusFilter: draftStatus })}
-      onClear={onClear}
+      canClear={draftRole !== 'all' || draftStatus !== 'all'}
+      onClear={() => {
+        setDraftRole('all');
+        setDraftStatus('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Rol de plataforma"
         value={draftRole}
         onChange={setDraftRole}
-        columnsClass="grid-cols-2"
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'SUPERADMIN', label: 'Superadministrador' },
@@ -246,7 +250,7 @@ export const HqUsersFiltersPage: React.FC<{
         label="Estado de la cuenta"
         value={draftStatus}
         onChange={setDraftStatus}
-        columnsClass="grid-cols-3"
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'active', label: 'Activo' },
@@ -394,10 +398,10 @@ export const HqUserDetailPage: React.FC<{
               className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
             >
               <div className="min-w-0 space-y-0.5">
-                <div className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                <div className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
                   {log.action}
                 </div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                   {log.target} · {formatSpanishDateTime(log.timestamp)}
                 </div>
               </div>
@@ -587,7 +591,7 @@ export const HqIncidentsFiltersPage: React.FC<{
     severityFilter: 'all' | HqIncidentSeverity;
   }) => void;
   onClear: () => void;
-}> = ({ statusFilter, severityFilter, onBack, onApply, onClear }) => {
+}> = ({ statusFilter, severityFilter, onBack, onApply }) => {
   const [draftStatus, setDraftStatus] = useState(statusFilter);
   const [draftSeverity, setDraftSeverity] = useState(severityFilter);
 
@@ -596,13 +600,17 @@ export const HqIncidentsFiltersPage: React.FC<{
       eyebrow="Incidencias · Plataforma"
       onBack={onBack}
       onApply={() => onApply({ statusFilter: draftStatus, severityFilter: draftSeverity })}
-      onClear={onClear}
+      canClear={draftStatus !== 'all' || draftSeverity !== 'all'}
+      onClear={() => {
+        setDraftStatus('all');
+        setDraftSeverity('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Estado"
         value={draftStatus}
         onChange={setDraftStatus}
-        columnsClass="grid-cols-2"
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'open', label: 'Abierta' },
@@ -615,7 +623,7 @@ export const HqIncidentsFiltersPage: React.FC<{
         label="Prioridad"
         value={draftSeverity}
         onChange={setDraftSeverity}
-        columnsClass="grid-cols-2"
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todas' },
           { value: 'high', label: 'Alta' },
@@ -808,7 +816,7 @@ export const HqViewSwitchSheet: React.FC<{
               )}
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate">
+              <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
                 {currentSelection.name}
               </div>
               <div className="text-xs text-[#64748B] dark:text-slate-400">
@@ -825,8 +833,11 @@ export const HqViewSwitchSheet: React.FC<{
 
         {/* Allow picking exact client entity */}
         <div>
-          <label className={HQ_FORM_LABEL_CLASS}>Entidad que vas a visualizar</label>
+          <label htmlFor="hq-view-switch-tenant" className={HQ_FORM_LABEL_CLASS}>
+            Entidad que vas a visualizar
+          </label>
           <select
+            id="hq-view-switch-tenant"
             value={currentSelection.id}
             onChange={(e) => setSelectedId(e.target.value)}
             className={HQ_INPUT_CLASS}

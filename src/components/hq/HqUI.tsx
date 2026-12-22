@@ -10,8 +10,10 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowLeft,
   Check,
   MoreHorizontal,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   X,
@@ -664,8 +666,21 @@ export const HqFormHeader: React.FC<{
   useHqCollapseObserver(sentinelRef, handleCollapse, title);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-      <div ref={sentinelRef} className="min-w-0 flex-1 space-y-1">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-2 transition active:scale-95 cursor-pointer shrink-0"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+          <span>Volver</span>
+        </button>
+        {rightSlot && <div className="flex flex-wrap items-center justify-end gap-2">{rightSlot}</div>}
+      </div>
+
+      <div ref={sentinelRef} className="min-w-0 space-y-1">
         {eyebrow && (
           <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block">
             {eyebrow}
@@ -675,10 +690,51 @@ export const HqFormHeader: React.FC<{
           {title}
         </h1>
       </div>
-      {rightSlot && <div className="flex flex-wrap items-center gap-2 shrink-0">{rightSlot}</div>}
     </div>
   );
 };
+
+export const HqSwitchRow: React.FC<{
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  ariaLabel?: string;
+  compact?: boolean;
+}> = ({ label, description, checked, onChange, ariaLabel, compact = false }) => (
+  <div
+    className={`flex items-start sm:items-center justify-between gap-3 ${
+      compact ? 'py-2' : 'py-3 first:pt-0 last:pb-0'
+    }`}
+  >
+    <div className="min-w-0 flex-1 space-y-0.5">
+      <div className={`${compact ? 'text-[12.5px]' : 'text-[13.5px]'} font-semibold text-[#0B1A2D] dark:text-slate-100 leading-snug break-words`}>
+        {label}
+      </div>
+      {description && <p className={HQ_FORM_HELPER_CLASS}>{description}</p>}
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel || label}
+      onClick={() => onChange(!checked)}
+      className={`w-10 h-6 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer flex items-center mt-0.5 sm:mt-0 ${
+        checked
+          ? 'bg-[#0B1A2D] border border-[#0B1A2D] dark:bg-[#0B1A2D] dark:border-[#B7F229]/60'
+          : 'bg-[#E5E7EB] border border-[#E5E7EB] dark:bg-[#071220] dark:border-[#1A314D]'
+      }`}
+    >
+      <span
+        className={`block w-4 h-4 rounded-full transition-transform ${
+          checked
+            ? 'translate-x-4 bg-[#B7F229]'
+            : 'translate-x-0 bg-white dark:bg-[#64748B]'
+        }`}
+      />
+    </button>
+  </div>
+);
 
 export const HqFormFooter: React.FC<{
   summaryLeft?: React.ReactNode;
@@ -708,10 +764,12 @@ export const HqFormFooter: React.FC<{
     >
       <div className="max-w-3xl mx-auto space-y-2.5">
         {(summaryLeft || summaryRight) && (
-          <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
-            <div className="font-medium text-[#64748B] dark:text-slate-300 truncate">{summaryLeft}</div>
+          <div className="flex items-start justify-between gap-2 text-[13px] min-w-0">
+            <div className="font-medium text-[#64748B] dark:text-slate-300 break-words min-w-0">
+              {summaryLeft}
+            </div>
             {summaryRight && (
-              <div className="font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+              <div className="font-extrabold text-[17px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0 text-right">
                 {summaryRight}
               </div>
             )}
@@ -721,7 +779,7 @@ export const HqFormFooter: React.FC<{
           <button
             type="button"
             onClick={onCancel}
-            className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+            className="w-full min-h-[48px] px-4 py-2 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center text-center leading-tight"
           >
             {cancelLabel}
           </button>
@@ -730,7 +788,7 @@ export const HqFormFooter: React.FC<{
             form={formId}
             onClick={onSubmitClick}
             disabled={disabled}
-            className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+            className="w-full min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center text-center leading-tight"
           >
             {submitLabel}
           </button>
@@ -939,13 +997,13 @@ export function HqFilterOptionGrid<T extends string = string>({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[44px] px-3.5 py-2.5 rounded-[14px] border text-[13px] font-bold text-left flex items-center justify-between gap-2 transition cursor-pointer active:scale-[0.98] ${
+              className={`min-h-[46px] px-3.5 py-2.5 rounded-[15px] border text-[13px] font-bold text-left flex items-center justify-between gap-2 transition cursor-pointer active:scale-[0.98] min-w-0 ${
                 isSelected
                   ? 'bg-[#0B1A2D] border-[#0B1A2D] text-[#FFFFFF] dark:bg-[#1A314D] dark:border-[#64748B] dark:text-[#FFFFFF]'
                   : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
               }`}
             >
-              <span className={`break-words ${isSelected ? 'text-[#FFFFFF]' : 'text-[#0B1A2D] dark:text-slate-200'}`}>
+              <span className={`min-w-0 break-words leading-snug ${isSelected ? 'text-[#FFFFFF]' : 'text-[#0B1A2D] dark:text-slate-200'}`}>
                 {opt.label}
               </span>
               {isSelected && <Check className="w-4 h-4 shrink-0 stroke-[2.5] text-[#FFFFFF]" />}
@@ -963,13 +1021,29 @@ export const HqFilterFormPage: React.FC<{
   onBack: () => void;
   onApply: () => void;
   onClear: () => void;
+  canClear?: boolean;
   children: React.ReactNode;
-}> = ({ eyebrow, title = 'Filtros', onBack, onApply, onClear, children }) => {
+}> = ({ eyebrow, title = 'Filtros', onBack, onApply, onClear, canClear = true, children }) => {
   useHqScrollReset(`filter-${eyebrow}-${title}`);
   const formId = 'hq-filter-form';
   return (
-    <div className="space-y-5 pb-28 max-w-3xl mx-auto">
-      <HqFormHeader title={title} eyebrow={eyebrow} onBack={onBack} />
+    <div className="space-y-5 pb-32 max-w-3xl mx-auto">
+      <HqFormHeader
+        title={title}
+        eyebrow={eyebrow}
+        onBack={onBack}
+        rightSlot={
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={!canClear}
+            className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Limpiar filtros</span>
+          </button>
+        }
+      />
       <form
         id={formId}
         onSubmit={(e) => {
@@ -982,8 +1056,8 @@ export const HqFilterFormPage: React.FC<{
       </form>
       <HqFormFooter
         formId={formId}
-        onCancel={onClear}
-        cancelLabel="Limpiar"
+        onCancel={onBack}
+        cancelLabel="Cancelar"
         submitLabel="Aplicar filtros"
       />
     </div>

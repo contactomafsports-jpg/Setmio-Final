@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Repeat,
   RotateCcw,
+  Save,
   Send,
   ShieldCheck,
 } from 'lucide-react';
@@ -66,6 +67,7 @@ import {
   HqKPIStrip,
   HqSearchFilterRow,
   HqShellProvider,
+  HqSwitchRow,
   useHqScrollReset,
 } from './HqUI';
 import { HqShell } from './HqShell';
@@ -3062,14 +3064,24 @@ export const SuperadminHQ: React.FC = () => {
               title="Editar Inicio"
               onBack={() => goBackFrom(route)}
               rightSlot={
-                <button
-                  type="button"
-                  onClick={() => navigate({ name: 'home_editor_preview' })}
-                  className="min-h-[44px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Vista previa</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => homeDraftTriggerRef.current?.()}
+                    className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Guardar borrador</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate({ name: 'home_editor_preview' })}
+                    className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Vista previa</span>
+                  </button>
+                </>
               }
             />
 
@@ -3137,8 +3149,8 @@ export const SuperadminHQ: React.FC = () => {
               formId="hq-home-editor-form"
               summaryLeft={`Idioma activo: ${getHomeLanguageName(homeLanguage)}`}
               summaryRight={`v${homeCmsState.meta.version}`}
-              onCancel={() => homeDraftTriggerRef.current?.()}
-              cancelLabel="Guardar borrador"
+              onCancel={() => goBackFrom(route)}
+              cancelLabel="Cancelar"
               submitLabel="Publicar cambios"
             />
           </div>
@@ -3532,12 +3544,17 @@ const TenantFiltersPage: React.FC<{
       eyebrow="Clientes"
       onBack={onBack}
       onApply={() => onApply(plan, status)}
-      onClear={() => onApply('all', 'all')}
+      canClear={plan !== 'all' || status !== 'all'}
+      onClear={() => {
+        setPlan('all');
+        setStatus('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Plan"
         value={plan}
         onChange={setPlan}
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todos los planes' },
           ...plans.map((p) => ({ value: p.id, label: p.name })),
@@ -3547,6 +3564,7 @@ const TenantFiltersPage: React.FC<{
         label="Estado"
         value={status}
         onChange={setStatus}
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'active', label: 'Activo' },
@@ -3655,7 +3673,7 @@ const TenantFormPage: React.FC<{
               ))}
             </select>
             <p className={`${HQ_FORM_HELPER_CLASS} mt-1.5`}>
-              En este entorno de demostración los cambios de cliente no se escriben en base de datos.
+              Los cambios se muestran únicamente en esta sesión de demostración.
             </p>
           </div>
         </section>
@@ -3690,12 +3708,18 @@ const BillingFiltersPage: React.FC<{
       eyebrow="Facturación"
       onBack={onBack}
       onApply={() => onApply(status, gateway, verifactu)}
-      onClear={() => onApply('all', 'all', 'all')}
+      canClear={status !== 'all' || gateway !== 'all' || verifactu !== 'all'}
+      onClear={() => {
+        setStatus('all');
+        setGateway('all');
+        setVerifactu('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Estado de cobro"
         value={status}
         onChange={setStatus}
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todas' },
           { value: 'paid', label: 'Cobradas' },
@@ -3707,6 +3731,7 @@ const BillingFiltersPage: React.FC<{
         label="Pasarela"
         value={gateway}
         onChange={setGateway}
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todas' },
           { value: 'stripe', label: 'Stripe' },
@@ -3717,6 +3742,7 @@ const BillingFiltersPage: React.FC<{
         label="Veri*factu"
         value={verifactu}
         onChange={setVerifactu}
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'synced', label: 'Sincronizado' },
@@ -3821,7 +3847,7 @@ const PlanEditFormPage: React.FC<{
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className={HQ_INPUT_CLASS}
+              className={`${HQ_INPUT_CLASS} resize-y`}
             />
           </div>
 
@@ -3837,7 +3863,7 @@ const PlanEditFormPage: React.FC<{
                 min="1"
                 value={priceMonthly}
                 onChange={(e) => setPriceMonthly(e.target.value)}
-                className={HQ_INPUT_CLASS}
+                className={`${HQ_INPUT_CLASS} tabular-nums`}
               />
             </div>
             <div>
@@ -3851,7 +3877,7 @@ const PlanEditFormPage: React.FC<{
                 min="1"
                 value={priceYearly}
                 onChange={(e) => setPriceYearly(e.target.value)}
-                className={HQ_INPUT_CLASS}
+                className={`${HQ_INPUT_CLASS} tabular-nums`}
               />
             </div>
           </div>
@@ -3867,7 +3893,7 @@ const PlanEditFormPage: React.FC<{
                 min="1"
                 value={maxCourts}
                 onChange={(e) => setMaxCourts(e.target.value)}
-                className={HQ_INPUT_CLASS}
+                className={`${HQ_INPUT_CLASS} tabular-nums`}
               />
             </div>
             <div>
@@ -3880,7 +3906,7 @@ const PlanEditFormPage: React.FC<{
                 min="1"
                 value={maxUsers}
                 onChange={(e) => setMaxUsers(e.target.value)}
-                className={HQ_INPUT_CLASS}
+                className={`${HQ_INPUT_CLASS} tabular-nums`}
               />
             </div>
             <div>
@@ -3893,7 +3919,7 @@ const PlanEditFormPage: React.FC<{
                 min="100"
                 value={storageLimitMb}
                 onChange={(e) => setStorageLimitMb(e.target.value)}
-                className={HQ_INPUT_CLASS}
+                className={`${HQ_INPUT_CLASS} tabular-nums`}
               />
             </div>
           </div>
@@ -3903,20 +3929,12 @@ const PlanEditFormPage: React.FC<{
           <h2 className={HQ_FORM_SECTION_TITLE_CLASS}>Módulos incluidos</h2>
           <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
             {toggles.map((t) => (
-              <label
+              <HqSwitchRow
                 key={t.id}
-                className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 cursor-pointer"
-              >
-                <span className="text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-100">
-                  {t.label}
-                </span>
-                <input
-                  type="checkbox"
-                  checked={t.checked}
-                  onChange={(e) => t.set(e.target.checked)}
-                  className="w-4 h-4 accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
-                />
-              </label>
+                label={t.label}
+                checked={t.checked}
+                onChange={t.set}
+              />
             ))}
           </div>
         </section>
@@ -3947,12 +3965,18 @@ const DomainFiltersPage: React.FC<{
       eyebrow="Dominios"
       onBack={onBack}
       onApply={() => onApply(ssl, type, scope)}
-      onClear={() => onApply('all', 'all', 'all')}
+      canClear={ssl !== 'all' || type !== 'all' || scope !== 'all'}
+      onClear={() => {
+        setSsl('all');
+        setType('all');
+        setScope('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Alcance"
         value={scope}
         onChange={setScope}
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'primary', label: 'Principales' },
@@ -3963,6 +3987,7 @@ const DomainFiltersPage: React.FC<{
         label="Certificado SSL"
         value={ssl}
         onChange={setSsl}
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'active', label: 'SSL activo' },
@@ -3973,6 +3998,7 @@ const DomainFiltersPage: React.FC<{
         label="Tipo de dominio"
         value={type}
         onChange={setType}
+        columnsClass="grid-cols-1 sm:grid-cols-3"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'custom', label: 'Dominio propio' },
@@ -3996,12 +4022,14 @@ const AuditFiltersPage: React.FC<{
       eyebrow="Auditoría"
       onBack={onBack}
       onApply={() => onApply(role)}
-      onClear={() => onApply('all')}
+      canClear={role !== 'all'}
+      onClear={() => setRole('all')}
     >
       <HqFilterOptionGrid
         label="Rol"
         value={role}
         onChange={setRole}
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todos los roles' },
           ...roles.map((r) => ({ value: r, label: formatAuditRole(r) })),
@@ -4026,12 +4054,17 @@ const SubscriptionsFiltersPage: React.FC<{
       eyebrow="Suscripciones"
       onBack={onBack}
       onApply={() => onApply(plan, status)}
-      onClear={() => onApply('all', 'all')}
+      canClear={plan !== 'all' || status !== 'all'}
+      onClear={() => {
+        setPlan('all');
+        setStatus('all');
+      }}
     >
       <HqFilterOptionGrid
         label="Plan"
         value={plan}
         onChange={setPlan}
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todos los planes' },
           ...plans.map((p) => ({ value: p.id, label: p.name })),
@@ -4041,6 +4074,7 @@ const SubscriptionsFiltersPage: React.FC<{
         label="Estado"
         value={status}
         onChange={setStatus}
+        columnsClass="grid-cols-1 sm:grid-cols-2"
         options={[
           { value: 'all', label: 'Todos' },
           { value: 'active', label: 'Activa' },
