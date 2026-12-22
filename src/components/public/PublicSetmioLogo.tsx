@@ -101,17 +101,6 @@ const AnimatedWhiteIntroLogo: React.FC = () => {
         style={{ clipPath: WHITE_MARK_CLIP }}
       />
 
-      {/* Subtle contact shadow directly beneath the lime ball's resting spot */}
-      <span
-        className="pointer-events-none absolute rounded-full setmio-ball-shadow-dark"
-        style={{
-          left: '18.62%',
-          top: '33.00%',
-          width: '3.80%',
-          height: '4.40%',
-        }}
-      />
-
       {/* The single official lime circle from the PNG bouncing like a padel ball */}
       <img
         src={WHITE_PNG}

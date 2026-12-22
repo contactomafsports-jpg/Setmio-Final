@@ -86,7 +86,6 @@ body { margin: 0; min-width: 320px; background: var(--color-background); color: 
   .setmio-logo-mark-in,
   .setmio-logo-ball-bounce,
   .setmio-logo-letter { animation: none !important; opacity: 1 !important; transform: none !important; }
-  .setmio-ball-shadow-light, .setmio-ball-shadow-dark { display: none !important; animation: none !important; }
 }
 
 @keyframes float-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -121,72 +120,82 @@ body { margin: 0; min-width: 320px; background: var(--color-background); color: 
 @keyframes setmio-logo-ball-bounce {
   0% {
     opacity: 0;
-    transform: translateY(-230%) scale(0.94, 1.07);
+    transform: translateY(-220%) scale(0.97, 1.03);
     animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   }
-  7% {
+  5% {
     opacity: 1;
-    transform: translateY(-205%) scale(0.94, 1.08);
+    transform: translateY(-210%) scale(0.96, 1.04);
     animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   }
-  25% {
+  23% {
     opacity: 1;
     transform: translateY(0%) scale(1.04, 0.96);
     animation-timing-function: ease-out;
   }
-  29% {
+  25.5% {
     opacity: 1;
-    transform: translateY(0%) scale(1.24, 0.78);
+    transform: translateY(0%) scale(1.13, 0.88);
     animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
   }
-  33% {
+  28% {
     opacity: 1;
-    transform: translateY(-24%) scale(0.91, 1.11);
+    transform: translateY(-14%) scale(0.95, 1.05);
     animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
   }
-  42% {
+  38% {
     opacity: 1;
-    transform: translateY(-102%) scale(1, 1);
+    transform: translateY(-94%) scale(1, 1);
     animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   }
-  56% {
+  50% {
     opacity: 1;
-    transform: translateY(0%) scale(1.05, 0.95);
+    transform: translateY(0%) scale(1.03, 0.97);
     animation-timing-function: ease-out;
   }
-  59% {
+  52% {
     opacity: 1;
-    transform: translateY(0%) scale(1.16, 0.85);
+    transform: translateY(0%) scale(1.09, 0.92);
     animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
   }
-  62% {
+  54% {
     opacity: 1;
-    transform: translateY(-13%) scale(0.94, 1.07);
+    transform: translateY(-8%) scale(0.97, 1.03);
     animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
   }
-  68% {
+  61% {
     opacity: 1;
-    transform: translateY(-44%) scale(1, 1);
+    transform: translateY(-36%) scale(1, 1);
     animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   }
-  78% {
+  70% {
     opacity: 1;
-    transform: translateY(0%) scale(1.04, 0.96);
+    transform: translateY(0%) scale(1.025, 0.975);
     animation-timing-function: ease-out;
   }
-  81% {
+  71.8% {
     opacity: 1;
-    transform: translateY(0%) scale(1.08, 0.92);
+    transform: translateY(0%) scale(1.055, 0.95);
+    animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+  76.5% {
+    opacity: 1;
+    transform: translateY(-11.5%) scale(0.985, 1.015);
+    animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0%) scale(1.035, 0.968);
     animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
   }
   86% {
     opacity: 1;
-    transform: translateY(-15%) scale(0.98, 1.02);
+    transform: translateY(-3.5%) scale(0.994, 1.006);
     animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   }
-  93% {
+  90% {
     opacity: 1;
-    transform: translateY(0%) scale(1.03, 0.97);
+    transform: translateY(0%) scale(1.018, 0.984);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   97%, 100% {
@@ -197,26 +206,6 @@ body { margin: 0; min-width: 320px; background: var(--color-background); color: 
 .setmio-logo-ball-bounce {
   will-change: transform, opacity;
   animation: setmio-logo-ball-bounce 2160ms 160ms both;
-}
-@keyframes setmio-ball-shadow-pulse {
-  0%, 12% { opacity: 0; transform: scaleX(0.25); }
-  25% { opacity: 0.56; transform: scaleX(0.98); }
-  29% { opacity: 0.78; transform: scaleX(1.26); }
-  36% { opacity: 0.2; transform: scaleX(0.58); }
-  42% { opacity: 0.06; transform: scaleX(0.38); }
-  56% { opacity: 0.48; transform: scaleX(0.94); }
-  59% { opacity: 0.64; transform: scaleX(1.14); }
-  68% { opacity: 0.12; transform: scaleX(0.54); }
-  78% { opacity: 0.36; transform: scaleX(0.9); }
-  81% { opacity: 0.46; transform: scaleX(1.04); }
-  86% { opacity: 0.14; transform: scaleX(0.68); }
-  93% { opacity: 0.24; transform: scaleX(0.9); }
-  98%, 100% { opacity: 0; transform: scaleX(0.8); }
-}
-.setmio-ball-shadow-dark {
-  background: radial-gradient(ellipse at center, rgba(165, 255, 1, 0.38) 0%, rgba(165, 255, 1, 0) 72%);
-  transform-origin: center center;
-  animation: setmio-ball-shadow-pulse 2160ms 160ms ease-out both;
 }
 @keyframes setmio-logo-letter {
   0% { opacity: 0; transform: translateY(4px); }
