@@ -30,7 +30,7 @@ import { AuditLogItem } from '../../types/database';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { HqNavSection, HqRoute } from './hqRoutes';
 import { HQ_DIVIDER_LIST_CLASS, HqTaskSheet, useHqShell } from './HqUI';
-import { formatCount, partitionHqDomains, resolveHqInvoices } from './hqData';
+import { formatCount, formatSpanishDateTime, partitionHqDomains, resolveHqInvoices } from './hqData';
 
 interface HqNavItem {
   id: HqNavSection;
@@ -66,7 +66,7 @@ export const HqShell: React.FC<HqShellProps> = ({
   latestPlatformAudit = [],
   children,
 }) => {
-  const { tenants, saasInvoices, theme, toggleTheme, setTheme } = useApp();
+  const { tenants, plans, saasInvoices, theme, toggleTheme, setTheme } = useApp();
   const {
     pageArchetype,
     stickyTitle,
@@ -110,7 +110,7 @@ export const HqShell: React.FC<HqShellProps> = ({
   }, [notifOpen, profileMenuOpen]);
 
   // Derived real notification items (coherent with visible Clientes & platform logs)
-  const resolvedInvoices = resolveHqInvoices(saasInvoices, tenants);
+  const resolvedInvoices = resolveHqInvoices(saasInvoices, tenants, plans);
   const pendingInvoices = resolvedInvoices.filter(
     (inv) => inv.status === 'pending' || inv.verifactu_status !== 'synced'
   );
@@ -571,7 +571,7 @@ export const HqShell: React.FC<HqShellProps> = ({
                                 {log.action}
                               </div>
                               <div className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
-                                {log.timestamp}
+                                {formatSpanishDateTime(log.timestamp)}
                               </div>
                             </div>
                             <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-0.5" />

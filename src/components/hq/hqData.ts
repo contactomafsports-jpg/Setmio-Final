@@ -37,6 +37,125 @@ const TENANT_TYPE_LABELS: Record<TenantType, string> = {
 
 export const HQ_AUDIT_STORAGE_KEY = 'setmio_hq_audit_logs_v1';
 
+const COUNTRY_LABELS: Record<string, string> = {
+  ES: 'España',
+  PT: 'Portugal',
+  IT: 'Italia',
+  FR: 'Francia',
+  SE: 'Suecia',
+  AR: 'Argentina',
+  GB: 'Reino Unido',
+  UK: 'Reino Unido',
+  DE: 'Alemania',
+  NL: 'Países Bajos',
+  US: 'Estados Unidos',
+  MX: 'México',
+};
+
+const PLAN_TIER_LABELS: Record<string, string> = {
+  free: 'Gratuito',
+  starter: 'Inicial',
+  pro: 'Profesional',
+  elite: 'Élite',
+};
+
+const SPANISH_DATE_LONG = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+const SPANISH_DATE_SHORT = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+const IVA_RATE = 0.21;
+
+function parseFlexibleDate(input?: string | null): { date: Date | null; time: string | null } {
+  if (!input) return { date: null, time: null };
+  const trimmed = String(input).trim();
+  if (!trimmed) return { date: null, time: null };
+
+  // YYYY-MM-DD or YYYY-MM-DD HH:mm / YYYY-MM-DDTHH:mm...
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}:\d{2}))?/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]) - 1;
+    const day = Number(isoMatch[3]);
+    const parsed = new Date(year, month, day);
+    if (!Number.isNaN(parsed.getTime())) {
+      return { date: parsed, time: isoMatch[4] || null };
+    }
+  }
+
+  const fallback = new Date(trimmed);
+  if (!Number.isNaN(fallback.getTime())) {
+    const timeMatch = trimmed.match(/(\d{2}:\d{2})/);
+    return { date: fallback, time: timeMatch ? timeMatch[1] : null };
+  }
+
+  return { date: null, time: null };
+}
+
+export function formatSpanishDate(input?: string | null): string {
+  const { date } = parseFlexibleDate(input);
+  if (!date) return input || 'No disponible';
+  return SPANISH_DATE_LONG.format(date);
+}
+
+export function formatSpanishDateShort(input?: string | null): string {
+  const { date } = parseFlexibleDate(input);
+  if (!date) return input || 'No disponible';
+  return SPANISH_DATE_SHORT.format(date).replace(/\.$/, '');
+}
+
+export function formatSpanishDateTime(input?: string | null): string {
+  const { date, time } = parseFlexibleDate(input);
+  if (!date) return input || 'No disponible';
+  const dayStr = SPANISH_DATE_SHORT.format(date).replace(/\.$/, '');
+  return time ? `${dayStr}, ${time}` : dayStr;
+}
+
+export function formatCountryName(country?: string | null): string {
+  const raw = (country || '').trim();
+  if (!raw) return 'No indicado';
+  return COUNTRY_LABELS[raw.toUpperCase()] || raw;
+}
+
+export function formatPlanTierLabel(planId?: string | null): string {
+  const key = (planId || '').trim().toLowerCase();
+  return PLAN_TIER_LABELS[key] || (planId ? planId.charAt(0).toUpperCase() + planId.slice(1) : 'Plan');
+}
+
+export function formatPlanName(planId?: string | null, plans: Plan[] = []): string {
+  if (!planId) return 'Sin plan asignado';
+  const matched = plans.find((p) => p.id === planId);
+  if (matched?.name) return matched.name;
+  const label = formatPlanTierLabel(planId);
+  return label.startsWith('Setmio') ? label : `Setmio ${label}`;
+}
+
+export function formatAuditCategory(log: AuditLogItem): string {
+  const text = `${log.action} ${log.target}`.toLowerCase();
+  if (/veri\*factu|factura|aeat|cobro|pago/.test(text)) return 'Facturación';
+  if (/dominio|ssl|dns|alias www/.test(text)) return 'Dominios';
+  if (/plan|catálogo|catalogo|tarifa|suscripci/.test(text)) return 'Planes';
+  if (/inicio|portada|editorial|cms/.test(text)) return 'Contenido de Inicio';
+  if (/acceso|sesión|sesion|login/.test(text)) return 'Acceso';
+  if (/alta de cliente|cliente/.test(text)) return 'Clientes';
+  return 'Plataforma';
+}
+
+export function formatInvoiceGateway(
+  gateway: PlatformSaaSInvoice['paymentGateway'],
+  compact = false
+): string {
+  if (gateway === 'stripe') return compact ? 'Stripe' : 'Tarjeta (Stripe)';
+  return compact ? 'SEPA B2B' : 'Adeudo directo SEPA B2B';
+}
+
 export function formatAuditRole(role: string): string {
   const key = (role || '').trim().toUpperCase();
   return AUDIT_ROLE_LABELS[key] || role || 'Sistema';
@@ -112,44 +231,70 @@ export function partitionHqDomains(tenants: Tenant[]): HqDomainPartition {
   };
 }
 
+function roundCurrency(value: number): number {
+  return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
+}
+
 /**
- * Ensures every SaaS invoice points to an existing client in `tenants`
- * even if localStorage still holds a stale cached invoice referencing an old ID
- * (e.g. `tenant-rias-baixas`). Preserves all invoice statuses/fields untouched.
+ * Single source of truth for a client's NIF/CIF across Clientes and Facturación.
+ */
+export function getHqClientTaxId(
+  tenant: Tenant,
+  invoices: PlatformSaaSInvoice[]
+): string {
+  const direct = (tenant.taxId || '').trim();
+  if (direct) return direct;
+  const linked = invoices.find((inv) => inv.tenantId === tenant.id && (inv.customerNif || '').trim());
+  return linked ? linked.customerNif.trim() : '';
+}
+
+/**
+ * Ensures every SaaS invoice points to an existing client in `tenants` and derives
+ * base imponible, IVA (21%), total, dirección fiscal and NIF/CIF from the same
+ * client and plan sources shown on their detail pages.
  */
 export function resolveHqInvoices(
   invoices: PlatformSaaSInvoice[],
-  tenants: Tenant[]
+  tenants: Tenant[],
+  plans: Plan[] = []
 ): PlatformSaaSInvoice[] {
   if (!tenants.length) return invoices;
   const tenantById = new Map(tenants.map((t) => [t.id, t]));
+  const planById = new Map(plans.map((p) => [p.id, p]));
   const invoicedTenantIds = new Set(
     invoices.filter((inv) => tenantById.has(inv.tenantId)).map((inv) => inv.tenantId)
   );
 
   return invoices.map((inv) => {
     const existing = tenantById.get(inv.tenantId);
-    if (existing) {
-      return {
-        ...inv,
-        tenantName: existing.name,
-        planId: existing.planId,
-      };
-    }
-
-    const fallbackTenant =
+    const client =
+      existing ||
       tenants.find((t) => t.planId === inv.planId && !invoicedTenantIds.has(t.id)) ||
       tenants.find((t) => t.planId === inv.planId) ||
       tenants.find((t) => !invoicedTenantIds.has(t.id)) ||
       tenants[0];
 
-    invoicedTenantIds.add(fallbackTenant.id);
+    if (!existing) {
+      invoicedTenantIds.add(client.id);
+    }
+
+    const plan = planById.get(client.planId);
+    const baseAmount = plan
+      ? roundCurrency(inv.billingPeriod === 'yearly' ? plan.priceYearly : plan.priceMonthly)
+      : roundCurrency(inv.amount);
+    const taxAmount = roundCurrency(baseAmount * IVA_RATE);
+    const total = roundCurrency(baseAmount + taxAmount);
+
     return {
       ...inv,
-      tenantId: fallbackTenant.id,
-      tenantName: fallbackTenant.name,
-      planId: fallbackTenant.planId,
-      customerAddress: fallbackTenant.address || inv.customerAddress,
+      tenantId: client.id,
+      tenantName: client.name,
+      planId: client.planId,
+      amount: baseAmount,
+      taxAmount,
+      total,
+      customerNif: (client.taxId || '').trim() || inv.customerNif,
+      customerAddress: (client.address || '').trim() || inv.customerAddress,
     };
   });
 }
@@ -178,7 +323,7 @@ export function buildPlatformAuditLogs(
   plans: Plan[],
   invoices: PlatformSaaSInvoice[]
 ): AuditLogItem[] {
-  const resolvedInvoices = resolveHqInvoices(invoices, tenants);
+  const resolvedInvoices = resolveHqInvoices(invoices, tenants, plans);
   const { primary, wwwAliases } = partitionHqDomains(tenants);
   const logs: AuditLogItem[] = [];
 
@@ -262,7 +407,7 @@ export function buildPlatformAuditLogs(
       role: 'TENANT_OWNER',
       action: 'Actualización de suscripción',
       target: ownerClient.name,
-      details: `Confirmación de renovación del plan ${ownerClient.planId.toUpperCase()} y datos fiscales en la plataforma.`,
+      details: `Confirmación de renovación del plan ${formatPlanName(ownerClient.planId, plans)} y datos fiscales en la plataforma.`,
     });
   }
 

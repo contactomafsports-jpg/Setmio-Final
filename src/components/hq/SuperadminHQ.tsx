@@ -68,9 +68,18 @@ import { HqShell } from './HqShell';
 import { HomeContentEditor } from './HomeContentEditor';
 import {
   appendHqAuditLog,
+  formatAuditCategory,
   formatAuditRole,
   formatCount,
+  formatCountryName,
+  formatInvoiceGateway,
+  formatPlanName,
+  formatPlanTierLabel,
+  formatSpanishDate,
+  formatSpanishDateShort,
+  formatSpanishDateTime,
   formatTenantType,
+  getHqClientTaxId,
   loadHqAuditLogs,
   partitionHqDomains,
   resolveHqInvoices,
@@ -305,8 +314,8 @@ export const SuperadminHQ: React.FC = () => {
 
   /* --- Strictly Derived Aggregations --- */
   const resolvedInvoices = useMemo(
-    () => resolveHqInvoices(saasInvoices, tenants),
-    [saasInvoices, tenants]
+    () => resolveHqInvoices(saasInvoices, tenants, plans),
+    [saasInvoices, tenants, plans]
   );
 
   const totalMRR = useMemo(
@@ -595,7 +604,7 @@ export const SuperadminHQ: React.FC = () => {
                               </div>
                               <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 break-words">
                                 {t.city}
-                                {t.region ? `, ${t.region}` : ''} · {plan ? `${plan.name} (${formatCurrency(plan.priceMonthly)}/mes)` : t.planId.toUpperCase()}
+                                {t.region ? `, ${t.region}` : ''} · {plan ? `${plan.name} (${formatCurrency(plan.priceMonthly)}/mes)` : formatPlanName(t.planId, plans)}
                               </div>
                             </div>
                           </div>
@@ -751,7 +760,9 @@ export const SuperadminHQ: React.FC = () => {
             {tenantsActiveFilters > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 {tenantPlanFilter !== 'all' && (
-                  <span className={HQ_BADGE_NEUTRAL}>Plan: {tenantPlanFilter.toUpperCase()}</span>
+                  <span className={HQ_BADGE_NEUTRAL}>
+                    Plan: {formatPlanName(tenantPlanFilter, plans)}
+                  </span>
                 )}
                 {tenantStatusFilter !== 'all' && (
                   <span className={HQ_BADGE_NEUTRAL}>
@@ -811,7 +822,7 @@ export const SuperadminHQ: React.FC = () => {
                             <span className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
                               {t.name}
                             </span>
-                            <span className={HQ_BADGE_NEUTRAL}>{plan?.name || t.planId.toUpperCase()}</span>
+                            <span className={HQ_BADGE_NEUTRAL}>{formatPlanName(t.planId, plans)}</span>
                             <span className={status.className}>{status.label}</span>
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
@@ -853,7 +864,7 @@ export const SuperadminHQ: React.FC = () => {
             onSave={(values) => {
               triggerDemoToast(
                 'Nuevo cliente registrado',
-                `Cliente "${values.name}" preparado con plan ${values.planId.toUpperCase()} en modo demostración.`,
+                `Cliente "${values.name}" preparado con plan ${formatPlanName(values.planId, plans)} en modo demostración.`,
                 'success'
               );
               goBackFrom(route);
@@ -887,6 +898,7 @@ export const SuperadminHQ: React.FC = () => {
         const status = tenantStatusBadge(tenant.status);
         const tenantInvoices = resolvedInvoices.filter((inv) => inv.tenantId === tenant.id);
         const tenantCourts = courts.filter((c) => c.tenantId === tenant.id);
+        const tenantTaxId = getHqClientTaxId(tenant, resolvedInvoices);
         const tenantDomainEntries = allDomains.filter((item) => item.tenant.id === tenant.id);
         const tenantPrimaryCount = tenantDomainEntries.filter((d) => !d.isWwwAlias).length;
         const tenantAliasCount = tenantDomainEntries.filter((d) => d.isWwwAlias).length;
@@ -946,7 +958,7 @@ export const SuperadminHQ: React.FC = () => {
                 <>
                   <span className={status.className}>{status.label}</span>
                   <span>·</span>
-                  <span>{plan?.name || tenant.planId.toUpperCase()}</span>
+                  <span>{formatPlanName(tenant.planId, plans)}</span>
                   {plan && (
                     <>
                       <span>·</span>
@@ -977,12 +989,16 @@ export const SuperadminHQ: React.FC = () => {
                   </h2>
                 </div>
                 <HqInfoRow label="Nombre corto" value={tenant.shortName} />
-                <HqInfoRow label="Slug" value={tenant.slug} mono />
+                <HqInfoRow label="Dirección web" value={`${tenant.slug}.setmio.com`} />
                 <HqInfoRow label="Tipo" value={formatTenantType(tenant.type)} />
-                <HqInfoRow label="País / Región" value={`${tenant.country} · ${tenant.region}`} />
-                <HqInfoRow label="Dirección" value={tenant.address || 'Sin dirección'} />
+                <HqInfoRow label="Plan" value={formatPlanName(tenant.planId, plans)} />
+                <HqInfoRow
+                  label="País y región"
+                  value={`${formatCountryName(tenant.country)}${tenant.region ? ` · ${tenant.region}` : ''}`}
+                />
+                <HqInfoRow label="Dirección" value={tenant.address || 'No indicada'} />
                 <HqInfoRow label="Pistas registradas" value={tenantCourts.length} />
-                <HqInfoRow label="NIF / CIF" value={tenant.taxId || 'No indicado'} mono />
+                <HqInfoRow label="NIF / CIF" value={tenantTaxId || 'No registrado'} />
               </section>
 
               <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Contacto">
@@ -1074,7 +1090,7 @@ export const SuperadminHQ: React.FC = () => {
                             </span>
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
-                            {inv.issueDate} · {formatCurrency(inv.total)}
+                            {formatSpanishDateShort(inv.issueDate)} · {formatCurrency(inv.total)}
                           </div>
                         </div>
                         <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -1272,7 +1288,7 @@ export const SuperadminHQ: React.FC = () => {
                         {inv.tenantName}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400">
-                        {inv.issueDate} · {inv.paymentGateway === 'stripe' ? 'Stripe' : 'SEPA B2B'} · {inv.planId.toUpperCase()}
+                        {formatSpanishDateShort(inv.issueDate)} · {formatInvoiceGateway(inv.paymentGateway, true)} · {formatPlanName(inv.planId, plans)}
                       </div>
                     </div>
 
@@ -1432,7 +1448,7 @@ export const SuperadminHQ: React.FC = () => {
                 <>
                   <span>{invoice.tenantName}</span>
                   <span>·</span>
-                  <span>Emisión: {invoice.issueDate}</span>
+                  <span>Emisión: {formatSpanishDateShort(invoice.issueDate)}</span>
                 </>
               }
               actions={actions}
@@ -1447,13 +1463,13 @@ export const SuperadminHQ: React.FC = () => {
                   </h2>
                 </div>
                 <HqInfoRow label="Base imponible" value={formatCurrency(invoice.amount)} />
-                <HqInfoRow label="IVA" value={formatCurrency(invoice.taxAmount)} />
+                <HqInfoRow label="IVA (21 %)" value={formatCurrency(invoice.taxAmount)} />
                 <HqInfoRow label="Total factura" value={formatCurrency(invoice.total)} />
                 <HqInfoRow
                   label="Periodo"
                   value={invoice.billingPeriod === 'monthly' ? 'Mensual' : 'Anual'}
                 />
-                <HqInfoRow label="Plan" value={invoice.planId.toUpperCase()} mono />
+                <HqInfoRow label="Plan" value={formatPlanName(invoice.planId, plans)} />
               </section>
 
               <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Datos fiscales">
@@ -1463,10 +1479,10 @@ export const SuperadminHQ: React.FC = () => {
                   </h2>
                 </div>
                 <HqInfoRow label="Cliente" value={invoice.tenantName} />
-                <HqInfoRow label="NIF / CIF" value={invoice.customerNif} mono />
-                <HqInfoRow label="Dirección" value={invoice.customerAddress} />
-                <HqInfoRow label="Fecha de emisión" value={invoice.issueDate} />
-                <HqInfoRow label="Fecha de vencimiento" value={invoice.dueDate} />
+                <HqInfoRow label="NIF / CIF" value={invoice.customerNif || 'No registrado'} />
+                <HqInfoRow label="Dirección" value={invoice.customerAddress || 'No indicada'} />
+                <HqInfoRow label="Fecha de emisión" value={formatSpanishDate(invoice.issueDate)} />
+                <HqInfoRow label="Fecha de vencimiento" value={formatSpanishDate(invoice.dueDate)} />
               </section>
 
               <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Cobro y Veri*factu">
@@ -1477,13 +1493,13 @@ export const SuperadminHQ: React.FC = () => {
                 </div>
                 <HqInfoRow
                   label="Pasarela"
-                  value={invoice.paymentGateway === 'stripe' ? 'Stripe Card' : 'SEPA B2B Direct'}
+                  value={formatInvoiceGateway(invoice.paymentGateway)}
                 />
                 <HqInfoRow
                   label="Estado Veri*factu"
                   value={
                     <span className={isSynced ? HQ_BADGE_SUCCESS : HQ_BADGE_WARNING}>
-                      {isSynced ? 'Sincronizado con AEAT' : 'Pendiente de sincronización'}
+                      {isSynced ? 'Sincronizada con AEAT' : 'Pendiente de sincronización'}
                     </span>
                   }
                 />
@@ -1523,7 +1539,7 @@ export const SuperadminHQ: React.FC = () => {
                         <span className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
                           {p.name}
                         </span>
-                        <span className={HQ_BADGE_NEUTRAL}>{p.id.toUpperCase()}</span>
+                        <span className={HQ_BADGE_NEUTRAL}>{formatPlanTierLabel(p.id)}</span>
                         {p.badge && <span className={HQ_BADGE_SUCCESS}>{p.badge}</span>}
                       </div>
                       <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
@@ -1584,7 +1600,7 @@ export const SuperadminHQ: React.FC = () => {
               title={plan.name}
               icon={CreditCard}
               onBack={() => goBackFrom(route)}
-              stickyBadge={<span className={HQ_BADGE_NEUTRAL}>{plan.id.toUpperCase()}</span>}
+              stickyBadge={<span className={HQ_BADGE_NEUTRAL}>{formatPlanTierLabel(plan.id)}</span>}
               primaryMeta={
                 <>
                   <span className="tabular-nums font-extrabold">
@@ -1979,7 +1995,10 @@ export const SuperadminHQ: React.FC = () => {
                 )}
                 <HqInfoRow label="Tipo" value={domain.isCustom ? 'Dominio propio' : 'Subdominio'} />
                 <HqInfoRow label="SSL" value={domain.sslActive ? 'Activo' : 'Pendiente'} />
-                <HqInfoRow label="Verificado" value={domain.dnsVerifiedAt || 'No verificado'} />
+                <HqInfoRow
+                  label="Verificado"
+                  value={domain.dnsVerifiedAt ? formatSpanishDateTime(domain.dnsVerifiedAt) : 'Verificación pendiente'}
+                />
               </section>
 
               <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Registro DNS esperado">
@@ -2072,7 +2091,7 @@ export const SuperadminHQ: React.FC = () => {
                         <span className={HQ_BADGE_NEUTRAL}>{formatAuditRole(log.role)}</span>
                       </div>
                       <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                        {log.actor} · {log.timestamp}
+                        {log.actor} · {formatSpanishDateTime(log.timestamp)}
                       </p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
@@ -2130,16 +2149,7 @@ export const SuperadminHQ: React.FC = () => {
                   <span>{log.actor}</span>
                 </>
               }
-              secondaryMeta={<span>{log.timestamp}</span>}
-              actions={[
-                {
-                  id: 'back',
-                  label: 'Volver a lista',
-                  icon: FileText,
-                  variant: 'secondary',
-                  onClick: () => goBackFrom(route),
-                },
-              ]}
+              secondaryMeta={<span>{formatSpanishDateTime(log.timestamp)}</span>}
             />
 
             <div className="space-y-5 text-left">
@@ -2149,11 +2159,11 @@ export const SuperadminHQ: React.FC = () => {
                     Metadatos
                   </h2>
                 </div>
-                <HqInfoRow label="ID" value={log.id} mono />
+                <HqInfoRow label="Ámbito" value={formatAuditCategory(log)} />
                 <HqInfoRow label="Actor" value={log.actor} />
                 <HqInfoRow label="Rol" value={formatAuditRole(log.role)} />
                 <HqInfoRow label="Objetivo" value={log.target} />
-                <HqInfoRow label="Fecha y hora" value={log.timestamp} mono />
+                <HqInfoRow label="Fecha y hora" value={formatSpanishDateTime(log.timestamp)} />
                 {log.venueName && <HqInfoRow label="Sede" value={log.venueName} />}
               </section>
 

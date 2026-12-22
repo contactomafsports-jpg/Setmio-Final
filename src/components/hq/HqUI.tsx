@@ -10,7 +10,6 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft,
   Check,
   MoreHorizontal,
   Search,
@@ -665,20 +664,8 @@ export const HqFormHeader: React.FC<{
   useHqCollapseObserver(sentinelRef, handleCollapse, title);
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-2 transition active:scale-95 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-          <span>Volver</span>
-        </button>
-        {rightSlot && <div className="flex items-center gap-2 shrink-0">{rightSlot}</div>}
-      </div>
-
-      <div ref={sentinelRef} className="min-w-0 space-y-1">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div ref={sentinelRef} className="min-w-0 flex-1 space-y-1">
         {eyebrow && (
           <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block">
             {eyebrow}
@@ -688,6 +675,7 @@ export const HqFormHeader: React.FC<{
           {title}
         </h1>
       </div>
+      {rightSlot && <div className="flex flex-wrap items-center gap-2 shrink-0">{rightSlot}</div>}
     </div>
   );
 };
@@ -953,12 +941,14 @@ export function HqFilterOptionGrid<T extends string = string>({
               onClick={() => onChange(opt.value)}
               className={`min-h-[44px] px-3.5 py-2.5 rounded-[14px] border text-[13px] font-bold text-left flex items-center justify-between gap-2 transition cursor-pointer active:scale-[0.98] ${
                 isSelected
-                  ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#1A314D] dark:border-[#64748B] dark:text-white'
+                  ? 'bg-[#0B1A2D] border-[#0B1A2D] text-[#FFFFFF] dark:bg-[#1A314D] dark:border-[#64748B] dark:text-[#FFFFFF]'
                   : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
               }`}
             >
-              <span className="break-words">{opt.label}</span>
-              {isSelected && <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />}
+              <span className={`break-words ${isSelected ? 'text-[#FFFFFF]' : 'text-[#0B1A2D] dark:text-slate-200'}`}>
+                {opt.label}
+              </span>
+              {isSelected && <Check className="w-4 h-4 shrink-0 stroke-[2.5] text-[#FFFFFF]" />}
             </button>
           );
         })}
