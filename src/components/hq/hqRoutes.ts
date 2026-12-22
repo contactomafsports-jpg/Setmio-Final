@@ -23,7 +23,9 @@ export type HqRouteName =
   | 'audit_filters'
   | 'audit_detail'
   | 'home_editor'
-  | 'home_editor_edit';
+  | 'home_editor_edit'
+  | 'home_editor_preview'
+  | 'home_editor_history';
 
 export interface HqRoute {
   name: HqRouteName;
@@ -98,6 +100,10 @@ export function buildHqPath(route: HqRoute, basePath?: '/superadmin' | '/hq'): s
       return `${base}/inicio`;
     case 'home_editor_edit':
       return `${base}/inicio/editar`;
+    case 'home_editor_preview':
+      return `${base}/inicio/vista-previa`;
+    case 'home_editor_history':
+      return `${base}/inicio/historial`;
     default:
       return base;
   }
@@ -161,6 +167,8 @@ export function parseHqPath(pathname?: string): HqRoute {
 
   if (s0 === 'inicio' || s0 === 'home-editor' || s0 === 'home') {
     if (s1 === 'editar') return { name: 'home_editor_edit' };
+    if (s1 === 'vista-previa' || s1 === 'preview') return { name: 'home_editor_preview' };
+    if (s1 === 'historial' || s1 === 'history') return { name: 'home_editor_history' };
     return { name: 'home_editor' };
   }
 
@@ -185,7 +193,10 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
     case 'subscription_detail':
     case 'domain_detail':
     case 'audit_detail':
+    case 'home_editor_preview':
       return 'detalle';
+    case 'home_editor_history':
+      return 'secundaria';
     default:
       return 'principal';
   }
@@ -223,6 +234,8 @@ export function getHqActiveSection(route: HqRoute): HqNavSection {
       return 'audit';
     case 'home_editor':
     case 'home_editor_edit':
+    case 'home_editor_preview':
+    case 'home_editor_history':
       return 'home_editor';
   }
 }
@@ -252,6 +265,8 @@ export function getHqDefaultParent(route: HqRoute): HqRoute {
     case 'audit_detail':
       return { name: 'audit' };
     case 'home_editor_edit':
+    case 'home_editor_preview':
+    case 'home_editor_history':
       return { name: 'home_editor' };
     default:
       return { name: 'overview' };

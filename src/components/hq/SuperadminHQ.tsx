@@ -12,7 +12,9 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Film,
   Globe,
+  History,
   Landmark,
   Layers,
   Pencil,
@@ -27,7 +29,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabase';
 import { AuditLogItem, Plan, PlanTier, Tenant, TenantDomain } from '../../types/database';
-import { HomeContent, loadHomeContent, resetHomeContent } from '../../content/home';
+import { HomeContent, loadHomeContent } from '../../content/home';
+import { PublicLanguageCode } from '../../lib/publicEsAr';
 import {
   buildHqPath,
   getHqActiveSection,
@@ -67,6 +70,26 @@ import {
 } from './HqUI';
 import { HqShell } from './HqShell';
 import { HomeContentEditor } from './HomeContentEditor';
+import {
+  HOME_CMS_LANGUAGE_OPTIONS,
+  HomeCmsState,
+  countCustomizedLanguages,
+  discardHomeCmsDraft,
+  getHomeContentForMode,
+  getHomeLanguageName,
+  getLanguageBadgeState,
+  isRtlLanguage,
+  loadHomeCmsState,
+  publishHomeCms,
+  restoreHomeCmsLanguage,
+} from './homeCmsStore';
+import {
+  HomeCmsHistoryPage,
+  HomeCmsHistoryRow,
+  HomeCmsLanguageStrip,
+  HomeCmsPreviewPage,
+  HomeHeroPreviewCard,
+} from './HomeCmsViews';
 import {
   appendHqAuditLog,
   buildHqSubscriptions,
@@ -317,11 +340,20 @@ export const SuperadminHQ: React.FC = () => {
     []
   );
 
-  /* --- Home content snapshot (re-read when leaving editor or visiting overview/home_editor) --- */
+  /* --- Home content & multi-language CMS snapshot --- */
   const [homeContent, setHomeContent] = useState<HomeContent>(() => loadHomeContent());
+  const [homeCmsState, setHomeCmsState] = useState<HomeCmsState>(() => loadHomeCmsState());
+  const [homeLanguage, setHomeLanguage] = useState<PublicLanguageCode>('es');
+  const homeDraftTriggerRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (route.name === 'overview' || route.name === 'home_editor') {
+    if (
+      route.name === 'overview' ||
+      route.name === 'home_editor' ||
+      route.name === 'home_editor_preview' ||
+      route.name === 'home_editor_history'
+    ) {
       setHomeContent(loadHomeContent());
+      setHomeCmsState(loadHomeCmsState());
     }
   }, [route.name]);
 
@@ -2535,24 +2567,68 @@ export const SuperadminHQ: React.FC = () => {
       }
 
       /* ======================================================================
-         7. EDITAR INICIO (READ-ONLY FIRST + DEDICATED EDIT FORM PAGE)
+         7. EDITAR INICIO (CMS MULTIIDIOMA, PORTADA, VISTA PREVIA E HISTORIAL)
          ====================================================================== */
       case 'home_editor': {
-        const channels = homeContent.platformSection?.aiAgent?.channels || [];
+        const hasDraft = homeCmsState.meta.status === 'draft';
+        const effectiveMode: 'draft' | 'published' = hasDraft ? 'draft' : 'published';
+        const viewedContent = getHomeContentForMode(homeCmsState, homeLanguage, effectiveMode);
+        const langName = getHomeLanguageName(homeLanguage);
+        const langBadge = getLanguageBadgeState(homeCmsState, homeLanguage);
+        const customizedCount = countCustomizedLanguages(homeCmsState);
+        const hasHeroVideo = Boolean(viewedContent.hero?.videoUrl?.trim());
+        const channels = viewedContent.platformSection?.aiAgent?.channels || [];
+        const latestHistory = homeCmsState.meta.history.slice(0, 3);
+        const rtl = isRtlLanguage(homeLanguage);
+
+        const handlePublishDraftFromOverview = () => {
+          const next = publishHomeCms({ actor: adminEmail });
+          setHomeCmsState(next);
+          setHomeContent(loadHomeContent());
+          recordHqAudit({
+            actor: adminEmail,
+            role: 'SUPERADMIN',
+            action: 'Contenido de Inicio publicado',
+            target: `Web pública Setmio · v${next.meta.version}`,
+            details: `Publicación de los cambios pendientes de borrador (versión v${next.meta.version}).`,
+          });
+          triggerDemoToast(
+            `Inicio publicado (v${next.meta.version})`,
+            'Los cambios en borrador ya están activos.',
+            'success'
+          );
+        };
+
+        const handleDiscardDraft = () => {
+          const next = discardHomeCmsDraft();
+          setHomeCmsState(next);
+          setHomeContent(loadHomeContent());
+          triggerDemoToast(
+            'Borrador descartado',
+            `Se mantiene activa la versión publicada v${next.meta.version}.`,
+            'info'
+          );
+        };
+
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <HqCollapsibleTitle
               eyebrow="CMS · Web pública Setmio"
               title="Editar Inicio"
+              badge={
+                <span className={hasDraft ? HQ_BADGE_WARNING : HQ_BADGE_SUCCESS}>
+                  {hasDraft ? 'Borrador pendiente' : `Publicado · v${homeCmsState.meta.version}`}
+                </span>
+              }
               rightSlot={
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={handlePreviewPublicHome}
+                    onClick={() => navigate({ name: 'home_editor_preview' })}
                     className={HQ_BTN_SECONDARY}
                   >
                     <Eye className="w-4 h-4" />
-                    <span>Ver Inicio</span>
+                    <span>Vista previa</span>
                   </button>
                   <button
                     type="button"
@@ -2566,54 +2642,180 @@ export const SuperadminHQ: React.FC = () => {
               }
             />
 
+            {hasDraft && (
+              <div className={`${HQ_CARD_CLASS} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-amber-500/35 bg-amber-500/8 dark:bg-amber-500/10`}>
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Hay cambios sin publicar
+                  </div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-300">
+                    Idiomas en borrador:{' '}
+                    {homeCmsState.meta.draftLanguages.map((c) => getHomeLanguageName(c)).join(', ') || langName}
+                    {homeCmsState.meta.draftUpdatedAt
+                      ? ` · Guardado el ${formatSpanishDateTime(homeCmsState.meta.draftUpdatedAt)}`
+                      : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDiscardDraft}
+                    className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer"
+                  >
+                    Descartar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePublishDraftFromOverview}
+                    className="min-h-[40px] px-4 rounded-full bg-[#0B1A2D] dark:bg-[#1A314D] text-[#FFFFFF] border border-[#0B1A2D] dark:border-[#64748B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Publicar ahora</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             <HqKPIStrip
               items={[
-                { id: 'texts', label: 'Textos configurados', value: homeStats.textCount, icon: FileText },
-                { id: 'images', label: 'Imágenes asignadas', value: homeStats.imageCount, icon: Layers },
                 {
-                  id: 'channels',
-                  label: 'Canales IA activos',
-                  value: `${homeStats.activeChannels}/${homeStats.totalChannels}`,
-                  icon: Activity,
+                  id: 'langs',
+                  label: 'Idiomas',
+                  value: HOME_CMS_LANGUAGE_OPTIONS.length,
+                  hint: customizedCount > 0 ? formatCount(customizedCount, 'editado', 'editados') : 'Textos base',
+                  icon: Globe,
+                },
+                {
+                  id: 'status',
+                  label: 'Publicación',
+                  value: hasDraft ? 'Borrador' : 'Publicada',
+                  hint: `Versión v${homeCmsState.meta.version}`,
+                  icon: CheckCircle2,
+                },
+                {
+                  id: 'video',
+                  label: 'Vídeo portada',
+                  value: hasHeroVideo ? 'Activo' : 'Sin vídeo',
+                  hint: hasHeroVideo ? 'Con póster respaldo' : 'Solo imagen activa',
+                  icon: Film,
                 },
               ]}
             />
 
-            <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Portada Hero">
-              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-                <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                  Portada principal (Hero)
-                </h2>
-              </div>
-              <HqInfoRow label="Título (H1)" value={homeContent.hero.title} />
-              <HqInfoRow label="Subtítulo" value={homeContent.hero.subtitle} />
-              <HqInfoRow label="Botón principal" value={homeContent.hero.primaryCta} />
-              <HqInfoRow label="Botón secundario" value={homeContent.hero.secondaryCta} />
-              <HqInfoRow label="Imagen" value={homeContent.hero.imageUrl || 'No definida'} mono />
-              <HqInfoRow label="Vídeo" value={homeStats.hasVideo ? 'Configurado' : 'Sin vídeo'} />
-              <HqInfoRow
-                label="Transición inicial"
-                value={homeContent.introBrand.enabled ? 'Activada' : 'Desactivada'}
+            {/* Selector de idioma */}
+            <section className={`${HQ_CARD_CLASS} p-4 shadow-2xs`}>
+              <HomeCmsLanguageStrip
+                cmsState={homeCmsState}
+                selectedLanguage={homeLanguage}
+                onSelect={setHomeLanguage}
               />
             </section>
 
-            <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Secciones principales">
-              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+            {/* Portada principal (vista previa + lectura) */}
+            <section className={`${HQ_CARD_CLASS} p-4 sm:p-5 space-y-4 shadow-2xs`} aria-label="Portada Hero">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                  Bloques editoriales
+                  Portada principal · {langName}
                 </h2>
+                <span
+                  className={
+                    langBadge === 'draft'
+                      ? HQ_BADGE_WARNING
+                      : langBadge === 'custom'
+                        ? HQ_BADGE_SUCCESS
+                        : HQ_BADGE_NEUTRAL
+                  }
+                >
+                  {langBadge === 'draft'
+                    ? 'Borrador'
+                    : langBadge === 'custom'
+                      ? 'Editado'
+                      : 'Textos base'}
+                </span>
               </div>
-              <HqInfoRow label="Sección plataforma" value={homeContent.platformSection.title} />
-              <HqInfoRow label="Módulos Setmio Pro" value={homeContent.proSection.modules.length} />
-              <HqInfoRow label="Perfiles Setmio Pro" value={homeContent.proSection.roles.length} />
-              <HqInfoRow label="Puntos Setmio Player" value={homeContent.playerSection.points.length} />
-              <HqInfoRow label="Correo de contacto" value={homeContent.ctaSection.contactEmail} />
+
+              <HomeHeroPreviewCard content={viewedContent} language={homeLanguage} compact />
+
+              <div
+                className="rounded-[16px] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden"
+                dir={rtl ? 'rtl' : 'ltr'}
+              >
+                <HqInfoRow label="Título (H1)" value={viewedContent.hero.title} />
+                <HqInfoRow label="Subtítulo" value={viewedContent.hero.subtitle} />
+                <HqInfoRow label="Botón principal" value={viewedContent.hero.primaryCta} />
+                <HqInfoRow label="Botón secundario" value={viewedContent.hero.secondaryCta} />
+                <HqInfoRow
+                  label="Imagen de portada"
+                  value={
+                    viewedContent.hero.imageUrl.startsWith('data:')
+                      ? 'Imagen cargada desde el equipo'
+                      : viewedContent.hero.imageUrl || 'No definida'
+                  }
+                />
+                <HqInfoRow
+                  label="Vídeo de portada"
+                  value={
+                    hasHeroVideo ? (
+                      <span className={HQ_BADGE_SUCCESS}>Configurado</span>
+                    ) : (
+                      <span className={HQ_BADGE_NEUTRAL}>Sin vídeo (usa imagen)</span>
+                    )
+                  }
+                />
+                <HqInfoRow label="Encuadre" value={viewedContent.hero.focalPoint || '50% 50%'} />
+                <HqInfoRow
+                  label="Transición inicial"
+                  value={viewedContent.introBrand.enabled ? 'Activada' : 'Desactivada'}
+                />
+              </div>
             </section>
 
-            <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Canales del Agente IA">
+            {/* Bloques editoriales del idioma seleccionado */}
+            <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Bloques editoriales">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                  Bloques editoriales · {langName}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => navigate({ name: 'home_editor_edit' })}
+                  className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                >
+                  Editar textos
+                </button>
+              </div>
+              <div dir={rtl ? 'rtl' : 'ltr'} className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                <HqInfoRow
+                  label="Tarjeta Setmio Pro"
+                  value={viewedContent.splitCards.pro.subtitle}
+                />
+                <HqInfoRow
+                  label="Tarjeta Setmio Player"
+                  value={viewedContent.splitCards.player.subtitle}
+                />
+                <HqInfoRow label="Sección plataforma" value={viewedContent.platformSection.title} />
+                <HqInfoRow
+                  label="Módulos Setmio Pro"
+                  value={formatCount(viewedContent.proSection.modules.length, 'módulo', 'módulos')}
+                />
+                <HqInfoRow
+                  label="Perfiles Setmio Pro"
+                  value={formatCount(viewedContent.proSection.roles.length, 'perfil', 'perfiles')}
+                />
+                <HqInfoRow
+                  label="Bloque Setmio Player"
+                  value={viewedContent.playerSection.title}
+                />
+                <HqInfoRow label="Cierre (CTA)" value={viewedContent.ctaSection.title} />
+                <HqInfoRow label="Correo de contacto" value={viewedContent.ctaSection.contactEmail} />
+              </div>
+            </section>
+
+            {/* Canales del Agente IA */}
+            <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Canales del Asistente IA">
               <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                 <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                  Canales del Agente IA
+                  Canales del Asistente IA
                 </h2>
               </div>
               {channels.map((ch) => (
@@ -2628,6 +2830,33 @@ export const SuperadminHQ: React.FC = () => {
                 />
               ))}
             </section>
+
+            {/* Estado de publicación e historial de cambios */}
+            <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Publicación e historial de cambios">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <History className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0" />
+                  <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                    Historial de cambios
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate({ name: 'home_editor_history' })}
+                  className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                >
+                  <span>Ver todo ({homeCmsState.meta.history.length})</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <HqInfoRow
+                label="Última publicación"
+                value={`${formatSpanishDateTime(homeCmsState.meta.lastPublishedAt)} · ${homeCmsState.meta.lastPublishedBy}`}
+              />
+              {latestHistory.map((entry) => (
+                <HomeCmsHistoryRow key={entry.id} entry={entry} />
+              ))}
+            </section>
           </div>
         );
       }
@@ -2640,55 +2869,67 @@ export const SuperadminHQ: React.FC = () => {
               title="Editar Inicio"
               onBack={() => goBackFrom(route)}
               rightSlot={
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetHomeContent();
-                      setHomeContent(loadHomeContent());
-                      recordHqAudit({
-                        actor: adminEmail,
-                        role: 'SUPERADMIN',
-                        action: 'Contenido de Inicio restaurado',
-                        target: 'Web pública Setmio',
-                        details: 'Se han restablecido los contenidos editoriales originales de la portada pública.',
-                      });
-                      triggerDemoToast(
-                        'Inicio restaurado',
-                        'Se han restablecido los contenidos originales.',
-                        'info'
-                      );
-                      goBackFrom(route);
-                    }}
-                    className="min-h-[44px] px-3.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Restaurar</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePreviewPublicHome}
-                    className="min-h-[44px] px-3.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Ver Inicio</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate({ name: 'home_editor_preview' })}
+                  className="min-h-[44px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Vista previa</span>
+                </button>
               }
             />
 
             <HomeContentEditor
               formId="hq-home-editor-form"
               hideToolbar
+              selectedLanguage={homeLanguage}
+              onLanguageChange={setHomeLanguage}
+              cmsState={homeCmsState}
+              actorEmail={adminEmail}
+              draftTriggerRef={homeDraftTriggerRef}
+              onStateChange={(next) => {
+                setHomeCmsState(next);
+                setHomeContent(loadHomeContent());
+              }}
+              onDraftSaved={(title, desc, lang) => {
+                recordHqAudit({
+                  actor: adminEmail,
+                  role: 'SUPERADMIN',
+                  action: 'Borrador de Inicio guardado',
+                  target: `Web pública Setmio · ${getHomeLanguageName(lang)}`,
+                  details: desc,
+                });
+                triggerDemoToast(title, desc, 'info');
+              }}
+              onRestoreLanguage={(lang) => {
+                const next = restoreHomeCmsLanguage(lang, adminEmail);
+                setHomeCmsState(next);
+                setHomeContent(loadHomeContent());
+                recordHqAudit({
+                  actor: adminEmail,
+                  role: 'SUPERADMIN',
+                  action: 'Contenido de Inicio restaurado',
+                  target: `Web pública Setmio · ${getHomeLanguageName(lang)}`,
+                  details: `Se restablecieron los textos base de ${getHomeLanguageName(lang)}.`,
+                });
+                triggerDemoToast(
+                  'Idioma restaurado',
+                  `Se han restablecido los textos originales de ${getHomeLanguageName(lang)}.`,
+                  'info'
+                );
+              }}
               onSaved={(title, desc, type) => {
+                const next = loadHomeCmsState();
+                setHomeCmsState(next);
                 setHomeContent(loadHomeContent());
                 if (type === 'success') {
                   recordHqAudit({
                     actor: adminEmail,
                     role: 'SUPERADMIN',
                     action: 'Contenido de Inicio publicado',
-                    target: 'Web pública Setmio',
-                    details: 'Cambios editoriales guardados en la portada pública de la plataforma.',
+                    target: `Web pública Setmio · v${next.meta.version}`,
+                    details: desc,
                   });
                 }
                 triggerDemoToast(title, desc, type);
@@ -2696,16 +2937,56 @@ export const SuperadminHQ: React.FC = () => {
                   goBackFrom(route);
                 }
               }}
-              onPreviewHome={handlePreviewPublicHome}
+              onPreviewHome={() => navigate({ name: 'home_editor_preview' })}
             />
 
             <HqFormFooter
               formId="hq-home-editor-form"
-              onCancel={() => goBackFrom(route)}
-              cancelLabel="Cancelar"
-              submitLabel="Guardar cambios"
+              summaryLeft={`Idioma activo: ${getHomeLanguageName(homeLanguage)}`}
+              summaryRight={`v${homeCmsState.meta.version}`}
+              onCancel={() => homeDraftTriggerRef.current?.()}
+              cancelLabel="Guardar borrador"
+              submitLabel="Publicar cambios"
             />
           </div>
+        );
+
+      case 'home_editor_preview':
+        return (
+          <HomeCmsPreviewPage
+            cmsState={homeCmsState}
+            language={homeLanguage}
+            onLanguageChange={setHomeLanguage}
+            onBack={() => goBackFrom(route)}
+            onEdit={() => navigate({ name: 'home_editor_edit' })}
+            onPublishDraft={() => {
+              const next = publishHomeCms({ actor: adminEmail });
+              setHomeCmsState(next);
+              setHomeContent(loadHomeContent());
+              recordHqAudit({
+                actor: adminEmail,
+                role: 'SUPERADMIN',
+                action: 'Contenido de Inicio publicado',
+                target: `Web pública Setmio · v${next.meta.version}`,
+                details: 'Cambios publicados desde la vista previa de Inicio.',
+              });
+              triggerDemoToast(
+                `Inicio publicado (v${next.meta.version})`,
+                'Los cambios ya están publicados.',
+                'success'
+              );
+            }}
+            onOpenPublicWeb={handlePreviewPublicHome}
+          />
+        );
+
+      case 'home_editor_history':
+        return (
+          <HomeCmsHistoryPage
+            cmsState={homeCmsState}
+            onBack={() => goBackFrom(route)}
+            onEdit={() => navigate({ name: 'home_editor_edit' })}
+          />
         );
     }
   };
