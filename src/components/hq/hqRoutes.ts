@@ -25,7 +25,11 @@ export type HqRouteName =
   | 'home_editor'
   | 'home_editor_edit'
   | 'home_editor_preview'
-  | 'home_editor_history';
+  | 'home_editor_history'
+  | 'ai_agent'
+  | 'ai_agent_filters'
+  | 'ai_agent_detail'
+  | 'ai_agent_edit';
 
 export interface HqRoute {
   name: HqRouteName;
@@ -40,7 +44,8 @@ export type HqNavSection =
   | 'subscriptions'
   | 'domains'
   | 'audit'
-  | 'home_editor';
+  | 'home_editor'
+  | 'ai_agent';
 
 export function getHqBasePath(pathname?: string): '/superadmin' | '/hq' {
   const path = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/superadmin');
@@ -104,6 +109,14 @@ export function buildHqPath(route: HqRoute, basePath?: '/superadmin' | '/hq'): s
       return `${base}/inicio/vista-previa`;
     case 'home_editor_history':
       return `${base}/inicio/historial`;
+    case 'ai_agent':
+      return `${base}/agente-ia`;
+    case 'ai_agent_filters':
+      return `${base}/agente-ia/filtros`;
+    case 'ai_agent_detail':
+      return `${base}/agente-ia/${enc(route.id)}`;
+    case 'ai_agent_edit':
+      return `${base}/agente-ia/${enc(route.id)}/editar`;
     default:
       return base;
   }
@@ -172,6 +185,13 @@ export function parseHqPath(pathname?: string): HqRoute {
     return { name: 'home_editor' };
   }
 
+  if (s0 === 'agente-ia' || s0 === 'ai-agent') {
+    if (!s1) return { name: 'ai_agent' };
+    if (s1 === 'filtros') return { name: 'ai_agent_filters' };
+    if (s2 === 'editar') return { name: 'ai_agent_edit', id: s1 };
+    return { name: 'ai_agent_detail', id: s1 };
+  }
+
   return { name: 'overview' };
 }
 
@@ -186,6 +206,8 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
     case 'tenant_edit':
     case 'plan_edit':
     case 'home_editor_edit':
+    case 'ai_agent_filters':
+    case 'ai_agent_edit':
       return 'formulario';
     case 'tenant_detail':
     case 'invoice_detail':
@@ -194,6 +216,7 @@ export function getHqRouteArchetype(route: HqRoute): HqPageArchetype {
     case 'domain_detail':
     case 'audit_detail':
     case 'home_editor_preview':
+    case 'ai_agent_detail':
       return 'detalle';
     case 'home_editor_history':
       return 'secundaria';
@@ -237,6 +260,11 @@ export function getHqActiveSection(route: HqRoute): HqNavSection {
     case 'home_editor_preview':
     case 'home_editor_history':
       return 'home_editor';
+    case 'ai_agent':
+    case 'ai_agent_filters':
+    case 'ai_agent_detail':
+    case 'ai_agent_edit':
+      return 'ai_agent';
   }
 }
 
@@ -268,6 +296,11 @@ export function getHqDefaultParent(route: HqRoute): HqRoute {
     case 'home_editor_preview':
     case 'home_editor_history':
       return { name: 'home_editor' };
+    case 'ai_agent_filters':
+    case 'ai_agent_detail':
+      return { name: 'ai_agent' };
+    case 'ai_agent_edit':
+      return route.id ? { name: 'ai_agent_detail', id: route.id } : { name: 'ai_agent' };
     default:
       return { name: 'overview' };
   }

@@ -91,6 +91,22 @@ import {
   HomeHeroPreviewCard,
 } from './HomeCmsViews';
 import {
+  HqAiChannelConfig,
+  HqAiChannelId,
+  HqAiConnectionStatus,
+  formatAiConnectionStatus,
+  formatAiTone,
+  loadHqAiChannels,
+  resetHqAiChannel,
+  saveHqAiChannel,
+} from './hqAiAgentStore';
+import {
+  HqAiAgentDetailPage,
+  HqAiAgentEditPage,
+  HqAiAgentFiltersPage,
+  HqAiAgentListPage,
+} from './HqAiAgentViews';
+import {
   appendHqAuditLog,
   buildHqSubscriptions,
   formatAuditCategory,
@@ -340,6 +356,12 @@ export const SuperadminHQ: React.FC = () => {
     []
   );
 
+  /* --- Platform AI Agent channel configurations (honest connection state, localStorage) --- */
+  const [aiChannels, setAiChannels] = useState<HqAiChannelConfig[]>(() => loadHqAiChannels());
+  const [aiSearch, setAiSearch] = useState('');
+  const [aiEnabledFilter, setAiEnabledFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
+  const [aiConnectionFilter, setAiConnectionFilter] = useState<'all' | HqAiConnectionStatus>('all');
+
   /* --- Home content & multi-language CMS snapshot --- */
   const [homeContent, setHomeContent] = useState<HomeContent>(() => loadHomeContent());
   const [homeCmsState, setHomeCmsState] = useState<HomeCmsState>(() => loadHomeCmsState());
@@ -350,10 +372,14 @@ export const SuperadminHQ: React.FC = () => {
       route.name === 'overview' ||
       route.name === 'home_editor' ||
       route.name === 'home_editor_preview' ||
-      route.name === 'home_editor_history'
+      route.name === 'home_editor_history' ||
+      route.name === 'ai_agent' ||
+      route.name === 'ai_agent_detail' ||
+      route.name === 'ai_agent_edit'
     ) {
       setHomeContent(loadHomeContent());
       setHomeCmsState(loadHomeCmsState());
+      setAiChannels(loadHqAiChannels());
     }
   }, [route.name]);
 
@@ -2813,22 +2839,52 @@ export const SuperadminHQ: React.FC = () => {
 
             {/* Canales del Agente IA */}
             <section className={HQ_DIVIDER_LIST_CLASS} aria-label="Canales del Asistente IA">
-              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
                   Canales del Asistente IA
                 </h2>
+                <button
+                  type="button"
+                  onClick={() => navigate({ name: 'ai_agent' })}
+                  className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                >
+                  <span>Configurar</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
-              {channels.map((ch) => (
-                <HqInfoRow
-                  key={ch.id}
-                  label={ch.name}
-                  value={
-                    <span className={ch.enabled ? HQ_BADGE_SUCCESS : HQ_BADGE_NEUTRAL}>
-                      {ch.enabled ? 'Activo' : 'Inactivo'}
+              {channels.map((ch) => {
+                const fullCh = aiChannels.find((a) => a.id === ch.id);
+                const connLabel = fullCh
+                  ? formatAiConnectionStatus(fullCh.connectionStatus)
+                  : 'Sin conectar';
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => navigate({ name: 'ai_agent_detail', id: ch.id })}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                  >
+                    <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white">
+                      {ch.name}
                     </span>
-                  }
-                />
-              ))}
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <span className={ch.enabled ? HQ_BADGE_SUCCESS : HQ_BADGE_NEUTRAL}>
+                        {ch.enabled ? 'Habilitado' : 'Deshabilitado'}
+                      </span>
+                      <span
+                        className={
+                          fullCh?.connectionStatus === 'pending_verification'
+                            ? HQ_BADGE_WARNING
+                            : HQ_BADGE_NEUTRAL
+                        }
+                      >
+                        {connLabel}
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
+                    </div>
+                  </button>
+                );
+              })}
             </section>
 
             {/* Estado de publicación e historial de cambios */}
@@ -2988,6 +3044,147 @@ export const SuperadminHQ: React.FC = () => {
             onEdit={() => navigate({ name: 'home_editor_edit' })}
           />
         );
+
+      /* ======================================================================
+         8. AGENTE IA DE PLATAFORMA (CANALES, ESTADO REAL, DETALLE Y EDICIÓN)
+         ====================================================================== */
+      case 'ai_agent':
+        return (
+          <HqAiAgentListPage
+            channels={aiChannels}
+            search={aiSearch}
+            onSearchChange={setAiSearch}
+            enabledFilter={aiEnabledFilter}
+            connectionFilter={aiConnectionFilter}
+            onClearFilters={() => {
+              setAiEnabledFilter('all');
+              setAiConnectionFilter('all');
+            }}
+            onOpenFilters={() => navigate({ name: 'ai_agent_filters' })}
+            onOpenChannel={(id) => navigate({ name: 'ai_agent_detail', id })}
+            onOpenHomeCms={() => navigate({ name: 'home_editor' })}
+          />
+        );
+
+      case 'ai_agent_filters':
+        return (
+          <HqAiAgentFiltersPage
+            enabledFilter={aiEnabledFilter}
+            connectionFilter={aiConnectionFilter}
+            onBack={() => goBackFrom(route)}
+            onApply={({ enabledFilter: nextEnabled, connectionFilter: nextConn }) => {
+              setAiEnabledFilter(nextEnabled);
+              setAiConnectionFilter(nextConn);
+              goBackFrom(route);
+            }}
+            onClear={() => {
+              setAiEnabledFilter('all');
+              setAiConnectionFilter('all');
+              goBackFrom(route);
+            }}
+          />
+        );
+
+      case 'ai_agent_detail': {
+        const channel = aiChannels.find((c) => c.id === route.id) || null;
+        if (!channel) {
+          return (
+            <div className={`${HQ_CARD_CLASS} p-8 text-center space-y-3`}>
+              <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                Canal no encontrado
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'ai_agent' })}
+                className={HQ_BTN_SECONDARY}
+              >
+                Volver a Agente IA
+              </button>
+            </div>
+          );
+        }
+        return (
+          <HqAiAgentDetailPage
+            channel={channel}
+            onBack={() => goBackFrom(route)}
+            onEdit={() => navigate({ name: 'ai_agent_edit', id: channel.id })}
+            onOpenHomeCms={() => navigate({ name: 'home_editor' })}
+            onResetChannel={() => {
+              const next = resetHqAiChannel(channel.id);
+              setAiChannels(next);
+              setHomeContent(loadHomeContent());
+              recordHqAudit({
+                actor: adminEmail,
+                role: 'SUPERADMIN',
+                action: 'Canal IA restaurado',
+                target: `Agente IA · ${channel.name}`,
+                details: `Se han restaurado las instrucciones y ajustes base del canal ${channel.name}.`,
+              });
+              triggerDemoToast(
+                'Canal restaurado',
+                `Valores base restablecidos en ${channel.name}.`,
+                'info'
+              );
+            }}
+            onCopySummary={() => {
+              const summaryText = `${channel.name} (${channel.providerLabel}) · ${
+                channel.enabled ? 'Habilitado' : 'Deshabilitado'
+              } · ${formatAiConnectionStatus(channel.connectionStatus)} · Tono: ${formatAiTone(
+                channel.tone
+              )}`;
+              void navigator.clipboard?.writeText(summaryText);
+              triggerDemoToast('Resumen copiado', `${channel.name} copiado al portapapeles.`, 'info');
+            }}
+          />
+        );
+      }
+
+      case 'ai_agent_edit': {
+        const channel = aiChannels.find((c) => c.id === route.id) || null;
+        if (!channel) {
+          return (
+            <div className={`${HQ_CARD_CLASS} p-8 text-center space-y-3`}>
+              <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                Canal no encontrado
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'ai_agent' })}
+                className={HQ_BTN_SECONDARY}
+              >
+                Volver a Agente IA
+              </button>
+            </div>
+          );
+        }
+        return (
+          <HqAiAgentEditPage
+            channel={channel}
+            onBack={() => goBackFrom(route)}
+            onSave={(updated) => {
+              const next = saveHqAiChannel(updated);
+              setAiChannels(next);
+              setHomeContent(loadHomeContent());
+              setHomeCmsState(loadHomeCmsState());
+              recordHqAudit({
+                actor: adminEmail,
+                role: 'SUPERADMIN',
+                action: 'Canal IA actualizado',
+                target: `Agente IA · ${updated.name}`,
+                details: `Estado: ${updated.enabled ? 'habilitado' : 'deshabilitado'} · Conexión: ${formatAiConnectionStatus(
+                  updated.connectionStatus
+                )}.`,
+              });
+              triggerDemoToast(
+                `${updated.name} guardado`,
+                `Configuración actualizada (${formatAiConnectionStatus(updated.connectionStatus)}).`,
+                'success'
+              );
+              goBackFrom(route);
+            }}
+          />
+        );
+      }
     }
   };
 

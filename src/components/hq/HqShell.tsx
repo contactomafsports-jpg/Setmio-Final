@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
+  Bot,
   Building2,
   Check,
   ChevronRight,
@@ -143,6 +144,7 @@ export const HqShell: React.FC<HqShellProps> = ({
       badge: domainPartition.primary.length,
     },
     { id: 'audit', label: 'Auditoría', icon: Clock, route: { name: 'audit' }, badge: platformAuditCount },
+    { id: 'ai_agent', label: 'Agente IA', icon: Bot, route: { name: 'ai_agent' }, badge: 4 },
     { id: 'home_editor', label: 'Editar Inicio', icon: Layers, route: { name: 'home_editor' } },
   ];
 
