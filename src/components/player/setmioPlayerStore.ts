@@ -19,7 +19,7 @@ export type SetmioPlayerRoute =
   | { kind: 'entrenamientos_search' }
   | { kind: 'entrenamientos_new' }
   | { kind: 'training_detail'; id: string; from?: 'inicio' | 'entrenamientos' }
-  | { kind: 'analisis' }
+  | { kind: 'analisis'; filters?: AnalysisFilterState }
   | { kind: 'analisis_filters' }
   | { kind: 'analisis_search' }
   | { kind: 'insight_detail'; id: string; from?: 'inicio' | 'analisis' }
@@ -27,6 +27,8 @@ export type SetmioPlayerRoute =
   | { kind: 'mas' }
   | { kind: 'reservar' }
   | { kind: 'mis_reservas' }
+  | { kind: 'monedero' }
+  | { kind: 'ayuda' }
   | { kind: 'amigos' }
   | { kind: 'torneos' }
   | { kind: 'torneo_detail'; id: string }
@@ -194,6 +196,15 @@ export interface PlayerAvailableSlot {
   priceTotal: number;
 }
 
+export interface PlayerWalletTransaction {
+  id: string;
+  dateIso: string;
+  title: string;
+  clubName?: string;
+  category: 'recarga' | 'reserva' | 'torneo' | 'devolucion';
+  amount: number; // positivo = entrada, negativo = cargo
+}
+
 export interface SetmioPlayerState {
   profile: PlayerProfileData;
   privacy: PlayerPrivacyPreferences;
@@ -203,6 +214,7 @@ export interface SetmioPlayerState {
   partners: PlayerPartnerItem[];
   tournaments: PlayerTournamentItem[];
   reservations: PlayerReservationItem[];
+  walletTransactions: PlayerWalletTransaction[];
   weeklyGoalSessions: number;
   notificationsEnabled: boolean;
   reminderHoursBefore: number;
@@ -761,6 +773,55 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       accessPin: '7412#',
     },
   ],
+  walletTransactions: [
+    {
+      id: 'wt-06',
+      dateIso: '2026-12-21',
+      title: 'Devolución por cambio de pista',
+      clubName: 'Club Norte Indoor',
+      category: 'devolucion',
+      amount: 4.5,
+    },
+    {
+      id: 'wt-05',
+      dateIso: '2026-12-20',
+      title: 'Parte de pista (4 jugadores)',
+      clubName: 'Club Norte Indoor',
+      category: 'reserva',
+      amount: -9.0,
+    },
+    {
+      id: 'wt-04',
+      dateIso: '2026-12-17',
+      title: 'Inscripción Open Invierno',
+      clubName: 'Club Norte Indoor',
+      category: 'torneo',
+      amount: -24.0,
+    },
+    {
+      id: 'wt-03',
+      dateIso: '2026-12-14',
+      title: 'Parte de pista panorámica',
+      clubName: 'Ría Sport Center',
+      category: 'reserva',
+      amount: -8.5,
+    },
+    {
+      id: 'wt-02',
+      dateIso: '2026-12-10',
+      title: 'Parte de pista indoor',
+      clubName: 'Atlantic Pádel Club',
+      category: 'reserva',
+      amount: -7.5,
+    },
+    {
+      id: 'wt-01',
+      dateIso: '2026-12-01',
+      title: 'Recarga de saldo con tarjeta',
+      category: 'recarga',
+      amount: 80.0,
+    },
+  ],
   weeklyGoalSessions: 3,
   notificationsEnabled: true,
   reminderHoursBefore: 2,
@@ -1001,6 +1062,9 @@ export function loadSetmioPlayerState(): SetmioPlayerState {
       partners: Array.isArray(parsed.partners) ? parsed.partners : INITIAL_PLAYER_STATE.partners,
       tournaments: Array.isArray(parsed.tournaments) ? parsed.tournaments : INITIAL_PLAYER_STATE.tournaments,
       reservations: Array.isArray(parsed.reservations) ? parsed.reservations : INITIAL_PLAYER_STATE.reservations,
+      walletTransactions: Array.isArray(parsed.walletTransactions)
+        ? parsed.walletTransactions
+        : INITIAL_PLAYER_STATE.walletTransactions,
     };
   } catch {
     return INITIAL_PLAYER_STATE;
@@ -1028,6 +1092,48 @@ export function formatLevelEs(level: number): string {
 export function formatDecimalEs(value: number, decimals = 1): string {
   const factor = Math.pow(10, decimals);
   return (Math.round(value * factor) / factor).toFixed(decimals).replace('.', ',');
+}
+
+export function formatEuroEs(amount: number, showPlus = false): string {
+  const rounded = Math.round(amount * 100) / 100;
+  const sign = rounded < 0 ? '−' : showPlus && rounded > 0 ? '+' : '';
+  const absFormatted = Math.abs(rounded).toFixed(2).replace('.', ',');
+  return `${sign}${absFormatted} €`;
+}
+
+export interface DerivedWalletSummary {
+  balance: number;
+  totalIn: number;
+  totalOut: number;
+  sortedTransactions: PlayerWalletTransaction[];
+}
+
+/**
+ * Single source of truth for wallet balance and totals:
+ * balance is ALWAYS computed strictly as the sum of walletTransactions.
+ */
+export function deriveWalletSummary(
+  transactions: PlayerWalletTransaction[]
+): DerivedWalletSummary {
+  const sortedTransactions = [...transactions].sort((a, b) => {
+    const byDate = b.dateIso.localeCompare(a.dateIso);
+    if (byDate !== 0) return byDate;
+    return b.id.localeCompare(a.id);
+  });
+  let totalInCents = 0;
+  let totalOutCents = 0;
+  for (const tx of sortedTransactions) {
+    const cents = Math.round((Number.isFinite(tx.amount) ? tx.amount : 0) * 100);
+    if (cents >= 0) totalInCents += cents;
+    else totalOutCents += Math.abs(cents);
+  }
+  const balance = (totalInCents - totalOutCents) / 100;
+  return {
+    balance,
+    totalIn: totalInCents / 100,
+    totalOut: totalOutCents / 100,
+    sortedTransactions,
+  };
 }
 
 export function formatShortDateEs(isoDate: string): string {
@@ -1112,6 +1218,50 @@ export function saveAnalysisFilters(filters: AnalysisFilterState): void {
   } catch {
     // ignore quota errors
   }
+}
+
+export function buildAnalysisQueryString(filters?: AnalysisFilterState): string {
+  if (!filters) return '';
+  const params = new URLSearchParams();
+  if (filters.period !== 'all') params.set('periodo', filters.period);
+  if (filters.result !== 'all') params.set('resultado', filters.result);
+  if (filters.surface !== 'all') params.set('superficie', filters.surface);
+  if (filters.format !== 'all') params.set('modalidad', filters.format);
+  if (filters.partner !== 'all') params.set('pareja', filters.partner);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export function parseAnalysisFiltersFromSearch(search = ''): AnalysisFilterState | null {
+  const params = new URLSearchParams(search || '');
+  const hasAny =
+    params.has('periodo') ||
+    params.has('resultado') ||
+    params.has('superficie') ||
+    params.has('modalidad') ||
+    params.has('pareja');
+  if (!hasAny) return null;
+
+  const periodParam = params.get('periodo') as AnalysisPeriodId | null;
+  const validPeriods: AnalysisPeriodId[] = ['all', '30d', '14d', 'this_month', 'prev_month'];
+  const resultParam = params.get('resultado');
+  const surfaceParam = params.get('superficie');
+  const formatParam = params.get('modalidad');
+  const partnerParam = params.get('pareja');
+
+  return {
+    period: periodParam && validPeriods.includes(periodParam) ? periodParam : 'all',
+    result: resultParam === 'win' || resultParam === 'loss' ? resultParam : 'all',
+    surface:
+      surfaceParam === 'Indoor Cristal' || surfaceParam === 'Outdoor Panorámica'
+        ? surfaceParam
+        : 'all',
+    format:
+      formatParam === 'Competitivo' || formatParam === 'Amistoso' || formatParam === 'Torneo'
+        ? formatParam
+        : 'all',
+    partner: partnerParam && partnerParam.trim() ? partnerParam : 'all',
+  };
 }
 
 export function getAnalysisPeriodLabel(period: AnalysisPeriodId): string {
@@ -1697,7 +1847,10 @@ export function parseSetmioPlayerLocation(pathname: string, search = ''): Setmio
   }
 
   // Análisis
-  if (normalized === '/app/analisis') return { kind: 'analisis' };
+  if (normalized === '/app/analisis') {
+    const urlFilters = parseAnalysisFiltersFromSearch(search);
+    return urlFilters ? { kind: 'analisis', filters: urlFilters } : { kind: 'analisis' };
+  }
   if (normalized === '/app/analisis/filtros') return { kind: 'analisis_filters' };
   if (normalized === '/app/analisis/buscar') return { kind: 'analisis_search' };
   const partnerMatch = normalized.match(/^\/app\/analisis\/parejas\/([^/]+)$/);
@@ -1724,6 +1877,8 @@ export function parseSetmioPlayerLocation(pathname: string, search = ''): Setmio
   if (normalized === '/app/mas') return { kind: 'mas' };
   if (normalized === '/app/mas/reservar') return { kind: 'reservar' };
   if (normalized === '/app/mas/reservas') return { kind: 'mis_reservas' };
+  if (normalized === '/app/mas/monedero') return { kind: 'monedero' };
+  if (normalized === '/app/mas/ayuda') return { kind: 'ayuda' };
   if (normalized === '/app/mas/amigos') return { kind: 'amigos' };
   if (normalized === '/app/mas/torneos') return { kind: 'torneos' };
   const torMatch = normalized.match(/^\/app\/mas\/torneos\/([^/]+)$/);
@@ -1766,7 +1921,7 @@ export function buildSetmioPlayerUrl(route: SetmioPlayerRoute): string {
         route.from === 'inicio' ? '?from=inicio' : ''
       }`;
     case 'analisis':
-      return '/app/analisis';
+      return `/app/analisis${buildAnalysisQueryString(route.filters)}`;
     case 'analisis_filters':
       return '/app/analisis/filtros';
     case 'analisis_search':
@@ -1788,6 +1943,10 @@ export function buildSetmioPlayerUrl(route: SetmioPlayerRoute): string {
       return '/app/mas/reservar';
     case 'mis_reservas':
       return '/app/mas/reservas';
+    case 'monedero':
+      return '/app/mas/monedero';
+    case 'ayuda':
+      return '/app/mas/ayuda';
     case 'amigos':
       return '/app/mas/amigos';
     case 'torneos':

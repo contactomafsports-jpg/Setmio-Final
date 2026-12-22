@@ -25,6 +25,8 @@ import {
   Moon,
   Pencil,
   ShieldCheck,
+  Wallet,
+  HelpCircle,
 } from 'lucide-react';
 import {
   AnalysisFilterState,
@@ -37,8 +39,10 @@ import {
   SetmioPlayerState,
   deriveAnalysisData,
   deriveTrainingSummary,
+  deriveWalletSummary,
   filterMatchesForAnalysis,
   formatDecimalEs,
+  formatEuroEs,
   formatLevelEs,
   formatShortDateEs,
   getAnalysisPeriodLabel,
@@ -936,8 +940,8 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
           </div>
         </div>
 
-        {/* Filtros interactivos con indicador de desplazamiento */}
-        <ScrollableChipRow ariaLabel="Filtrar partidos">
+        {/* Filtros interactivos con salto de línea para que ningún chip se corte en móvil */}
+        <div role="group" aria-label="Filtrar partidos" className="flex flex-wrap gap-2">
         {(
           [
             { id: 'all', label: `Todos (${stats.matchesPlayed})` },
@@ -955,7 +959,7 @@ export const SetmioPlayerDataView: React.FC<SharedViewProps> = ({
             {item.label}
           </button>
         ))}
-      </ScrollableChipRow>
+        </div>
 
       {/* Lista de partidos */}
       {filteredMatches.length === 0 ? (
@@ -1347,8 +1351,8 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
         </article>
       )}
 
-      {/* Filtros con indicador de desplazamiento */}
-      <ScrollableChipRow ariaLabel="Filtrar entrenamientos">
+      {/* Filtros con salto de línea para que ningún chip se corte en móvil */}
+      <div role="group" aria-label="Filtrar entrenamientos" className="flex flex-wrap gap-2">
         {(
           [
             { id: 'all', label: `Todas (${allSummary.total})` },
@@ -1366,7 +1370,7 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
             {item.label}
           </button>
         ))}
-      </ScrollableChipRow>
+      </div>
 
       {/* Progreso técnico derivado exclusivamente de las sesiones visibles */}
       {visibleSummary.focusBreakdown.length > 0 && (
@@ -1940,6 +1944,14 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
   isDark,
   onToggleTheme,
 }) => {
+  const walletSummary = useMemo(
+    () => deriveWalletSummary(state.walletTransactions),
+    [state.walletTransactions]
+  );
+  const activeReservationsCount = state.reservations.filter(
+    (r) => r.status === 'Confirmada'
+  ).length;
+
   const menuSections: Array<{
     title: string;
     items: Array<{
@@ -1956,14 +1968,14 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
         {
           id: 'reservar',
           label: 'Reservar pista',
-          meta: 'Acción secundaria · Multi-club',
+          meta: 'Pistas libres en tus clubes',
           icon: Calendar,
           route: { kind: 'reservar' },
         },
         {
           id: 'mis_reservas',
           label: 'Mis reservas',
-          meta: `${state.reservations.filter((r) => r.status === 'Confirmada').length} activa`,
+          meta: `${activeReservationsCount} ${activeReservationsCount === 1 ? 'activa' : 'activas'}`,
           icon: MapPin,
           route: { kind: 'mis_reservas' },
         },
@@ -1994,6 +2006,13 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
           route: { kind: 'perfil' },
         },
         {
+          id: 'monedero',
+          label: 'Monedero',
+          meta: `Saldo ${formatEuroEs(walletSummary.balance)}`,
+          icon: Wallet,
+          route: { kind: 'monedero' },
+        },
+        {
           id: 'notificaciones',
           label: 'Notificaciones',
           meta: state.notificationsEnabled ? 'Activas' : 'Silenciadas',
@@ -2007,6 +2026,13 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
           icon: SlidersHorizontal,
           route: { kind: 'ajustes' },
         },
+        {
+          id: 'ayuda',
+          label: 'Ayuda',
+          meta: 'Preguntas frecuentes y contacto',
+          icon: HelpCircle,
+          route: { kind: 'ayuda' },
+        },
       ],
     },
   ];
@@ -2015,7 +2041,7 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
     <div className="space-y-6 pb-8">
       <PlayerPageHeading
         title="Más"
-        subtitle="Setmio Player · Cuenta independiente multi-club"
+        subtitle="Tu cuenta, reservas, monedero y preferencias"
         titleRef={titleRef}
       />
 
@@ -2042,10 +2068,10 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
             textClass="text-sm"
           />
           <div className="min-w-0">
-            <div className="text-[15.5px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+            <div className="text-[15.5px] font-extrabold text-[#0B1A2D] dark:text-white break-words">
               {state.profile.name}
             </div>
-            <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 truncate tabular-nums">
+            <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 break-words tabular-nums">
               {state.profile.email} · Nivel {stats.levelFormatted}
             </div>
           </div>
@@ -2076,7 +2102,7 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
                       <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
                         {item.label}
                       </div>
-                      <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                         {item.meta}
                       </div>
                     </div>
@@ -2125,7 +2151,7 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
             <LogOut className="w-4 h-4 text-rose-600 dark:text-rose-400" />
           </div>
           <div className="text-[14.5px] font-bold text-rose-600 dark:text-rose-400">
-            Salir de Setmio Player
+            Cerrar sesión
           </div>
         </button>
       </div>

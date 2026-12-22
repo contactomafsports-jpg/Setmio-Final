@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   ArrowLeft,
   BarChart3,
-  Calendar,
   Dumbbell,
   Home,
   LogOut,
@@ -19,6 +17,7 @@ import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
 import {
   AnalysisFilterState,
+  DEFAULT_ANALYSIS_FILTERS,
   PlayerAvailableSlot,
   PlayerMatchItem,
   PlayerPartnerItem,
@@ -31,10 +30,12 @@ import {
   SetmioPlayerState,
   buildSetmioPlayerUrl,
   derivePlayerStats,
+  formatEuroEs,
   getPrimaryTabForRoute,
   isPrincipalPlayerRoute,
   loadAnalysisFilters,
   loadSetmioPlayerState,
+  parseAnalysisFiltersFromSearch,
   parseSetmioPlayerLocation,
   resetSetmioPlayerState,
   saveAnalysisFilters,
@@ -55,6 +56,7 @@ import {
   EditPlayerPrivacyFormPage,
   EditPlayerProfileFormPage,
   FriendsPage,
+  HelpPage,
   InsightDetailView,
   MatchDetailView,
   MyReservationsPage,
@@ -68,6 +70,7 @@ import {
   TournamentsPage,
   TrainingDetailView,
   TrainingsSearchFormPage,
+  WalletPage,
 } from './SetmioPlayerDetails';
 
 const SIDEBAR_KEY = 'setmio_player_sidebar_collapsed';
@@ -103,14 +106,24 @@ export const SetmioPlayerApp: React.FC = () => {
   const isDark = theme === 'dark';
 
   const [state, setState] = useState<SetmioPlayerState>(() => loadSetmioPlayerState());
-  const [analysisFilters, setAnalysisFilters] = useState<AnalysisFilterState>(() =>
-    loadAnalysisFilters()
-  );
-  const [route, setRoute] = useState<SetmioPlayerRoute>(() =>
-    typeof window !== 'undefined'
-      ? parseSetmioPlayerLocation(window.location.pathname, window.location.search)
-      : { kind: 'inicio' }
-  );
+  const [analysisFilters, setAnalysisFilters] = useState<AnalysisFilterState>(() => {
+    if (typeof window !== 'undefined') {
+      const clean = (window.location.pathname || '').replace(/\/+$/, '');
+      if (clean === '/app/analisis') {
+        const urlFilters = parseAnalysisFiltersFromSearch(window.location.search);
+        if (urlFilters) return urlFilters;
+      }
+    }
+    return loadAnalysisFilters();
+  });
+  const [route, setRoute] = useState<SetmioPlayerRoute>(() => {
+    if (typeof window === 'undefined') return { kind: 'inicio' };
+    const parsed = parseSetmioPlayerLocation(window.location.pathname, window.location.search);
+    if (parsed.kind === 'analisis' && !parsed.filters) {
+      return { kind: 'analisis', filters: loadAnalysisFilters() };
+    }
+    return parsed;
+  });
   const [isTitleCollapsed, setIsTitleCollapsed] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -137,26 +150,41 @@ export const SetmioPlayerApp: React.FC = () => {
     []
   );
 
-  const navigate = useCallback((nextRoute: SetmioPlayerRoute, replace = false) => {
-    const nextUrl = buildSetmioPlayerUrl(nextRoute);
-    if (typeof window !== 'undefined') {
-      const current = `${window.location.pathname}${window.location.search}`;
-      if (current !== nextUrl) {
-        if (replace) {
-          window.history.replaceState({ setmioPlayer: true }, '', nextUrl);
+  const navigate = useCallback(
+    (nextRoute: SetmioPlayerRoute, replace = false) => {
+      let resolvedRoute: SetmioPlayerRoute = nextRoute;
+      if (nextRoute.kind === 'analisis') {
+        if (nextRoute.filters) {
+          setAnalysisFilters(nextRoute.filters);
+          saveAnalysisFilters(nextRoute.filters);
         } else {
-          window.history.pushState({ setmioPlayer: true }, '', nextUrl);
+          resolvedRoute = { kind: 'analisis', filters: analysisFilters };
         }
       }
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
-    }
-    setIsTitleCollapsed(false);
-    setRoute(nextRoute);
-  }, []);
+      const nextUrl = buildSetmioPlayerUrl(resolvedRoute);
+      if (typeof window !== 'undefined') {
+        const current = `${window.location.pathname}${window.location.search}`;
+        if (current !== nextUrl) {
+          if (replace) {
+            window.history.replaceState({ setmioPlayer: true }, '', nextUrl);
+          } else {
+            window.history.pushState({ setmioPlayer: true }, '', nextUrl);
+          }
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      }
+      setIsTitleCollapsed(false);
+      setRoute(resolvedRoute);
+    },
+    [analysisFilters]
+  );
 
-  // Ensure initial canonical URL (/app/...) matches without club prefix
+  // Ensure initial canonical URL (/app/...) matches without club prefix & persist URL filters
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (route.kind === 'analisis' && route.filters) {
+      saveAnalysisFilters(route.filters);
+    }
     const canonical = buildSetmioPlayerUrl(route);
     const current = `${window.location.pathname}${window.location.search}`;
     if (current !== canonical) {
@@ -171,7 +199,15 @@ export const SetmioPlayerApp: React.FC = () => {
     const onPop = () => {
       const p = window.location.pathname;
       if (p === '/app' || p.startsWith('/app/')) {
-        setRoute(parseSetmioPlayerLocation(p, window.location.search));
+        const nextRoute = parseSetmioPlayerLocation(p, window.location.search);
+        if (nextRoute.kind === 'analisis') {
+          const nextFilters = nextRoute.filters ?? DEFAULT_ANALYSIS_FILTERS;
+          setAnalysisFilters(nextFilters);
+          saveAnalysisFilters(nextFilters);
+          setRoute({ kind: 'analisis', filters: nextFilters });
+        } else {
+          setRoute(nextRoute);
+        }
         setIsTitleCollapsed(false);
       }
     };
@@ -202,6 +238,8 @@ export const SetmioPlayerApp: React.FC = () => {
       mas: 'Más',
       reservar: 'Reservar pista',
       mis_reservas: 'Mis reservas',
+      monedero: 'Monedero',
+      ayuda: 'Ayuda',
       amigos: 'Amigos y parejas',
       torneos: 'Torneos',
       torneo_detail: 'Torneo',
@@ -305,6 +343,8 @@ export const SetmioPlayerApp: React.FC = () => {
         return;
       case 'reservar':
       case 'mis_reservas':
+      case 'monedero':
+      case 'ayuda':
       case 'amigos':
       case 'torneos':
       case 'perfil':
@@ -365,6 +405,10 @@ export const SetmioPlayerApp: React.FC = () => {
         return 'Reservar pista';
       case 'mis_reservas':
         return 'Mis reservas';
+      case 'monedero':
+        return 'Monedero';
+      case 'ayuda':
+        return 'Ayuda';
       case 'amigos':
         return 'Amigos y parejas';
       case 'torneos':
@@ -612,10 +656,45 @@ export const SetmioPlayerApp: React.FC = () => {
     navigate({ kind: 'datos' }, true);
   };
 
-  const handleUpdateAnalysisFilters = useCallback((next: AnalysisFilterState) => {
-    setAnalysisFilters(next);
-    saveAnalysisFilters(next);
-  }, []);
+  const handleAddWalletFunds = useCallback(
+    (amountEur: number) => {
+      const created = {
+        id: `wt-${Date.now()}`,
+        dateIso: '2026-12-22',
+        title: 'Recarga de saldo con tarjeta',
+        category: 'recarga' as const,
+        amount: Math.round(amountEur * 100) / 100,
+      };
+      updateState((prev) => ({
+        ...prev,
+        walletTransactions: [created, ...prev.walletTransactions],
+      }));
+      triggerDemoToast(
+        'Saldo recargado',
+        `Se han añadido ${formatEuroEs(created.amount)} a tu monedero.`,
+        'success'
+      );
+    },
+    [triggerDemoToast, updateState]
+  );
+
+  const handleUpdateAnalysisFilters = useCallback(
+    (next: AnalysisFilterState) => {
+      setAnalysisFilters(next);
+      saveAnalysisFilters(next);
+      if (typeof window !== 'undefined') {
+        const clean = (window.location.pathname || '').replace(/\/+$/, '');
+        if (clean === '/app/analisis') {
+          const nextUrl = buildSetmioPlayerUrl({ kind: 'analisis', filters: next });
+          if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+            window.history.replaceState({ setmioPlayer: true }, '', nextUrl);
+          }
+          setRoute({ kind: 'analisis', filters: next });
+        }
+      }
+    },
+    []
+  );
 
   const sharedProps = {
     state,
@@ -758,7 +837,7 @@ export const SetmioPlayerApp: React.FC = () => {
                 'Métricas, gráfico y partidos actualizados.',
                 'success'
               );
-              navigate({ kind: 'analisis' }, true);
+              navigate({ kind: 'analisis', filters: next }, true);
             }}
             onCancel={() => navigate({ kind: 'analisis' })}
           />
@@ -856,6 +935,23 @@ export const SetmioPlayerApp: React.FC = () => {
             onGoReserve={() => navigate({ kind: 'reservar' })}
           />
         );
+      case 'monedero':
+        return (
+          <WalletPage
+            state={state}
+            titleRef={titleRef}
+            onAddFunds={handleAddWalletFunds}
+            onBack={() => navigate({ kind: 'mas' })}
+          />
+        );
+      case 'ayuda':
+        return (
+          <HelpPage
+            titleRef={titleRef}
+            onBack={() => navigate({ kind: 'mas' })}
+            onNotify={triggerDemoToast}
+          />
+        );
       case 'amigos':
         return (
           <FriendsPage
@@ -939,7 +1035,9 @@ export const SetmioPlayerApp: React.FC = () => {
             onResetDemo={() => {
               const reset = resetSetmioPlayerState();
               setState(reset);
-              triggerDemoToast('Demo restablecida', 'Datos originales restaurados.', 'info');
+              setAnalysisFilters(DEFAULT_ANALYSIS_FILTERS);
+              saveAnalysisFilters(DEFAULT_ANALYSIS_FILTERS);
+              triggerDemoToast('Datos restablecidos', 'Valores iniciales restaurados.', 'info');
             }}
           />
         );
@@ -1018,31 +1116,6 @@ export const SetmioPlayerApp: React.FC = () => {
               </button>
             );
           })}
-
-          <div className="pt-3 mt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-            <button
-              type="button"
-              onClick={() => navigate({ kind: 'reservar' })}
-              title={isSidebarCollapsed ? 'Reservar pista' : undefined}
-              aria-current={route.kind === 'reservar' ? 'page' : undefined}
-              className={`w-full transition cursor-pointer ${
-                isSidebarCollapsed
-                  ? `h-11 flex items-center justify-center rounded-full ${
-                      route.kind === 'reservar'
-                        ? 'bg-[#7C3AED]/10 text-[#7C3AED] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                        : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
-                    }`
-                  : `px-3.5 py-2.5 rounded-full flex items-center gap-3 text-xs font-semibold ${
-                      route.kind === 'reservar'
-                        ? 'bg-[#7C3AED]/10 text-[#7C3AED] dark:bg-[#B7F229]/15 dark:text-[#B7F229] font-bold'
-                        : 'text-[#64748B] dark:text-slate-400 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-white'
-                    }`
-              }`}
-            >
-              <Calendar className="w-4 h-4 shrink-0" />
-              {!isSidebarCollapsed && <span className="truncate">Reservar pista</span>}
-            </button>
-          </div>
         </nav>
 
         <div
@@ -1087,8 +1160,8 @@ export const SetmioPlayerApp: React.FC = () => {
             <button
               type="button"
               onClick={logoutOrExitDemo}
-              aria-label="Salir de Setmio Player"
-              title="Salir de Setmio Player"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
               className="w-9 h-9 rounded-full flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:bg-white dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer transition shrink-0"
             >
               <LogOut className="w-4 h-4" />

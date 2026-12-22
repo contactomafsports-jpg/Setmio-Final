@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDownLeft,
   ArrowLeft,
+  ArrowUpRight,
   Check,
+  ChevronDown,
   ChevronRight,
   Circle,
   Copy,
+  HelpCircle,
   MoreHorizontal,
   Plus,
   RotateCcw,
@@ -19,6 +23,7 @@ import {
   Sun,
   Moon,
   Bell,
+  Wallet,
   X,
 } from 'lucide-react';
 import {
@@ -38,8 +43,10 @@ import {
   SETMIO_PLAYER_PERSONA,
   SetmioPlayerRoute,
   SetmioPlayerState,
+  deriveWalletSummary,
   filterMatchesForAnalysis,
   formatDecimalEs,
+  formatEuroEs,
   formatLevelEs,
   formatLongDateEs,
   formatShortDateEs,
@@ -927,10 +934,10 @@ export const DatosSearchFormPage: React.FC<{
                 <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
                   {m.result === 'win' ? 'Victoria' : 'Derrota'} · {formatShortDateEs(m.dateIso)} · {m.score}
                 </div>
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 truncate">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words">
                   Con {m.partnerName} vs {m.opponents}
                 </div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                   {m.clubName}
                 </div>
               </div>
@@ -1009,10 +1016,10 @@ export const TrainingsSearchFormPage: React.FC<{
               <div className="text-xs text-[#64748B] dark:text-slate-400">
                 {item.focus} · {formatShortDateEs(item.dateIso)}, {item.timeHm}
               </div>
-              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 truncate">
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words">
                 {item.title}
               </div>
-              <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+              <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                 {item.coachName} · {item.clubName}
               </div>
             </div>
@@ -1353,7 +1360,7 @@ export const NewMatchFormPage: React.FC<{
               onClick={() => setResult(r)}
               className={`min-h-[44px] rounded-full border text-sm font-bold transition cursor-pointer ${
                 result === r
-                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                  ? SP_CHIP_ACTIVE
                   : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
               }`}
             >
@@ -1664,7 +1671,7 @@ export const ReserveCourtSecondaryPage: React.FC<{
         Reservar pista
       </h1>
       <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
-        Disponibilidad secundaria en clubes asociados.
+        Pistas libres en los clubes donde juegas. El pago se realiza en el club al llegar.
       </p>
     </div>
 
@@ -1775,10 +1782,10 @@ export const FriendsPage: React.FC<{
         <button
           type="button"
           onClick={() => setShowAdd((p) => !p)}
-          className={SP_BTN_PRIMARY}
+          className={showAdd ? SP_BTN_SECONDARY : SP_BTN_PRIMARY}
         >
-          <Plus className="w-4 h-4" />
-          <span>Añadir</span>
+          {showAdd ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          <span>{showAdd ? 'Cerrar' : 'Añadir'}</span>
         </button>
       </div>
 
@@ -1802,7 +1809,7 @@ export const FriendsPage: React.FC<{
             required
           />
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(['Drive', 'Revés', 'Ambas'] as const).map((s) => (
                 <button
                   key={s}
@@ -1814,7 +1821,7 @@ export const FriendsPage: React.FC<{
                 </button>
               ))}
             </div>
-            <button type="submit" className={SP_BTN_SECONDARY}>
+            <button type="submit" className={SP_BTN_PRIMARY}>
               Guardar
             </button>
           </div>
@@ -1839,7 +1846,7 @@ export const FriendsPage: React.FC<{
             <div className="flex items-center gap-3 min-w-0">
               <PlayerAvatar name={p.name} initials={p.initials} />
               <div className="min-w-0">
-                <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
                   {p.name}
                 </div>
                 <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -1901,10 +1908,10 @@ export const TournamentsPage: React.FC<{
               <span aria-hidden="true"> · </span>
               <span>{tor.dateLabel}</span>
             </div>
-            <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate">
+            <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white break-words">
               {tor.title}
             </div>
-            <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+            <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
               {tor.clubName} · {tor.category}
             </div>
           </div>
@@ -2543,7 +2550,7 @@ export const PlayerSettingsPage: React.FC<{
               onClick={() => onChangeWeeklyGoal(n)}
               className={`w-9 h-9 rounded-full text-xs font-bold border transition cursor-pointer tabular-nums ${
                 state.weeklyGoalSessions === n
-                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                  ? SP_CHIP_ACTIVE
                   : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
               }`}
             >
@@ -2601,8 +2608,438 @@ export const PlayerSettingsPage: React.FC<{
     <div className="pt-2">
       <button type="button" onClick={onResetDemo} className={SP_BTN_SECONDARY}>
         <RotateCcw className="w-4 h-4" />
-        <span>Restablecer datos de demo</span>
+        <span>Restablecer datos iniciales</span>
       </button>
     </div>
   </div>
 );
+
+export const WalletPage: React.FC<{
+  state: SetmioPlayerState;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onAddFunds: (amountEur: number) => void;
+  onBack: () => void;
+}> = ({ state, titleRef, onAddFunds, onBack }) => {
+  const summary = useMemo(
+    () => deriveWalletSummary(state.walletTransactions),
+    [state.walletTransactions]
+  );
+  const [showTopUp, setShowTopUp] = useState(false);
+  const [selectedPreset, setSelectedPreset] = useState<number>(25);
+  const [customInput, setCustomInput] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState<string>('');
+
+  const parsedCustom = customInput.trim()
+    ? Number(customInput.trim().replace(',', '.'))
+    : NaN;
+  const amountToAdd = Number.isFinite(parsedCustom) ? parsedCustom : selectedPreset;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!Number.isFinite(amountToAdd) || amountToAdd < 5 || amountToAdd > 500) {
+      setErrorMsg('Introduce un importe entre 5,00 € y 500,00 €.');
+      return;
+    }
+    setErrorMsg('');
+    onAddFunds(Math.round(amountToAdd * 100) / 100);
+    setCustomInput('');
+    setShowTopUp(false);
+  };
+
+  const categoryLabel = (category: 'recarga' | 'reserva' | 'torneo' | 'devolucion') => {
+    switch (category) {
+      case 'recarga':
+        return 'Recarga';
+      case 'reserva':
+        return 'Pista';
+      case 'torneo':
+        return 'Torneo';
+      case 'devolucion':
+        return 'Devolución';
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="space-y-1.5">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Más</span>
+        </button>
+        <h1
+          ref={titleRef}
+          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+        >
+          Monedero
+        </h1>
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+          Saldo calculado directamente desde tus movimientos registrados.
+        </p>
+      </div>
+
+      {/* Resumen de saldo */}
+      <section className={`${SP_CARD} p-5 space-y-5`}>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#64748B] dark:text-slate-400">
+              <Wallet className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229] shrink-0" />
+              <span>Saldo disponible</span>
+            </div>
+            <div className="text-[34px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white tabular-nums">
+              {formatEuroEs(summary.balance)}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg('');
+              setShowTopUp((prev) => !prev);
+            }}
+            className={showTopUp ? SP_BTN_SECONDARY : SP_BTN_PRIMARY}
+          >
+            {showTopUp ? <X className="w-4 h-4 shrink-0" /> : <Plus className="w-4 h-4 shrink-0" />}
+            <span>{showTopUp ? 'Cerrar' : 'Recargar saldo'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <div className="space-y-0.5">
+            <div className="text-xs text-[#64748B] dark:text-slate-400">Entradas</div>
+            <div className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {formatEuroEs(summary.totalIn, true)}
+            </div>
+          </div>
+          <div className="space-y-0.5">
+            <div className="text-xs text-[#64748B] dark:text-slate-400">Salidas</div>
+            <div className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {formatEuroEs(-summary.totalOut)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Formulario de recarga */}
+      {showTopUp && (
+        <form onSubmit={handleSubmit} className={`${SP_CARD} p-5 space-y-4`}>
+          <div className="space-y-1">
+            <h2 className="text-[15.5px] font-extrabold text-[#0B1A2D] dark:text-white">
+              Añadir saldo
+            </h2>
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
+              El importe se suma de inmediato a tu historial de movimientos.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[10, 25, 50].map((preset) => {
+              const active = !customInput.trim() && selectedPreset === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setCustomInput('');
+                    setSelectedPreset(preset);
+                    setErrorMsg('');
+                  }}
+                  className={`${SP_CHIP_BASE} ${active ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+                >
+                  {formatEuroEs(preset)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="wallet-custom-amount"
+              className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
+            >
+              Otro importe (€)
+            </label>
+            <input
+              id="wallet-custom-amount"
+              type="text"
+              inputMode="decimal"
+              value={customInput}
+              onChange={(e) => {
+                setCustomInput(e.target.value);
+                setErrorMsg('');
+              }}
+              placeholder="Ej.: 15,00"
+              className={SP_INPUT}
+            />
+          </div>
+
+          {errorMsg && (
+            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{errorMsg}</p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setShowTopUp(false);
+                setErrorMsg('');
+              }}
+              className={SP_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button type="submit" className={SP_BTN_PRIMARY}>
+              Confirmar recarga
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Movimientos */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Movimientos
+          </h2>
+          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+            {summary.sortedTransactions.length}{' '}
+            {summary.sortedTransactions.length === 1 ? 'apunte' : 'apuntes'}
+          </span>
+        </div>
+
+        <div className={SP_DIVIDER_LIST}>
+          {summary.sortedTransactions.map((tx) => {
+            const isCredit = tx.amount >= 0;
+            return (
+              <div
+                key={tx.id}
+                className="p-4 flex items-start justify-between gap-3"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0 mt-0.5">
+                    {isCredit ? (
+                      <ArrowDownLeft className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229]" />
+                    ) : (
+                      <ArrowUpRight className="w-4 h-4 text-[#64748B] dark:text-slate-300" />
+                    )}
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                      {tx.title}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400">
+                      <span>{formatShortDateEs(tx.dateIso)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{categoryLabel(tx.category)}</span>
+                      {tx.clubName && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="break-words">{tx.clubName}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div
+                  className={`text-[14.5px] font-extrabold tabular-nums whitespace-nowrap shrink-0 pt-0.5 ${
+                    isCredit
+                      ? 'text-[#7C3AED] dark:text-[#B7F229]'
+                      : 'text-[#0B1A2D] dark:text-white'
+                  }`}
+                >
+                  {formatEuroEs(tx.amount, true)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="text-xs text-[#64748B] dark:text-slate-400 px-1 leading-relaxed">
+          Las reservas de pista solicitadas desde Setmio Player se abonan directamente en recepción del club al llegar.
+        </p>
+      </section>
+    </div>
+  );
+};
+
+const PLAYER_FAQS: Array<{ id: string; question: string; answer: string }> = [
+  {
+    id: 'faq-nivel',
+    question: '¿Cómo se calcula mi nivel Setmio?',
+    answer:
+      'Parte de tu nivel base y se actualiza tras cada partido registrado según el resultado y la dificultad de la pareja rival. Siempre verás la variación exacta en Datos y Análisis.',
+  },
+  {
+    id: 'faq-reservas',
+    question: '¿Cómo funciona el pago y el PIN al reservar pista?',
+    answer:
+      'Cuando confirmas un hueco en Reservar pista recibes un PIN de acceso y tu reserva aparece en Mis reservas. El pago de la pista se realiza en el club al llegar.',
+  },
+  {
+    id: 'faq-entreno',
+    question: '¿Qué ocurre cuando confirmo asistencia a un entrenamiento?',
+    answer:
+      'Tu plaza queda confirmada y el resumen de asistencia se actualiza al instante. Puedes retirarla o cambiar el estado de la sesión desde su detalle.',
+  },
+  {
+    id: 'faq-monedero',
+    question: '¿Cómo se obtiene el saldo de mi monedero?',
+    answer:
+      'El saldo disponible es siempre la suma exacta de tus entradas (recargas y devoluciones) menos tus salidas (partes de pista e inscripciones a torneos).',
+  },
+  {
+    id: 'faq-privacidad',
+    question: '¿Puedo elegir qué datos ven otros jugadores?',
+    answer:
+      'Sí. Entra en Datos y abre Editar privacidad y preferencias para ajustar la visibilidad del perfil, nivel, clubes e historial de partidos.',
+  },
+];
+
+const HELP_TOPICS = ['Nivel', 'Reservas', 'Entrenamientos', 'Monedero', 'Cuenta'] as const;
+
+export const HelpPage: React.FC<{
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  onBack: () => void;
+  onNotify: (title: string, description: string, variant?: 'success' | 'info' | 'warning') => void;
+}> = ({ titleRef, onBack, onNotify }) => {
+  const [openFaqId, setOpenFaqId] = useState<string>(PLAYER_FAQS[0].id);
+  const [topic, setTopic] = useState<(typeof HELP_TOPICS)[number]>('Nivel');
+  const [message, setMessage] = useState('');
+  const [sent, setSent] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim()) return;
+    setSent(true);
+    setMessage('');
+    onNotify('Consulta enviada', `Tema: ${topic}. Te responderemos por correo.`, 'success');
+  };
+
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="space-y-1.5">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Más</span>
+        </button>
+        <h1
+          ref={titleRef}
+          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
+        >
+          Ayuda
+        </h1>
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+          Respuestas rápidas y soporte directo para tu cuenta.
+        </p>
+      </div>
+
+      {/* Preguntas frecuentes */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 px-1">
+          <HelpCircle className="w-4 h-4 text-[#7C3AED] dark:text-[#B7F229] shrink-0" />
+          <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Preguntas frecuentes
+          </h2>
+        </div>
+
+        <div className={SP_DIVIDER_LIST}>
+          {PLAYER_FAQS.map((faq) => {
+            const isOpen = openFaqId === faq.id;
+            return (
+              <div key={faq.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqId(isOpen ? '' : faq.id)}
+                  aria-expanded={isOpen}
+                  className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                >
+                  <span className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                    {faq.question}
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 transition-transform ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-4 text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    {faq.answer}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Formulario de contacto */}
+      <form onSubmit={handleSubmit} className={`${SP_CARD} p-5 space-y-4`}>
+        <div className="space-y-1">
+          <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+            Escribir a soporte
+          </h2>
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
+            Cuéntanos qué necesitas revisar en tu cuenta de jugador.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200">Tema</div>
+          <div className="flex flex-wrap gap-2">
+            {HELP_TOPICS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setTopic(item)}
+                className={`${SP_CHIP_BASE} ${topic === item ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="player-help-message"
+            className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
+          >
+            Mensaje
+          </label>
+          <textarea
+            id="player-help-message"
+            rows={4}
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (sent) setSent(false);
+            }}
+            placeholder="Describe brevemente tu duda o el partido, sesión o movimiento que quieres revisar."
+            className={`${SP_INPUT} min-h-[108px] resize-y`}
+            required
+          />
+        </div>
+
+        {sent && (
+          <p className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229]">
+            Hemos registrado tu consulta. Te contestaremos en tu correo habitual.
+          </p>
+        )}
+
+        <div className="flex justify-end">
+          <button type="submit" className={SP_BTN_PRIMARY}>
+            Enviar consulta
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
