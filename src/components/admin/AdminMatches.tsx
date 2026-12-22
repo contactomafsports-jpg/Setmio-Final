@@ -25,7 +25,7 @@ import {
   Megaphone,
   Send,
   Smartphone,
-  MoreVertical,
+  MoreHorizontal,
   ClipboardCheck,
 } from 'lucide-react';
 import { NewMatchModal } from './NewMatchModal';
@@ -1399,7 +1399,11 @@ export const AdminMatches: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div
+      className={`max-w-7xl mx-auto font-sans text-[#0B1A2D] dark:text-slate-100 antialiased ${
+        liveDetailMatch ? 'pb-0 space-y-0' : 'pb-24 sm:pb-16 space-y-7 sm:space-y-8'
+      }`}
+    >
       {liveDetailMatch ? (
         (() => {
           const matchDetailSocioPrice =
@@ -1408,6 +1412,7 @@ export const AdminMatches: React.FC = () => {
               : Math.max(0, liveDetailMatch.pricePerPlayer - 1.5);
           const matchDetailRequests = liveDetailMatch.slotRequests || [];
           const pendingRequests = matchDetailRequests.filter((r) => r.status === 'pending');
+          const resolvedRequests = matchDetailRequests.filter((r) => r.status !== 'pending');
           const liveFinished = isMatchFinished(liveDetailMatch);
           const isMatchFull = liveDetailMatch.players.length >= 4;
           const openSlotsCount = Math.max(0, 4 - liveDetailMatch.players.length);
@@ -1423,11 +1428,21 @@ export const AdminMatches: React.FC = () => {
             liveDetailMatch.status === 'canceled'
               ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
               : liveFinished
-                ? 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                ? 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
                 : isMatchFull
-                  ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]';
-          const matchStartHour = formatAdminTime(adminLanguage, extractTimeHmSafe(liveDetailMatch.startTime));
+                  ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
+                  : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-[#1A314D]';
+          const startHmRaw = extractTimeHmSafe(liveDetailMatch.startTime);
+          const matchStartHour = formatAdminTime(adminLanguage, startHmRaw);
+          const [startH, startM] = startHmRaw.split(':').map(Number);
+          const endTotalMins =
+            (Number.isFinite(startH) ? startH : 19) * 60 +
+            (Number.isFinite(startM) ? startM : 30) +
+            (liveDetailMatch.durationMinutes || 90);
+          const endHmRaw = `${String(Math.floor(endTotalMins / 60) % 24).padStart(2, '0')}:${String(
+            endTotalMins % 60
+          ).padStart(2, '0')}`;
+          const matchEndHour = formatAdminTime(adminLanguage, endHmRaw);
           const matchedCourt = courts.find(
             (c) => c.id === liveDetailMatch.courtId || c.name === liveDetailMatch.courtName
           );
@@ -1467,127 +1482,97 @@ export const AdminMatches: React.FC = () => {
             matchConditions.push(mt('matches.detail.condSinglePay'));
           }
 
+          const courtDisplayTitle = localizeCourtName(liveDetailMatch.courtName, adminLanguage);
+
           return (
-            <div className="max-w-3xl mx-auto space-y-6 pb-28">
+            <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-10 sm:pb-24 space-y-4">
               <AdminCollapsibleTitle
                 variant="detalle"
                 eyebrow={mt('matches.eyebrowOpenMatch')}
-                title={localizeCourtName(liveDetailMatch.courtName, adminLanguage)}
-                compactTitle={localizeCourtName(liveDetailMatch.courtName, adminLanguage)}
+                title={courtDisplayTitle}
+                compactTitle={`${courtDisplayTitle} · ${matchStartHour}`}
                 onBack={closeMatchDetail}
                 badge={
-                  <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${matchStatusToneClass}`}>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 whitespace-nowrap ${matchStatusToneClass}`}
+                  >
                     {matchStatusLabel}
                   </span>
                 }
               />
 
-              {/* Bloque 1: Partido (sin tarjetas por dato ni contenedor envolvente) */}
-              <section className="space-y-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    {mt('matches.detail.matchSection')}
-                  </h3>
-                  <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-400">
+              {/* Hero marino agrupando Partido y Precio (sin repetir el nombre de la pista) */}
+              <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)] space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#B7F229]">
+                      <Building2 className="w-3.5 h-3.5 shrink-0" />
+                      <span className="break-words">{detailVenueLabel}</span>
+                    </div>
+                    <div className="flex items-start gap-2 text-[15px] font-bold text-white leading-snug">
+                      <Calendar className="w-4 h-4 text-[#B7F229] shrink-0 mt-0.5" />
+                      <span>{formatModalDateEs(liveDetailMatch.startTime, { language: adminLanguage })}</span>
+                    </div>
+                    <div className="flex items-start gap-1.5 text-[13px] font-semibold text-slate-200 tabular-nums leading-snug">
+                      <Clock className="w-3.5 h-3.5 text-[#B7F229] shrink-0 mt-0.5" />
+                      <span>
+                        {`${matchStartHour}–${matchEndHour} · ${mt('matches.minShort', {
+                          min: liveDetailMatch.durationMinutes,
+                        })}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0 space-y-0.5">
+                    <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
+                      {formatAdminCurrency(adminLanguage, liveDetailMatch.pricePerPlayer)}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-300">
+                      {mt('matches.detail.nonMember')}
+                    </div>
+                    <div className="pt-1.5 flex items-baseline justify-end gap-1.5 tabular-nums">
+                      <span className="text-[11px] font-medium text-slate-300">
+                        {mt('matches.detail.member')}
+                      </span>
+                      <span className="text-[13.5px] font-extrabold text-[#B7F229]">
+                        {formatAdminCurrency(adminLanguage, matchDetailSocioPrice)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[12.5px]">
+                  <div className="flex items-center gap-1.5 font-semibold text-white tabular-nums">
+                    <Trophy className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+                    <span>
+                      {mt('matches.detail.level')} {formatAdminLevel(adminLanguage, liveDetailMatch.minLevel)} –{' '}
+                      {formatAdminLevel(adminLanguage, liveDetailMatch.maxLevel)}
+                    </span>
+                  </div>
+                  <span className="text-slate-200 font-medium">
                     {detailGenderLabel} · {detailModeLabel}
                   </span>
                 </div>
 
-                <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3.5">
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.date')}
-                    </dt>
-                    <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {formatModalDateEs(liveDetailMatch.startTime, { language: adminLanguage })}
-                    </dd>
+                {matchConditions.length > 0 && (
+                  <div className="pt-3 border-t border-white/10 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12px]">
+                    <span className="font-bold uppercase tracking-wider text-slate-300 text-[10.5px]">
+                      {mt('matches.detail.conditions')}
+                    </span>
+                    <span className="font-semibold text-white leading-snug">
+                      {matchConditions.join(' · ')}
+                    </span>
                   </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.time')}
-                    </dt>
-                    <dd className="text-[14px] sm:text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {matchStartHour}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.court')}
-                    </dt>
-                    <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5 break-words">
-                      {localizeCourtName(liveDetailMatch.courtName, adminLanguage)}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.venue')}
-                    </dt>
-                    <dd className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {detailVenueLabel}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.duration')}
-                    </dt>
-                    <dd className="text-[14px] sm:text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {mt('matches.minShort', { min: liveDetailMatch.durationMinutes })}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.level')}
-                    </dt>
-                    <dd className="text-[14px] sm:text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {formatAdminLevel(adminLanguage, liveDetailMatch.minLevel)} – {formatAdminLevel(adminLanguage, liveDetailMatch.maxLevel)}
-                    </dd>
-                  </div>
-                </dl>
+                )}
               </section>
 
-              {/* Bloque 2: Precio (sin tarjetas por dato ni contenedor envolvente) */}
-              <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  {mt('matches.detail.priceSection')}
-                </h3>
-
-                <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3.5">
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.member')}
-                    </dt>
-                    <dd className="text-[15px] tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5">
-                      {formatAdminCurrency(adminLanguage, matchDetailSocioPrice)}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                      {mt('matches.detail.nonMember')}
-                    </dt>
-                    <dd className="text-[15px] tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {formatAdminCurrency(adminLanguage, liveDetailMatch.pricePerPlayer)}
-                    </dd>
-                  </div>
-                  {matchConditions.length > 0 && (
-                    <div className="col-span-2 sm:col-span-1 min-w-0">
-                      <dt className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                        {mt('matches.detail.conditions')}
-                      </dt>
-                      <dd className="text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-0.5 leading-snug">
-                        {matchConditions.join(' · ')}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-
-              {/* Bloque 3: Plazas y jugadores (título y conteo fuera; 4 plazas alineadas en una tarjeta blanca) */}
-              <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              {/* Tarjeta: Plazas y jugadores */}
+              <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
+                <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                     {mt('matches.detail.slotsTitle')}
                   </h3>
-                  <span className="text-[12.5px] font-bold text-[#64748B] dark:text-slate-300 tabular-nums shrink-0">
+                  <span className="text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 tabular-nums shrink-0">
                     {isMatchFull
                       ? mt('matches.detail.slotsFull', { count: liveDetailMatch.players.length, noun: playersNoun })
                       : mt('matches.detail.slotsOpen', {
@@ -1598,103 +1583,98 @@ export const AdminMatches: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-5">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-5">
-                    {liveDetailMatch.players.map((p, idx) => (
-                      <div key={p.id || idx} className="flex flex-col items-center text-center min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-5">
+                  {liveDetailMatch.players.map((p, idx) => (
+                    <div key={p.id || idx} className="flex flex-col items-center text-center min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedMatchForDetail(null);
+                          navigateToPlayerProfile(p.name, 'matches');
+                        }}
+                        className="group flex flex-col items-center text-center min-w-0 w-full cursor-pointer"
+                      >
+                        <PlayerAvatar
+                          name={p.name}
+                          avatar={(p as { avatar?: string }).avatar}
+                          customers={customers}
+                          size="lg"
+                          className="!rounded-full dark:!bg-[#16304E]"
+                        />
+                        <span className="mt-2 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words group-hover:underline">
+                          {p.name}
+                        </span>
+                      </button>
+
+                      <span className="mt-0.5 text-[12px] font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+                        {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, p.level) })}
+                      </span>
+
+                      {!p.paid && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedMatchForDetail(null);
-                            navigateToPlayerProfile(p.name, 'matches');
-                          }}
-                          className="group flex flex-col items-center text-center min-w-0 w-full cursor-pointer"
+                          onClick={() => handlePayPlayerShare(liveDetailMatch.id, p.name)}
+                          className="mt-2 min-h-[36px] px-3.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1A3554] dark:text-[#B7F229] dark:border dark:border-[#B7F229]/45 font-bold text-[11.5px] transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                          title={mt('matches.detail.chargeTitle')}
                         >
-                          <PlayerAvatar
-                            name={p.name}
-                            avatar={(p as { avatar?: string }).avatar}
-                            customers={customers}
-                            size="lg"
-                            className="rounded-full"
-                          />
-                          <span
-                            className="mt-2 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug line-clamp-2 break-words group-hover:underline"
-                            title={p.name}
-                          >
-                            {p.name}
-                          </span>
+                          <Wallet className="w-3.5 h-3.5 shrink-0" />
+                          <span>{mt('matches.detail.charge')}</span>
                         </button>
+                      )}
 
-                        <span className="mt-0.5 text-[12px] font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
-                          {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, p.level) })}
-                        </span>
-
-                        {!p.paid && (
+                      {(liveDetailMatch.status === 'open' || liveDetailMatch.players.length < 4) && (
+                        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 w-full">
                           <button
                             type="button"
-                            onClick={() => handlePayPlayerShare(liveDetailMatch.id, p.name)}
-                            className="mt-2 min-h-[32px] px-3 py-1 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1"
-                            title={mt('matches.detail.chargeTitle')}
+                            onClick={() => {
+                              setReplacingPlayerName(p.name);
+                              setSelectedMatchForAdd(liveDetailMatch);
+                            }}
+                            className="min-h-[36px] px-3 rounded-full bg-[#F5F7F8] hover:bg-slate-200/80 dark:bg-[#071220] dark:hover:bg-[#132A45] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-100 text-[11.5px] font-bold transition cursor-pointer"
                           >
-                            <Wallet className="w-3 h-3" />
-                            <span>{mt('matches.detail.charge')}</span>
+                            {mt('matches.detail.change')}
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            onClick={() => leaveOpenMatch(liveDetailMatch.id, p.name)}
+                            className="min-h-[36px] px-3 rounded-full bg-[#F5F7F8] hover:bg-rose-50 dark:bg-[#071220] dark:hover:bg-rose-950/40 border border-slate-200/90 dark:border-[#1A314D] text-rose-600 dark:text-rose-400 text-[11.5px] font-bold transition cursor-pointer"
+                          >
+                            {mt('matches.detail.remove')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
 
-                        {(liveDetailMatch.status === 'open' || liveDetailMatch.players.length < 4) && (
-                          <div className="mt-1.5 inline-flex items-center justify-center gap-2.5 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReplacingPlayerName(p.name);
-                                setSelectedMatchForAdd(liveDetailMatch);
-                              }}
-                              className="hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer py-1"
-                            >
-                              {mt('matches.detail.change')}
-                            </button>
-                            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
-                            <button
-                              type="button"
-                              onClick={() => leaveOpenMatch(liveDetailMatch.id, p.name)}
-                              className="hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer py-1"
-                            >
-                              {mt('matches.detail.remove')}
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                  {!isMatchFull &&
+                    Array.from({ length: openSlotsCount }).map((_, emptyIdx) => (
+                      <button
+                        key={`slot-${emptyIdx}`}
+                        type="button"
+                        onClick={() => setSelectedMatchForAdd(liveDetailMatch)}
+                        className="group flex flex-col items-center text-center min-w-0 w-full cursor-pointer"
+                      >
+                        <span className="w-11 h-11 rounded-full border-2 border-dashed border-[#0B1A2D]/30 dark:border-[#B7F229]/55 group-hover:border-[#0B1A2D] dark:group-hover:border-[#B7F229] bg-[#F5F7F8] dark:bg-[#071220] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] transition shrink-0">
+                          <Plus className="w-5 h-5" />
+                        </span>
+                        <span className="mt-2 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                          {mt('matches.detail.add')}
+                        </span>
+                        <span className="mt-0.5 text-[12px] font-medium text-[#64748B] dark:text-slate-400">
+                          {mt('matches.detail.freeSlot')}
+                        </span>
+                      </button>
                     ))}
-
-                    {!isMatchFull &&
-                      Array.from({ length: openSlotsCount }).map((_, emptyIdx) => (
-                        <button
-                          key={`slot-${emptyIdx}`}
-                          type="button"
-                          onClick={() => setSelectedMatchForAdd(liveDetailMatch)}
-                          className="group flex flex-col items-center text-center min-w-0 w-full cursor-pointer"
-                        >
-                          <span className="w-11 h-11 rounded-full border-2 border-dashed border-[#0B1A2D]/30 dark:border-[#B7F229]/55 group-hover:border-[#0B1A2D] dark:group-hover:border-[#B7F229] bg-[#F5F7F8] dark:bg-[#071220] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] transition shrink-0">
-                            <Plus className="w-5 h-5" />
-                          </span>
-                          <span className="mt-2 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                            {mt('matches.detail.add')}
-                          </span>
-                          <span className="mt-0.5 text-[12px] font-medium text-[#64748B] dark:text-slate-400">
-                            {mt('matches.detail.freeSlot')}
-                          </span>
-                        </button>
-                      ))}
-                  </div>
                 </div>
               </section>
 
+              {/* Tarjeta: Solicitudes pendientes (neutro y lima, sin morado) */}
               {pendingRequests.length > 0 && (
-                <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+                <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-white truncate tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                      <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wide sm:tracking-wider text-[#64748B] dark:text-slate-400 tabular-nums leading-tight">
                         {mt('matches.detail.pendingReqs', { count: pendingRequests.length })}
                       </span>
                     </div>
@@ -1702,24 +1682,25 @@ export const AdminMatches: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSlotRequestTargetMatch(liveDetailMatch)}
-                        className="text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer shrink-0"
+                        className="min-h-[36px] px-2.5 sm:px-3 rounded-full bg-[#F5F7F8] hover:bg-slate-200/80 dark:bg-[#071220] dark:hover:bg-[#132A45] border border-slate-200/90 dark:border-[#1A314D] text-[11px] sm:text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         {mt('matches.detail.newRequest')}
                       </button>
                     )}
                   </div>
 
-                  <div className="divide-y divide-[#8B5CF6]/20 rounded-[20px] border border-[#8B5CF6]/30 bg-[#8B5CF6]/8 dark:bg-[#8B5CF6]/15 overflow-hidden">
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
                     {pendingRequests.map((req) => (
                       <div
                         key={req.id}
-                        className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                        className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <PlayerAvatar
                             name={req.playerName}
                             customers={customers}
                             size="sm"
+                            className="!rounded-full dark:!bg-[#16304E]"
                           />
                           <div className="min-w-0">
                             <button
@@ -1728,13 +1709,14 @@ export const AdminMatches: React.FC = () => {
                                 setSelectedMatchForDetail(null);
                                 navigateToPlayerProfile(req.playerName, 'matches');
                               }}
-                              className="font-bold text-[#0B1A2D] dark:text-white hover:underline text-left line-clamp-2 break-words block"
-                              title={req.playerName}
+                              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white hover:underline text-left break-words block cursor-pointer"
                             >
                               {req.playerName}
                             </button>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
-                              {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, req.playerLevel) })} · {mt(`matches.pos.${req.position === 'reves' ? 'reves' : req.position === 'both' ? 'both' : 'drive'}`)} · {req.requestedAt}
+                            <div className="text-[11.5px] text-[#64748B] dark:text-slate-300 tabular-nums leading-snug break-words">
+                              {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, req.playerLevel) })} ·{' '}
+                              {mt(`matches.pos.${req.position === 'reves' ? 'reves' : req.position === 'both' ? 'both' : 'drive'}`)} ·{' '}
+                              {req.requestedAt}
                             </div>
                           </div>
                         </div>
@@ -1743,14 +1725,14 @@ export const AdminMatches: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleAcceptSlotRequest(liveDetailMatch.id, req.id)}
-                            className="min-h-[40px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+                            className="min-h-[38px] px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1A3554] dark:text-[#B7F229] dark:border dark:border-[#B7F229]/45 font-bold text-xs transition cursor-pointer"
                           >
                             {mt('matches.detail.accept')}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleRejectSlotRequest(liveDetailMatch.id, req.id)}
-                            className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                            className="min-h-[38px] px-4 rounded-full bg-[#F5F7F8] hover:bg-slate-200/80 dark:bg-[#071220] dark:hover:bg-[#132A45] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer"
                           >
                             {mt('matches.detail.reject')}
                           </button>
@@ -1761,68 +1743,78 @@ export const AdminMatches: React.FC = () => {
                 </section>
               )}
 
-              {(!isMatchFull || matchDetailRequests.some((r) => r.status !== 'pending')) && (
-                <section className="pt-5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+              {/* Tarjeta: Solicitudes por nivel e historial */}
+              {(!isMatchFull || resolvedRequests.length > 0) && (
+                <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 tabular-nums">
                       {mt('matches.detail.levelReqs', { count: matchDetailRequests.length })}
                     </span>
                     {!isMatchFull && (
                       <button
                         type="button"
                         onClick={() => setSlotRequestTargetMatch(liveDetailMatch)}
-                        className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
+                        className="min-h-[36px] px-3 rounded-full bg-[#F5F7F8] hover:bg-slate-200/80 dark:bg-[#071220] dark:hover:bg-[#132A45] border border-slate-200/90 dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer shrink-0"
                       >
                         {mt('matches.detail.requestLevel')}
                       </button>
                     )}
                   </div>
 
-                  {matchDetailRequests.filter((r) => r.status !== 'pending').length === 0 ? (
-                    <p className="text-[12px] text-[#64748B] dark:text-slate-400">
+                  {resolvedRequests.length === 0 ? (
+                    <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">
                       {mt('matches.detail.noPendingReqs')}
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                      {matchDetailRequests
-                        .filter((r) => r.status !== 'pending')
-                        .map((req) => (
-                          <div key={req.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                      {resolvedRequests.map((req) => (
+                        <div key={req.id} className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <PlayerAvatar
+                              name={req.playerName}
+                              customers={customers}
+                              size="sm"
+                              className="!rounded-full dark:!bg-[#16304E]"
+                            />
                             <div className="min-w-0">
-                              <span className="font-semibold text-[#0B1A2D] dark:text-white line-clamp-2 break-words block" title={req.playerName}>{req.playerName}</span>
-                              <span className="text-[11px] text-[#64748B] tabular-nums">
-                                {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, req.playerLevel) })} · {mt(`matches.pos.${req.position === 'reves' ? 'reves' : req.position === 'both' ? 'both' : 'drive'}`)}
+                              <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white break-words block">
+                                {req.playerName}
+                              </span>
+                              <span className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                                {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, req.playerLevel) })} ·{' '}
+                                {mt(`matches.pos.${req.position === 'reves' ? 'reves' : req.position === 'both' ? 'both' : 'drive'}`)}
                               </span>
                             </div>
-                            {req.status === 'accepted' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
-                                <Check className="w-3 h-3 stroke-[2.5]" />
-                                <span>{mt('matches.detail.reqAccepted')}</span>
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#0E2239] text-[#64748B] text-[11px] font-bold">
-                                {mt('matches.detail.reqRejected')}
-                              </span>
-                            )}
                           </div>
-                        ))}
+                          {req.status === 'accepted' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold shrink-0">
+                              <Check className="w-3 h-3 stroke-[2.5]" />
+                              <span>{mt('matches.detail.reqAccepted')}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 text-[11px] font-bold shrink-0">
+                              {mt('matches.detail.reqRejected')}
+                            </span>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </section>
               )}
 
-              {/* Barra inferior fija de detalle */}
-              <div
-                className={`fixed inset-x-0 ${
+              {/* Barra inferior fija de detalle (mismo patrón que Detalle de Reserva) */}
+              <footer
+                className={`fixed bottom-0 left-0 right-0 ${
                   isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
-                } bottom-0 z-40 px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md transition-[left] duration-200`}
+                } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-3.5 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
               >
-                <div className="max-w-3xl mx-auto flex items-center gap-2">
+                <div className="max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 relative">
                   <button
                     type="button"
                     onClick={() => {
                       const m = liveDetailMatch;
-                      const openSlotsCount = Math.max(1, 4 - m.players.length);
+                      const freeCount = Math.max(1, 4 - m.players.length);
                       const timeStr = formatAdminTime(adminLanguage, extractTimeHmSafe(m.startTime, '19:30'));
                       const dateStr = formatModalDateEs(m.startTime, { compact: true, language: adminLanguage });
                       const url = `https://${clubHostname}/partida/${m.id}`;
@@ -1834,7 +1826,7 @@ export const AdminMatches: React.FC = () => {
                         min: formatAdminLevel(adminLanguage, m.minLevel),
                         max: formatAdminLevel(adminLanguage, m.maxLevel),
                         filled: m.players.length,
-                        free: openSlotsCount,
+                        free: freeCount,
                         memberPrice: formatAdminCurrency(adminLanguage, matchDetailSocioPrice),
                         price: formatAdminCurrency(adminLanguage, m.pricePerPlayer),
                         url,
@@ -1848,25 +1840,39 @@ export const AdminMatches: React.FC = () => {
                         'success'
                       );
                     }}
-                    className="flex-1 min-w-0 min-h-[48px] h-12 px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98]"
+                    className="flex-1 min-w-0 min-h-[48px] px-3.5 sm:px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-[12.5px] sm:text-sm leading-tight transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer active:scale-[0.98]"
                   >
                     <WhatsAppMark className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{mt('matches.detail.shareWhatsApp')}</span>
+                    <span className="text-center">{mt('matches.detail.shareWhatsApp')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMatchMoreActions(false);
+                      openEditMatchSheet(liveDetailMatch.id);
+                    }}
+                    className="min-h-[48px] px-3.5 sm:px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+                  >
+                    <Edit3 className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0" />
+                    <span>{mt('rd.footer.edit')}</span>
                   </button>
 
                   <div className="relative shrink-0">
                     <button
                       type="button"
-                      onClick={() => setShowMatchMoreActions(!showMatchMoreActions)}
-                      className={`h-12 w-12 rounded-full border flex items-center justify-center transition cursor-pointer ${
+                      onClick={() => setShowMatchMoreActions((v) => !v)}
+                      aria-expanded={showMatchMoreActions}
+                      aria-haspopup="menu"
+                      className={`relative z-50 w-12 h-12 min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition cursor-pointer ${
                         showMatchMoreActions
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
-                          : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#132A45] dark:border-[#B7F229]/50'
+                          : 'bg-[#F5F7F8] hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
                       }`}
                       title={mt('matches.moreOptions')}
                       aria-label={mt('matches.moreOptions')}
                     >
-                      <MoreVertical className="w-5 h-5" />
+                      <MoreHorizontal className="w-5 h-5" />
                     </button>
 
                     {showMatchMoreActions && (
@@ -1875,63 +1881,59 @@ export const AdminMatches: React.FC = () => {
                           className="fixed inset-0 z-40"
                           onClick={() => setShowMatchMoreActions(false)}
                         />
-                        <div className="absolute right-0 bottom-full mb-2 w-60 max-w-[calc(100vw-2rem)] rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                        <div
+                          role="menu"
+                          className="absolute right-0 bottom-full mb-3 w-60 max-w-[calc(100vw-2rem)] rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-150"
+                        >
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => {
                               setShowMatchMoreActions(false);
                               handleOpenShareNotifyHub(liveDetailMatch);
                             }}
-                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                            className="w-full min-h-[44px] text-left px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
-                            <Share2 className="w-4 h-4 text-[#64748B]" />
+                            <Share2 className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
                             <span>{mt('matches.detail.otherChannels')}</span>
                           </button>
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => {
                               setShowMatchMoreActions(false);
                               handleCopyMatchLink(liveDetailMatch.id);
                             }}
-                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                            className="w-full min-h-[44px] text-left px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
-                            <Copy className="w-4 h-4 text-[#64748B]" />
+                            <Copy className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
                             <span>{mt('matches.detail.copyLink')}</span>
                           </button>
                           {liveDetailMatch.players.length < 4 && (
                             <button
                               type="button"
+                              role="menuitem"
                               onClick={() => {
                                 setShowMatchMoreActions(false);
                                 handleOpenNotifyGroup(liveDetailMatch);
                               }}
-                              className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                              className="w-full min-h-[44px] text-left px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                             >
-                              <Megaphone className="w-4 h-4 text-[#64748B]" />
+                              <Megaphone className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
                               <span>{mt('matches.detail.notifyGroup')}</span>
                             </button>
                           )}
+                          <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
                           <button
                             type="button"
-                            onClick={() => {
-                              setShowMatchMoreActions(false);
-                              openEditMatchSheet(liveDetailMatch.id);
-                            }}
-                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
-                          >
-                            <Edit3 className="w-4 h-4 text-[#64748B]" />
-                            <span>{mt('matches.detail.editMatch')}</span>
-                          </button>
-                          <div className="h-px bg-[#E5E7EB] dark:bg-[#1A314D] my-1" />
-                          <button
-                            type="button"
+                            role="menuitem"
                             onClick={() => {
                               setShowMatchMoreActions(false);
                               setMatchToDelete(liveDetailMatch);
                             }}
-                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                            className="w-full min-h-[44px] text-left px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4 h-4 shrink-0" />
                             <span>{mt('matches.detail.deleteMatch')}</span>
                           </button>
                         </div>
@@ -1939,7 +1941,7 @@ export const AdminMatches: React.FC = () => {
                     )}
                   </div>
                 </div>
-              </div>
+              </footer>
             </div>
           );
         })()
