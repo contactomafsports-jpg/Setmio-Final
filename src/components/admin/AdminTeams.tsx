@@ -1543,7 +1543,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </span>
           }
           categoryBadge={
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1E3A5A] text-[11.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs">
               <Shield className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
                 {tt(`teams.gender.${selectedTeam.gender}`)} · {tt(`teams.age.${selectedTeam.ageGroup}`)}

@@ -52,6 +52,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     backAction,
     statusBadge,
     seamlessHeaderSurface,
+    stickyBannerUrl,
+    stickyBannerObjectPositionClass,
     isSidebarCollapsed,
   } = useAdminShell();
 
@@ -101,6 +103,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const isOverlayActive =
     Boolean(heroOverlayHeader) && !bannerOverlayHeader && !showCollapsedTitle;
   const isSeamlessTopActive = Boolean(seamlessHeaderSurface) && !showCollapsedTitle;
+  const showBannerPhotoBar = Boolean(isBannerOverlayActive && isBannerBarOpaque);
 
   return (
     <header
@@ -111,13 +114,38 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           ? 'opacity-0 pointer-events-none border-b border-transparent'
           : !isBannerBarOpaque
             ? 'opacity-100 pointer-events-none bg-transparent border-b border-transparent'
-            : isSeamlessTopActive
-              ? 'pointer-events-auto opacity-100 bg-white dark:bg-[#0E2239] border-b border-transparent'
-              : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
+            : showBannerPhotoBar
+              ? 'pointer-events-auto opacity-100 bg-[#0B1A2D] border-b border-white/15'
+              : isSeamlessTopActive
+                ? 'pointer-events-auto opacity-100 bg-white dark:bg-[#0E2239] border-b border-transparent'
+                : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
       }`}
     >
+      {/* Fondo de banner recortado dentro de la barra superior al hacer scroll */}
+      {isBannerOverlayActive && (
+        <div
+          data-admin-header-banner="true"
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-200 ${
+            showBannerPhotoBar ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          {stickyBannerUrl ? (
+            <img
+              src={stickyBannerUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              className={`w-full h-full object-cover ${stickyBannerObjectPositionClass || 'object-center'} scale-[1.03] block`}
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-r from-[#071220] via-[#0B1A2D] to-[#132A45]" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#071220]/82 via-[#071220]/66 to-[#071220]/76 backdrop-blur-[2px]" />
+        </div>
+      )}
+
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
+      <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
         {isSubPageMode ? (
           <div className="relative flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
             {!isOverlayActive && effectiveBackAction && (
@@ -125,7 +153,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 type="button"
                 onClick={effectiveBackAction}
                 className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 pointer-events-auto ${
-                  !isBannerBarOpaque
+                  isBannerOverlayActive
                     ? 'bg-[#0B1A2D]/75 hover:bg-[#0B1A2D]/90 border border-white/25 text-white backdrop-blur-md shadow-sm'
                     : isSeamlessTopActive
                       ? 'bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1E3A5A] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45]'
@@ -143,7 +171,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
             )}
             {showCollapsedTitle && (
-              <span className="text-[14.5px] sm:text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate animate-in fade-in duration-150 motion-reduce:animate-none">
+              <span
+                className={`text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight truncate animate-in fade-in duration-150 motion-reduce:animate-none ${
+                  showBannerPhotoBar
+                    ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
+                    : 'text-[#0B1A2D] dark:text-white'
+                }`}
+              >
                 {stickyTitle}
               </span>
             )}
@@ -197,7 +231,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
       {/* Right: Empty on sub-pages until scroll reveals datum; unified actions on principal */}
       {isSubPageMode ? (
-        <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
+        <div className="relative z-10 flex items-center gap-2 shrink-0 pointer-events-auto">
           {(pageArchetype === 'secundaria' || pageArchetype === 'detalle') &&
           (showCollapsedTitle || isBannerOverlayActive) &&
           statusBadge ? (

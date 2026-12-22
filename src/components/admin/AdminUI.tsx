@@ -148,6 +148,8 @@ interface AdminShellState {
   backAction: (() => void) | null;
   statusBadge: React.ReactNode | null;
   seamlessHeaderSurface: boolean;
+  stickyBannerUrl: string | null;
+  stickyBannerObjectPositionClass: string;
 }
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'setmio_admin_sidebar_collapsed';
@@ -172,6 +174,8 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   backAction: null,
   statusBadge: null,
   seamlessHeaderSurface: false,
+  stickyBannerUrl: null,
+  stickyBannerObjectPositionClass: 'object-center',
 };
 
 const AdminShellContext = createContext<AdminShellContextValue>({
@@ -406,6 +410,7 @@ export const AdminShellProvider: React.FC<{
         !prev.bannerOverlayHeader &&
         !prev.isBannerPastHeader &&
         !prev.seamlessHeaderSurface &&
+        prev.stickyBannerUrl === null &&
         prev.pageArchetypeOverride === null &&
         prev.backAction === null &&
         prev.statusBadge === null &&
@@ -457,6 +462,8 @@ export const AdminShellProvider: React.FC<{
           base.bannerOverlayHeader === next.bannerOverlayHeader &&
           base.isBannerPastHeader === next.isBannerPastHeader &&
           base.seamlessHeaderSurface === next.seamlessHeaderSurface &&
+          base.stickyBannerUrl === next.stickyBannerUrl &&
+          base.stickyBannerObjectPositionClass === next.stickyBannerObjectPositionClass &&
           (base.backAction === null) === (next.backAction === null) &&
           badgeUnchanged
         ) {
@@ -486,6 +493,7 @@ export const AdminShellProvider: React.FC<{
           !prev.bannerOverlayHeader &&
           !prev.isBannerPastHeader &&
           !prev.seamlessHeaderSurface &&
+          prev.stickyBannerUrl === null &&
           prev.pageArchetypeOverride === null &&
           prev.backAction === null &&
           prev.statusBadge === null &&
@@ -540,6 +548,8 @@ export const AdminShellProvider: React.FC<{
       backAction: effectiveState.backAction,
       statusBadge: effectiveState.statusBadge,
       seamlessHeaderSurface: effectiveState.seamlessHeaderSurface,
+      stickyBannerUrl: effectiveState.stickyBannerUrl,
+      stickyBannerObjectPositionClass: effectiveState.stickyBannerObjectPositionClass,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -558,6 +568,8 @@ export const AdminShellProvider: React.FC<{
       effectiveState.backAction,
       effectiveState.statusBadge,
       effectiveState.seamlessHeaderSurface,
+      effectiveState.stickyBannerUrl,
+      effectiveState.stickyBannerObjectPositionClass,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -1124,6 +1136,8 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
     };
   }, [menuOpen]);
 
+  const activeBannerUrl = bannerUrl && !imgError ? bannerUrl : null;
+
   useLayoutEffect(() => {
     setHeaderSync(
       {
@@ -1134,12 +1148,15 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
         hasEmbeddedDetail: true,
         heroOverlayHeader: true,
         bannerOverlayHeader: true,
+        seamlessHeaderSurface: false,
+        stickyBannerUrl: activeBannerUrl,
+        stickyBannerObjectPositionClass: bannerObjectPositionClass,
         pageArchetypeOverride: 'detalle',
         statusBadge: statusBadgeRef.current,
       },
       owner
     );
-  }, [title, compactTitle, badgeSig, syncKey, setHeaderSync, stableBackAction, owner]);
+  }, [title, compactTitle, badgeSig, syncKey, activeBannerUrl, bannerObjectPositionClass, setHeaderSync, stableBackAction, owner]);
 
   useLayoutEffect(() => {
     return () => {
@@ -1201,20 +1218,19 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
     setMenuOpen((prev) => !prev);
   };
 
+  const fullBleedClass = isSidebarCollapsed
+    ? '-mx-4 sm:-mx-7 lg:-mx-9 xl:w-[calc(100vw-76px)] xl:ml-[calc(50%-(50vw-38px))] xl:mr-0'
+    : '-mx-4 sm:-mx-7 lg:-mx-9 2xl:w-[calc(100vw-16rem)] 2xl:ml-[calc(50%-(50vw-8rem))] 2xl:mr-0';
+
   return (
-    <section aria-label={title} className={`w-full bg-transparent space-y-4 ${className}`}>
+    <section aria-label={title} className={`w-full bg-transparent ${className}`}>
       {/* Banner full-bleed arriba sin deformar imagen (Volver y Estado los renderiza AdminHeader superpuestos) */}
       <div
-        ref={bannerRef}
-        className={`relative -mt-5 sm:-mt-7 lg:-mt-9 -mx-4 sm:-mx-7 lg:-mx-9 h-44 sm:h-48 md:h-52 overflow-hidden bg-[#0B1A2D] ${
-          isSidebarCollapsed
-            ? 'xl:w-[calc(100vw-76px)] xl:ml-[calc(50%-(50vw-38px))] xl:mr-0'
-            : '2xl:w-[calc(100vw-16rem)] 2xl:ml-[calc(50%-(50vw-8rem))] 2xl:mr-0'
-        }`}
+        className={`relative -mt-5 sm:-mt-7 lg:-mt-9 h-48 sm:h-52 md:h-56 overflow-hidden bg-[#0B1A2D] ${fullBleedClass}`}
       >
-        {bannerUrl && !imgError ? (
+        {activeBannerUrl ? (
           <img
-            src={bannerUrl}
+            src={activeBannerUrl}
             alt={bannerAlt}
             referrerPolicy="no-referrer"
             onError={() => {
@@ -1230,12 +1246,21 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
         )}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071220]/70 via-[#071220]/15 to-[#071220]/40"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071220]/70 via-[#071220]/15 to-[#071220]/45"
+        />
+        {/* Sentinel en el borde exacto donde la hoja curvada empieza a solapar la imagen */}
+        <div
+          ref={bannerRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 right-0 bottom-8 sm:bottom-9 h-px"
         />
       </div>
 
-      {/* Bloque centrado sin tarjeta ni fondo distinto, sobre el fondo normal de la página */}
-      <div className="w-full flex flex-col items-center text-center pt-0.5 px-1">
+      {/* Primera sección como hoja blanca (claro) / marina (oscuro) muy curvada sobre el banner */}
+      <div
+        className={`relative z-10 -mt-8 sm:-mt-9 rounded-t-[32px] sm:rounded-t-[36px] bg-white dark:bg-[#0E2239] px-4 sm:px-7 lg:px-9 pt-6 sm:pt-7 pb-6 sm:pb-7 ${fullBleedClass}`}
+      >
+        <div className="max-w-3xl mx-auto w-full flex flex-col items-center text-center">
         {categoryBadge && (
           <div className="mb-2 flex items-center justify-center">{categoryBadge}</div>
         )}
@@ -1265,7 +1290,7 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
               const pillClass =
                 act.variant === 'primary'
                   ? 'min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap'
-                  : 'min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
+                  : 'min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1E3A5A] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
 
               if (act.href) {
                 return (
@@ -1304,7 +1329,7 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   aria-label={adminT(adminLanguage, 'dialog.moreOptions')}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1E3A5A] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   <MoreHorizontal className="w-4 h-4 shrink-0" />
                   <span>{resolvedMoreLabel}</span>
@@ -1384,6 +1409,7 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
             )}
           </div>
         )}
+        </div>
       </div>
     </section>
   );

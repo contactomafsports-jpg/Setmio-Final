@@ -742,8 +742,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         aria-label={tt('mp.photoInputAria')}
       />
 
-      {/* Primera sección: banda superior blanca (claro) / marina (oscuro) sin borde bajo la cabecera */}
-      <div className="-mx-4 -mt-5 sm:-mx-7 sm:-mt-7 lg:-mx-9 lg:-mt-9 px-4 sm:px-7 lg:px-9 pt-1 sm:pt-2 pb-5 sm:pb-6 bg-white dark:bg-[#0E2239]">
+      {/* Primera sección: banda superior blanca (claro) / marina (oscuro) sin borde bajo la cabecera, curva sutil inferior */}
+      <div className="-mx-4 -mt-5 sm:-mx-7 sm:-mt-7 lg:-mx-9 lg:-mt-9 px-4 sm:px-7 lg:px-9 pt-1 sm:pt-2 pb-6 sm:pb-7 bg-white dark:bg-[#0E2239] rounded-b-[24px] sm:rounded-b-[28px]">
         <div className="max-w-4xl mx-auto">
           <AdminProfileDetailHeader
             seamlessSurface={true}
