@@ -150,6 +150,8 @@ interface AdminShellState {
   seamlessHeaderSurface: boolean;
   stickyBannerUrl: string | null;
   stickyBannerObjectPositionClass: string;
+  stickyAvatarUrl: string | null;
+  stickyAvatarInitials: string | null;
 }
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'setmio_admin_sidebar_collapsed';
@@ -176,6 +178,8 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   seamlessHeaderSurface: false,
   stickyBannerUrl: null,
   stickyBannerObjectPositionClass: 'object-center',
+  stickyAvatarUrl: null,
+  stickyAvatarInitials: null,
 };
 
 const AdminShellContext = createContext<AdminShellContextValue>({
@@ -411,6 +415,8 @@ export const AdminShellProvider: React.FC<{
         !prev.isBannerPastHeader &&
         !prev.seamlessHeaderSurface &&
         prev.stickyBannerUrl === null &&
+        prev.stickyAvatarUrl === null &&
+        prev.stickyAvatarInitials === null &&
         prev.pageArchetypeOverride === null &&
         prev.backAction === null &&
         prev.statusBadge === null &&
@@ -464,6 +470,8 @@ export const AdminShellProvider: React.FC<{
           base.seamlessHeaderSurface === next.seamlessHeaderSurface &&
           base.stickyBannerUrl === next.stickyBannerUrl &&
           base.stickyBannerObjectPositionClass === next.stickyBannerObjectPositionClass &&
+          base.stickyAvatarUrl === next.stickyAvatarUrl &&
+          base.stickyAvatarInitials === next.stickyAvatarInitials &&
           (base.backAction === null) === (next.backAction === null) &&
           badgeUnchanged
         ) {
@@ -494,6 +502,8 @@ export const AdminShellProvider: React.FC<{
           !prev.isBannerPastHeader &&
           !prev.seamlessHeaderSurface &&
           prev.stickyBannerUrl === null &&
+          prev.stickyAvatarUrl === null &&
+          prev.stickyAvatarInitials === null &&
           prev.pageArchetypeOverride === null &&
           prev.backAction === null &&
           prev.statusBadge === null &&
@@ -550,6 +560,8 @@ export const AdminShellProvider: React.FC<{
       seamlessHeaderSurface: effectiveState.seamlessHeaderSurface,
       stickyBannerUrl: effectiveState.stickyBannerUrl,
       stickyBannerObjectPositionClass: effectiveState.stickyBannerObjectPositionClass,
+      stickyAvatarUrl: effectiveState.stickyAvatarUrl,
+      stickyAvatarInitials: effectiveState.stickyAvatarInitials,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -570,6 +582,8 @@ export const AdminShellProvider: React.FC<{
       effectiveState.seamlessHeaderSurface,
       effectiveState.stickyBannerUrl,
       effectiveState.stickyBannerObjectPositionClass,
+      effectiveState.stickyAvatarUrl,
+      effectiveState.stickyAvatarInitials,
       setHeaderSync,
       clearHeaderSync,
       setHasEmbeddedDetail,
@@ -799,6 +813,8 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
     };
   }, [menuOpen]);
 
+  const effectiveStickyAvatarUrl = avatarUrl && !imgError ? avatarUrl : null;
+
   useLayoutEffect(() => {
     setHeaderSync(
       {
@@ -808,12 +824,14 @@ export const AdminProfileDetailHeader: React.FC<AdminProfileDetailHeaderProps> =
         hasEmbeddedDetail: true,
         heroOverlayHeader: false,
         seamlessHeaderSurface: seamlessSurface,
+        stickyAvatarUrl: effectiveStickyAvatarUrl,
+        stickyAvatarInitials: initials || null,
         pageArchetypeOverride: null,
         statusBadge: stickyBadgeRef.current ?? null,
       },
       owner
     );
-  }, [name, compactTitle, badgeSig, seamlessSurface, setHeaderSync, stableBackAction, owner]);
+  }, [name, compactTitle, badgeSig, seamlessSurface, effectiveStickyAvatarUrl, initials, setHeaderSync, stableBackAction, owner]);
 
   useLayoutEffect(() => {
     return () => {

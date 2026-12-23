@@ -2529,6 +2529,21 @@ export function formatAdminDateShort(
   }).format(dateObj);
 }
 
+const ADMIN_TIME_FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+
+function getAdminTimeFormatter(localeTag: string): Intl.DateTimeFormat {
+  let formatter = ADMIN_TIME_FORMATTER_CACHE.get(localeTag);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(localeTag, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    ADMIN_TIME_FORMATTER_CACHE.set(localeTag, formatter);
+  }
+  return formatter;
+}
+
 export function formatAdminTime(
   lang: string | undefined | null,
   isoOrTime: string | Date | null | undefined
@@ -2548,11 +2563,7 @@ export function formatAdminTime(
     }
   }
   if (!dateObj) return String(isoOrTime);
-  return new Intl.DateTimeFormat(getAdminLocaleTag(lang), {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(dateObj);
+  return getAdminTimeFormatter(getAdminLocaleTag(lang)).format(dateObj);
 }
 
 export function formatAdminDateTime(

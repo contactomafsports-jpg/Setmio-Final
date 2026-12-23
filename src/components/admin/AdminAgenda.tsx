@@ -178,7 +178,12 @@ export const AdminAgenda: React.FC = () => {
     };
   }, []);
 
+  const isFirstGridEffectRef = useRef(true);
   useEffect(() => {
+    if (isFirstGridEffectRef.current) {
+      isFirstGridEffectRef.current = false;
+      return;
+    }
     setIsGridTransitioning(true);
     const id = window.setTimeout(() => setIsGridTransitioning(false), 120);
     return () => window.clearTimeout(id);
@@ -453,10 +458,20 @@ export const AdminAgenda: React.FC = () => {
   const showLiveLine = isViewingToday && nowMinutes >= GRID_START_MINS && nowMinutes <= GRID_END_MINS;
   const liveLineTop = ((nowMinutes - GRID_START_MINS) / SLOT_MINUTES) * SLOT_HEIGHT;
 
-  const isSlotPast = (slotHm: string) => {
+  const formattedSlotMeta = useMemo(
+    () =>
+      TIME_SLOTS.map((slot) => ({
+        slot,
+        isFullHour: slot.endsWith(':00'),
+        slotMins: parseTimeToMins(slot, 0),
+        formatted: formatAdminTime(adminLanguage, slot),
+      })),
+    [adminLanguage]
+  );
+
+  const isSlotPast = (slotMins: number) => {
     if (isPastDate) return true;
     if (!isViewingToday) return false;
-    const slotMins = parseTimeToMins(slotHm, 0);
     return slotMins + SLOT_MINUTES <= nowMinutes;
   };
 
@@ -698,46 +713,49 @@ export const AdminAgenda: React.FC = () => {
                       key={court.id}
                       className="relative w-[116px] sm:w-[136px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0"
                     >
-                      {TIME_SLOTS.map((slot) => {
-                        const slotDisabled = isSlotPast(slot);
-                        return (
-                          <button
-                            key={slot}
-                            type="button"
-                            disabled={slotDisabled}
-                            onClick={() => {
-                              if (!slotDisabled) handleNewBooking(court.id, slot);
-                            }}
-                            style={{ height: `${SLOT_HEIGHT}px` }}
-                            className={`w-full flex items-center justify-center border-b transition-colors ${
-                              slot.endsWith(':00')
-                                ? 'border-slate-200/70 dark:border-[#1A314D]/80'
-                                : 'border-slate-100/70 dark:border-[#1A314D]/40'
-                            } ${
-                              slotDisabled
-                                ? 'bg-slate-50/75 dark:bg-[#071220]/70 cursor-not-allowed opacity-55'
-                                : 'cursor-pointer group hover:bg-slate-50 dark:hover:bg-[#132A45]/40'
-                            }`}
-                            aria-label={
-                              slotDisabled
-                                ? adminT(adminLanguage, 'agenda.slotPastAria', {
-                                    court: cleanCourtDisplayName(court.name, adminLanguage),
-                                    slot: formatAdminTime(adminLanguage, slot),
-                                  })
-                                : adminT(adminLanguage, 'agenda.slotBookAria', {
-                                    court: cleanCourtDisplayName(court.name, adminLanguage),
-                                    slot: formatAdminTime(adminLanguage, slot),
-                                  })
-                            }
-                          >
-                            {!slotDisabled && (
-                              <span className="text-[14px] font-semibold text-slate-300 dark:text-slate-600 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-colors select-none">
-                                +
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
+                      {(() => {
+                        const shortCourtLabel = cleanCourtDisplayName(court.name, adminLanguage);
+                        return formattedSlotMeta.map(({ slot, isFullHour, slotMins, formatted }) => {
+                          const slotDisabled = isSlotPast(slotMins);
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              disabled={slotDisabled}
+                              onClick={() => {
+                                if (!slotDisabled) handleNewBooking(court.id, slot);
+                              }}
+                              style={{ height: `${SLOT_HEIGHT}px` }}
+                              className={`w-full flex items-center justify-center border-b transition-colors ${
+                                isFullHour
+                                  ? 'border-slate-200/70 dark:border-[#1A314D]/80'
+                                  : 'border-slate-100/70 dark:border-[#1A314D]/40'
+                              } ${
+                                slotDisabled
+                                  ? 'bg-slate-50/75 dark:bg-[#071220]/70 cursor-not-allowed opacity-55'
+                                  : 'cursor-pointer group hover:bg-slate-50 dark:hover:bg-[#132A45]/40'
+                              }`}
+                              aria-label={
+                                slotDisabled
+                                  ? adminT(adminLanguage, 'agenda.slotPastAria', {
+                                      court: shortCourtLabel,
+                                      slot: formatted,
+                                    })
+                                  : adminT(adminLanguage, 'agenda.slotBookAria', {
+                                      court: shortCourtLabel,
+                                      slot: formatted,
+                                    })
+                              }
+                            >
+                              {!slotDisabled && (
+                                <span className="text-[14px] font-semibold text-slate-300 dark:text-slate-600 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-colors select-none">
+                                  +
+                                </span>
+                              )}
+                            </button>
+                          );
+                        });
+                      })()}
 
                       {isGridTransitioning ? (
                         <div className="absolute inset-1.5 pointer-events-none space-y-6 p-1 motion-reduce:hidden">

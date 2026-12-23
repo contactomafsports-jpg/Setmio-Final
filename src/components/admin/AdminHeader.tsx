@@ -54,11 +54,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     seamlessHeaderSurface,
     stickyBannerUrl,
     stickyBannerObjectPositionClass,
+    stickyAvatarUrl,
+    stickyAvatarInitials,
     isSidebarCollapsed,
   } = useAdminShell();
 
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [stickyAvatarImgError, setStickyAvatarImgError] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setStickyAvatarImgError(false);
+  }, [stickyAvatarUrl]);
 
   const isProAthleteAdmin =
     currentTenant.type === 'PRO_PLAYER' || currentUser.role === 'PROFESSIONAL_PLAYER';
@@ -175,15 +182,38 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
             )}
             {showCollapsedTitle && (
-              <span
-                className={`text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight truncate animate-in fade-in duration-150 motion-reduce:animate-none ${
-                  showBannerPhotoBar
-                    ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
-                    : 'text-[#0B1A2D] dark:text-white'
-                }`}
-              >
-                {stickyTitle}
-              </span>
+              <div className="flex items-center gap-2 min-w-0 animate-in fade-in duration-150 motion-reduce:animate-none">
+                {(stickyAvatarUrl || stickyAvatarInitials) && (
+                  <div
+                    data-admin-header-avatar="true"
+                    aria-hidden="true"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0"
+                  >
+                    {stickyAvatarUrl && !stickyAvatarImgError ? (
+                      <img
+                        src={stickyAvatarUrl}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        onError={() => setStickyAvatarImgError(true)}
+                        className="w-full h-full object-cover block"
+                      />
+                    ) : (
+                      <span className="text-[11px] font-extrabold tracking-tight text-white dark:text-[#B7F229] select-none">
+                        {stickyAvatarInitials}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <span
+                  className={`text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight truncate ${
+                    showBannerPhotoBar
+                      ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
+                      : 'text-[#0B1A2D] dark:text-white'
+                  }`}
+                >
+                  {stickyTitle}
+                </span>
+              </div>
             )}
           </div>
         ) : (
