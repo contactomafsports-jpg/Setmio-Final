@@ -112,7 +112,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const isSeamlessTopActive = Boolean(seamlessHeaderSurface) && !showCollapsedTitle;
   const showBannerPhotoBar = Boolean(isBannerOverlayActive && isBannerBarOpaque);
   const isDetailTopNoBorder =
-    pageArchetype === 'detalle' && !showCollapsedTitle && !showBannerPhotoBar;
+    (pageArchetype === 'detalle' || pageArchetype === 'secundaria') &&
+    !showCollapsedTitle &&
+    !showBannerPhotoBar;
 
   return (
     <header

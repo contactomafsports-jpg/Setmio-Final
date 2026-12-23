@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types/database';
 import padelRacketVertexImg from '../../assets/images/padel_racket_vertex_1794765127055.jpg';
@@ -37,6 +37,7 @@ import {
   Clock,
   Euro,
   ChevronRight,
+  MoreHorizontal,
 } from 'lucide-react';
 import { getMemberRoleLabel } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -55,7 +56,9 @@ import {
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
+  computeIsHeaderTitleCollapsed,
   useAdminShell,
+  useHeaderCollapseObserver,
 } from './AdminUI';
 import {
   adminT,
@@ -88,6 +91,342 @@ export interface ShopOrder {
   venueName?: string;
   notes?: string;
 }
+
+function extractOrderIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/\/gestion\/tienda\/pedidos\/([^/?#]+)/);
+  if (!match) return null;
+  const raw = match[1];
+  if (!raw || raw === 'nuevo' || raw === 'nuevo-pedido') return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+interface ShopOrderDetailHeaderProps {
+  order: ShopOrder;
+  statusLabel: string;
+  statusBadgeClass: string;
+  statusOptions: { value: ShopOrder['status']; label: string }[];
+  formattedTotal: string;
+  formattedDate: string;
+  venueLabel: string;
+  paymentLabel: string;
+  moreLabel: string;
+  moreAriaLabel: string;
+  viewTicketLabel: string;
+  shareLabel: string;
+  viewCustomerLabel: string;
+  statusSectionLabel: string;
+  advanceLabel: string | null;
+  advanceStatus: ShopOrder['status'] | null;
+  onBack: () => void;
+  onAdvanceStatus: (status: ShopOrder['status']) => void;
+  onViewTicket: () => void;
+  onShare: () => void;
+  onViewCustomer: (() => void) | null;
+}
+
+const ShopOrderDetailHeader: React.FC<ShopOrderDetailHeaderProps> = ({
+  order,
+  statusLabel,
+  statusBadgeClass,
+  statusOptions,
+  formattedTotal,
+  formattedDate,
+  venueLabel,
+  paymentLabel,
+  moreLabel,
+  moreAriaLabel,
+  viewTicketLabel,
+  shareLabel,
+  viewCustomerLabel,
+  statusSectionLabel,
+  advanceLabel,
+  advanceStatus,
+  onBack,
+  onAdvanceStatus,
+  onViewTicket,
+  onShare,
+  onViewCustomer,
+}) => {
+  const titleTriggerRef = useRef<HTMLHeadingElement>(null);
+  const ownerRef = useRef<symbol | null>(null);
+  if (!ownerRef.current) ownerRef.current = Symbol('ShopOrderDetailHeader');
+  const owner = ownerRef.current;
+
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const stableBackAction = useCallback(() => {
+    onBackRef.current();
+  }, []);
+  const { setHeaderSync, clearHeaderSync } = useAdminShell();
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAlign, setMenuAlign] = useState<'left' | 'center' | 'right'>('right');
+  const menuWrapperRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuWrapperRef.current && !menuWrapperRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setMenuOpen(false);
+        menuButtonRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc, true);
+    };
+  }, [menuOpen]);
+
+  useLayoutEffect(() => {
+    setHeaderSync(
+      {
+        stickyTitle: order.id,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(titleTriggerRef.current),
+        backAction: stableBackAction,
+        hasEmbeddedDetail: true,
+        heroOverlayHeader: false,
+        bannerOverlayHeader: false,
+        seamlessHeaderSurface: false,
+        stickyAvatarUrl: null,
+        stickyAvatarInitials: null,
+        pageArchetypeOverride: 'detalle',
+        statusBadge: (
+          <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold uppercase shrink-0 ${statusBadgeClass}`}
+          >
+            {statusLabel}
+          </span>
+        ),
+      },
+      owner
+    );
+  }, [order.id, order.status, statusLabel, statusBadgeClass, setHeaderSync, stableBackAction, owner]);
+
+  useLayoutEffect(() => {
+    return () => {
+      clearHeaderSync(owner);
+    };
+  }, [clearHeaderSync, owner]);
+
+  const handleCollapseChange = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, owner);
+    },
+    [setHeaderSync, owner]
+  );
+
+  useHeaderCollapseObserver(
+    titleTriggerRef,
+    true,
+    handleCollapseChange,
+    `${order.id}|${order.status}`
+  );
+
+  const toggleMenu = () => {
+    if (!menuOpen && menuButtonRef.current && typeof window !== 'undefined') {
+      const rect = menuButtonRef.current.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const menuWidth = 224;
+      if (rect.right - menuWidth >= 12) {
+        setMenuAlign('right');
+      } else if (rect.left + menuWidth <= vw - 12) {
+        setMenuAlign('left');
+      } else {
+        setMenuAlign('center');
+      }
+    }
+    setMenuOpen((prev) => !prev);
+  };
+
+  return (
+    <header className="pt-2 pb-5 px-2 flex flex-col items-center text-center">
+      <span
+        className={`inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-bold uppercase tracking-wide ${statusBadgeClass}`}
+      >
+        {statusLabel}
+      </span>
+
+      <h1
+        ref={titleTriggerRef}
+        className="mt-3 text-[26px] sm:text-[30px] leading-[1.12] font-extrabold tracking-tight tabular-nums text-[#0B1A2D] dark:text-white break-words"
+      >
+        {order.id}
+      </h1>
+
+      <div className="mt-2.5 text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums tracking-tight text-[#0B1A2D] dark:text-white">
+        {formattedTotal}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] font-medium text-[#64748B] dark:text-slate-400">
+        <span className="inline-flex items-center gap-1 tabular-nums">
+          <Clock className="w-3.5 h-3.5 shrink-0" />
+          <span>{formattedDate}</span>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{venueLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>{paymentLabel}</span>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-sm font-bold text-[#0B1A2D] dark:text-slate-100">
+        {onViewCustomer ? (
+          <button
+            type="button"
+            onClick={onViewCustomer}
+            className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+          >
+            <User className="w-3.5 h-3.5 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+            <span>{order.customerName}</span>
+            {order.memberNum && (
+              <span className="text-xs font-bold text-[#64748B] dark:text-[#B7F229] tabular-nums">
+                #{order.memberNum}
+              </span>
+            )}
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            <User className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+            <span>{order.customerName}</span>
+          </span>
+        )}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2 w-full">
+        {advanceStatus && advanceLabel ? (
+          <button
+            type="button"
+            onClick={() => onAdvanceStatus(advanceStatus)}
+            className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{advanceLabel}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onViewTicket}
+            className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+          >
+            <Receipt className="w-4 h-4 shrink-0" />
+            <span>{viewTicketLabel}</span>
+          </button>
+        )}
+
+        <div className="relative" ref={menuWrapperRef}>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={toggleMenu}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={moreAriaLabel}
+            className="min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+          >
+            <MoreHorizontal className="w-4 h-4 shrink-0" />
+            <span>{moreLabel}</span>
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className={`absolute top-full mt-2 w-56 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-50 text-left animate-in fade-in zoom-in-95 duration-100 motion-reduce:animate-none ${
+                menuAlign === 'right'
+                  ? 'right-0'
+                  : menuAlign === 'left'
+                    ? 'left-0'
+                    : 'left-1/2 -translate-x-1/2'
+              }`}
+            >
+              {advanceStatus && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onViewTicket();
+                  }}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] text-left text-xs font-bold flex items-center gap-2.5 text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                >
+                  <Printer className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />
+                  <span>{viewTicketLabel}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onShare();
+                }}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] text-left text-xs font-bold flex items-center gap-2.5 text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+              >
+                <Share2 className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />
+                <span>{shareLabel}</span>
+              </button>
+
+              {onViewCustomer && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onViewCustomer();
+                  }}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] text-left text-xs font-bold flex items-center gap-2.5 text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                >
+                  <User className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#B7F229]" />
+                  <span>{viewCustomerLabel}</span>
+                </button>
+              )}
+
+              <div className="my-1 border-t border-[#E5E7EB] dark:border-[#1A314D]" />
+              <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                {statusSectionLabel}
+              </div>
+              {statusOptions.map((opt) => {
+                const isActive = opt.value === order.status;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (!isActive) onAdvanceStatus(opt.value);
+                    }}
+                    className={`w-full min-h-[44px] px-3.5 py-2 rounded-[14px] text-left text-xs font-bold flex items-center justify-between gap-2.5 transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};
 
 interface OrderItem {
   product: Product;
@@ -923,11 +1262,21 @@ export const AdminShopOrders: React.FC<{
     return 'tienda';
   });
 
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return extractOrderIdFromPath(window.location.pathname);
+    }
+    return null;
+  });
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
       const p = window.location.pathname;
-      if (p.includes('/top-ventas')) setActiveView('top_ventas');
+      const orderIdFromUrl = extractOrderIdFromPath(p);
+      setSelectedOrderId(orderIdFromUrl);
+      if (orderIdFromUrl) setActiveView('pedidos');
+      else if (p.includes('/top-ventas')) setActiveView('top_ventas');
       else if (p.includes('/pedidos')) setActiveView('pedidos');
       else setActiveView('tienda');
     };
@@ -1110,6 +1459,50 @@ export const AdminShopOrders: React.FC<{
     saveScrollSnapshot('origin:shop_product');
     setSelectedProductDetail(product);
     if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  const liveOrderDetail = useMemo(
+    () =>
+      selectedOrderId
+        ? catalogSyncedOrders.find((o) => o.id === selectedOrderId) || null
+        : null,
+    [catalogSyncedOrders, selectedOrderId]
+  );
+
+  const openOrderDetail = (order: ShopOrder) => {
+    saveScrollSnapshot('origin:shop_order');
+    setSelectedOrderId(order.id);
+    setActiveView('pedidos');
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath(`/gestion/tienda/pedidos/${encodeURIComponent(order.id)}`, currentTenant.slug)
+      );
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  const closeOrderDetail = () => {
+    setSelectedOrderId(null);
+    setActiveView('pedidos');
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/tienda/pedidos', currentTenant.slug)
+      );
+    }
+    const saved = consumeScrollSnapshot('origin:shop_order');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
+      });
+    } else if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   };
@@ -1680,7 +2073,240 @@ export const AdminShopOrders: React.FC<{
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
-      {liveProductDetail ? (
+      {liveOrderDetail ? (
+        (() => {
+          const orderStatusBadgeClass =
+            liveOrderDetail.status === 'entregado'
+              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
+              : liveOrderDetail.status === 'preparado'
+                ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
+                : liveOrderDetail.status === 'cancelado'
+                  ? 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
+                  : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]';
+
+          const nextStatus: ShopOrder['status'] | null =
+            liveOrderDetail.status === 'pendiente'
+              ? 'preparado'
+              : liveOrderDetail.status === 'preparado'
+                ? 'entregado'
+                : null;
+
+          const nextStatusLabel =
+            nextStatus === 'preparado'
+              ? adminLanguage === 'en'
+                ? 'Mark ready'
+                : adminLanguage === 'gl'
+                  ? 'Marcar preparado'
+                  : 'Marcar preparado'
+              : nextStatus === 'entregado'
+                ? adminLanguage === 'en'
+                  ? 'Mark delivered'
+                  : adminLanguage === 'gl'
+                    ? 'Marcar entregado'
+                    : 'Marcar entregado'
+                : null;
+
+          const shareOrderLabel =
+            adminLanguage === 'en'
+              ? 'Share order'
+              : adminLanguage === 'gl'
+                ? 'Compartir pedido'
+                : 'Compartir pedido';
+
+          const netBase = Number((liveOrderDetail.totalAmount / 1.21).toFixed(2));
+          const taxAmount = Number((liveOrderDetail.totalAmount - netBase).toFixed(2));
+          const venueDisplay = localizeVenueName(
+            cleanVenueShortName(liveOrderDetail.venueName, liveOrderDetail.venueId),
+            adminLanguage
+          );
+          const paymentDisplay = getPaymentLabel(liveOrderDetail.paymentMethod, true);
+          const dateDisplay = localizeCreatedAt(liveOrderDetail.createdAt);
+
+          const handleShareOrder = () => {
+            const url = typeof window !== 'undefined' ? window.location.href : '';
+            if (typeof navigator !== 'undefined' && navigator.clipboard && url) {
+              navigator.clipboard.writeText(url).catch(() => {});
+            }
+            triggerDemoToast(
+              liveOrderDetail.id,
+              adminLanguage === 'en'
+                ? 'Order link copied to clipboard.'
+                : adminLanguage === 'gl'
+                  ? 'Ligazón do pedido copiada ao portapapeis.'
+                  : 'Enlace del pedido copiado al portapapeles.',
+              'success'
+            );
+          };
+
+          const handleOpenCustomer = liveOrderDetail.memberNum
+            ? () => navigateToPlayerProfile(liveOrderDetail.customerName, 'pos_cafe')
+            : null;
+
+          const statusOptions: { value: ShopOrder['status']; label: string }[] = [
+            { value: 'pendiente', label: st('shop.status.pendiente') },
+            { value: 'preparado', label: st('shop.status.preparado') },
+            { value: 'entregado', label: st('shop.status.entregado') },
+            { value: 'cancelado', label: st('shop.status.cancelado') },
+          ];
+
+          return (
+            <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-24 sm:pb-16 space-y-4">
+              <ShopOrderDetailHeader
+                order={liveOrderDetail}
+                statusLabel={getStatusLabel(liveOrderDetail.status)}
+                statusBadgeClass={orderStatusBadgeClass}
+                statusOptions={statusOptions}
+                formattedTotal={fmtMoney(liveOrderDetail.totalAmount)}
+                formattedDate={dateDisplay}
+                venueLabel={venueDisplay}
+                paymentLabel={paymentDisplay}
+                moreLabel={adminT(adminLanguage, 'dialog.more')}
+                moreAriaLabel={adminT(adminLanguage, 'dialog.moreOptions')}
+                viewTicketLabel={st('shop.orders.viewTicket')}
+                shareLabel={shareOrderLabel}
+                viewCustomerLabel={st('shop.orders.viewMemberTitle')}
+                statusSectionLabel={st('shop.orders.col.status')}
+                advanceLabel={nextStatusLabel}
+                advanceStatus={nextStatus}
+                onBack={closeOrderDetail}
+                onAdvanceStatus={(s) => handleUpdateOrderStatus(liveOrderDetail.id, s)}
+                onViewTicket={() => setSelectedOrderDetail(liveOrderDetail)}
+                onShare={handleShareOrder}
+                onViewCustomer={handleOpenCustomer}
+              />
+
+              <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 shadow-2xs space-y-3 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                    {st('shop.orders.col.items')}
+                  </h2>
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {liveOrderDetail.items.reduce((acc, it) => acc + it.quantity, 0)}{' '}
+                    {unitWord(liveOrderDetail.items.reduce((acc, it) => acc + it.quantity, 0))}
+                  </span>
+                </div>
+
+                <div className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
+                  {liveOrderDetail.items.map((it, idx) => (
+                    <div key={`${it.productId}-${idx}`} className="py-3 first:pt-1 last:pb-1 flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
+                          <span className="tabular-nums text-[#64748B] dark:text-[#B7F229] mr-1.5">
+                            {it.quantity}×
+                          </span>
+                          {it.productName}
+                        </div>
+                        <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                          {getCategoryLabel(it.category)} · {fmtMoney(it.unitPrice)} / {st('shop.unit.short')}
+                        </div>
+                      </div>
+                      <div className="text-sm font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                        {fmtMoney(it.subtotal)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#64748B] dark:text-slate-400">
+                    <span>{adminLanguage === 'en' ? 'Subtotal (excl. VAT)' : adminLanguage === 'gl' ? 'Base impoñible' : 'Base imponible'}</span>
+                    <span className="tabular-nums font-semibold">{fmtMoney(netBase)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#64748B] dark:text-slate-400">
+                    <span>{st('shop.doc.taxLabel')}</span>
+                    <span className="tabular-nums font-semibold">{fmtMoney(taxAmount)}</span>
+                  </div>
+                  <div className="pt-1.5 flex items-center justify-between text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                    <span>{st('shop.orders.col.total')}</span>
+                    <span className="tabular-nums">{fmtMoney(liveOrderDetail.totalAmount)}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 shadow-2xs space-y-3 text-left">
+                <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                  {st('shop.orders.col.customer')} & {st('shop.orders.col.payment').toLowerCase()}
+                </h2>
+
+                <dl className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D] text-xs">
+                  <div className="py-2.5 first:pt-0 flex items-center justify-between gap-3">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {st('shop.orders.col.customer')}
+                    </dt>
+                    <dd className="font-bold text-[#0B1A2D] dark:text-white text-right">
+                      {handleOpenCustomer ? (
+                        <button
+                          type="button"
+                          onClick={handleOpenCustomer}
+                          className="inline-flex items-center gap-1 hover:underline cursor-pointer"
+                        >
+                          <span>{liveOrderDetail.customerName}</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-[#B7F229]" />
+                        </button>
+                      ) : (
+                        liveOrderDetail.customerName
+                      )}
+                    </dd>
+                  </div>
+                  <div className="py-2.5 flex items-center justify-between gap-3">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {adminLanguage === 'en' ? 'Customer type' : adminLanguage === 'gl' ? 'Tipo de cliente' : 'Tipo de cliente'}
+                    </dt>
+                    <dd className="font-bold text-[#0B1A2D] dark:text-white text-right">
+                      {liveOrderDetail.memberNum
+                        ? `${getMemberRoleLabel(liveOrderDetail.customerName)} #${liveOrderDetail.memberNum}`
+                        : st('shop.doc.walkInTax')}
+                    </dd>
+                  </div>
+                  <div className="py-2.5 flex items-center justify-between gap-3">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {st('shop.orders.col.venue')}
+                    </dt>
+                    <dd className="font-bold text-[#0B1A2D] dark:text-white text-right">
+                      {localizeVenueName(liveOrderDetail.venueName || venueDisplay, adminLanguage)}
+                    </dd>
+                  </div>
+                  <div className="py-2.5 flex items-center justify-between gap-3">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {st('shop.orders.col.payment')}
+                    </dt>
+                    <dd className="font-bold text-[#0B1A2D] dark:text-white text-right">
+                      {paymentDisplay}
+                    </dd>
+                  </div>
+                  <div className="py-2.5 flex items-center justify-between gap-3">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {adminLanguage === 'en' ? 'Date' : adminLanguage === 'gl' ? 'Data' : 'Fecha'}
+                    </dt>
+                    <dd className="font-bold text-[#0B1A2D] dark:text-white tabular-nums text-right">
+                      {dateDisplay}
+                    </dd>
+                  </div>
+                  <div className="py-2.5 last:pb-0 flex items-center justify-between gap-3">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {st('shop.orders.col.status')}
+                    </dt>
+                    <dd className="font-bold text-[#0B1A2D] dark:text-white text-right">
+                      {getStatusLabel(liveOrderDetail.status)}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              {liveOrderDetail.notes && (
+                <section className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 shadow-2xs space-y-2 text-left">
+                  <h2 className="text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                    {adminLanguage === 'en' ? 'Notes' : adminLanguage === 'gl' ? 'Notas' : 'Notas'}
+                  </h2>
+                  <p className="text-xs leading-relaxed text-[#64748B] dark:text-slate-300">
+                    {liveOrderDetail.notes}
+                  </p>
+                </section>
+              )}
+            </div>
+          );
+        })()
+      ) : liveProductDetail ? (
         (() => {
           const isOutOfStock = liveProductDetail.stock === 0;
           const isLowStock = liveProductDetail.stock > 0 && liveProductDetail.stock <= 4;
@@ -2850,7 +3476,19 @@ export const AdminShopOrders: React.FC<{
                   const payLabel = getPaymentLabel(o.paymentMethod);
 
                   return (
-                    <div key={o.id} className="p-4 space-y-3 text-xs">
+                    <div
+                      key={o.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openOrderDetail(o)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openOrderDetail(o);
+                        }
+                      }}
+                      className="p-4 space-y-3 text-xs cursor-pointer active:bg-slate-50/80 dark:active:bg-white/[0.03] transition"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -2866,7 +3504,10 @@ export const AdminShopOrders: React.FC<{
                             {o.memberNum && (
                               <button
                                 type="button"
-                                onClick={() => navigateToPlayerProfile(o.customerName, 'pos_cafe')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigateToPlayerProfile(o.customerName, 'pos_cafe');
+                                }}
                                 className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline cursor-pointer shrink-0"
                               >
                                 ({o.memberNum})
@@ -2908,6 +3549,8 @@ export const AdminShopOrders: React.FC<{
                       <div className="flex items-center justify-between gap-2">
                         <select
                           value={o.status}
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
                           onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value as ShopOrder['status'])}
                           className={`min-h-[38px] px-3 py-1 rounded-full text-[11px] font-bold uppercase cursor-pointer border ${
                             o.status === 'entregado'
@@ -2927,7 +3570,10 @@ export const AdminShopOrders: React.FC<{
 
                         <button
                           type="button"
-                          onClick={() => setSelectedOrderDetail(o)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedOrderDetail(o);
+                          }}
                           className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] transition font-bold text-[11px] cursor-pointer inline-flex items-center gap-1.5"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -2964,7 +3610,11 @@ export const AdminShopOrders: React.FC<{
                     </tr>
                   ) : (
                     filteredOrders.map((o) => (
-                      <tr key={o.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition">
+                      <tr
+                        key={o.id}
+                        onClick={() => openOrderDetail(o)}
+                        className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition cursor-pointer"
+                      >
                         <td className="py-3.5 px-4 tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           <div>{o.id}</div>
                           <div className="text-[10px] text-[#64748B] font-normal">{localizeCreatedAt(o.createdAt)}</div>
@@ -2975,7 +3625,10 @@ export const AdminShopOrders: React.FC<{
                             {o.memberNum && (
                               <button
                                 type="button"
-                                onClick={() => navigateToPlayerProfile(o.customerName, 'pos_cafe')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigateToPlayerProfile(o.customerName, 'pos_cafe');
+                                }}
                                 className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline cursor-pointer"
                                 title={st('shop.orders.viewMemberTitle')}
                               >
@@ -3008,6 +3661,7 @@ export const AdminShopOrders: React.FC<{
                         <td className="py-3.5 px-3 whitespace-nowrap">
                           <select
                             value={o.status}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value as ShopOrder['status'])}
                             className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase cursor-pointer border ${
                               o.status === 'entregado'
@@ -3028,7 +3682,10 @@ export const AdminShopOrders: React.FC<{
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => setSelectedOrderDetail(o)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedOrderDetail(o);
+                            }}
                             className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 transition font-bold text-xs cursor-pointer"
                           >
                             {st('shop.orders.viewTicketTitle')}
