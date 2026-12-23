@@ -1256,9 +1256,9 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
         />
       </div>
 
-      {/* Primera sección como hoja blanca (claro) / marina (oscuro) muy curvada sobre el banner */}
+      {/* Primera sección sobre el mismo fondo de página, curvada sobre la imagen banner */}
       <div
-        className={`relative z-10 -mt-8 sm:-mt-9 rounded-t-[32px] sm:rounded-t-[36px] bg-white dark:bg-[#0E2239] px-4 sm:px-7 lg:px-9 pt-6 sm:pt-7 pb-6 sm:pb-7 ${fullBleedClass}`}
+        className={`relative z-10 -mt-8 sm:-mt-9 rounded-t-[32px] sm:rounded-t-[36px] bg-[#F5F7F8] dark:bg-[#0B1A2D] px-4 sm:px-7 lg:px-9 pt-6 sm:pt-7 pb-3 sm:pb-4 ${fullBleedClass}`}
       >
         <div className="max-w-3xl mx-auto w-full flex flex-col items-center text-center">
         {categoryBadge && (
@@ -1290,7 +1290,7 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
               const pillClass =
                 act.variant === 'primary'
                   ? 'min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap'
-                  : 'min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1E3A5A] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
+                  : 'min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap';
 
               if (act.href) {
                 return (
@@ -1329,7 +1329,7 @@ export const AdminBannerDetailHeader: React.FC<AdminBannerDetailHeaderProps> = (
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   aria-label={adminT(adminLanguage, 'dialog.moreOptions')}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1E3A5A] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   <MoreHorizontal className="w-4 h-4 shrink-0" />
                   <span>{resolvedMoreLabel}</span>

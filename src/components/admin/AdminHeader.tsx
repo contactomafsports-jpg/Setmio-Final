@@ -104,6 +104,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     Boolean(heroOverlayHeader) && !bannerOverlayHeader && !showCollapsedTitle;
   const isSeamlessTopActive = Boolean(seamlessHeaderSurface) && !showCollapsedTitle;
   const showBannerPhotoBar = Boolean(isBannerOverlayActive && isBannerBarOpaque);
+  const isDetailTopNoBorder =
+    pageArchetype === 'detalle' && !showCollapsedTitle && !showBannerPhotoBar;
 
   return (
     <header
@@ -118,7 +120,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               ? 'pointer-events-auto opacity-100 bg-[#0B1A2D] border-b border-white/15'
               : isSeamlessTopActive
                 ? 'pointer-events-auto opacity-100 bg-white dark:bg-[#0E2239] border-b border-transparent'
-                : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
+                : isDetailTopNoBorder
+                  ? 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-transparent'
+                  : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
       }`}
     >
       {/* Fondo de banner recortado dentro de la barra superior al hacer scroll */}

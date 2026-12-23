@@ -726,7 +726,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   );
 
   const memberBadgeNode = (
-    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1E3A5A] text-[#0B1A2D] dark:text-slate-100 text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap">
+    <span className="inline-flex items-center px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-100 text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap">
       {memberTypeLabel}
     </span>
   );
@@ -742,11 +742,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         aria-label={tt('mp.photoInputAria')}
       />
 
-      {/* Primera sección: banda superior blanca (claro) / marina (oscuro) sin borde bajo la cabecera, curva sutil inferior */}
-      <div className="-mx-4 -mt-5 sm:-mx-7 sm:-mt-7 lg:-mx-9 lg:-mt-9 px-4 sm:px-7 lg:px-9 pt-1 sm:pt-2 pb-6 sm:pb-7 bg-white dark:bg-[#0E2239] rounded-b-[24px] sm:rounded-b-[28px]">
+      {/* Primera sección sobre el mismo fondo de página */}
+      <div className="-mt-5 sm:-mt-7 lg:-mt-9 pt-1 sm:pt-2 pb-1 sm:pb-2">
         <div className="max-w-4xl mx-auto">
           <AdminProfileDetailHeader
-            seamlessSurface={true}
+            seamlessSurface={false}
             name={liveMember.name}
             avatarUrl={resolvedAvatarUrl && !avatarImgError ? resolvedAvatarUrl : null}
             initials={getInitials(liveMember.name)}
