@@ -71,7 +71,6 @@ import { buildClubAdminPath, localizeCourtName, localizeVenueName } from '../../
 import { isSpainCountry } from '../../lib/countryFiscal';
 import { adminT, formatAdminCurrency, formatAdminDate, formatAdminPercent, getAdminLocaleTag, localizeAdminDemoText, localizeSpanishDateText } from '../../lib/adminI18n';
 import {
-  computeBookingPaymentBreakdown,
   computeTodayCollectionsByChannel,
   extractBookingDateIso,
   getShopProductVenueStock,
@@ -2337,11 +2336,6 @@ export const AdminCafePOS: React.FC<{
     });
   }, [posTransactions, posVenueFilter, isReception, concreteVenues]);
 
-  const bookingPaymentBreakdown = useMemo(
-    () => computeBookingPaymentBreakdown(bookings, courts, posTransactions, posVenueFilter),
-    [bookings, courts, posTransactions, posVenueFilter]
-  );
-
   // Pagos Consolidados Multi-Turno y Multi-Canal con Filtros Avanzados
   const filteredGlobalPayments = useMemo(() => {
     const todayIso = getTodayIso();
@@ -2395,6 +2389,42 @@ export const AdminCafePOS: React.FC<{
     paymentDateFilter,
     paymentSearch,
   ]);
+
+  const bookingPaymentBreakdown = useMemo(() => {
+    const todayIso = getTodayIso();
+    let counterAmount = 0;
+    let onlineAmount = 0;
+    let appAmount = 0;
+
+    for (const tx of filteredGlobalPayments) {
+      if (!isTransactionFromToday(tx, todayIso)) continue;
+      const isBookingConcept =
+        Boolean(tx.bookingId) ||
+        tx.conceptType === 'booking_share' ||
+        tx.conceptType === 'booking_full' ||
+        /reserva/i.test(tx.concept || '');
+      if (!isBookingConcept) continue;
+
+      const ch = resolveTransactionChannel(tx);
+      const amt = Number(tx.amount || 0);
+      if (ch === 'counter') counterAmount += amt;
+      else if (ch === 'online') onlineAmount += amt;
+      else appAmount += amt;
+    }
+
+    counterAmount = Math.round(counterAmount * 100) / 100;
+    onlineAmount = Math.round(onlineAmount * 100) / 100;
+    appAmount = Math.round(appAmount * 100) / 100;
+    const collectedBookingsTotal =
+      Math.round((counterAmount + onlineAmount + appAmount) * 100) / 100;
+
+    return {
+      collectedBookingsTotal,
+      counterAmount,
+      onlineAmount,
+      appAmount,
+    };
+  }, [filteredGlobalPayments]);
 
   const globalPaymentsSummary = useMemo(() => {
     let card = 0;
