@@ -1002,7 +1002,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
         </div>
 
         {/* Pie fijo */}
-        <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] flex items-center gap-3 shrink-0">
+        <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white dark:bg-[#0E2239] flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => onDelete(product)}
@@ -1489,34 +1489,38 @@ export const AdminCafePOS: React.FC<{
 
   const arqueoCardTotal = useMemo(() => {
     if (arqueoSalesTotal === 0) return 0;
-    return arqueoTransactions
+    const sum = arqueoTransactions
       .filter((t) => {
         const pm = t.paymentMethod.toLowerCase();
-        return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('terminal');
+        return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe') || pm.includes('terminal');
       })
       .reduce((a, b) => a + b.amount, 0);
+    return Math.round(sum * 100) / 100;
   }, [arqueoTransactions, arqueoSalesTotal]);
 
   const arqueoCashTotal = useMemo(() => {
     if (arqueoSalesTotal === 0) return 0;
-    return arqueoTransactions
+    const sum = arqueoTransactions
       .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
       .reduce((a, b) => a + b.amount, 0);
+    return Math.round(sum * 100) / 100;
   }, [arqueoTransactions, arqueoSalesTotal]);
 
   const arqueoWalletTotal = useMemo(() => {
     if (arqueoSalesTotal === 0) return 0;
-    return arqueoTransactions
+    const sum = arqueoTransactions
       .filter((t) => {
         const pm = t.paymentMethod.toLowerCase();
         return (
           !pm.includes('tarjeta') &&
           !pm.includes('datáfono') &&
+          !pm.includes('stripe') &&
           !pm.includes('terminal') &&
           !pm.includes('efectivo')
         );
       })
       .reduce((a, b) => a + b.amount, 0);
+    return Math.round(sum * 100) / 100;
   }, [arqueoTransactions, arqueoSalesTotal]);
 
   const arqueoCategoryBreakdown = useMemo(() => {
@@ -2391,6 +2395,28 @@ export const AdminCafePOS: React.FC<{
     paymentDateFilter,
     paymentSearch,
   ]);
+
+  const globalPaymentsSummary = useMemo(() => {
+    let card = 0;
+    let cash = 0;
+    let other = 0;
+    for (const t of filteredGlobalPayments) {
+      const pm = (t.paymentMethod || '').toLowerCase();
+      const amt = Number(t.amount || 0);
+      if (pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe') || pm.includes('terminal')) {
+        card += amt;
+      } else if (pm.includes('efectivo')) {
+        cash += amt;
+      } else {
+        other += amt;
+      }
+    }
+    card = Math.round(card * 100) / 100;
+    cash = Math.round(cash * 100) / 100;
+    other = Math.round(other * 100) / 100;
+    const total = Math.round((card + cash + other) * 100) / 100;
+    return { total, card, cash, other };
+  }, [filteredGlobalPayments]);
 
   const filteredTransactions = posTransactions.filter((tx) => {
     if (hasMultipleVenues && posVenueFilter !== 'all') {
@@ -3721,7 +3747,7 @@ export const AdminCafePOS: React.FC<{
               onBack={closeTransactionsView}
               rightDatum={
                 <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                  {fmtMoney(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
+                  {fmtMoney(globalPaymentsSummary.total)}
                 </span>
               }
               rightSlot={
@@ -3740,53 +3766,26 @@ export const AdminCafePOS: React.FC<{
               items={[
                 {
                   label: isReception ? pt('pos.payments.kpiToday') : pt('pos.payments.kpiTotal'),
-                  value: fmtMoney(
-                    isReception
-                      ? todayCollections.totalAmount
-                      : filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)
-                  ),
+                  value: fmtMoney(globalPaymentsSummary.total),
                   hint: isReception ? pt('pos.payments.kpiTodayHint') : pt('pos.payments.kpiTotalHint'),
                   icon: Euro,
                   accent: true,
                 },
                 {
                   label: pt('pos.pm.cardSlash'),
-                  value: fmtMoney(
-                    filteredGlobalPayments
-                      .filter((t) => {
-                        const pm = t.paymentMethod.toLowerCase();
-                        return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe');
-                      })
-                      .reduce((a, b) => a + b.amount, 0)
-                  ),
+                  value: fmtMoney(globalPaymentsSummary.card),
                   hint: pt('pos.payments.kpiCardHint'),
                   icon: CreditCard,
                 },
                 {
                   label: pt('pos.pm.cash'),
-                  value: fmtMoney(
-                    filteredGlobalPayments
-                      .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
-                      .reduce((a, b) => a + b.amount, 0)
-                  ),
+                  value: fmtMoney(globalPaymentsSummary.cash),
                   hint: pt('pos.payments.kpiCashHint'),
                   icon: Banknote,
                 },
                 {
                   label: pt('pos.payments.kpiWallet'),
-                  value: fmtMoney(
-                    filteredGlobalPayments
-                      .filter((t) => {
-                        const pm = t.paymentMethod.toLowerCase();
-                        return (
-                          !pm.includes('tarjeta') &&
-                          !pm.includes('datáfono') &&
-                          !pm.includes('stripe') &&
-                          !pm.includes('efectivo')
-                        );
-                      })
-                      .reduce((a, b) => a + b.amount, 0)
-                  ),
+                  value: fmtMoney(globalPaymentsSummary.other),
                   hint: pt('pos.payments.kpiWalletHint'),
                   icon: Wallet,
                 },
@@ -4126,7 +4125,7 @@ export const AdminCafePOS: React.FC<{
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"

@@ -291,7 +291,7 @@ export const computeBookingPaymentBreakdown = (
   const untrackedDelta = Math.round((metrics.paidTodaySum - ledgerBookingsTotal) * 100) / 100;
 
   return {
-    collectedBookingsTotal: metrics.paidTodaySum,
+    collectedBookingsTotal: ledgerBookingsTotal,
     counterAmount,
     onlineAmount,
     appAmount,
@@ -840,9 +840,8 @@ export const computeCustomerLedgerStats = (params: {
 
   rows.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
 
-  // Gasto total solo cuenta movimientos ya realizados/vigentes (<= nowMs) y ya cobrados
+  // Gasto total derivado de todos los movimientos ya cobrados (menos rectificaciones)
   const paidTotalRaw = rows.reduce((sum, mov) => {
-    if (mov.isFuture) return sum;
     if (mov.status === 'paid') return sum + mov.amountAbs;
     if (mov.status === 'rectified') return sum - mov.amountAbs;
     return sum;
@@ -853,12 +852,10 @@ export const computeCustomerLedgerStats = (params: {
     return sum;
   }, 0);
 
-  // Reservas este mes hasta hoy/realizadas + futuras del mes si ya están en curso/mes
+  // Reservas del mes derivadas directamente de la lista visible de reservas no canceladas
   const bookingsThisMonth = playerBookings.filter((b) => {
     if (b.status === 'canceled') return false;
-    if (extractBookingDateIso(b.startTime).slice(0, 7) !== currentMonthPrefix) return false;
-    const startMs = parseLocalIsoMs(b.startTime);
-    return startMs === null || startMs <= nowMs;
+    return extractBookingDateIso(b.startTime).slice(0, 7) === currentMonthPrefix;
   }).length;
 
   // Última visita estrictamente <= nowMs (nunca reservas futuras de mañana/pasado)

@@ -334,7 +334,6 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           0,
           Math.round(
             customerMovements.reduce((sum, mov) => {
-              if (mov.isFuture) return sum;
               if (mov.status === 'paid') return sum + mov.amountAbs;
               if (mov.status === 'rectified') return sum - mov.amountAbs;
               return sum;
