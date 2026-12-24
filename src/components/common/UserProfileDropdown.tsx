@@ -237,7 +237,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     ? currentUser.name.split(' (')[0].trim()
     : isClubAdminVariant
     ? formatAdminUserDisplayName(currentUser.name, currentUser.role, adminLanguage)
-    : variant === 'coach' && currentTenant?.type === 'PADEL_CLUB'
+    : variant === 'coach' && (currentTenant?.type === 'PADEL_CLUB' || currentTenant?.type === 'ACADEMY')
     ? formatAdminUserDisplayName(currentUser.name, currentUser.role, 'es')
     : currentUser.name;
 

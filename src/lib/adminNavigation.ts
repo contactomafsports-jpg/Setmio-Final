@@ -379,9 +379,9 @@ export function getAdminNavConfig(
       },
       {
         id: 'agenda',
-        label: 'Asistencia & Horarios',
+        label: 'Calendario de clases',
         icon: Calendar,
-        desc: 'Control de asistencia diario y horarios de grupos',
+        desc: 'Sesiones programadas, asistencia y horarios de grupos',
         isPrimary: true,
       },
       {

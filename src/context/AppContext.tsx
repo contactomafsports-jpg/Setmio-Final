@@ -346,13 +346,19 @@ export const LAST_ACTIVE_ROUTE_KEY = 'setmio_last_active_route_v2';
 export const ADMIN_SESSION_KEY = 'setmio_admin_active_session_v2';
 export const DEMO_CLUB_ROLE_KEY = 'setmio_demo_club_role_v1';
 
-type SavedDemoClubRole = 'admin' | 'reception' | 'coach' | 'player';
+type SavedDemoClubRole = 'admin' | 'reception' | 'director' | 'coach' | 'player';
 
 const getSavedDemoClubRole = (): SavedDemoClubRole | null => {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(DEMO_CLUB_ROLE_KEY);
-    if (raw === 'admin' || raw === 'reception' || raw === 'coach' || raw === 'player') {
+    if (
+      raw === 'admin' ||
+      raw === 'reception' ||
+      raw === 'director' ||
+      raw === 'coach' ||
+      raw === 'player'
+    ) {
       return raw;
     }
     return null;
@@ -693,6 +699,20 @@ const readRoute = () => {
     };
   }
   if (
+    remainingPath === '/director' ||
+    remainingPath.startsWith('/director/')
+  ) {
+    return {
+      view: 'coach' as MainView,
+      page: 'home' as PublicPage,
+      admin: 'dashboard' as AdminTab,
+      player: 'dashboard' as PlayerTab,
+      clubSlug: activeClubSlug,
+      isCorporate: false,
+      coachRole: 'director' as const,
+    };
+  }
+  if (
     remainingPath === '/profesor' ||
     remainingPath.startsWith('/profesor/') ||
     remainingPath === '/coach' ||
@@ -705,6 +725,7 @@ const readRoute = () => {
       player: 'dashboard' as PlayerTab,
       clubSlug: activeClubSlug,
       isCorporate: false,
+      coachRole: 'coach' as const,
     };
   }
   if (remainingPath === '/gestion' || remainingPath.startsWith('/gestion/')) {
@@ -1904,9 +1925,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
     }
     if (initialRoute.view === 'coach') {
-      return initialRoute.clubSlug === 'varelacoach'
-        ? INDEPENDENT_COACH_PROFILE
-        : ROLE_PROFILES.COACH;
+      if (initialRoute.clubSlug === 'varelacoach') return INDEPENDENT_COACH_PROFILE;
+      if ('coachRole' in initialRoute && initialRoute.coachRole === 'director') {
+        return ROLE_PROFILES.ACADEMY_MANAGER;
+      }
+      return ROLE_PROFILES.COACH;
     }
     if (initialRoute.clubSlug === 'academiaelite') return ROLE_PROFILES.ACADEMY_MANAGER;
     if (initialRoute.clubSlug === 'martinsanchez') return ROLE_PROFILES.PROFESSIONAL_PLAYER;
@@ -1915,6 +1938,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const savedClubRole = getSavedDemoClubRole();
     if (initialRoute.view === 'admin') {
       if (savedClubRole === 'reception') return ROLE_PROFILES.RECEPTION;
+      if (savedClubRole === 'director') return ROLE_PROFILES.ACADEMY_MANAGER;
       if (savedClubRole === 'coach') return ROLE_PROFILES.COACH;
     }
     return ROLE_PROFILES.TENANT_OWNER;
@@ -2647,11 +2671,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (target) setCurrentTenantId(target.id);
         if (route.view === 'coach') {
           setIsWhiteLabelPlayerPreview(false);
-          setCurrentUser(
-            target?.type === 'COACH' || route.clubSlug === 'varelacoach'
-              ? INDEPENDENT_COACH_PROFILE
-              : ROLE_PROFILES.COACH
-          );
+          if (target?.type === 'COACH' || route.clubSlug === 'varelacoach') {
+            setCurrentUser(INDEPENDENT_COACH_PROFILE);
+          } else if ('coachRole' in route && route.coachRole === 'director') {
+            setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+          } else {
+            setCurrentUser(ROLE_PROFILES.COACH);
+          }
         } else if (route.view === 'admin') {
           setIsWhiteLabelPlayerPreview(false);
           if (target?.type === 'ACADEMY' || route.clubSlug === 'academiaelite') {
@@ -2665,6 +2691,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } else {
             const savedClubRole = getSavedDemoClubRole();
             if (savedClubRole === 'reception') setCurrentUser(ROLE_PROFILES.RECEPTION);
+            else if (savedClubRole === 'director') setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
             else if (savedClubRole === 'coach') setCurrentUser(ROLE_PROFILES.COACH);
             else setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
           }
@@ -2688,11 +2715,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else {
         if (route.view === 'coach') {
           setIsWhiteLabelPlayerPreview(false);
-          setCurrentUser(ROLE_PROFILES.COACH);
+          if ('coachRole' in route && route.coachRole === 'director') {
+            setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+          } else {
+            setCurrentUser(ROLE_PROFILES.COACH);
+          }
         } else if (route.view === 'admin') {
           setIsWhiteLabelPlayerPreview(false);
           const savedClubRole = getSavedDemoClubRole();
           if (savedClubRole === 'reception') setCurrentUser(ROLE_PROFILES.RECEPTION);
+          else if (savedClubRole === 'director') setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           else if (savedClubRole === 'coach') setCurrentUser(ROLE_PROFILES.COACH);
           else setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
         } else if (route.view === 'player') {
@@ -2833,11 +2865,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : preserveAdminSubRoute
               ? currentPath
               : null;
+    const isDirectorPortalRole =
+      (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') &&
+      currentUser.role === 'ACADEMY_MANAGER';
+    const coachPortalSegment = isDirectorPortalRole ? 'director' : 'profesor';
     const preserveCoachSubRoute =
       currentView === 'coach' &&
-      (currentPath.startsWith(`${prefix}/profesor/`) ||
-        currentPath.startsWith(`${prefix}/coach/`) ||
-        currentPath.startsWith('/coach/'));
+      (currentPath === `${prefix}/${coachPortalSegment}` ||
+        currentPath.startsWith(`${prefix}/${coachPortalSegment}/`) ||
+        (!isDirectorPortalRole &&
+          (currentPath.startsWith(`${prefix}/coach/`) ||
+            currentPath.startsWith('/coach/'))));
     const preserveJugadorSubRoute =
       currentView === 'player' &&
       isWhiteLabelPlayerPreview &&
@@ -2862,13 +2900,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : currentView === 'coach'
           ? preserveCoachSubRoute
             ? currentPath
-            : `${prefix}/profesor`
+            : `${prefix}/${coachPortalSegment}`
           : publicPage === 'home'
             ? prefix
             : `${prefix}${routeForPage[publicPage]}`;
     const nextUrl = `${path}${window.location.search}${window.location.hash}`;
     if (window.location.pathname !== path) window.history.pushState({}, '', nextUrl);
-  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail, selectedBookingId, isWhiteLabelPlayerPreview]);
+  }, [isCorporateLanding, currentTenant.slug, currentTenant.type, currentUser.role, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail, selectedBookingId, isWhiteLabelPlayerPreview]);
 
   // Persistencia de última ruta activa para recuperación ante segundo plano
   useEffect(() => {
@@ -4125,9 +4163,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (currentUser.id !== INDEPENDENT_COACH_PROFILE.id) {
           setCurrentUser(INDEPENDENT_COACH_PROFILE);
         }
-      } else if (currentTenant.type === 'PADEL_CLUB') {
-        if (currentUser.role !== 'COACH' || currentUser.id === INDEPENDENT_COACH_PROFILE.id) {
-          setCurrentUser(ROLE_PROFILES.COACH);
+      } else if (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') {
+        if (
+          (currentUser.role !== 'COACH' && currentUser.role !== 'ACADEMY_MANAGER') ||
+          currentUser.id === INDEPENDENT_COACH_PROFILE.id
+        ) {
+          const isDirectorUrl =
+            typeof window !== 'undefined' &&
+            window.location.pathname.toLowerCase().includes('/director');
+          setCurrentUser(isDirectorUrl ? ROLE_PROFILES.ACADEMY_MANAGER : ROLE_PROFILES.COACH);
         }
       }
     }
@@ -4236,12 +4280,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
           triggerDemoToast('Demo Club · Jugador de club', 'Vista de la app con la marca blanca oficial de San Mateo.', 'info');
+        } else if (subRole === 'director' || subRole === 'director_escuela') {
+          saveDemoClubRole('director');
+          setIsWhiteLabelPlayerPreview(false);
+          setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+          setCurrentViewState('coach');
+          triggerDemoToast('Demo Club · Director de escuela', 'Dirección de escuela en Setmio con todos los monitores, clases y nóminas de San Mateo.', 'info');
         } else if (subRole === 'coach' || subRole === 'profesor') {
           saveDemoClubRole('coach');
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Club · Profesor', 'Panel de profesor en Setmio con agenda y grupos de San Mateo (Laura Senra).', 'info');
+          triggerDemoToast('Demo Club · Profesor', 'Panel de profesor en Setmio con tus clases, grupos y alumnos de San Mateo (Laura Senra).', 'info');
         } else if (subRole === 'reception' || subRole === 'recepcion') {
           saveDemoClubRole('reception');
           setIsWhiteLabelPlayerPreview(false);
@@ -4269,12 +4319,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
           triggerDemoToast('Demo Academia · Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info');
+        } else if (subRole === 'coach' || subRole === 'profesor') {
+          setIsWhiteLabelPlayerPreview(false);
+          setCurrentUser(ROLE_PROFILES.COACH);
+          setCurrentViewState('coach');
+          triggerDemoToast('Demo Academia · Profesor', 'Vista de profesor con únicamente tus clases, grupos, calendario y horarios.', 'info');
         } else {
-          // Default: Administración de escuela
+          // Default: Director de escuela
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
-          setCurrentViewState('admin');
-          triggerDemoToast('Demo Academia · Administración de escuela', 'Gestión de profesores, cursos y matrículas.', 'success');
+          setCurrentViewState('coach');
+          triggerDemoToast('Demo Academia · Director de escuela', 'Dirección de escuela con calendario de clases, monitores, alumnos y nóminas.', 'success');
         }
       } else if (demoId === 'coach') {
         saveDemoClubRole(null);

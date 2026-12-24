@@ -139,6 +139,7 @@ export function formatScheduleHoursSummary(day: Pick<
 
 export type ClubCoachRoute =
   | { view: 'home' }
+  | { view: 'calendar' }
   | { view: 'agenda' }
   | { view: 'new_session' }
   | { view: 'session_detail'; id: string }
@@ -147,6 +148,8 @@ export type ClubCoachRoute =
   | { view: 'group_detail'; id: string }
   | { view: 'students' }
   | { view: 'student_detail'; id: string }
+  | { view: 'monitors' }
+  | { view: 'monitor_detail'; id: string }
   | { view: 'matches' }
   | { view: 'match_detail'; id: string }
   | { view: 'payrolls' }
@@ -156,18 +159,22 @@ export type ClubCoachRoute =
 
 export type ClubCoachNavTab =
   | 'home'
+  | 'calendar'
   | 'agenda'
   | 'groups'
   | 'students'
+  | 'monitors'
   | 'matches'
   | 'payrolls'
   | 'availability';
 
 export const COACH_LIST_SUBPATHS: Record<ClubCoachNavTab, string> = {
   home: '',
+  calendar: '/calendario',
   agenda: '/agenda',
   groups: '/grupos',
   students: '/alumnos',
+  monitors: '/monitores',
   matches: '/partidas',
   payrolls: '/nominas',
   availability: '/horarios',
@@ -175,7 +182,8 @@ export const COACH_LIST_SUBPATHS: Record<ClubCoachNavTab, string> = {
 
 export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   home: 'Inicio',
-  agenda: 'Agenda y clases',
+  calendar: 'Calendario de clases',
+  agenda: 'Clases',
   new_session: 'Nueva clase',
   session_detail: 'Detalle de clase',
   edit_session: 'Editar clase',
@@ -183,6 +191,8 @@ export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   group_detail: 'Detalle de grupo',
   students: 'Alumnos',
   student_detail: 'Ficha de alumno',
+  monitors: 'Monitores',
+  monitor_detail: 'Ficha de monitor',
   matches: 'Partidas',
   match_detail: 'Detalle de partida',
   payrolls: 'Nóminas y pagos',
@@ -924,17 +934,21 @@ export function sessionSortKey(session: ClubCoachSession): string {
 }
 
 export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): string {
+  const isDirectorBase = basePath.endsWith('/director');
+  const sessionsSegment = isDirectorBase ? 'clases' : 'agenda';
   switch (route.view) {
     case 'home':
       return basePath;
+    case 'calendar':
+      return `${basePath}/calendario`;
     case 'agenda':
-      return `${basePath}/agenda`;
+      return `${basePath}/${sessionsSegment}`;
     case 'new_session':
-      return `${basePath}/agenda/nueva`;
+      return `${basePath}/${sessionsSegment}/nueva`;
     case 'session_detail':
-      return `${basePath}/agenda/${encodeURIComponent(route.id)}`;
+      return `${basePath}/${sessionsSegment}/${encodeURIComponent(route.id)}`;
     case 'edit_session':
-      return `${basePath}/agenda/${encodeURIComponent(route.id)}/editar`;
+      return `${basePath}/${sessionsSegment}/${encodeURIComponent(route.id)}/editar`;
     case 'groups':
       return `${basePath}/grupos`;
     case 'group_detail':
@@ -943,6 +957,10 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
       return `${basePath}/alumnos`;
     case 'student_detail':
       return `${basePath}/alumnos/${encodeURIComponent(route.id)}`;
+    case 'monitors':
+      return `${basePath}/monitores`;
+    case 'monitor_detail':
+      return `${basePath}/monitores/${encodeURIComponent(route.id)}`;
     case 'matches':
       return `${basePath}/partidas`;
     case 'match_detail':
@@ -960,8 +978,19 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
 
 export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   const clean = pathname.replace(/\/+$/, '');
-  const idx = clean.toLowerCase().indexOf('/profesor');
-  const sub = idx >= 0 ? clean.slice(idx + '/profesor'.length) : '';
+  const lower = clean.toLowerCase();
+  let sub = '';
+  const dirIdx = lower.indexOf('/director');
+  const profIdx = lower.indexOf('/profesor');
+  const coachIdx = lower.indexOf('/coach');
+  if (dirIdx >= 0) {
+    sub = clean.slice(dirIdx + '/director'.length);
+  } else if (profIdx >= 0) {
+    sub = clean.slice(profIdx + '/profesor'.length);
+  } else if (coachIdx >= 0) {
+    sub = clean.slice(coachIdx + '/coach'.length);
+  }
+
   if (!sub || sub === '/' || sub.toLowerCase() === '/inicio') {
     return { view: 'home' };
   }
@@ -971,6 +1000,9 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   const seg1 = parts[1] ? decodeURIComponent(parts[1]) : '';
   const seg2 = (parts[2] || '').toLowerCase();
 
+  if (seg0 === 'calendario') {
+    return { view: 'calendar' };
+  }
   if (seg0 === 'agenda' || seg0 === 'clases') {
     if (!seg1) return { view: 'agenda' };
     if (seg1.toLowerCase() === 'nueva') return { view: 'new_session' };
@@ -984,6 +1016,10 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   if (seg0 === 'alumnos') {
     if (!seg1) return { view: 'students' };
     return { view: 'student_detail', id: seg1 };
+  }
+  if (seg0 === 'monitores') {
+    if (!seg1) return { view: 'monitors' };
+    return { view: 'monitor_detail', id: seg1 };
   }
   if (seg0 === 'partidas') {
     if (!seg1) return { view: 'matches' };
@@ -1029,6 +1065,8 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
   switch (route.view) {
     case 'home':
       return 'home';
+    case 'calendar':
+      return 'calendar';
     case 'profile':
       return null;
     case 'agenda':
@@ -1042,6 +1080,9 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
     case 'students':
     case 'student_detail':
       return 'students';
+    case 'monitors':
+    case 'monitor_detail':
+      return 'monitors';
     case 'matches':
     case 'match_detail':
       return 'matches';

@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Banknote,
   Calendar,
+  CalendarDays,
   ChevronRight,
   Clock,
   GraduationCap,
@@ -16,6 +17,7 @@ import {
   Plus,
   Search,
   Trophy,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { NotificationsPopover } from '../common/NotificationsPopover';
@@ -32,7 +34,6 @@ import {
 } from '../admin/AdminUI';
 import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
 import {
-  COACH_LIST_SUBPATHS,
   COACH_ROUTE_TITLES,
   DEFAULT_COACH_ID,
   INITIAL_COACH_MONITORS,
@@ -49,6 +50,7 @@ import {
   getMonitorNameById,
   isSessionToday,
   loadPersistedCoachState,
+  normalizeSessionDateForInput,
   pluralizeEs,
   resolveAnyCoachStudent,
   resolveCoachRouteFromPath,
@@ -69,6 +71,7 @@ import {
 import {
   CoachGroupDetail,
   CoachMatchDetail,
+  CoachMonitorDetail,
   CoachNotFoundCard,
   CoachPayrollDetail,
   CoachProfilePage,
@@ -90,10 +93,14 @@ function defaultParentRouteFor(route: ClubCoachRoute): ClubCoachRoute {
       return { view: 'groups' };
     case 'student_detail':
       return { view: 'students' };
+    case 'monitor_detail':
+      return { view: 'monitors' };
     case 'match_detail':
       return { view: 'matches' };
     case 'payroll_detail':
       return { view: 'payrolls' };
+    case 'calendar':
+    case 'monitors':
     case 'payrolls':
     case 'availability':
     case 'profile':
@@ -114,7 +121,10 @@ export const ClubCoachPortal: React.FC = () => {
   } = useApp();
 
   const isRtl = language === 'ar';
-  const coachBasePath = `/club/${currentTenant.slug}/profesor`;
+  const isDirectorView = currentUser.role === 'ACADEMY_MANAGER';
+  const coachScope: CoachScope = isDirectorView ? 'director' : 'professor';
+  const isAcademy = currentTenant.type === 'ACADEMY';
+  const coachBasePath = `/club/${currentTenant.slug}/${isDirectorView ? 'director' : 'profesor'}`;
 
   const [route, setRoute] = useState<ClubCoachRoute>(() =>
     typeof window !== 'undefined' ? resolveCoachRouteFromPath(window.location.pathname) : { view: 'home' }
@@ -126,8 +136,9 @@ export const ClubCoachPortal: React.FC = () => {
 
   // Persisted coach demo state (survives reload on any detail or edited URL)
   const initialState = useMemo(() => loadPersistedCoachState(), []);
-  const [coachScope, setCoachScope] = useState<CoachScope>(initialState.scope);
-  const [selectedMonitorId, setSelectedMonitorId] = useState<string>(initialState.selectedMonitorId);
+  const [selectedMonitorId, setSelectedMonitorId] = useState<string>(
+    isDirectorView ? initialState.selectedMonitorId : 'all'
+  );
   const [sessions, setSessions] = useState<ClubCoachSession[]>(initialState.sessions);
   const [groups, setGroups] = useState<AssignedSchoolGroup[]>(initialState.groups);
   const [students, setStudents] = useState<ClubCoachStudent[]>(initialState.students);
@@ -136,14 +147,33 @@ export const ClubCoachPortal: React.FC = () => {
     initialState.schedulesByCoach
   );
   const [profile, setProfile] = useState<CoachProfileInfo>(initialState.profile);
+  const [directorProfile, setDirectorProfile] = useState<CoachProfileInfo>(() => ({
+    name: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.name.split(' (')[0] : 'Elena Permuy',
+    phone: '+34 629 18 53 40',
+    email: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.email : 'escuela@setmio.app',
+    specialty: 'Coordinación de escuela y programación de monitores',
+    certification: 'Dirección Técnica FEP',
+    bio: 'Supervisión académica, horarios semanales, grupos y nóminas del equipo técnico.',
+  }));
 
-  const coachDisplayName = profile.name || currentUser?.name?.split(' (')[0] || 'Laura Senra';
-  const coachFirstName = coachDisplayName.split(' ')[0] || 'Laura';
-  const coachAvatarUrl = resolvePlayerAvatarUrl(coachDisplayName, undefined, customers) || null;
+  // Reset monitor filter when switching out of Director view
+  useEffect(() => {
+    if (!isDirectorView) {
+      setSelectedMonitorId('all');
+    }
+  }, [isDirectorView]);
+
+  const activeProfile = isDirectorView ? directorProfile : profile;
+  const coachDisplayName = activeProfile.name || currentUser?.name?.split(' (')[0] || (isDirectorView ? 'Elena Permuy' : 'Laura Senra');
+  const coachFirstName = coachDisplayName.split(' ')[0] || (isDirectorView ? 'Elena' : 'Laura');
+  const coachAvatarUrl =
+    (isDirectorView ? currentUser.avatarUrl : undefined) ||
+    resolvePlayerAvatarUrl(coachDisplayName, undefined, customers) ||
+    null;
 
   // Draft schedule editor for Horarios page
   const activeScheduleCoachId =
-    coachScope === 'director' && selectedMonitorId !== 'all'
+    isDirectorView && selectedMonitorId !== 'all'
       ? selectedMonitorId
       : DEFAULT_COACH_ID;
   const [scheduleDraft, setScheduleDraft] = useState<CoachScheduleDay[]>(
@@ -159,7 +189,7 @@ export const ClubCoachPortal: React.FC = () => {
   useEffect(() => {
     savePersistedCoachState({
       scope: coachScope,
-      selectedMonitorId,
+      selectedMonitorId: isDirectorView ? selectedMonitorId : 'all',
       sessions,
       groups,
       students,
@@ -167,33 +197,27 @@ export const ClubCoachPortal: React.FC = () => {
       schedulesByCoach,
       profile,
     });
-  }, [coachScope, selectedMonitorId, sessions, groups, students, payrolls, schedulesByCoach, profile]);
+  }, [coachScope, isDirectorView, selectedMonitorId, sessions, groups, students, payrolls, schedulesByCoach, profile]);
 
-  const handleChangeScope = useCallback(
-    (nextScope: CoachScope) => {
-      setCoachScope(nextScope);
-      if (nextScope === 'professor') {
-        setSelectedMonitorId('all');
+  const getRouteTitle = useCallback(
+    (view: ClubCoachRoute['view']) => {
+      if (view === 'agenda') {
+        return !isDirectorView && !isAcademy ? 'Agenda y clases' : 'Clases';
       }
-      triggerDemoToast(
-        nextScope === 'director' ? 'Vista Director de escuela' : 'Vista Profesor',
-        nextScope === 'director'
-          ? 'Ahora ves los datos de todos los monitores del club.'
-          : 'Ahora ves únicamente tus clases, grupos y nóminas.',
-        'info'
-      );
+      return COACH_ROUTE_TITLES[view];
     },
-    [triggerDemoToast]
+    [isDirectorView, isAcademy]
   );
 
   // Filters on list pages
   const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
+  const [calendarDayFilter, setCalendarDayFilter] = useState<string>('all');
   const [payrollFilter, setPayrollFilter] = useState<'all' | 'paid' | 'pending'>('all');
   const [searchStudent, setSearchStudent] = useState('');
 
   // Sticky header state
   const [headerState, setHeaderState] = useState<CoachHeaderSyncPayload>({
-    stickyTitle: COACH_ROUTE_TITLES[route.view],
+    stickyTitle: getRouteTitle(route.view),
     stickyAvatarUrl: null,
     stickyAvatarInitials: null,
     isTitleCollapsed: false,
@@ -209,6 +233,7 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'session_detail' ||
     route.view === 'group_detail' ||
     route.view === 'student_detail' ||
+    route.view === 'monitor_detail' ||
     route.view === 'match_detail' ||
     route.view === 'payroll_detail' ||
     route.view === 'profile' ||
@@ -248,7 +273,7 @@ export const ClubCoachPortal: React.FC = () => {
 
       setRoute(nextRoute);
       setHeaderState({
-        stickyTitle: COACH_ROUTE_TITLES[nextRoute.view],
+        stickyTitle: getRouteTitle(nextRoute.view),
         stickyAvatarUrl: null,
         stickyAvatarInitials: null,
         isTitleCollapsed: false,
@@ -275,7 +300,7 @@ export const ClubCoachPortal: React.FC = () => {
         });
       }
     },
-    [route, coachBasePath]
+    [route, coachBasePath, getRouteTitle]
   );
 
   const navigateTab = useCallback(
@@ -355,8 +380,8 @@ export const ClubCoachPortal: React.FC = () => {
   // Document title
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.title = `${COACH_ROUTE_TITLES[route.view]} · Setmio — ${currentTenant.shortName}`;
-  }, [route.view, currentTenant.shortName]);
+    document.title = `${getRouteTitle(route.view)} · Setmio — ${currentTenant.shortName}`;
+  }, [route.view, getRouteTitle, currentTenant.shortName]);
 
   // Collapse observer for primary / list / availability views (detail & form views handle their own)
   useLayoutEffect(() => {
@@ -365,7 +390,7 @@ export const ClubCoachPortal: React.FC = () => {
       const el = titleSentinelRef.current;
       const collapsed = el ? el.getBoundingClientRect().bottom <= 56 : false;
       setHeaderState({
-        stickyTitle: COACH_ROUTE_TITLES[route.view],
+        stickyTitle: getRouteTitle(route.view),
         stickyAvatarUrl: null,
         stickyAvatarInitials: null,
         isTitleCollapsed: collapsed,
@@ -380,7 +405,7 @@ export const ClubCoachPortal: React.FC = () => {
       window.removeEventListener('scroll', evaluate);
       window.removeEventListener('resize', evaluate);
     };
-  }, [route.view, isDetailOrFormView]);
+  }, [route.view, isDetailOrFormView, getRouteTitle]);
 
   // Mutations
   const handleToggleCompleted = useCallback(
@@ -501,10 +526,14 @@ export const ClubCoachPortal: React.FC = () => {
 
   const handleSaveProfile = useCallback(
     (next: CoachProfileInfo) => {
-      setProfile(next);
+      if (isDirectorView) {
+        setDirectorProfile(next);
+      } else {
+        setProfile(next);
+      }
       triggerDemoToast('Perfil actualizado', 'Tus datos personales se han guardado.', 'success');
     },
-    [triggerDemoToast]
+    [isDirectorView, triggerDemoToast]
   );
 
   const handleCopyPayrollSummary = useCallback(
@@ -600,7 +629,7 @@ export const ClubCoachPortal: React.FC = () => {
   );
 
   // Effective monitor filter: professor ALWAYS sees only DEFAULT_COACH_ID
-  const effectiveMonitorFilter = coachScope === 'director' ? selectedMonitorId : DEFAULT_COACH_ID;
+  const effectiveMonitorFilter = isDirectorView ? selectedMonitorId : DEFAULT_COACH_ID;
 
   const scopedSessions = useMemo(
     () =>
@@ -729,33 +758,123 @@ export const ClubCoachPortal: React.FC = () => {
     [scopedGroups]
   );
 
+  const calendarDays = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of scopedSessions) {
+      const iso = normalizeSessionDateForInput(s.date);
+      if (!map.has(iso)) {
+        map.set(iso, formatSessionDate(s.date));
+      }
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([iso, label]) => ({ iso, label }));
+  }, [scopedSessions]);
+
+  const calendarGroupedSessions = useMemo(() => {
+    const filtered =
+      calendarDayFilter === 'all'
+        ? scopedSessions
+        : scopedSessions.filter((s) => normalizeSessionDateForInput(s.date) === calendarDayFilter);
+    const groupsMap = new Map<string, { iso: string; label: string; items: ClubCoachSession[] }>();
+    for (const s of [...filtered].sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b)))) {
+      const iso = normalizeSessionDateForInput(s.date);
+      const existing = groupsMap.get(iso);
+      if (existing) {
+        existing.items.push(s);
+      } else {
+        groupsMap.set(iso, { iso, label: formatSessionDate(s.date), items: [s] });
+      }
+    }
+    return Array.from(groupsMap.values()).sort((a, b) => a.iso.localeCompare(b.iso));
+  }, [scopedSessions, calendarDayFilter]);
+
+  const monitorCards = useMemo(() => {
+    return INITIAL_COACH_MONITORS.map((m) => {
+      const monGroups = groups.filter((g) => g.coachId === m.id);
+      const monStudents = students.filter((st) => st.coachIds.includes(m.id));
+      const monSessions = sessions.filter((s) => s.coachId === m.id);
+      const monPayrolls = payrolls.filter((p) => p.coachId === m.id);
+      const netTotal = roundCurrency(
+        monPayrolls.reduce((acc, p) => acc + computePayrollTotals(p).net, 0)
+      );
+      const monSchedule = schedulesByCoach[m.id] || INITIAL_WEEKLY_SCHEDULE;
+      const activeDays = monSchedule.filter((d) => d.active).length;
+      return {
+        monitor: m,
+        groupsCount: monGroups.length,
+        studentsCount: monStudents.length,
+        sessionsCount: monSessions.length,
+        netTotal,
+        activeDays,
+      };
+    });
+  }, [groups, students, sessions, payrolls, schedulesByCoach]);
+
   const activeNavTab = getActiveNavTabForRoute(route);
 
   const dockItems: {
     id: ClubCoachNavTab;
     label: string;
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  }[] = [
-    { id: 'home', label: 'Inicio', icon: Home },
-    { id: 'agenda', label: 'Agenda', icon: Calendar },
-    { id: 'groups', label: 'Grupos', icon: GraduationCap },
-    { id: 'students', label: 'Alumnos', icon: Users },
-    { id: 'matches', label: 'Partidas', icon: Trophy },
-  ];
+  }[] = isDirectorView
+    ? [
+        { id: 'home', label: 'Inicio', icon: Home },
+        { id: 'calendar', label: 'Calendario', icon: CalendarDays },
+        { id: 'groups', label: 'Grupos', icon: GraduationCap },
+        { id: 'students', label: 'Alumnos', icon: Users },
+        { id: 'monitors', label: 'Monitores', icon: UserCheck },
+      ]
+    : isAcademy
+      ? [
+          { id: 'home', label: 'Inicio', icon: Home },
+          { id: 'calendar', label: 'Calendario', icon: CalendarDays },
+          { id: 'groups', label: 'Grupos', icon: GraduationCap },
+          { id: 'students', label: 'Alumnos', icon: Users },
+          { id: 'availability', label: 'Horarios', icon: Clock },
+        ]
+      : [
+          { id: 'home', label: 'Inicio', icon: Home },
+          { id: 'agenda', label: 'Agenda', icon: Calendar },
+          { id: 'groups', label: 'Grupos', icon: GraduationCap },
+          { id: 'students', label: 'Alumnos', icon: Users },
+          { id: 'matches', label: 'Partidas', icon: Trophy },
+        ];
 
   const desktopTabs: {
     id: ClubCoachNavTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-  }[] = [
-    { id: 'home', label: 'Inicio', icon: Home },
-    { id: 'agenda', label: 'Agenda y clases', icon: Calendar },
-    { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
-    { id: 'students', label: 'Alumnos', icon: Users },
-    { id: 'matches', label: 'Partidas', icon: Trophy },
-    { id: 'payrolls', label: 'Nóminas', icon: Banknote },
-    { id: 'availability', label: 'Horarios', icon: Clock },
-  ];
+  }[] = isDirectorView
+    ? [
+        { id: 'home', label: 'Inicio', icon: Home },
+        { id: 'calendar', label: 'Calendario de clases', icon: CalendarDays },
+        { id: 'agenda', label: 'Clases', icon: Calendar },
+        { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
+        { id: 'students', label: 'Alumnos', icon: Users },
+        { id: 'monitors', label: 'Monitores', icon: UserCheck },
+        { id: 'payrolls', label: 'Nóminas', icon: Banknote },
+        { id: 'availability', label: 'Horarios', icon: Clock },
+      ]
+    : isAcademy
+      ? [
+          { id: 'home', label: 'Inicio', icon: Home },
+          { id: 'calendar', label: 'Calendario de clases', icon: CalendarDays },
+          { id: 'agenda', label: 'Clases', icon: Calendar },
+          { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
+          { id: 'students', label: 'Alumnos', icon: Users },
+          { id: 'payrolls', label: 'Nóminas', icon: Banknote },
+          { id: 'availability', label: 'Horarios', icon: Clock },
+        ]
+      : [
+          { id: 'home', label: 'Inicio', icon: Home },
+          { id: 'agenda', label: 'Agenda y clases', icon: Calendar },
+          { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
+          { id: 'students', label: 'Alumnos', icon: Users },
+          { id: 'matches', label: 'Partidas', icon: Trophy },
+          { id: 'payrolls', label: 'Nóminas', icon: Banknote },
+          { id: 'availability', label: 'Horarios', icon: Clock },
+        ];
 
   const matchedDockIndex = activeNavTab
     ? dockItems.findIndex((i) => i.id === activeNavTab)
@@ -764,29 +883,76 @@ export const ClubCoachPortal: React.FC = () => {
   const showCollapsedTitle = headerState.isTitleCollapsed && Boolean(headerState.stickyTitle);
   const hideHeaderBottomBorder = isSubPageWithBack && !showCollapsedTitle;
 
-  const selectedSession =
+  const rawSelectedSession =
     route.view === 'session_detail' || route.view === 'edit_session'
       ? sessions.find((s) => s.id === route.id) || null
       : null;
-  const selectedGroup =
+  const selectedSession =
+    rawSelectedSession && (isDirectorView || rawSelectedSession.coachId === DEFAULT_COACH_ID)
+      ? rawSelectedSession
+      : null;
+  const sessionForbidden = Boolean(
+    rawSelectedSession && !isDirectorView && rawSelectedSession.coachId !== DEFAULT_COACH_ID
+  );
+
+  const rawSelectedGroup =
     route.view === 'group_detail' ? groups.find((g) => g.id === route.id) || null : null;
-  const selectedStudent =
+  const selectedGroup =
+    rawSelectedGroup && (isDirectorView || rawSelectedGroup.coachId === DEFAULT_COACH_ID)
+      ? rawSelectedGroup
+      : null;
+  const groupForbidden = Boolean(
+    rawSelectedGroup && !isDirectorView && rawSelectedGroup.coachId !== DEFAULT_COACH_ID
+  );
+
+  const rawSelectedStudent =
     route.view === 'student_detail'
       ? resolveAnyCoachStudent(route.id, students, customers, groups, openMatches)
       : null;
+  const selectedStudent =
+    rawSelectedStudent && (isDirectorView || rawSelectedStudent.coachIds.includes(DEFAULT_COACH_ID))
+      ? rawSelectedStudent
+      : null;
+  const studentForbidden = Boolean(
+    rawSelectedStudent &&
+      !isDirectorView &&
+      !rawSelectedStudent.coachIds.includes(DEFAULT_COACH_ID)
+  );
+
+  const selectedMonitor =
+    route.view === 'monitor_detail' && isDirectorView
+      ? INITIAL_COACH_MONITORS.find((m) => m.id === route.id) || null
+      : null;
+
   const selectedMatch =
-    route.view === 'match_detail'
+    route.view === 'match_detail' && !isAcademy && !isDirectorView
       ? openMatches.find((m) => m.id === route.id) || null
       : null;
-  const selectedPayroll =
+
+  const rawSelectedPayroll =
     route.view === 'payroll_detail'
       ? payrolls.find((p) => p.id === route.id) || null
       : null;
+  const selectedPayroll =
+    rawSelectedPayroll && (isDirectorView || rawSelectedPayroll.coachId === DEFAULT_COACH_ID)
+      ? rawSelectedPayroll
+      : null;
+  const payrollForbidden = Boolean(
+    rawSelectedPayroll && !isDirectorView && rawSelectedPayroll.coachId !== DEFAULT_COACH_ID
+  );
 
-  const scopeLabel = coachScope === 'director' ? 'Director de escuela' : 'Profesor';
+  const scopeLabel = isDirectorView ? 'Director de escuela' : 'Profesor';
+
+  const handleFilterByMonitor = useCallback(
+    (monitorId: string, target: 'calendar' | 'availability' | 'payrolls') => {
+      setSelectedMonitorId(monitorId);
+      navigateRoute({ view: target }, { pushOrigin: true });
+    },
+    [navigateRoute]
+  );
 
   const renderMonitorSelector = () => {
-    if (coachScope !== 'director') return null;
+    if (!isDirectorView) return null;
     return (
       <div
         data-director-monitor-selector="true"
@@ -927,10 +1093,13 @@ export const ClubCoachPortal: React.FC = () => {
       <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {/* Navegación SOLO en escritorio/tablet (en listas e inicio) */}
         {!isDetailOrFormView && (
-          <nav aria-label="Páginas del profesor" className="hidden md:block">
+          <nav
+            aria-label={isDirectorView ? 'Páginas del director de escuela' : 'Páginas del profesor'}
+            className="hidden md:block"
+          >
             <div className={ADMIN_TABS_TRACK}>
               {desktopTabs.map(({ id, label, icon: Icon }) => {
-                const href = `${coachBasePath}${COACH_LIST_SUBPATHS[id]}`;
+                const href = buildCoachRoutePath(coachBasePath, { view: id });
                 const isActive = activeNavTab === id;
                 return (
                   <a
@@ -955,14 +1124,14 @@ export const ClubCoachPortal: React.FC = () => {
         )}
 
         {/* ==================================================================
-            INICIO DEL PROFESOR (/profesor)
+            INICIO (/profesor o /director)
             ================================================================== */}
         {route.view === 'home' && (
           <section
             data-coach-page="home"
             className="max-w-5xl mx-auto space-y-7 sm:space-y-8 animate-in fade-in duration-150 motion-reduce:animate-none"
           >
-            {/* 1. Saludo + Selector de alcance */}
+            {/* 1. Saludo (+ filtro de monitor solo en vista Director) */}
             <header className="space-y-3.5">
               <div
                 ref={titleSentinelRef}
@@ -998,40 +1167,7 @@ export const ClubCoachPortal: React.FC = () => {
                 </button>
               </div>
 
-              {/* Alcance Profesor / Director de escuela */}
-              <div className="space-y-2.5">
-                <div
-                  role="tablist"
-                  aria-label="Alcance de vista profesor"
-                  data-coach-scope-switcher="true"
-                  className={`${ADMIN_TABS_TRACK} w-full sm:w-auto sm:inline-grid grid grid-cols-2`}
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={coachScope === 'professor'}
-                    onClick={() => handleChangeScope('professor')}
-                    className={`min-h-[38px] px-4 rounded-full text-xs flex items-center justify-center whitespace-nowrap transition cursor-pointer ${
-                      coachScope === 'professor' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                    }`}
-                  >
-                    Profesor
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={coachScope === 'director'}
-                    onClick={() => handleChangeScope('director')}
-                    className={`min-h-[38px] px-4 rounded-full text-xs flex items-center justify-center whitespace-nowrap transition cursor-pointer ${
-                      coachScope === 'director' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                    }`}
-                  >
-                    Director de escuela
-                  </button>
-                </div>
-
-                {renderMonitorSelector()}
-              </div>
+              {renderMonitorSelector()}
             </header>
 
             {/* 2. Accesos rápidos (una sola primaria lima también en oscuro) */}
@@ -1048,22 +1184,50 @@ export const ClubCoachPortal: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => navigateTab('agenda')}
+                  onClick={() =>
+                    navigateTab(isDirectorView || isAcademy ? 'calendar' : 'agenda')
+                  }
                   className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
                 >
-                  <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
-                  <span>Ver agenda</span>
+                  {isDirectorView || isAcademy ? (
+                    <>
+                      <CalendarDays className="w-4 h-4 text-[#B7F229] shrink-0" />
+                      <span>Calendario</span>
+                    </>
+                  ) : (
+                    <>
+                      <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
+                      <span>Ver agenda</span>
+                    </>
+                  )}
                 </button>
               </div>
 
               <div className="grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1">
-                {[
-                  { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
-                  { id: 'students' as const, label: 'Alumnos', icon: Users },
-                  { id: 'matches' as const, label: 'Partidas', icon: Trophy },
-                  { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
-                  { id: 'availability' as const, label: 'Horarios', icon: Clock },
-                ].map((item) => {
+                {(isDirectorView
+                  ? [
+                      { id: 'calendar' as const, label: 'Calendario', icon: CalendarDays },
+                      { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
+                      { id: 'students' as const, label: 'Alumnos', icon: Users },
+                      { id: 'monitors' as const, label: 'Monitores', icon: UserCheck },
+                      { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
+                    ]
+                  : isAcademy
+                    ? [
+                        { id: 'calendar' as const, label: 'Calendario', icon: CalendarDays },
+                        { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
+                        { id: 'students' as const, label: 'Alumnos', icon: Users },
+                        { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
+                        { id: 'availability' as const, label: 'Horarios', icon: Clock },
+                      ]
+                    : [
+                        { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
+                        { id: 'students' as const, label: 'Alumnos', icon: Users },
+                        { id: 'matches' as const, label: 'Partidas', icon: Trophy },
+                        { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
+                        { id: 'availability' as const, label: 'Horarios', icon: Clock },
+                      ]
+                ).map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -1376,7 +1540,139 @@ export const ClubCoachPortal: React.FC = () => {
         )}
 
         {/* ==================================================================
-            LISTA 1: AGENDA Y CLASES (/profesor/agenda)
+            CALENDARIO DE CLASES (/director/calendario o /profesor/calendario)
+            ================================================================== */}
+        {route.view === 'calendar' && (
+          <section
+            data-coach-page="calendar"
+            className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
+            <header className="space-y-3">
+              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                    {isDirectorView ? 'Escuela completa' : coachDisplayName} · {currentTenant.shortName}
+                  </p>
+                  <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Calendario de clases
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCreateFormWithDraft()}
+                  className="min-h-[44px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.2]" />
+                  <span>Nueva clase</span>
+                </button>
+              </div>
+
+              {renderMonitorSelector()}
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCalendarDayFilter('all')}
+                  aria-pressed={calendarDayFilter === 'all'}
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                    calendarDayFilter === 'all'
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  Todos los días
+                </button>
+                {calendarDays.map((d) => (
+                  <button
+                    key={d.iso}
+                    type="button"
+                    onClick={() => setCalendarDayFilter(d.iso)}
+                    aria-pressed={calendarDayFilter === d.iso}
+                    className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                      calendarDayFilter === d.iso
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+            </header>
+
+            {calendarGroupedSessions.length === 0 ? (
+              <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
+                No hay clases programadas para este filtro.
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {calendarGroupedSessions.map((dayGroup) => (
+                  <div key={dayGroup.iso} className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-2 px-1">
+                      <h2 className="text-[16px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                        {dayGroup.label}
+                      </h2>
+                      <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {pluralizeEs(dayGroup.items.length, 'clase', 'clases')}
+                      </span>
+                    </div>
+                    <div className={ADMIN_DIVIDER_LIST_CLASS}>
+                      {dayGroup.items.map((cls) => {
+                        const isCompleted = cls.status === 'completed';
+                        return (
+                          <button
+                            key={cls.id}
+                            type="button"
+                            onClick={() => openDetail({ view: 'session_detail', id: cls.id })}
+                            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[72px]"
+                          >
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
+                              <div className="w-12 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-white py-1.5 px-1 text-center shrink-0 mt-0.5 tabular-nums">
+                                <div className="text-[12px] font-extrabold text-[#B7F229] leading-tight">
+                                  {(cls.time.match(/(\d{1,2}:\d{2})/) || [''])[0]}
+                                </div>
+                                <div className="text-[10px] font-semibold text-slate-300 leading-tight mt-0.5">
+                                  {cls.durationMinutes}m
+                                </div>
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                                  {sessionTypeLabel(cls.type)}
+                                  {isDirectorView ? ` · ${getMonitorNameById(cls.coachId)}` : ''}
+                                </div>
+                                <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                                  {cls.studentName}
+                                </h3>
+                                <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                                  {cls.courtName}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  isCompleted
+                                    ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                    : 'text-[#64748B] dark:text-slate-300'
+                                }`}
+                              >
+                                {isCompleted ? 'Impartida' : 'Programada'}
+                              </span>
+                              <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ==================================================================
+            LISTA 1: CLASES / AGENDA (/profesor/agenda o /director/clases)
             ================================================================== */}
         {route.view === 'agenda' && (
           <section
@@ -1387,10 +1683,10 @@ export const ClubCoachPortal: React.FC = () => {
               <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                    {coachScope === 'director' ? 'Escuela completa' : coachDisplayName} · {currentTenant.shortName}
+                    {isDirectorView ? 'Escuela completa' : coachDisplayName} · {currentTenant.shortName}
                   </p>
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                    Agenda y clases
+                    {getRouteTitle('agenda')}
                   </h1>
                 </div>
                 <button
@@ -1669,13 +1965,117 @@ export const ClubCoachPortal: React.FC = () => {
         )}
 
         {/* ==================================================================
-            LISTA 4: PARTIDAS (/profesor/partidas)
+            MONITORES (/director/monitores)
             ================================================================== */}
-        {route.view === 'matches' && (
-          <section
-            data-coach-page="matches"
-            className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
-          >
+        {route.view === 'monitors' &&
+          (isDirectorView ? (
+            <section
+              data-coach-page="monitors"
+              className="max-w-4xl mx-auto space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+            >
+              <header className="space-y-3">
+                <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                      {currentTenant.shortName} · Dirección de escuela
+                    </p>
+                    <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                      Monitores
+                    </h1>
+                  </div>
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
+                    {pluralizeEs(INITIAL_COACH_MONITORS.length, 'monitor', 'monitores')}
+                  </span>
+                </div>
+
+                <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white px-4 py-3.5 grid grid-cols-3 gap-2">
+                  <div className="text-center min-w-0">
+                    <div className="text-lg font-extrabold tabular-nums text-white leading-none">
+                      {INITIAL_COACH_MONITORS.length}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-300 mt-1">Activos</div>
+                  </div>
+                  <div className="text-center min-w-0 border-x border-white/12">
+                    <div className="text-lg font-extrabold tabular-nums text-[#B7F229] leading-none">
+                      {groups.length}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-300 mt-1">Grupos</div>
+                  </div>
+                  <div className="text-center min-w-0">
+                    <div className="text-lg font-extrabold tabular-nums text-white leading-none">
+                      {sessions.length}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-300 mt-1">Clases</div>
+                  </div>
+                </div>
+              </header>
+
+              <div className={ADMIN_DIVIDER_LIST_CLASS}>
+                {monitorCards.map(({ monitor, groupsCount, studentsCount, sessionsCount, netTotal, activeDays }) => {
+                  const avatarUrl = resolvePlayerAvatarUrl(monitor.name, undefined, customers);
+                  return (
+                    <button
+                      key={monitor.id}
+                      type="button"
+                      data-monitor-row={monitor.id}
+                      onClick={() => openDetail({ view: 'monitor_detail', id: monitor.id })}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[76px]"
+                    >
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={monitor.name}
+                            referrerPolicy="no-referrer"
+                            className="w-11 h-11 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] text-xs font-bold flex items-center justify-center shrink-0">
+                            {getInitials(monitor.name)}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                            {monitor.name}
+                          </h3>
+                          <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+                            {monitor.roleTitle} · {monitor.specialty}
+                          </p>
+                          <p className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
+                            {pluralizeEs(groupsCount, 'grupo', 'grupos')} · {pluralizeEs(studentsCount, 'alumno', 'alumnos')} · {pluralizeEs(sessionsCount, 'clase', 'clases')} · {pluralizeEs(activeDays, 'día', 'días')}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums hidden sm:inline">
+                          {formatEur(netTotal)}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="La gestión de monitores solo está disponible en la vista Director de escuela."
+              actionLabel="Volver a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {/* ==================================================================
+            LISTA 4: PARTIDAS (/profesor/partidas — solo club)
+            ================================================================== */}
+        {route.view === 'matches' &&
+          (!isAcademy && !isDirectorView ? (
+            <section
+              data-coach-page="matches"
+              className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+            >
             <header ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
@@ -1769,7 +2169,15 @@ export const ClubCoachPortal: React.FC = () => {
               </div>
             )}
           </section>
-        )}
+          ) : (
+            <CoachNotFoundCard
+              title="Sección no disponible"
+              description="En esta vista solo se gestiona el calendario de clases y la escuela."
+              actionLabel="Ir al calendario"
+              onAction={() => navigateTab('calendar')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
 
         {/* ==================================================================
             NÓMINAS Y PAGOS (/profesor/nominas)
@@ -2175,10 +2583,14 @@ export const ClubCoachPortal: React.FC = () => {
             />
           ) : (
             <CoachNotFoundCard
-              title="Clase no encontrada"
-              description="Esta clase ya no está en tu agenda o el enlace no es válido."
-              actionLabel="Volver a agenda"
-              onAction={() => navigateTab('agenda')}
+              title={sessionForbidden ? 'Sin acceso a esta clase' : 'Clase no encontrada'}
+              description={
+                sessionForbidden
+                  ? 'Esta clase pertenece a otro monitor y no es visible en la vista Profesor.'
+                  : 'Esta clase ya no está en tu agenda o el enlace no es válido.'
+              }
+              actionLabel={isDirectorView || isAcademy ? 'Ir al calendario' : 'Volver a agenda'}
+              onAction={() => navigateTab(isDirectorView || isAcademy ? 'calendar' : 'agenda')}
               onSyncHeader={handleSyncHeader}
             />
           ))}
@@ -2208,8 +2620,12 @@ export const ClubCoachPortal: React.FC = () => {
             />
           ) : (
             <CoachNotFoundCard
-              title="Grupo no encontrado"
-              description="No encontramos este grupo en tus asignaciones actuales."
+              title={groupForbidden ? 'Sin acceso a este grupo' : 'Grupo no encontrado'}
+              description={
+                groupForbidden
+                  ? 'Este grupo pertenece a otro monitor y solo puede consultarse en Dirección de escuela.'
+                  : 'No encontramos este grupo en tus asignaciones actuales.'
+              }
               actionLabel="Volver a grupos"
               onAction={() => navigateTab('groups')}
               onSyncHeader={handleSyncHeader}
@@ -2238,10 +2654,43 @@ export const ClubCoachPortal: React.FC = () => {
             />
           ) : (
             <CoachNotFoundCard
-              title="Alumno no encontrado"
-              description="No hemos encontrado la ficha de este alumno."
+              title={studentForbidden ? 'Sin acceso a este alumno' : 'Alumno no encontrado'}
+              description={
+                studentForbidden
+                  ? 'Este alumno está asignado a otro monitor.'
+                  : 'No hemos encontrado la ficha de este alumno.'
+              }
               actionLabel="Volver a alumnos"
               onAction={() => navigateTab('students')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'monitor_detail' &&
+          (selectedMonitor ? (
+            <CoachMonitorDetail
+              monitor={selectedMonitor}
+              clubName={currentTenant.shortName}
+              groups={groups}
+              students={students}
+              sessions={sessions}
+              payrolls={payrolls}
+              scheduleDays={schedulesByCoach[selectedMonitor.id] || INITIAL_WEEKLY_SCHEDULE}
+              customers={customers}
+              onFilterByMonitor={handleFilterByMonitor}
+              onOpenRoute={openDetail}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title={!isDirectorView ? 'Acceso restringido' : 'Monitor no encontrado'}
+              description={
+                !isDirectorView
+                  ? 'Las fichas de otros monitores solo están disponibles para Dirección de escuela.'
+                  : 'No encontramos este monitor en el equipo técnico.'
+              }
+              actionLabel={!isDirectorView ? 'Volver a inicio' : 'Volver a monitores'}
+              onAction={() => navigateTab(!isDirectorView ? 'home' : 'monitors')}
               onSyncHeader={handleSyncHeader}
             />
           ))}
@@ -2267,9 +2716,9 @@ export const ClubCoachPortal: React.FC = () => {
           ) : (
             <CoachNotFoundCard
               title="Partida no encontrada"
-              description="Esta partida no está disponible o ya fue cancelada."
-              actionLabel="Volver a partidas"
-              onAction={() => navigateTab('matches')}
+              description="Esta partida no está disponible en esta vista o ya fue cancelada."
+              actionLabel={isDirectorView || isAcademy ? 'Ir al calendario' : 'Volver a partidas'}
+              onAction={() => navigateTab(isDirectorView || isAcademy ? 'calendar' : 'matches')}
               onSyncHeader={handleSyncHeader}
             />
           ))}
@@ -2290,8 +2739,12 @@ export const ClubCoachPortal: React.FC = () => {
             />
           ) : (
             <CoachNotFoundCard
-              title="Nómina no encontrada"
-              description="No encontramos este recibo en tu histórico de pagos."
+              title={payrollForbidden ? 'Sin acceso a esta nómina' : 'Nómina no encontrada'}
+              description={
+                payrollForbidden
+                  ? 'Esta nómina pertenece a otro monitor y no es visible en la vista Profesor.'
+                  : 'No encontramos este recibo en tu histórico de pagos.'
+              }
               actionLabel="Volver a nóminas"
               onAction={() => navigateTab('payrolls')}
               onSyncHeader={handleSyncHeader}
@@ -2300,21 +2753,21 @@ export const ClubCoachPortal: React.FC = () => {
 
         {route.view === 'profile' && (
           <CoachProfilePage
-            profile={profile}
+            profile={activeProfile}
             clubName={currentTenant.shortName}
             scope={coachScope}
+            isAcademy={isAcademy}
             avatarUrl={coachAvatarUrl}
             monitorFilterBar={
-              coachScope === 'director' ? (
+              isDirectorView ? (
                 <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
                   <p className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                    Monitor activo en Inicio, Agenda, Grupos, Alumnos, Nóminas y Horarios
+                    Monitor activo en Inicio, Calendario, Clases, Grupos, Alumnos, Nóminas y Horarios
                   </p>
                   {renderMonitorSelector()}
                 </div>
               ) : undefined
             }
-            onChangeScope={handleChangeScope}
             onSaveProfile={handleSaveProfile}
             onOpenRoute={openDetail}
             onSyncHeader={handleSyncHeader}
@@ -2330,7 +2783,7 @@ export const ClubCoachPortal: React.FC = () => {
             students={scopedStudents}
             groups={scopedGroups}
             defaultCoachId={
-              coachScope === 'director' && selectedMonitorId !== 'all'
+              isDirectorView && selectedMonitorId !== 'all'
                 ? selectedMonitorId
                 : DEFAULT_COACH_ID
             }
@@ -2348,8 +2801,8 @@ export const ClubCoachPortal: React.FC = () => {
               clubName={currentTenant.shortName}
               scope={coachScope}
               monitors={INITIAL_COACH_MONITORS}
-              students={students}
-              groups={groups}
+              students={isDirectorView ? students : scopedStudents}
+              groups={isDirectorView ? groups : scopedGroups}
               defaultCoachId={selectedSession.coachId}
               initialSession={selectedSession}
               onSubmit={(vals) => handleUpdateSession(selectedSession.id, vals)}
@@ -2358,10 +2811,14 @@ export const ClubCoachPortal: React.FC = () => {
             />
           ) : (
             <CoachNotFoundCard
-              title="Clase no encontrada"
-              description="No es posible editar una clase que no existe en tu agenda."
-              actionLabel="Volver a agenda"
-              onAction={() => navigateTab('agenda')}
+              title={sessionForbidden ? 'Sin acceso a esta clase' : 'Clase no encontrada'}
+              description={
+                sessionForbidden
+                  ? 'Solo puedes editar tus propias clases.'
+                  : 'No es posible editar una clase que no existe en tu agenda.'
+              }
+              actionLabel={isDirectorView || isAcademy ? 'Ir al calendario' : 'Volver a agenda'}
+              onAction={() => navigateTab(isDirectorView || isAcademy ? 'calendar' : 'agenda')}
               onSyncHeader={handleSyncHeader}
             />
           ))}
@@ -2370,7 +2827,7 @@ export const ClubCoachPortal: React.FC = () => {
       {/* Barra inferior píldora flotante idéntica a PrivateMobileNav (oculta en formularios) */}
       {!isFormView && (
         <nav
-          aria-label="Navegación móvil del profesor"
+          aria-label={isDirectorView ? 'Navegación móvil del director' : 'Navegación móvil del profesor'}
           className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md md:hidden pointer-events-none"
         >
           <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
@@ -2393,7 +2850,7 @@ export const ClubCoachPortal: React.FC = () => {
               {dockItems.map((item, idx) => {
                 const Icon = item.icon;
                 const isActive = matchedDockIndex === idx;
-                const href = `${coachBasePath}${COACH_LIST_SUBPATHS[item.id]}`;
+                const href = buildCoachRoutePath(coachBasePath, { view: item.id });
                 return (
                   <a
                     key={item.id}

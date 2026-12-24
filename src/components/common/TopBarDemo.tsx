@@ -58,6 +58,10 @@ export const TopBarDemo: React.FC = () => {
     activeDemoAccount === 'club' &&
     currentUser.role === 'PLAYER' &&
     isWhiteLabelPlayerPreview;
+  const isClubDirector =
+    activeDemoAccount === 'club' &&
+    currentUser.role === 'ACADEMY_MANAGER' &&
+    currentView === 'coach';
   const isClubCoach =
     activeDemoAccount === 'club' &&
     currentUser.role === 'COACH' &&
@@ -66,9 +70,13 @@ export const TopBarDemo: React.FC = () => {
     activeDemoAccount === 'club' &&
     currentUser.role === 'RECEPTION';
 
-  const isAcademyAdmin =
+  const isAcademyDirector =
     activeDemoAccount === 'academy' &&
     (currentUser.role === 'ACADEMY_MANAGER' || currentView === 'admin');
+  const isAcademyCoach =
+    activeDemoAccount === 'academy' &&
+    currentUser.role === 'COACH' &&
+    currentView === 'coach';
   const isAcademyStudent =
     activeDemoAccount === 'academy' &&
     currentUser.role === 'PLAYER' &&
@@ -92,25 +100,27 @@ export const TopBarDemo: React.FC = () => {
       id: 'club' as const,
       title: 'Demo Admin Profesional / Club',
       shortTitle: 'Demo Club',
-      badge: 'San Mateo (4 roles anidados)',
+      badge: 'San Mateo (5 roles anidados)',
       color: 'text-emerald-400',
-      desc: 'Gestión integral con roles anidados: Admin Club, Jugador Club, Profesor y Recepción.',
+      desc: 'Gestión integral con roles anidados: Admin Club, Recepción, Director de escuela, Profesor y Jugador Club.',
       nestedRoles: [
         { id: 'admin', label: 'Administrador Club', badge: 'Setmio', view: 'Admin' },
-        { id: 'player', label: 'Jugador Club', badge: 'Marca Blanca', view: 'Player' },
-        { id: 'coach', label: 'Profesor / Entrenador', badge: 'Setmio', view: 'Coach' },
         { id: 'reception', label: 'Recepción', badge: 'Setmio', view: 'Admin' },
+        { id: 'director', label: 'Director de escuela', badge: 'Setmio', view: 'Director' },
+        { id: 'coach', label: 'Profesor', badge: 'Setmio', view: 'Coach' },
+        { id: 'player', label: 'Jugador Club', badge: 'Marca Blanca', view: 'Player' },
       ],
     },
     {
       id: 'academy' as const,
       title: 'Demo Academia / Escuela',
       shortTitle: 'Demo Escuela',
-      badge: 'Academia Élite (Independiente)',
+      badge: 'Academia Élite (3 roles)',
       color: 'text-indigo-400',
-      desc: 'Gestión de escuela independiente con previsualización anidada de Vista Alumno.',
+      desc: 'Gestión de escuela independiente con vistas separadas para Director, Profesor y Alumno.',
       nestedRoles: [
-        { id: 'admin', label: 'Administrador Escuela', badge: 'Setmio', view: 'Admin' },
+        { id: 'director', label: 'Director de escuela', badge: 'Setmio', view: 'Director' },
+        { id: 'coach', label: 'Profesor', badge: 'Setmio', view: 'Coach' },
         { id: 'student', label: 'Vista Alumno', badge: 'Marca Blanca', view: 'Player' },
       ],
     },
@@ -340,6 +350,18 @@ export const TopBarDemo: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={() => switchDemoAccount('club', 'director')}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                    isClubDirector
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  }`}
+                  title="Director de escuela del Club (Setmio)"
+                >
+                  <span>Director</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => switchDemoAccount('club', 'coach')}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isClubCoach
@@ -372,15 +394,27 @@ export const TopBarDemo: React.FC = () => {
                 </span>
                 <button
                   type="button"
-                  onClick={() => switchDemoAccount('academy', 'admin')}
+                  onClick={() => switchDemoAccount('academy', 'director')}
                   className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
-                    isAcademyAdmin
+                    isAcademyDirector
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
-                  title="Administrador Escuela (Setmio)"
+                  title="Director de escuela (Setmio)"
                 >
-                  Admin Escuela
+                  Director
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('academy', 'coach')}
+                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    isAcademyCoach
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  }`}
+                  title="Profesor de la academia (Setmio)"
+                >
+                  Profesor
                 </button>
                 <button
                   type="button"
@@ -393,7 +427,7 @@ export const TopBarDemo: React.FC = () => {
                   title="Vista Alumno (Marca Blanca Academia)"
                 >
                   <span>Vista Alumno</span>
-                  <span className="text-[9px] opacity-75 font-mono">[MB]</span>
+                  <span className="text-[9px] opacity-75 font-mono hidden sm:inline">[MB]</span>
                 </button>
               </div>
             )}

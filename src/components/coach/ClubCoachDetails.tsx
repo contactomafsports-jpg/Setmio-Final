@@ -37,9 +37,6 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
 } from '../admin/AdminUI';
 import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
 import {
@@ -56,6 +53,8 @@ import {
   normalizeSessionDateForInput,
   pluralizeEs,
   resolveStudentByNameOrId,
+  roundCurrency,
+  sessionSortKey,
   sessionTypeLabel,
   slugifyStudentKey,
   type AssignedSchoolGroup,
@@ -65,6 +64,7 @@ import {
   type CoachMonitor,
   type CoachPayrollRecord,
   type CoachProfileInfo,
+  type CoachScheduleDay,
   type CoachScope,
 } from './clubCoachData';
 
@@ -2293,16 +2293,364 @@ export const CoachPayrollDetail: React.FC<CoachPayrollDetailProps> = ({
 };
 
 /* ============================================================================
-   7. MI PERFIL (/profesor/perfil)
+   7. FICHA DE MONITOR (/director/monitores/:id)
+   ============================================================================ */
+
+interface CoachMonitorDetailProps {
+  monitor: CoachMonitor;
+  clubName: string;
+  groups: AssignedSchoolGroup[];
+  students: ClubCoachStudent[];
+  sessions: ClubCoachSession[];
+  payrolls: CoachPayrollRecord[];
+  scheduleDays: CoachScheduleDay[];
+  customers: CustomerItem[];
+  onFilterByMonitor: (monitorId: string, target: 'calendar' | 'availability' | 'payrolls') => void;
+  onOpenRoute: (route: ClubCoachRoute) => void;
+  onSyncHeader: (next: CoachHeaderSyncPayload) => void;
+}
+
+export const CoachMonitorDetail: React.FC<CoachMonitorDetailProps> = ({
+  monitor,
+  clubName,
+  groups,
+  students,
+  sessions,
+  payrolls,
+  scheduleDays,
+  customers,
+  onFilterByMonitor,
+  onOpenRoute,
+  onSyncHeader,
+}) => {
+  const avatarUrl = resolvePlayerAvatarUrl(monitor.name, undefined, customers) || null;
+  const monitorGroups = useMemo(
+    () => groups.filter((g) => g.coachId === monitor.id),
+    [groups, monitor.id]
+  );
+  const monitorStudents = useMemo(
+    () => students.filter((st) => st.coachIds.includes(monitor.id)),
+    [students, monitor.id]
+  );
+  const monitorSessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => s.coachId === monitor.id)
+        .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b))),
+    [sessions, monitor.id]
+  );
+  const monitorPayrolls = useMemo(
+    () =>
+      payrolls
+        .filter((p) => p.coachId === monitor.id)
+        .sort((a, b) => b.periodSortKey.localeCompare(a.periodSortKey)),
+    [payrolls, monitor.id]
+  );
+  const netTotal = useMemo(
+    () =>
+      roundCurrency(
+        monitorPayrolls.reduce((acc, rec) => acc + computePayrollTotals(rec).net, 0)
+      ),
+    [monitorPayrolls]
+  );
+  const activeDays = useMemo(() => scheduleDays.filter((d) => d.active), [scheduleDays]);
+  const completedCount = useMemo(
+    () => monitorSessions.filter((s) => s.status === 'completed').length,
+    [monitorSessions]
+  );
+
+  return (
+    <article
+      data-coach-detail="monitor"
+      className="max-w-3xl mx-auto space-y-5 pb-8 animate-in fade-in duration-150 motion-reduce:animate-none"
+    >
+      <CoachDetailHeader
+        title={monitor.name}
+        compactTitle={monitor.name}
+        avatarUrl={avatarUrl}
+        initials={getInitials(monitor.name)}
+        onSyncHeader={onSyncHeader}
+        roleLine={
+          <>
+            <span>{monitor.roleTitle}</span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span>{monitor.specialty}</span>
+          </>
+        }
+        metaLine={
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Phone className="w-3.5 h-3.5 shrink-0" />
+              <span>{monitor.phone}</span>
+            </span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 break-all">
+              <Mail className="w-3.5 h-3.5 shrink-0" />
+              <span>{monitor.email}</span>
+            </span>
+          </div>
+        }
+        actions={[
+          {
+            id: 'view-monitor-calendar',
+            label: 'Ver sus clases',
+            icon: Calendar,
+            variant: 'primary',
+            onClick: () => onFilterByMonitor(monitor.id, 'calendar'),
+          },
+          {
+            id: 'edit-monitor-schedule',
+            label: 'Editar horario',
+            icon: Clock,
+            variant: 'secondary',
+            onClick: () => onFilterByMonitor(monitor.id, 'availability'),
+          },
+        ]}
+        menuItems={[
+          {
+            id: 'monitor-payrolls',
+            label: 'Ver sus nóminas',
+            icon: Banknote,
+            onClick: () => onFilterByMonitor(monitor.id, 'payrolls'),
+          },
+          {
+            id: 'monitor-call',
+            label: 'Llamar al monitor',
+            icon: Phone,
+            href: `tel:${monitor.phone.replace(/\s+/g, '')}`,
+          },
+          {
+            id: 'monitor-email',
+            label: 'Enviar correo',
+            icon: Mail,
+            href: `mailto:${monitor.email}`,
+          },
+          {
+            id: 'back-monitors',
+            label: 'Volver a monitores',
+            icon: Users,
+            dividerBefore: true,
+            onClick: () => onOpenRoute({ view: 'monitors' }),
+          },
+        ]}
+      />
+
+      {/* Resumen derivado */}
+      <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#B7F229]">Equipo técnico · {clubName}</div>
+            <div className="text-sm font-bold text-white mt-0.5 tabular-nums">
+              {activeDays.length > 0
+                ? `${pluralizeEs(activeDays.length, 'día activo', 'días activos')}: ${activeDays.map((d) => d.day.slice(0, 3)).join(', ')}`
+                : 'Sin días activos configurados'}
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className="text-[11px] font-medium text-slate-300">Nóminas acumuladas</div>
+            <div className="text-base sm:text-lg font-extrabold text-[#B7F229] tabular-nums">
+              {formatEur(netTotal)}
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-white/12 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div className="text-lg font-extrabold tabular-nums text-white leading-none">
+              {monitorGroups.length}
+            </div>
+            <div className="text-[11px] font-medium text-slate-300 mt-1">
+              {monitorGroups.length === 1 ? 'Grupo' : 'Grupos'}
+            </div>
+          </div>
+          <div className="border-x border-white/12">
+            <div className="text-lg font-extrabold tabular-nums text-white leading-none">
+              {monitorStudents.length}
+            </div>
+            <div className="text-[11px] font-medium text-slate-300 mt-1">
+              {monitorStudents.length === 1 ? 'Alumno' : 'Alumnos'}
+            </div>
+          </div>
+          <div>
+            <div className="text-lg font-extrabold tabular-nums text-[#B7F229] leading-none">
+              {monitorSessions.length}
+            </div>
+            <div className="text-[11px] font-medium text-slate-300 mt-1">
+              {monitorSessions.length === 1 ? 'Clase' : 'Clases'} · {completedCount} imp.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Grupos asignados */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="text-[17px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Grupos asignados
+          </h2>
+          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+            {pluralizeEs(monitorGroups.length, 'grupo', 'grupos')}
+          </span>
+        </div>
+
+        {monitorGroups.length === 0 ? (
+          <div className={`${ADMIN_CARD_CLASS} rounded-[20px] p-5 text-sm text-[#64748B] dark:text-slate-400 text-center`}>
+            Sin grupos asignados actualmente.
+          </div>
+        ) : (
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {monitorGroups.map((grp) => (
+              <button
+                key={grp.id}
+                type="button"
+                onClick={() => onOpenRoute({ view: 'group_detail', id: grp.id })}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white break-words">
+                    {grp.name}
+                  </div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {grp.days.join(' y ')} · {grp.schedule} · {grp.levelCategory}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                    {grp.currentStudents}/{grp.maxStudents}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Clases del monitor */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="text-[17px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Clases en calendario
+          </h2>
+          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+            {pluralizeEs(monitorSessions.length, 'clase', 'clases')}
+          </span>
+        </div>
+
+        {monitorSessions.length === 0 ? (
+          <div className={`${ADMIN_CARD_CLASS} rounded-[20px] p-5 text-sm text-[#64748B] dark:text-slate-400 text-center`}>
+            Sin clases programadas todavía.
+          </div>
+        ) : (
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {monitorSessions.map((cls) => (
+              <button
+                key={cls.id}
+                type="button"
+                onClick={() => onOpenRoute({ view: 'session_detail', id: cls.id })}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {formatSessionDate(cls.date)} · {cls.time} · {sessionTypeLabel(cls.type)}
+                  </div>
+                  <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                    {cls.studentName}
+                  </div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                    {cls.courtName}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span
+                    className={`text-[11px] font-bold ${
+                      cls.status === 'completed'
+                        ? 'text-[#3F6212] dark:text-[#B7F229]'
+                        : 'text-[#64748B] dark:text-slate-300'
+                    }`}
+                  >
+                    {cls.status === 'completed' ? 'Impartida' : 'Programada'}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Nóminas del monitor */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="text-[17px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Nóminas y pagos
+          </h2>
+          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+            {pluralizeEs(monitorPayrolls.length, 'recibo', 'recibos')}
+          </span>
+        </div>
+
+        {monitorPayrolls.length === 0 ? (
+          <div className={`${ADMIN_CARD_CLASS} rounded-[20px] p-5 text-sm text-[#64748B] dark:text-slate-400 text-center`}>
+            No hay nóminas emitidas para este monitor.
+          </div>
+        ) : (
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {monitorPayrolls.map((rec) => {
+              const totals = computePayrollTotals(rec);
+              return (
+                <button
+                  key={rec.id}
+                  type="button"
+                  onClick={() => onOpenRoute({ view: 'payroll_detail', id: rec.id })}
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white">
+                      {rec.periodLabel}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {pluralizeEs(rec.sessionsCount, 'clase', 'clases')} · {rec.reference}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right">
+                      <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                        {formatEur(totals.net)}
+                      </div>
+                      <div
+                        className={`text-[11px] font-bold ${
+                          rec.status === 'paid'
+                            ? 'text-[#3F6212] dark:text-[#B7F229]'
+                            : 'text-[#64748B] dark:text-slate-300'
+                        }`}
+                      >
+                        {rec.status === 'paid' ? 'Pagada' : 'Pendiente'}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </article>
+  );
+};
+
+/* ============================================================================
+   8. MI PERFIL (/profesor/perfil o /director/perfil)
    ============================================================================ */
 
 interface CoachProfilePageProps {
   profile: CoachProfileInfo;
   clubName: string;
   scope: CoachScope;
+  isAcademy?: boolean;
   avatarUrl?: string | null;
   monitorFilterBar?: React.ReactNode;
-  onChangeScope: (scope: CoachScope) => void;
   onSaveProfile: (next: CoachProfileInfo) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
@@ -2312,9 +2660,9 @@ export const CoachProfilePage: React.FC<CoachProfilePageProps> = ({
   profile,
   clubName,
   scope,
+  isAcademy = false,
   avatarUrl,
   monitorFilterBar,
-  onChangeScope,
   onSaveProfile,
   onOpenRoute,
   onSyncHeader,
@@ -2360,7 +2708,13 @@ export const CoachProfilePage: React.FC<CoachProfilePageProps> = ({
         onSyncHeader={onSyncHeader}
         roleLine={
           <>
-            <span>{scope === 'director' ? 'Director de escuela' : 'Profesor del club'}</span>
+            <span>
+              {scope === 'director'
+                ? 'Director de escuela'
+                : isAcademy
+                  ? 'Profesor de la escuela'
+                  : 'Profesor del club'}
+            </span>
             <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
             <span>{clubName}</span>
           </>
@@ -2380,38 +2734,20 @@ export const CoachProfilePage: React.FC<CoachProfilePageProps> = ({
         }
       />
 
-      {/* Alcance de la vista (Profesor / Director de escuela) */}
+      {/* Información del rol activo (cambio de vista solo desde el menú de usuario) */}
       <section className={`${ADMIN_CARD_CLASS} rounded-[24px] p-5 space-y-3`}>
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">Alcance del panel</h2>
+            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              {scope === 'director' ? 'Permisos de Director de escuela' : 'Permisos de Profesor'}
+            </h2>
             <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
               {scope === 'director'
-                ? 'Ves las clases, grupos, alumnos, horarios y nóminas de todos los monitores de la escuela.'
-                : 'Ves únicamente tus clases, grupos, alumnos, horarios y nóminas asignadas.'}
+                ? 'Supervisas todos los monitores, clases, grupos, alumnos, horarios y nóminas de la escuela.'
+                : 'Acceso privado: ves únicamente tus clases, grupos, alumnos, horarios y nóminas asignadas.'}
             </p>
           </div>
-        </div>
-        <div className={`${ADMIN_TABS_TRACK} w-full grid grid-cols-2`}>
-          <button
-            type="button"
-            onClick={() => onChangeScope('professor')}
-            className={`min-h-[40px] rounded-full text-xs flex items-center justify-center transition cursor-pointer ${
-              scope === 'professor' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-            }`}
-          >
-            Profesor
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeScope('director')}
-            className={`min-h-[40px] rounded-full text-xs flex items-center justify-center transition cursor-pointer ${
-              scope === 'director' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-            }`}
-          >
-            Director de escuela
-          </button>
         </div>
         {scope === 'director' && monitorFilterBar}
       </section>

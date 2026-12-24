@@ -41,6 +41,7 @@ export function getDemoRoleOptions(params: {
     language ? adminT(language, `demoRole.${id}`, undefined, fallback) : fallback;
 
   if (activeDemoAccount === 'club') {
+    const isDirectorRole = currentUserRole === 'ACADEMY_MANAGER';
     return [
       {
         id: 'club-admin',
@@ -59,12 +60,20 @@ export function getDemoRoleOptions(params: {
         active: currentView === 'admin' && isReceptionRole,
       },
       {
+        id: 'club-director',
+        label: roleLabel('club-director', 'Director de escuela'),
+        subRole: 'director',
+        brand: 'Setmio',
+        brandLabel: 'Setmio',
+        active: currentView === 'coach' && isDirectorRole,
+      },
+      {
         id: 'club-coach',
         label: roleLabel('club-coach', 'Profesor'),
         subRole: 'coach',
         brand: 'Setmio',
         brandLabel: 'Setmio',
-        active: currentView === 'coach',
+        active: currentView === 'coach' && !isDirectorRole,
       },
       {
         id: 'club-player',
@@ -78,14 +87,23 @@ export function getDemoRoleOptions(params: {
   }
 
   if (activeDemoAccount === 'academy') {
+    const isDirectorRole = currentUserRole === 'ACADEMY_MANAGER';
     return [
       {
-        id: 'academy-admin',
-        label: roleLabel('academy-admin', 'Administración de escuela'),
-        subRole: 'admin',
+        id: 'academy-director',
+        label: roleLabel('academy-director', 'Director de escuela'),
+        subRole: 'director',
         brand: 'Setmio',
         brandLabel: 'Setmio',
-        active: currentView === 'admin',
+        active: currentView === 'admin' || (currentView === 'coach' && isDirectorRole),
+      },
+      {
+        id: 'academy-coach',
+        label: roleLabel('academy-coach', 'Profesor'),
+        subRole: 'coach',
+        brand: 'Setmio',
+        brandLabel: 'Setmio',
+        active: currentView === 'coach' && !isDirectorRole,
       },
       {
         id: 'academy-student',

@@ -141,21 +141,27 @@ export function App() {
       blockedRedirectKeyRef.current = null;
       return;
     }
-    if (currentTenant.type === 'PADEL_CLUB' && currentUser?.role === 'COACH') {
-      const guardKey = `COACH:${window.location.pathname}`;
+    if (
+      (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') &&
+      (currentUser?.role === 'COACH' || currentUser?.role === 'ACADEMY_MANAGER')
+    ) {
+      const isDirectorRole = currentUser.role === 'ACADEMY_MANAGER';
+      const guardKey = `${currentUser.role}:${window.location.pathname}`;
       setCurrentView('coach');
       if (typeof window !== 'undefined') {
-        const coachHomePath = `/club/${currentTenant.slug}/profesor`;
-        if (window.location.pathname !== coachHomePath) {
-          window.history.replaceState({}, '', coachHomePath);
+        const targetPath = `/club/${currentTenant.slug}/${isDirectorRole ? 'director' : 'profesor'}`;
+        if (window.location.pathname !== targetPath) {
+          window.history.replaceState({}, '', targetPath);
         }
       }
       if (blockedRedirectKeyRef.current !== guardKey) {
         blockedRedirectKeyRef.current = guardKey;
         triggerDemoToast(
-          'Acceso restringido',
-          'Esta sección no está disponible para el perfil de profesor.',
-          'warning'
+          isDirectorRole ? 'Vista Director de escuela' : 'Acceso restringido',
+          isDirectorRole
+            ? 'Accedes al panel de dirección con calendario de clases, grupos, monitores y nóminas.'
+            : 'Esta sección no está disponible para el perfil de profesor.',
+          isDirectorRole ? 'info' : 'warning'
         );
       }
       return;
@@ -317,10 +323,13 @@ export function App() {
     }
     if (currentView === 'coach') {
       const coachPersona = currentUser?.name?.split(' (')[0] || 'Laura Senra';
-      document.title =
-        currentTenant.type === 'PADEL_CLUB'
-          ? `Setmio — Profesor · ${coachPersona} (${clubName})`
-          : `Setmio Coach — ${clubName}`;
+      if (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') {
+        const roleLabel =
+          currentUser?.role === 'ACADEMY_MANAGER' ? 'Director de escuela' : 'Profesor';
+        document.title = `Setmio — ${roleLabel} · ${coachPersona} (${clubName})`;
+      } else {
+        document.title = `Setmio Coach — ${clubName}`;
+      }
       return;
     }
     if (currentView === 'admin') {
@@ -505,8 +514,12 @@ export function App() {
           return;
         }
 
-        // Si la ruta restante corresponde a portal de profesor
-        if (remaining.startsWith('/profesor') || remaining.startsWith('/coach')) {
+        // Si la ruta restante corresponde a portal de profesor o director de escuela
+        if (
+          remaining.startsWith('/profesor') ||
+          remaining.startsWith('/director') ||
+          remaining.startsWith('/coach')
+        ) {
           setCurrentView('coach');
           return;
         }

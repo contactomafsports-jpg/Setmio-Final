@@ -251,7 +251,7 @@ const formatCoachLevel = (lvl: number) => lvl.toFixed(2).replace('.', ',');
 
 export const CoachPortal: React.FC = () => {
   const { currentTenant } = useApp();
-  if (currentTenant.type === 'PADEL_CLUB') {
+  if (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') {
     return <ClubCoachPortal />;
   }
   return <IndependentCoachPortal />;
