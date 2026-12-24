@@ -1,285 +1,86 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
+import { formatDateDdMmYyyy, getTodayIso } from '../../lib/format';
+import { cleanCourtDisplayName } from '../../lib/bookingStatus';
 import {
+  ArrowLeft,
+  ArrowRight,
   Calendar,
-  Check,
+  ChevronRight,
   Clock,
-  FileText,
   GraduationCap,
-  History,
+  Home,
   MapPin,
-  MessageCircle,
   Plus,
   Search,
   Trophy,
   Users,
-  X,
 } from 'lucide-react';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { SetmioLogo } from '../common/SetmioLogo';
 import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
-  ADMIN_INPUT_CLASS,
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminHorizontalScroll,
 } from '../admin/AdminUI';
 import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
+import {
+  COACH_LIST_SUBPATHS,
+  COACH_ROUTE_TITLES,
+  RESTRICTED_CLUB_COACH_SEGMENTS,
+  buildCoachRoutePath,
+  formatCoachLevel,
+  formatSessionDate,
+  getActiveNavTabForRoute,
+  isSessionToday,
+  loadPersistedCoachState,
+  resolveAnyCoachStudent,
+  resolveCoachRouteFromPath,
+  savePersistedCoachState,
+  sessionSortKey,
+  sessionTypeLabel,
+  type AssignedSchoolGroup,
+  type ClubCoachNavTab,
+  type ClubCoachRoute,
+  type ClubCoachSession,
+  type ClubCoachStudent,
+  type CoachScheduleDay,
+} from './clubCoachData';
+import {
+  CoachGroupDetail,
+  CoachMatchDetail,
+  CoachNotFoundCard,
+  CoachSessionDetail,
+  CoachSessionFormPage,
+  CoachStudentDetail,
+  type CoachHeaderSyncPayload,
+  type CoachSessionFormValues,
+} from './ClubCoachDetails';
 
-interface ClubCoachSession {
-  id: string;
-  type: 'individual' | 'pair' | 'group_monthly';
-  studentName: string;
-  studentPhone: string;
-  courtName: string;
-  date: string;
-  time: string;
-  durationMinutes: number;
-  status: 'confirmed' | 'completed';
-  focusTopic: string;
-  groupNote?: string;
+function defaultParentRouteFor(route: ClubCoachRoute): ClubCoachRoute {
+  switch (route.view) {
+    case 'session_detail':
+    case 'new_session':
+      return { view: 'agenda' };
+    case 'edit_session':
+      return { view: 'session_detail', id: route.id };
+    case 'group_detail':
+      return { view: 'groups' };
+    case 'student_detail':
+      return { view: 'students' };
+    case 'match_detail':
+      return { view: 'matches' };
+    case 'availability':
+      return { view: 'home' };
+    default:
+      return { view: 'home' };
+  }
 }
-
-interface ClubCoachStudent {
-  id: string;
-  name: string;
-  level: number;
-  sessionsCount: number;
-  hand: string;
-  position: string;
-  phone: string;
-  notes: string;
-}
-
-interface AssignedSchoolGroup {
-  id: string;
-  name: string;
-  type: 'course_monthly' | 'single_class';
-  durationLabel: string;
-  levelCategory: string;
-  days: string[];
-  schedule: string;
-  courtName: string;
-  currentStudents: number;
-  maxStudents: number;
-  students: string[];
-  lastNote?: string;
-}
-
-type ClubCoachPage = 'agenda' | 'groups' | 'students' | 'matches' | 'availability';
-
-const COACH_PAGE_SUBPATHS: Record<ClubCoachPage, string> = {
-  agenda: '/agenda',
-  groups: '/grupos',
-  students: '/alumnos',
-  matches: '/partidas',
-  availability: '/horarios',
-};
-
-const COACH_PAGE_TITLES: Record<ClubCoachPage, string> = {
-  agenda: 'Agenda y clases',
-  groups: 'Grupos de escuela',
-  students: 'Alumnos',
-  matches: 'Partidas',
-  availability: 'Horarios',
-};
-
-const resolveCoachPageFromPath = (pathname: string): ClubCoachPage => {
-  const clean = pathname.replace(/\/+$/, '').toLowerCase();
-  if (clean.endsWith('/grupos')) return 'groups';
-  if (clean.endsWith('/alumnos')) return 'students';
-  if (clean.endsWith('/partidas')) return 'matches';
-  if (clean.endsWith('/horarios')) return 'availability';
-  return 'agenda';
-};
-
-const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
-  {
-    id: 'cc-1',
-    type: 'individual',
-    studentName: 'Carlos Méndez',
-    studentPhone: '+34 644 55 66 77',
-    courtName: 'Pista 1 — Panorámica WPT',
-    date: 'Hoy',
-    time: '17:00 - 18:00',
-    durationMinutes: 60,
-    status: 'confirmed',
-    focusTopic: 'Transición defensa-ataque y bandeja cruzada con efecto lateral.',
-    groupNote: 'Insistir en armado corto tras primer globo.',
-  },
-  {
-    id: 'cc-2',
-    type: 'pair',
-    studentName: 'Brais Quintana & Marcos Seijo',
-    studentPhone: '+34 622 11 00 99',
-    courtName: 'Pista 2 — Panorámica Pro',
-    date: 'Hoy',
-    time: '18:30 - 19:30',
-    durationMinutes: 60,
-    status: 'confirmed',
-    focusTopic: 'Compenetración en la red y cobertura del centro en juego rápido.',
-    groupNote: 'Comunicar quién cierra la volea cruzada al medio.',
-  },
-  {
-    id: 'cc-3',
-    type: 'group_monthly',
-    studentName: 'Curso Adultos Perfeccionamiento (4 plazas)',
-    studentPhone: '+34 600 00 00 00',
-    courtName: 'Pista 3 — Panorámica Pro',
-    date: 'Mañana',
-    time: '19:30 - 20:30',
-    durationMinutes: 60,
-    status: 'confirmed',
-    focusTopic: 'Salida de pared con rebote alto y bajada agresiva.',
-    groupNote: 'El grupo domina la salida plana; iniciar bajada agresiva en cruzado.',
-  },
-  {
-    id: 'cc-4',
-    type: 'individual',
-    studentName: 'Lucía Casal',
-    studentPhone: '+34 688 22 33 44',
-    courtName: 'Pista 7 — Individual 1 vs 1',
-    date: getRelativeIsoDate(2),
-    time: '11:00 - 12:00',
-    durationMinutes: 60,
-    status: 'confirmed',
-    focusTopic: 'Corrección de empuñadura continental y volea de revés profunda.',
-  },
-  {
-    id: 'cc-past-1',
-    type: 'group_monthly',
-    studentName: 'Curso Iniciación Mañanas (4 alumnos)',
-    studentPhone: '+34 600 00 00 00',
-    courtName: 'Pista 2 — Panorámica Pro',
-    date: getRelativeIsoDate(-1),
-    time: '10:30 - 11:30',
-    durationMinutes: 60,
-    status: 'completed',
-    focusTopic: 'Posicionamiento en la red y bandeja defensiva de control.',
-    groupNote: '4/4 presentes · Se consolidó la transición tras resto paralelo.',
-  },
-  {
-    id: 'cc-past-2',
-    type: 'individual',
-    studentName: 'Carlos Méndez',
-    studentPhone: '+34 644 55 66 77',
-    courtName: 'Pista 1 — Panorámica WPT',
-    date: getRelativeIsoDate(-2),
-    time: '17:00 - 18:00',
-    durationMinutes: 60,
-    status: 'completed',
-    focusTopic: 'Lectura de salida de doble pared lateral.',
-    groupNote: 'Clase completada con excelente ritmo de piernas.',
-  },
-];
-
-const CLUB_STUDENTS: ClubCoachStudent[] = [
-  {
-    id: 'st-1',
-    name: 'Carlos Méndez',
-    level: 3.85,
-    sessionsCount: 12,
-    hand: 'Diestro',
-    position: 'Drive',
-    phone: '+34 644 55 66 77',
-    notes: 'Excelente volea. Flexionar más las piernas en salida de pared de fondo.',
-  },
-  {
-    id: 'st-2',
-    name: 'Brais Quintana',
-    level: 3.6,
-    sessionsCount: 8,
-    hand: 'Diestro',
-    position: 'Revés',
-    phone: '+34 622 11 00 99',
-    notes: 'Muy rápido en la red. Trabajando la paciencia en los intercambios largos.',
-  },
-  {
-    id: 'st-3',
-    name: 'Lucía Casal',
-    level: 2.9,
-    sessionsCount: 6,
-    hand: 'Diestra',
-    position: 'Drive',
-    phone: '+34 688 22 33 44',
-    notes: 'Iniciando juego aéreo (bandeja y remate de colocación). Buena progresión.',
-  },
-  {
-    id: 'st-4',
-    name: 'Marcos Seijo',
-    level: 3.9,
-    sessionsCount: 15,
-    hand: 'Zurdo',
-    position: 'Drive',
-    phone: '+34 611 99 88 77',
-    notes: 'Remate por 3 metros potente. Ajustando selección de tiro en defensa.',
-  },
-];
-
-const ASSIGNED_SCHOOL_GROUPS: AssignedSchoolGroup[] = [
-  {
-    id: 'grp-2',
-    name: 'Perfeccionamiento y Táctica de Paredes',
-    type: 'course_monthly',
-    durationLabel: 'Mensual · 8 clases',
-    levelCategory: 'Nivel 3,00 - 4,00',
-    days: ['Lunes', 'Miércoles'],
-    schedule: '18:30 - 19:30',
-    courtName: 'Pista 1 — A Grela WPT',
-    currentStudents: 3,
-    maxStudents: 4,
-    students: ['Carlos Méndez', 'Diego Soto', 'Elena Permuy'],
-    lastNote: 'Buena coordinación en salida de doble pared. Reforzar chiquita cruzada.',
-  },
-  {
-    id: 'grp-5',
-    name: 'Masterclass de Víbora y Remate por 3',
-    type: 'single_class',
-    durationLabel: 'Clase suelta · 90 min',
-    levelCategory: 'Nivel 4,00+',
-    days: ['Domingo'],
-    schedule: '10:30 - 12:00',
-    courtName: 'Pista 1 — Panorámica WPT',
-    currentStudents: 3,
-    maxStudents: 4,
-    students: ['Roberto Loureiro', 'Antón Ferreiro', 'Patricia Seoane'],
-  },
-];
-
-const WEEKLY_SCHEDULE = [
-  { day: 'Lunes', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Martes', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Miércoles', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Jueves', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Viernes', hours: '09:00 - 14:00 · 16:00 - 20:00', active: true },
-  { day: 'Sábado', hours: '09:30 - 14:00 · Clinics intensivos', active: true },
-  { day: 'Domingo', hours: 'Descanso / Competición', active: false },
-];
-
-const RESTRICTED_CLUB_COACH_SEGMENTS = [
-  'tarifas',
-  'rates',
-  'ajustes',
-  'configuracion',
-  'facturacion',
-  'ingresos',
-  'suscripcion',
-  'tienda',
-  'personal',
-  'tpv',
-  'pos',
-  'web',
-  'dominios',
-  'editor-web',
-];
-
-const formatCoachLevel = (lvl: number) => lvl.toFixed(2).replace('.', ',');
-
-const formatSessionDate = (dateStr: string) =>
-  /^\d{4}-\d{2}-\d{2}/.test(dateStr) ? formatDateDdMmYyyy(dateStr) : dateStr;
 
 export const ClubCoachPortal: React.FC = () => {
   const {
@@ -293,49 +94,146 @@ export const ClubCoachPortal: React.FC = () => {
 
   const isRtl = language === 'ar';
   const coachDisplayName = currentUser?.name?.split(' (')[0] || 'Laura Senra';
+  const coachFirstName = coachDisplayName.split(' ')[0] || 'Laura';
   const coachBasePath = `/club/${currentTenant.slug}/profesor`;
 
-  const [activePage, setActivePage] = useState<ClubCoachPage>(() =>
-    typeof window !== 'undefined' ? resolveCoachPageFromPath(window.location.pathname) : 'agenda'
+  const [route, setRoute] = useState<ClubCoachRoute>(() =>
+    typeof window !== 'undefined' ? resolveCoachRouteFromPath(window.location.pathname) : { view: 'home' }
   );
-  const [isTitleCollapsed, setIsTitleCollapsed] = useState(false);
-  const titleSentinelRef = useRef<HTMLDivElement>(null);
-
-  const [sessions, setSessions] = useState<ClubCoachSession[]>(INITIAL_CLUB_SESSIONS);
-  const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = useState('');
-  const [searchStudent, setSearchStudent] = useState('');
-  const [showNewClassModal, setShowNewClassModal] = useState(false);
-
-  // Formulario nueva clase (sin campos económicos)
-  const [newType, setNewType] = useState<'individual' | 'pair' | 'group_monthly'>('individual');
-  const [newStudent, setNewStudent] = useState('');
-  const [newPhone, setNewPhone] = useState('');
-  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [newTime, setNewTime] = useState('16:00 - 17:00');
-  const [newCourt, setNewCourt] = useState('Pista 1 — Panorámica WPT');
-  const [newTopic, setNewTopic] = useState('');
-
+  const [formDraft, setFormDraft] = useState<Partial<CoachSessionFormValues> | undefined>(undefined);
+  const originRouteRef = useRef<ClubCoachRoute | null>(null);
+  const originStackRef = useRef<ClubCoachRoute[]>([]);
   const blockedRouteRef = useRef<string | null>(null);
 
-  const navigatePage = (page: ClubCoachPage) => {
-    const isSamePage = page === activePage;
-    setActivePage(page);
-    setIsTitleCollapsed(false);
-    const target = `${coachBasePath}${COACH_PAGE_SUBPATHS[page]}`;
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== target) {
-        window.history.pushState({}, '', target);
-      }
-      window.scrollTo({
-        top: 0,
-        left: 0,
-        behavior: (isSamePage ? 'smooth' : 'instant') as ScrollBehavior,
-      });
-    }
-  };
+  // Persisted coach demo state (survives reload on any detail or edited URL)
+  const initialState = useMemo(() => loadPersistedCoachState(), []);
+  const [sessions, setSessions] = useState<ClubCoachSession[]>(initialState.sessions);
+  const [groups, setGroups] = useState<AssignedSchoolGroup[]>(initialState.groups);
+  const [students, setStudents] = useState<ClubCoachStudent[]>(initialState.students);
+  const [schedule, setSchedule] = useState<CoachScheduleDay[]>(initialState.schedule);
 
+  useEffect(() => {
+    savePersistedCoachState({ sessions, groups, students, schedule });
+  }, [sessions, groups, students, schedule]);
+
+  // Filters on list pages
+  const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
+  const [searchStudent, setSearchStudent] = useState('');
+
+  // Sticky header state
+  const [headerState, setHeaderState] = useState<CoachHeaderSyncPayload>({
+    stickyTitle: COACH_ROUTE_TITLES[route.view],
+    stickyAvatarUrl: null,
+    stickyAvatarInitials: null,
+    isTitleCollapsed: false,
+  });
+  const [stickyImgError, setStickyImgError] = useState(false);
+  const titleSentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setStickyImgError(false);
+  }, [headerState.stickyAvatarUrl]);
+
+  const isDetailOrFormView =
+    route.view === 'session_detail' ||
+    route.view === 'group_detail' ||
+    route.view === 'student_detail' ||
+    route.view === 'match_detail' ||
+    route.view === 'new_session' ||
+    route.view === 'edit_session';
+  const isFormView = route.view === 'new_session' || route.view === 'edit_session';
+  const isSubPageWithBack = isDetailOrFormView || route.view === 'availability';
+
+  const handleSyncHeader = useCallback((next: CoachHeaderSyncPayload) => {
+    setHeaderState((prev) => {
+      if (
+        prev.stickyTitle === next.stickyTitle &&
+        prev.stickyAvatarUrl === next.stickyAvatarUrl &&
+        prev.stickyAvatarInitials === next.stickyAvatarInitials &&
+        prev.isTitleCollapsed === next.isTitleCollapsed
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
+  const navigateRoute = useCallback(
+    (nextRoute: ClubCoachRoute, options?: { pushOrigin?: boolean; replace?: boolean; clearOrigin?: boolean }) => {
+      const sameView =
+        nextRoute.view === route.view &&
+        ('id' in nextRoute ? nextRoute.id : '') === ('id' in route ? route.id : '');
+
+      if (options?.clearOrigin) {
+        originStackRef.current = [];
+        originRouteRef.current = null;
+      } else if (options?.pushOrigin) {
+        originStackRef.current = [...originStackRef.current, route];
+        originRouteRef.current = route;
+      }
+
+      setRoute(nextRoute);
+      setHeaderState({
+        stickyTitle: COACH_ROUTE_TITLES[nextRoute.view],
+        stickyAvatarUrl: null,
+        stickyAvatarInitials: null,
+        isTitleCollapsed: false,
+      });
+
+      const targetPath = buildCoachRoutePath(coachBasePath, nextRoute);
+      if (typeof window !== 'undefined') {
+        const statePayload = {
+          coachOrigin: options?.pushOrigin
+            ? route
+            : options?.clearOrigin
+              ? null
+              : originRouteRef.current,
+        };
+        if (options?.replace) {
+          window.history.replaceState(statePayload, '', targetPath);
+        } else if (window.location.pathname !== targetPath) {
+          window.history.pushState(statePayload, '', targetPath);
+        }
+        window.scrollTo({
+          top: 0,
+          left: 0,
+          behavior: (sameView ? 'smooth' : 'instant') as ScrollBehavior,
+        });
+      }
+    },
+    [route, coachBasePath]
+  );
+
+  const navigateTab = useCallback(
+    (tab: ClubCoachNavTab) => {
+      setFormDraft(undefined);
+      navigateRoute({ view: tab }, { clearOrigin: true });
+    },
+    [navigateRoute]
+  );
+
+  const openDetail = useCallback(
+    (nextRoute: ClubCoachRoute) => {
+      navigateRoute(nextRoute, { pushOrigin: true });
+    },
+    [navigateRoute]
+  );
+
+  const handleBack = useCallback(() => {
+    const stack = originStackRef.current;
+    const prev = stack.length > 0 ? stack[stack.length - 1] : null;
+    if (prev) {
+      originStackRef.current = stack.slice(0, -1);
+      originRouteRef.current = originStackRef.current[originStackRef.current.length - 1] || null;
+      setFormDraft(undefined);
+      navigateRoute(prev);
+      return;
+    }
+    setFormDraft(undefined);
+    navigateRoute(defaultParentRouteFor(route), { clearOrigin: true });
+  }, [navigateRoute, route]);
+
+  // URL sync & popstate (survives reload & direct entry)
   useEffect(() => {
     const handleUrlSync = () => {
       if (typeof window === 'undefined') return;
@@ -352,10 +250,9 @@ export const ClubCoachPortal: React.FC = () => {
         path.includes('/ingresos') ||
         path.includes('/suscripcion')
       ) {
-        const agendaPath = `${coachBasePath}${COACH_PAGE_SUBPATHS.agenda}`;
-        setActivePage('agenda');
-        if (path !== agendaPath) {
-          window.history.replaceState({}, '', agendaPath);
+        setRoute({ view: 'home' });
+        if (path !== coachBasePath) {
+          window.history.replaceState({}, '', coachBasePath);
         }
         if (blockedRouteRef.current !== path) {
           blockedRouteRef.current = path;
@@ -369,100 +266,195 @@ export const ClubCoachPortal: React.FC = () => {
       }
 
       blockedRouteRef.current = null;
-      const resolved = resolveCoachPageFromPath(path);
-      setActivePage(resolved);
-      const canonical = `${coachBasePath}${COACH_PAGE_SUBPATHS[resolved]}`;
-      if (path === coachBasePath && path !== canonical) {
-        window.history.replaceState({}, '', canonical);
+      const resolved = resolveCoachRouteFromPath(path);
+      setRoute(resolved);
+      if (window.history.state?.coachOrigin) {
+        originRouteRef.current = window.history.state.coachOrigin as ClubCoachRoute;
       }
     };
+
     handleUrlSync();
     window.addEventListener('popstate', handleUrlSync);
     return () => window.removeEventListener('popstate', handleUrlSync);
   }, [coachBasePath, triggerDemoToast]);
 
-  // Título de documento específico por página
+  // Document title
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.title = `${COACH_PAGE_TITLES[activePage]} · Setmio — ${currentTenant.shortName}`;
-  }, [activePage, currentTenant.shortName]);
+    document.title = `${COACH_ROUTE_TITLES[route.view]} · Setmio — ${currentTenant.shortName}`;
+  }, [route.view, currentTenant.shortName]);
 
-  // Anclaje del título en la barra superior al hacer scroll (mismo umbral h-14 = 56px que AdminHeader)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const updateCollapsed = () => {
+  // Collapse observer for primary / list / availability views (detail & form views handle their own)
+  useLayoutEffect(() => {
+    if (isDetailOrFormView) return;
+    const evaluate = () => {
       const el = titleSentinelRef.current;
-      if (!el) {
-        setIsTitleCollapsed(false);
-        return;
-      }
-      const rect = el.getBoundingClientRect();
-      setIsTitleCollapsed(rect.bottom <= 56);
+      const collapsed = el ? el.getBoundingClientRect().bottom <= 56 : false;
+      setHeaderState({
+        stickyTitle: COACH_ROUTE_TITLES[route.view],
+        stickyAvatarUrl: null,
+        stickyAvatarInitials: null,
+        isTitleCollapsed: collapsed,
+      });
     };
-    updateCollapsed();
-    window.addEventListener('scroll', updateCollapsed, { passive: true });
-    window.addEventListener('resize', updateCollapsed, { passive: true });
+    evaluate();
+    const raf = requestAnimationFrame(evaluate);
+    window.addEventListener('scroll', evaluate, { passive: true });
+    window.addEventListener('resize', evaluate, { passive: true });
     return () => {
-      window.removeEventListener('scroll', updateCollapsed);
-      window.removeEventListener('resize', updateCollapsed);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', evaluate);
+      window.removeEventListener('resize', evaluate);
     };
-  }, [activePage]);
+  }, [route.view, isDetailOrFormView]);
 
-  const handleSaveNote = (sessionId: string) => {
-    const clean = noteDraft.trim();
-    if (!clean) return;
-    setSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, groupNote: clean } : s))
-    );
-    setEditingNoteId(null);
-    setNoteDraft('');
-    triggerDemoToast('Nota guardada', 'Seguimiento técnico actualizado en tu agenda.', 'success');
-  };
+  // Mutations
+  const handleToggleCompleted = useCallback(
+    (cls: ClubCoachSession) => {
+      const nextStatus = cls.status === 'completed' ? 'confirmed' : 'completed';
+      setSessions((prev) =>
+        prev.map((s) => (s.id === cls.id ? { ...s, status: nextStatus } : s))
+      );
+      triggerDemoToast(
+        nextStatus === 'completed' ? 'Asistencia registrada' : 'Clase reabierta',
+        nextStatus === 'completed'
+          ? `${cls.studentName} marcada como impartida.`
+          : `${cls.studentName} vuelve a clases pendientes.`,
+        'success'
+      );
+    },
+    [triggerDemoToast]
+  );
 
-  const handleToggleCompleted = (cls: ClubCoachSession) => {
-    const nextStatus = cls.status === 'completed' ? 'confirmed' : 'completed';
-    setSessions((prev) =>
-      prev.map((s) => (s.id === cls.id ? { ...s, status: nextStatus } : s))
-    );
-    triggerDemoToast(
-      nextStatus === 'completed' ? 'Sesión impartida' : 'Sesión reabierta',
-      nextStatus === 'completed'
-        ? `Asistencia registrada para ${cls.studentName}.`
-        : `${cls.studentName} vuelve a sesiones pendientes.`,
-      'success'
-    );
-  };
+  const handleSaveSessionNote = useCallback(
+    (sessionId: string, note: string) => {
+      setSessions((prev) =>
+        prev.map((s) => (s.id === sessionId ? { ...s, groupNote: note || undefined } : s))
+      );
+      triggerDemoToast('Nota guardada', 'Seguimiento técnico actualizado.', 'success');
+    },
+    [triggerDemoToast]
+  );
 
-  const handleCreateSession = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStudent.trim()) return;
-    const created: ClubCoachSession = {
-      id: `cc-${Date.now()}`,
-      type: newType,
-      studentName: newStudent.trim(),
-      studentPhone: newPhone.trim() || '+34 600 00 00 00',
-      courtName: newCourt,
-      date: newDate,
-      time: newTime,
-      durationMinutes: 60,
-      status: 'confirmed',
-      focusTopic: newTopic.trim() || 'Tecnificación general y táctica en pista.',
-    };
-    setSessions((prev) => [created, ...prev]);
-    setShowNewClassModal(false);
-    setNewStudent('');
-    setNewPhone('');
-    setNewTopic('');
-    triggerDemoToast(
-      'Clase programada',
-      `Se añadió la sesión de ${created.studentName} en ${created.courtName}.`,
-      'success'
-    );
-  };
+  const handleSaveGroupNote = useCallback(
+    (groupId: string, note: string) => {
+      setGroups((prev) =>
+        prev.map((g) => (g.id === groupId ? { ...g, lastNote: note || undefined } : g))
+      );
+      triggerDemoToast('Nota guardada', 'Nota del grupo actualizada.', 'success');
+    },
+    [triggerDemoToast]
+  );
 
+  const handleSaveStudentNote = useCallback(
+    (student: ClubCoachStudent, note: string) => {
+      setStudents((prev) => {
+        const exists = prev.some((s) => s.id === student.id);
+        if (exists) {
+          return prev.map((s) => (s.id === student.id ? { ...s, notes: note } : s));
+        }
+        return [...prev, { ...student, notes: note }];
+      });
+      triggerDemoToast('Nota guardada', `Seguimiento de ${student.name} actualizado.`, 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const handleCreateSession = useCallback(
+    (values: CoachSessionFormValues) => {
+      const created: ClubCoachSession = {
+        id: `cc-${Date.now()}`,
+        type: values.type,
+        studentName: values.studentName,
+        studentPhone: values.studentPhone,
+        courtName: values.courtName,
+        date: values.date,
+        time: values.time,
+        durationMinutes: values.durationMinutes,
+        status: 'confirmed',
+        focusTopic: values.focusTopic,
+        groupNote: values.groupNote,
+        groupId: values.groupId,
+      };
+      setSessions((prev) => [created, ...prev]);
+      setFormDraft(undefined);
+      triggerDemoToast(
+        'Clase programada',
+        `Se añadió ${created.studentName} en ${created.courtName}.`,
+        'success'
+      );
+      navigateRoute({ view: 'session_detail', id: created.id }, { replace: true });
+    },
+    [navigateRoute, triggerDemoToast]
+  );
+
+  const handleUpdateSession = useCallback(
+    (sessionId: string, values: CoachSessionFormValues) => {
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === sessionId
+            ? {
+                ...s,
+                type: values.type,
+                studentName: values.studentName,
+                studentPhone: values.studentPhone,
+                courtName: values.courtName,
+                date: values.date,
+                time: values.time,
+                durationMinutes: values.durationMinutes,
+                focusTopic: values.focusTopic,
+                groupNote: values.groupNote,
+              }
+            : s
+        )
+      );
+      triggerDemoToast('Clase actualizada', 'Cambios guardados en tu agenda.', 'success');
+      navigateRoute({ view: 'session_detail', id: sessionId }, { replace: true });
+    },
+    [navigateRoute, triggerDemoToast]
+  );
+
+  const openCreateFormWithDraft = useCallback(
+    (draft?: Partial<CoachSessionFormValues>) => {
+      setFormDraft(draft);
+      navigateRoute({ view: 'new_session' }, { pushOrigin: true });
+    },
+    [navigateRoute]
+  );
+
+  const handleCopyGroupList = useCallback(
+    (group: AssignedSchoolGroup) => {
+      const text = `${group.name} (${group.schedule}): ${group.students.join(', ')}`;
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      triggerDemoToast('Lista copiada', `${group.students.length} alumnos copiados al portapapeles.`, 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const handleCopyMatchLink = useCallback(
+    (matchId: string) => {
+      const url =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}${buildCoachRoutePath(coachBasePath, { view: 'match_detail', id: matchId })}`
+          : '';
+      if (url && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      triggerDemoToast('Enlace copiado', 'Puedes compartir esta partida con tus alumnos.', 'success');
+    },
+    [coachBasePath, triggerDemoToast]
+  );
+
+  // Derived metrics (strictly computed from visible lists)
   const completedCount = useMemo(
     () => sessions.filter((s) => s.status === 'completed').length,
     [sessions]
+  );
+  const completedPercent = useMemo(
+    () => (sessions.length > 0 ? Math.round((completedCount / sessions.length) * 100) : 0),
+    [completedCount, sessions.length]
   );
   const coursesCount = useMemo(
     () => sessions.filter((s) => s.type === 'group_monthly' && s.status !== 'completed').length,
@@ -472,37 +464,73 @@ export const ClubCoachPortal: React.FC = () => {
     () => sessions.filter((s) => s.type !== 'group_monthly' && s.status !== 'completed').length,
     [sessions]
   );
+  const todaySessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => isSessionToday(s.date))
+        .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b))),
+    [sessions]
+  );
+  const nextUpcomingSession = useMemo(() => {
+    const pending = sessions
+      .filter((s) => s.status !== 'completed')
+      .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b)));
+    return pending[0] || sessions[0] || null;
+  }, [sessions]);
+
   const visibleSessions = useMemo(() => {
-    return sessions.filter((s) => {
-      if (agendaFilter === 'history') return s.status === 'completed';
-      if (agendaFilter === 'courses') return s.type === 'group_monthly' && s.status !== 'completed';
-      if (agendaFilter === 'classes') return s.type !== 'group_monthly' && s.status !== 'completed';
-      return true;
-    });
+    return [...sessions]
+      .filter((s) => {
+        if (agendaFilter === 'history') return s.status === 'completed';
+        if (agendaFilter === 'courses') return s.type === 'group_monthly' && s.status !== 'completed';
+        if (agendaFilter === 'classes') return s.type !== 'group_monthly' && s.status !== 'completed';
+        return true;
+      })
+      .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b)));
   }, [sessions, agendaFilter]);
 
   const filteredStudents = useMemo(() => {
     const q = searchStudent.trim().toLowerCase();
-    if (!q) return CLUB_STUDENTS;
-    return CLUB_STUDENTS.filter(
+    if (!q) return students;
+    return students.filter(
       (s) => s.name.toLowerCase().includes(q) || s.notes.toLowerCase().includes(q)
     );
-  }, [searchStudent]);
+  }, [students, searchStudent]);
 
   const clubMatches = useMemo(
     () => openMatches.filter((m) => m.status !== 'canceled').slice(0, 12),
     [openMatches]
   );
 
-  const dockItems: { id: ClubCoachPage; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+  const totalGroupSpots = useMemo(
+    () => groups.reduce((acc, g) => acc + g.maxStudents, 0),
+    [groups]
+  );
+  const occupiedGroupSpots = useMemo(
+    () => groups.reduce((acc, g) => acc + g.currentStudents, 0),
+    [groups]
+  );
+
+  const activeNavTab = getActiveNavTabForRoute(route);
+
+  const dockItems: {
+    id: ClubCoachNavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  }[] = [
+    { id: 'home', label: 'Inicio', icon: Home },
     { id: 'agenda', label: 'Agenda', icon: Calendar },
     { id: 'groups', label: 'Grupos', icon: GraduationCap },
     { id: 'students', label: 'Alumnos', icon: Users },
     { id: 'matches', label: 'Partidas', icon: Trophy },
-    { id: 'availability', label: 'Horarios', icon: Clock },
   ];
 
-  const desktopTabs: { id: ClubCoachPage; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const desktopTabs: {
+    id: ClubCoachNavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'home', label: 'Inicio', icon: Home },
     { id: 'agenda', label: 'Agenda y clases', icon: Calendar },
     { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
     { id: 'students', label: 'Alumnos', icon: Users },
@@ -510,49 +538,116 @@ export const ClubCoachPortal: React.FC = () => {
     { id: 'availability', label: 'Horarios', icon: Clock },
   ];
 
-  const activeDockIndex = Math.max(0, dockItems.findIndex((i) => i.id === activePage));
-  const totalGroupSpots = useMemo(
-    () => ASSIGNED_SCHOOL_GROUPS.reduce((acc, g) => acc + g.maxStudents, 0),
-    []
+  const activeDockIndex = Math.max(
+    0,
+    dockItems.findIndex((i) => i.id === activeNavTab)
   );
-  const occupiedGroupSpots = useMemo(
-    () => ASSIGNED_SCHOOL_GROUPS.reduce((acc, g) => acc + g.currentStudents, 0),
-    []
-  );
-  const coachInitials = getInitials(coachDisplayName);
-  const currentPageTitle = COACH_PAGE_TITLES[activePage];
+  const showCollapsedTitle = headerState.isTitleCollapsed && Boolean(headerState.stickyTitle);
+  const hideHeaderBottomBorder = isSubPageWithBack && !showCollapsedTitle;
+
+  const selectedSession =
+    route.view === 'session_detail' || route.view === 'edit_session'
+      ? sessions.find((s) => s.id === route.id) || null
+      : null;
+  const selectedGroup =
+    route.view === 'group_detail' ? groups.find((g) => g.id === route.id) || null : null;
+  const selectedStudent =
+    route.view === 'student_detail'
+      ? resolveAnyCoachStudent(route.id, students, customers, groups, openMatches)
+      : null;
+  const selectedMatch =
+    route.view === 'match_detail'
+      ? openMatches.find((m) => m.id === route.id) || null
+      : null;
 
   return (
-    <div className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-10 font-sans antialiased">
-      {/* Barra superior idéntica a administrador y recepción */}
+    <div
+      className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 ${
+        isFormView ? 'pb-10' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-10'
+      } font-sans antialiased`}
+    >
+      {/* Barra superior idéntica al sistema maestro */}
       <header
         data-coach-header="true"
-        className="sticky top-0 z-40 flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shrink-0"
+        className={`sticky top-0 z-40 flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b transition-[border-color] duration-200 shrink-0 ${
+          hideHeaderBottomBorder
+            ? 'border-transparent'
+            : 'border-[#E5E7EB]/85 dark:border-[#1A314D]'
+        }`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
-          <div className="relative flex items-center min-w-0 h-10 flex-1 overflow-hidden">
-            {!isTitleCollapsed ? (
+          {isSubPageWithBack ? (
+            <div className="relative flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
               <button
-                key="coach-header-logo"
                 type="button"
-                onClick={() => navigatePage('agenda')}
-                className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
-                title="Ir a agenda"
-                aria-label="Ir a agenda"
+                onClick={handleBack}
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+                title="Volver"
+                aria-label="Volver"
               >
-                <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+                <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
               </button>
-            ) : (
-              <div
-                key={`coach-header-title-${activePage}`}
-                className="inline-flex items-center min-w-0 w-full animate-in fade-in duration-150 motion-reduce:animate-none"
-              >
-                <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-                  {currentPageTitle}
-                </span>
-              </div>
-            )}
-          </div>
+
+              {isFormView && !showCollapsedTitle && (
+                <div className="inline-flex min-w-0 max-w-[135px] items-center">
+                  <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+                </div>
+              )}
+
+              {showCollapsedTitle && (
+                <div className="flex items-center gap-2 min-w-0 animate-in fade-in duration-150 motion-reduce:animate-none">
+                  {(headerState.stickyAvatarUrl || headerState.stickyAvatarInitials) && (
+                    <div
+                      data-coach-header-avatar="true"
+                      aria-hidden="true"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0"
+                    >
+                      {headerState.stickyAvatarUrl && !stickyImgError ? (
+                        <img
+                          src={headerState.stickyAvatarUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onError={() => setStickyImgError(true)}
+                          className="w-full h-full object-cover block"
+                        />
+                      ) : (
+                        <span className="text-[11px] font-extrabold tracking-tight text-white dark:text-[#B7F229] select-none">
+                          {headerState.stickyAvatarInitials}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <span className="text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white truncate">
+                    {headerState.stickyTitle}
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="relative flex items-center min-w-0 h-10 flex-1 overflow-hidden">
+              {!showCollapsedTitle ? (
+                <button
+                  key="coach-header-logo"
+                  type="button"
+                  onClick={() => navigateTab('home')}
+                  className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
+                  title="Ir a inicio"
+                  aria-label="Ir a inicio"
+                >
+                  <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+                </button>
+              ) : (
+                <div
+                  key={`coach-header-title-${route.view}`}
+                  className="inline-flex items-center min-w-0 w-full animate-in fade-in duration-150 motion-reduce:animate-none"
+                >
+                  <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+                    {headerState.stickyTitle}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -561,126 +656,422 @@ export const ClubCoachPortal: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
-        {/* Navegación SOLO en escritorio/tablet (móvil usa únicamente la barra píldora inferior) */}
-        <nav aria-label="Páginas del profesor" className="hidden md:block">
-          <div className={ADMIN_TABS_TRACK}>
-            {desktopTabs.map(({ id, label, icon: Icon }) => {
-              const href = `${coachBasePath}${COACH_PAGE_SUBPATHS[id]}`;
-              return (
-                <a
-                  key={id}
-                  href={href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigatePage(id);
-                  }}
-                  aria-current={activePage === id ? 'page' : undefined}
-                  className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer ${
-                    activePage === id ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{label}</span>
-                </a>
-              );
-            })}
-          </div>
-        </nav>
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+        {/* Navegación SOLO en escritorio/tablet (en listas e inicio) */}
+        {!isDetailOrFormView && (
+          <nav aria-label="Páginas del profesor" className="hidden md:block">
+            <div className={ADMIN_TABS_TRACK}>
+              {desktopTabs.map(({ id, label, icon: Icon }) => {
+                const href = `${coachBasePath}${COACH_LIST_SUBPATHS[id]}`;
+                const isActive = activeNavTab === id;
+                return (
+                  <a
+                    key={id}
+                    href={href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateTab(id);
+                    }}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer ${
+                      isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
+        )}
 
-        {/* PÁGINA 1: /profesor/agenda */}
-        {activePage === 'agenda' && (
-          <section data-coach-page="agenda" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+        {/* ==================================================================
+            INICIO DEL PROFESOR (/profesor)
+            ================================================================== */}
+        {route.view === 'home' && (
+          <section
+            data-coach-page="home"
+            className="max-w-5xl mx-auto space-y-7 sm:space-y-8 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
+            {/* 1. Saludo */}
+            <header
+              ref={titleSentinelRef}
+              className="flex items-start justify-between gap-3 min-w-0"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 break-words">
+                  {currentTenant.name} · Profesor
+                </p>
+                <h1 className="text-[26px] sm:text-[30px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Hola, {coachFirstName}
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateRoute({ view: 'availability' }, { pushOrigin: true })}
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+                title="Horarios"
+                aria-label="Horarios"
+              >
+                <Clock className="w-5 h-5" />
+              </button>
+            </header>
+
+            {/* 2. Accesos rápidos (una sola primaria lima también en oscuro) */}
+            <section className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => openCreateFormWithDraft()}
+                  className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.2] shrink-0" />
+                  <span>Nueva clase</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateTab('agenda')}
+                  className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
+                >
+                  <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <span>Ver agenda</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-4 gap-3 text-center pt-1">
+                {[
+                  { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
+                  { id: 'students' as const, label: 'Alumnos', icon: Users },
+                  { id: 'matches' as const, label: 'Partidas', icon: Trophy },
+                  { id: 'availability' as const, label: 'Horarios', icon: Clock },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        item.id === 'availability'
+                          ? navigateRoute({ view: 'availability' }, { pushOrigin: true })
+                          : navigateTab(item.id)
+                      }
+                      className="flex flex-col items-center group cursor-pointer select-none min-h-[44px]"
+                    >
+                      <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 group-active:scale-95 shadow-2xs">
+                        <Icon className="w-6 h-6" />
+                      </div>
+                      <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 3. Próxima clase destacada */}
+            {nextUpcomingSession && (
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Próxima clase
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('agenda')}
+                    className="text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Ver todas</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    openDetail({ view: 'session_detail', id: nextUpcomingSession.id })
+                  }
+                  className="w-full text-left rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-5 shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:brightness-[1.03] active:scale-[0.99] transition cursor-pointer space-y-3.5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-xs font-semibold text-[#B7F229] tabular-nums">
+                        {sessionTypeLabel(nextUpcomingSession.type)} · {formatSessionDate(nextUpcomingSession.date)} · {nextUpcomingSession.time}
+                      </div>
+                      <h3 className="text-[19px] sm:text-[21px] font-extrabold leading-snug text-white break-words">
+                        {nextUpcomingSession.studentName}
+                      </h3>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-slate-300 shrink-0 mt-1" />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-200">
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+                      <span className="break-words">{nextUpcomingSession.courtName}</span>
+                    </span>
+                    <span className="tabular-nums text-slate-300">
+                      {nextUpcomingSession.durationMinutes} min
+                    </span>
+                  </div>
+
+                  <p className="text-[13px] text-slate-200/90 leading-relaxed pt-3 border-t border-white/12 break-words">
+                    {nextUpcomingSession.focusTopic}
+                  </p>
+                </button>
+              </section>
+            )}
+
+            {/* 4. Resumen derivado de las listas visibles */}
+            <section className="space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Tu resumen
+                </h2>
+                <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400">
+                  {currentTenant.shortName}
+                </span>
+              </div>
+
+              <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('agenda')}
+                    className="w-full px-4 py-4 sm:p-5 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center justify-between gap-3 md:flex-col md:items-stretch"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                        Clases hoy
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                        {todaySessions.filter((s) => s.status !== 'completed').length} pendientes
+                      </div>
+                    </div>
+                    <span className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                      {todaySessions.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('agenda')}
+                    className="w-full px-4 py-4 sm:p-5 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                          Impartidas
+                        </div>
+                        <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                          {completedCount} de {sessions.length} sesiones
+                        </div>
+                      </div>
+                      <span className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                        {completedPercent}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-white/12 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#B7F229] transition-all duration-300"
+                        style={{ width: `${completedPercent}%` }}
+                      />
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('groups')}
+                    className="w-full px-4 py-4 sm:p-5 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center justify-between gap-3 md:flex-col md:items-stretch"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                        Grupos y alumnos
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                        {groups.length} grupos · {students.length} alumnos
+                      </div>
+                    </div>
+                    <span className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                      {occupiedGroupSpots}/{totalGroupSpots}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 5. Agenda de hoy */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Agenda de hoy
+                </h2>
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {todaySessions.length} {todaySessions.length === 1 ? 'clase' : 'clases'}
+                </span>
+              </div>
+
+              {todaySessions.length === 0 ? (
+                <div className={`${ADMIN_CARD_CLASS} p-6 text-center space-y-3`}>
+                  <p className="text-sm text-[#64748B] dark:text-slate-400">
+                    No tienes clases programadas hoy.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openCreateFormWithDraft()}
+                    className={ADMIN_BTN_PRIMARY}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Nueva clase</span>
+                  </button>
+                </div>
+              ) : (
+                <div className={ADMIN_DIVIDER_LIST_CLASS}>
+                  {todaySessions.map((cls) => {
+                    const isCompleted = cls.status === 'completed';
+                    const avatar =
+                      cls.type === 'individual'
+                        ? resolvePlayerAvatarUrl(cls.studentName, undefined, customers)
+                        : undefined;
+                    return (
+                      <button
+                        key={cls.id}
+                        type="button"
+                        onClick={() => openDetail({ view: 'session_detail', id: cls.id })}
+                        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[68px]"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {avatar ? (
+                            <img
+                              src={avatar}
+                              alt={cls.studentName}
+                              referrerPolicy="no-referrer"
+                              className="w-10 h-10 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] text-xs font-bold flex items-center justify-center shrink-0">
+                              {cls.type === 'group_monthly' ? (
+                                <GraduationCap className="w-5 h-5" />
+                              ) : (
+                                getInitials(cls.studentName)
+                              )}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                              {cls.time} · {sessionTypeLabel(cls.type)}
+                            </div>
+                            <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                              {cls.studentName}
+                            </div>
+                            <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                              {cls.courtName}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span
+                            className={`text-[11px] font-bold ${
+                              isCompleted
+                                ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                : 'text-[#64748B] dark:text-slate-300'
+                            }`}
+                          >
+                            {isCompleted ? 'Impartida' : 'Pendiente'}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 6. Grupos asignados (acceso directo a detalle de grupo) */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Grupos asignados
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('groups')}
+                  className="text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Ver grupos</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {groups.map((grp) => (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    onClick={() => openDetail({ view: 'group_detail', id: grp.id })}
+                    className={`${ADMIN_CARD_CLASS} p-4 text-left hover:border-[#0B1A2D]/30 dark:hover:border-slate-500 active:scale-[0.99] transition cursor-pointer flex items-start justify-between gap-3`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                        {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
+                      </div>
+                      <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                        {grp.name}
+                      </h3>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {grp.days.join(' y ')} · {grp.schedule}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                        {grp.currentStudents}/{grp.maxStudents}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </section>
+        )}
+
+        {/* ==================================================================
+            LISTA 1: AGENDA Y CLASES (/profesor/agenda)
+            ================================================================== */}
+        {route.view === 'agenda' && (
+          <section
+            data-coach-page="agenda"
+            className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
             <header className="space-y-3">
               <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                  <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                     {coachDisplayName} · {currentTenant.shortName}
                   </p>
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                     Agenda y clases
                   </h1>
                 </div>
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {visibleSessions.length} de {sessions.length}
-                </span>
-              </div>
-
-              {/* Hero compacto de Agenda */}
-              <div className="rounded-[22px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(11,26,45,0.14)]">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {currentUser.avatarUrl ? (
-                      <img
-                        src={currentUser.avatarUrl}
-                        alt={coachDisplayName}
-                        className="w-11 h-11 rounded-full object-cover ring-2 ring-[#B7F229]/65 shrink-0"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="w-11 h-11 rounded-full bg-[#132A45] text-[#B7F229] font-extrabold text-sm flex items-center justify-center ring-2 ring-[#B7F229]/60 select-none shrink-0">
-                        {coachInitials}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="text-[15.5px] font-extrabold text-white leading-tight truncate">
-                        {coachDisplayName}
-                      </div>
-                      <p className="text-[11.5px] text-slate-300 font-medium truncate mt-0.5">
-                        Pistas 1, 2 y 3 · Turno escolar
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowNewClassModal(true)}
-                    className="min-h-[40px] px-3.5 sm:px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <Plus className="w-4 h-4 stroke-[2.25]" />
-                    <span className="hidden sm:inline">Programar clase</span>
-                    <span className="sm:hidden">Nueva clase</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-4 gap-2 pt-3.5 mt-3.5 border-t border-white/12">
-                  <div className="text-center min-w-0">
-                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
-                      {sessions.length}
-                    </div>
-                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                      Sesiones
-                    </div>
-                  </div>
-                  <div className="text-center min-w-0">
-                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-[#B7F229] leading-none">
-                      {completedCount}
-                    </div>
-                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                      Impartidas
-                    </div>
-                  </div>
-                  <div className="text-center min-w-0">
-                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
-                      {ASSIGNED_SCHOOL_GROUPS.length}
-                    </div>
-                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                      Grupos
-                    </div>
-                  </div>
-                  <div className="text-center min-w-0">
-                    <div className="text-lg sm:text-xl font-extrabold tabular-nums text-white leading-none">
-                      {CLUB_STUDENTS.length}
-                    </div>
-                    <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                      Alumnos
-                    </div>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => openCreateFormWithDraft()}
+                  className="min-h-[44px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.2]" />
+                  <span>Nueva clase</span>
+                </button>
               </div>
             </header>
 
-            <AdminHorizontalScroll fadeSurface="page" bleedOnMobile trackClassName="flex items-center gap-1.5">
+            <AdminHorizontalScroll
+              fadeSurface="page"
+              bleedOnMobile
+              trackClassName="flex items-center gap-1.5"
+            >
               {[
                 { id: 'all' as const, label: `Todas (${sessions.length})` },
                 { id: 'courses' as const, label: `Cursos (${coursesCount})` },
@@ -691,7 +1082,7 @@ export const ClubCoachPortal: React.FC = () => {
                   key={f.id}
                   type="button"
                   onClick={() => setAgendaFilter(f.id)}
-                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  className={`min-h-[40px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                     agendaFilter === f.id
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
@@ -703,35 +1094,44 @@ export const ClubCoachPortal: React.FC = () => {
             </AdminHorizontalScroll>
 
             {visibleSessions.length === 0 ? (
-              <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center text-xs text-[#64748B] dark:text-slate-400">
+              <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
                 No hay sesiones en este filtro.
               </div>
             ) : (
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {visibleSessions.map((cls) => {
-                  const isCourse = cls.type === 'group_monthly';
                   const isCompleted = cls.status === 'completed';
-                  const isEditing = editingNoteId === cls.id;
-                  const typeLabel = isCourse
-                    ? 'Curso grupal'
-                    : cls.type === 'individual'
-                    ? 'Individual'
-                    : 'Pareja';
-
+                  const avatar =
+                    cls.type === 'individual'
+                      ? resolvePlayerAvatarUrl(cls.studentName, undefined, customers)
+                      : undefined;
                   return (
-                    <article key={cls.id} className="px-4 py-3.5 space-y-2.5">
-                      <div className="flex items-start justify-between gap-3">
+                    <button
+                      key={cls.id}
+                      type="button"
+                      onClick={() => openDetail({ view: 'session_detail', id: cls.id })}
+                      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[72px]"
+                    >
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        {avatar ? (
+                          <img
+                            src={avatar}
+                            alt={cls.studentName}
+                            referrerPolicy="no-referrer"
+                            className="w-10 h-10 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0 mt-0.5"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            {cls.type === 'group_monthly' ? (
+                              <GraduationCap className="w-5 h-5" />
+                            ) : (
+                              getInitials(cls.studentName)
+                            )}
+                          </div>
+                        )}
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                            <span className="text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">
-                              {typeLabel}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{formatSessionDate(cls.date)}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{cls.time}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{cls.durationMinutes} min</span>
+                          <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                            {sessionTypeLabel(cls.type)} · {formatSessionDate(cls.date)} · {cls.time} · {cls.durationMinutes} min
                           </div>
                           <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                             {cls.studentName}
@@ -740,92 +1140,21 @@ export const ClubCoachPortal: React.FC = () => {
                             {cls.courtName}
                           </p>
                         </div>
+                      </div>
 
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className={`text-[11px] font-bold shrink-0 mt-0.5 inline-flex items-center gap-1 ${
+                          className={`text-[11px] font-bold ${
                             isCompleted
                               ? 'text-[#3F6212] dark:text-[#B7F229]'
                               : 'text-[#64748B] dark:text-slate-300'
                           }`}
                         >
-                          {isCompleted && <History className="w-3.5 h-3.5" />}
-                          <span>{isCompleted ? 'Impartida' : 'Programada'}</span>
+                          {isCompleted ? 'Impartida' : 'Programada'}
                         </span>
+                        <ChevronRight className="w-4 h-4 text-[#64748B]" />
                       </div>
-
-                      <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
-                        {cls.focusTopic}
-                      </p>
-
-                      {isEditing ? (
-                        <div className="flex items-center gap-2 pt-0.5">
-                          <input
-                            type="text"
-                            value={noteDraft}
-                            onChange={(e) => setNoteDraft(e.target.value)}
-                            placeholder="Escribe seguimiento técnico de la sesión..."
-                            className={`${ADMIN_INPUT_CLASS} min-h-[40px] py-1.5 text-xs flex-1`}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleSaveNote(cls.id)}
-                            className="min-h-[40px] px-3.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-xs cursor-pointer shrink-0"
-                          >
-                            Guardar
-                          </button>
-                        </div>
-                      ) : cls.groupNote ? (
-                        <p className="text-[11.5px] text-[#64748B] dark:text-slate-400 leading-relaxed pl-2.5 border-l-2 border-[#8B5CF6]/50">
-                          <span className="font-bold text-[#0B1A2D] dark:text-slate-200">
-                            {isCourse ? 'Nota grupo: ' : 'Nota: '}
-                          </span>
-                          {cls.groupNote}
-                        </p>
-                      ) : null}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-                        <div className="flex items-center gap-4">
-                          <a
-                            href={`https://wa.me/${cls.studentPhone.replace(/\D/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="min-h-[36px] inline-flex items-center gap-1.5 text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:opacity-80"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>WhatsApp</span>
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (isEditing) {
-                                setEditingNoteId(null);
-                                setNoteDraft('');
-                              } else {
-                                setEditingNoteId(cls.id);
-                                setNoteDraft(cls.groupNote || '');
-                              }
-                            }}
-                            className="min-h-[36px] inline-flex items-center gap-1 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold cursor-pointer"
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>{isEditing ? 'Cancelar' : cls.groupNote ? 'Editar nota' : 'Añadir nota'}</span>
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleCompleted(cls)}
-                          className={`min-h-[36px] px-3.5 rounded-full text-[11.5px] font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
-                            isCompleted
-                              ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]'
-                              : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/30'
-                          }`}
-                        >
-                          {isCompleted && <Check className="w-3.5 h-3.5" />}
-                          <span>{isCompleted ? 'Impartida' : 'Pasar asistencia'}</span>
-                        </button>
-                      </div>
-                    </article>
+                    </button>
                   );
                 })}
               </div>
@@ -833,13 +1162,18 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* PÁGINA 2: /profesor/grupos */}
-        {activePage === 'groups' && (
-          <section data-coach-page="groups" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+        {/* ==================================================================
+            LISTA 2: GRUPOS (/profesor/grupos)
+            ================================================================== */}
+        {route.view === 'groups' && (
+          <section
+            data-coach-page="groups"
+            className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
             <header className="space-y-3">
               <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                  <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                     {currentTenant.shortName} · Escuela
                   </p>
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -847,96 +1181,78 @@ export const ClubCoachPortal: React.FC = () => {
                   </h1>
                 </div>
                 <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {ASSIGNED_SCHOOL_GROUPS.length} grupos
+                  {groups.length} grupos
                 </span>
               </div>
 
               <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white px-4 py-3.5 grid grid-cols-3 gap-2">
                 <div className="text-center min-w-0">
                   <div className="text-lg font-extrabold tabular-nums text-white leading-none">
-                    {ASSIGNED_SCHOOL_GROUPS.length}
+                    {groups.length}
                   </div>
-                  <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                    Asignados
-                  </div>
+                  <div className="text-[11px] font-medium text-slate-300 mt-1">Asignados</div>
                 </div>
                 <div className="text-center min-w-0 border-x border-white/12">
                   <div className="text-lg font-extrabold tabular-nums text-[#B7F229] leading-none">
                     {occupiedGroupSpots}/{totalGroupSpots}
                   </div>
-                  <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                    Plazas
-                  </div>
+                  <div className="text-[11px] font-medium text-slate-300 mt-1">Plazas</div>
                 </div>
                 <div className="text-center min-w-0">
                   <div className="text-lg font-extrabold tabular-nums text-white leading-none">
                     {Math.max(0, totalGroupSpots - occupiedGroupSpots)}
                   </div>
-                  <div className="text-[10.5px] font-medium text-slate-300 mt-1 truncate">
-                    Libres
-                  </div>
+                  <div className="text-[11px] font-medium text-slate-300 mt-1">Libres</div>
                 </div>
               </div>
             </header>
 
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
-              {ASSIGNED_SCHOOL_GROUPS.map((grp) => (
-                <article key={grp.id} className="px-4 py-3.5 space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                        <span className="text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">
-                          {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{grp.levelCategory}</span>
-                      </div>
-                      <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
-                        {grp.name}
-                      </h3>
+              {groups.map((grp) => (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => openDetail({ view: 'group_detail', id: grp.id })}
+                  className="w-full px-4 py-4 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                      {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
                     </div>
-                    <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5">
+                    <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                      {grp.name}
+                    </h3>
+                    <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
+                      {grp.days.join(' y ')} · {grp.schedule} · {grp.durationLabel}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                      {grp.courtName}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0 pt-0.5">
+                    <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                       {grp.currentStudents}/{grp.maxStudents} plazas
                     </span>
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-slate-300">
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                      <span>
-                        {grp.days.join(' y ')} · {grp.schedule} ({grp.durationLabel})
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                      <span>{grp.courtName}</span>
-                    </span>
-                  </div>
-
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
-                    <span className="font-bold text-[#0B1A2D] dark:text-slate-200">Alumnos: </span>
-                    {grp.students.join(' · ')}
-                  </div>
-
-                  {grp.lastNote && (
-                    <p className="text-[11.5px] text-[#64748B] dark:text-slate-400 leading-relaxed pl-2.5 border-l-2 border-[#8B5CF6]/50">
-                      <span className="font-bold text-[#0B1A2D] dark:text-slate-200">Última nota: </span>
-                      {grp.lastNote}
-                    </p>
-                  )}
-                </article>
+                </button>
               ))}
             </div>
           </section>
         )}
 
-        {/* PÁGINA 3: /profesor/alumnos */}
-        {activePage === 'students' && (
-          <section data-coach-page="students" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+        {/* ==================================================================
+            LISTA 3: ALUMNOS (/profesor/alumnos)
+            ================================================================== */}
+        {route.view === 'students' && (
+          <section
+            data-coach-page="students"
+            className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
             <header className="space-y-3">
               <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                  <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                     {currentTenant.shortName} · Seguimiento técnico
                   </p>
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -944,7 +1260,7 @@ export const ClubCoachPortal: React.FC = () => {
                   </h1>
                 </div>
                 <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {filteredStudents.length} de {CLUB_STUDENTS.length}
+                  {filteredStudents.length} de {students.length}
                 </span>
               </div>
 
@@ -955,76 +1271,56 @@ export const ClubCoachPortal: React.FC = () => {
                   placeholder="Buscar alumno o nota técnica..."
                   value={searchStudent}
                   onChange={(e) => setSearchStudent(e.target.value)}
-                  className="w-full min-h-[42px] pl-10 pr-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className="w-full min-h-[44px] pl-10 pr-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 />
               </div>
             </header>
 
             {filteredStudents.length === 0 ? (
-              <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center text-xs text-[#64748B] dark:text-slate-400">
+              <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
                 No se encontraron alumnos para tu búsqueda.
               </div>
             ) : (
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {filteredStudents.map((st) => {
                   const avatarUrl = resolvePlayerAvatarUrl(st.name, undefined, customers);
+                  const sessionTotal = sessions.filter((s) =>
+                    s.studentName.toLowerCase().includes(st.name.toLowerCase())
+                  ).length;
                   return (
-                    <article key={st.id} className="px-4 py-3.5 space-y-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {avatarUrl ? (
-                            <img
-                              src={avatarUrl}
-                              alt={st.name}
-                              referrerPolicy="no-referrer"
-                              className="w-10 h-10 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] text-xs font-bold flex items-center justify-center shrink-0">
-                              {getInitials(st.name)}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug truncate">
-                              {st.name}
-                            </h3>
-                            <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                              Nivel <strong className="text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">{formatCoachLevel(st.level)}</strong> · {st.hand} · {st.position} · {st.sessionsCount} sesiones
-                            </p>
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => openDetail({ view: 'student_detail', id: st.id })}
+                      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[68px]"
+                    >
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={st.name}
+                            referrerPolicy="no-referrer"
+                            className="w-11 h-11 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] text-xs font-bold flex items-center justify-center shrink-0">
+                            {getInitials(st.name)}
                           </div>
+                        )}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                            {st.name}
+                          </h3>
+                          <p className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                            Nivel {formatCoachLevel(st.level)} · {st.hand} · {st.position} · {sessionTotal} en agenda
+                          </p>
+                          <p className="text-xs text-[#475569] dark:text-slate-300 leading-snug line-clamp-1">
+                            {st.notes}
+                          </p>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNewStudent(st.name);
-                            setNewPhone(st.phone);
-                            setShowNewClassModal(true);
-                          }}
-                          className="min-h-[36px] px-3 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-[11.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Clase</span>
-                        </button>
                       </div>
-
-                      <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed pl-[52px]">
-                        {st.notes}
-                      </p>
-
-                      <div className="flex items-center justify-between gap-2 pl-[52px] text-[11.5px] text-[#64748B] dark:text-slate-400">
-                        <span className="tabular-nums font-medium">{st.phone}</span>
-                        <a
-                          href={`https://wa.me/${st.phone.replace(/\D/g, '')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:opacity-80"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          <span>WhatsApp</span>
-                        </a>
-                      </div>
-                    </article>
+                      <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
                   );
                 })}
               </div>
@@ -1032,12 +1328,17 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* PÁGINA 4: /profesor/partidas */}
-        {activePage === 'matches' && (
-          <section data-coach-page="matches" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+        {/* ==================================================================
+            LISTA 4: PARTIDAS (/profesor/partidas)
+            ================================================================== */}
+        {route.view === 'matches' && (
+          <section
+            data-coach-page="matches"
+            className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
             <header ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
               <div className="min-w-0 space-y-0.5">
-                <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                   {currentTenant.shortName} · En pista
                 </p>
                 <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -1050,7 +1351,7 @@ export const ClubCoachPortal: React.FC = () => {
             </header>
 
             {clubMatches.length === 0 ? (
-              <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 text-center text-xs text-[#64748B] dark:text-slate-400">
+              <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
                 No hay partidas programadas en este momento.
               </div>
             ) : (
@@ -1066,29 +1367,38 @@ export const ClubCoachPortal: React.FC = () => {
                   const isCoachPlaying = m.players.some((p) =>
                     p.name.toLowerCase().includes(coachDisplayName.toLowerCase())
                   );
+                  const courtLabel = cleanCourtDisplayName(m.courtName || 'Pista asignada', 'es');
 
                   return (
-                    <article key={m.id} className="px-4 py-3.5 space-y-2.5">
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => openDetail({ view: 'match_detail', id: m.id })}
+                      className="w-full px-4 py-3.5 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer space-y-2.5"
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
-                            {m.courtName || 'Pista asignada'}
+                          <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                            {courtLabel}
                           </h3>
-                          <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                          <p className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
                             {formatDateDdMmYyyy(mDate)}
-                            {mTime ? ` · ${mTime}` : ''} · Nivel {formatCoachLevel(m.minLevel)} - {formatCoachLevel(m.maxLevel)}
+                            {mTime ? ` · ${mTime}` : ''} · Nivel {formatCoachLevel(m.minLevel)} – {formatCoachLevel(m.maxLevel)}
                             {isCoachPlaying ? ' · Participas' : ''}
                           </p>
                         </div>
-                        <span
-                          className={`text-[11px] font-bold tabular-nums shrink-0 mt-0.5 ${
-                            isFull
-                              ? 'text-[#3F6212] dark:text-[#B7F229]'
-                              : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
-                          }`}
-                        >
-                          {isFull ? 'Completa 4/4' : `Abierta ${m.players.length}/4`}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                          <span
+                            className={`text-[11px] font-bold tabular-nums ${
+                              isFull
+                                ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                : 'text-[#0B1A2D] dark:text-slate-200'
+                            }`}
+                          >
+                            {isFull ? 'Completa 4/4' : `Abierta ${m.players.length}/4`}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 flex-wrap">
@@ -1113,13 +1423,13 @@ export const ClubCoachPortal: React.FC = () => {
                             );
                           })}
                         </div>
-                        <p className="text-xs text-[#475569] dark:text-slate-300 leading-snug min-w-0">
+                        <p className="text-xs text-[#475569] dark:text-slate-300 leading-snug min-w-0 break-words">
                           {m.players
                             .map((pl) => `${pl.name} (${formatCoachLevel(pl.level)})`)
                             .join(' · ')}
                         </p>
                       </div>
-                    </article>
+                    </button>
                   );
                 })}
               </div>
@@ -1127,37 +1437,50 @@ export const ClubCoachPortal: React.FC = () => {
           </section>
         )}
 
-        {/* PÁGINA 5: /profesor/horarios */}
-        {activePage === 'availability' && (
-          <section data-coach-page="availability" className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+        {/* ==================================================================
+            HORARIOS (/profesor/horarios)
+            ================================================================== */}
+        {route.view === 'availability' && (
+          <section
+            data-coach-page="availability"
+            className="max-w-3xl mx-auto space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
             <header ref={titleSentinelRef} className="space-y-1">
-              <p className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+              <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                 {currentTenant.shortName} · Cuadrante semanal
               </p>
               <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                 Horarios
               </h1>
-              <p className="text-xs text-[#64748B] dark:text-slate-400">
+              <p className="text-sm text-[#64748B] dark:text-slate-400">
                 Franjas en las que {currentTenant.shortName} programa tus clases y grupos de escuela.
               </p>
             </header>
 
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
-              {WEEKLY_SCHEDULE.map((sch) => (
-                <div
+              {schedule.map((sch) => (
+                <button
                   key={sch.day}
-                  className="px-4 py-3 flex items-center justify-between gap-3 text-xs"
+                  type="button"
+                  onClick={() =>
+                    setSchedule((prev) =>
+                      prev.map((d) =>
+                        d.day === sch.day ? { ...d, active: !d.active } : d
+                      )
+                    )
+                  }
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[60px]"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-[#0B1A2D] dark:text-white text-[13.5px]">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white text-[14px]">
                       {sch.day}
                     </div>
-                    <div className="text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
                       {sch.hours}
                     </div>
                   </div>
                   <span
-                    className={`text-[11px] font-bold shrink-0 ${
+                    className={`text-xs font-bold shrink-0 ${
                       sch.active
                         ? 'text-[#3F6212] dark:text-[#B7F229]'
                         : 'text-[#64748B] dark:text-slate-400'
@@ -1165,7 +1488,7 @@ export const ClubCoachPortal: React.FC = () => {
                   >
                     {sch.active ? 'Disponible' : 'Cerrado'}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -1178,214 +1501,213 @@ export const ClubCoachPortal: React.FC = () => {
                   'success'
                 )
               }
-              className="w-full sm:w-auto min-h-[44px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
+              className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
             >
               Guardar cambios de horario
             </button>
           </section>
         )}
+
+        {/* ==================================================================
+            PÁGINAS DETALLE Y FORMULARIO MAESTRO
+            ================================================================== */}
+        {route.view === 'session_detail' &&
+          (selectedSession ? (
+            <CoachSessionDetail
+              session={selectedSession}
+              students={students}
+              groups={groups}
+              customers={customers}
+              onToggleCompleted={handleToggleCompleted}
+              onSaveNote={handleSaveSessionNote}
+              onOpenRoute={openDetail}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Clase no encontrada"
+              description="Esta clase ya no está en tu agenda o el enlace no es válido."
+              actionLabel="Volver a agenda"
+              onAction={() => navigateTab('agenda')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'group_detail' &&
+          (selectedGroup ? (
+            <CoachGroupDetail
+              group={selectedGroup}
+              students={students}
+              sessions={sessions}
+              customers={customers}
+              onSaveGroupNote={handleSaveGroupNote}
+              onScheduleForGroup={(grp) =>
+                openCreateFormWithDraft({
+                  type: 'group_monthly',
+                  studentName: grp.name,
+                  courtName: grp.courtName,
+                  time: grp.schedule,
+                  groupId: grp.id,
+                  date: getTodayIso(),
+                })
+              }
+              onOpenRoute={openDetail}
+              onCopyList={handleCopyGroupList}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Grupo no encontrado"
+              description="No encontramos este grupo en tus asignaciones actuales."
+              actionLabel="Volver a grupos"
+              onAction={() => navigateTab('groups')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'student_detail' &&
+          (selectedStudent ? (
+            <CoachStudentDetail
+              student={selectedStudent}
+              sessions={sessions}
+              groups={groups}
+              customers={customers}
+              onSaveStudentNote={handleSaveStudentNote}
+              onScheduleForStudent={(st) =>
+                openCreateFormWithDraft({
+                  type: 'individual',
+                  studentName: st.name,
+                  studentPhone: st.phone,
+                  date: getTodayIso(),
+                })
+              }
+              onOpenRoute={openDetail}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Alumno no encontrado"
+              description="No hemos encontrado la ficha de este alumno."
+              actionLabel="Volver a alumnos"
+              onAction={() => navigateTab('students')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'match_detail' &&
+          (selectedMatch ? (
+            <CoachMatchDetail
+              match={selectedMatch}
+              coachDisplayName={coachDisplayName}
+              students={students}
+              customers={customers}
+              onCopyLink={() => handleCopyMatchLink(selectedMatch.id)}
+              onScheduleSimilar={(courtName) =>
+                openCreateFormWithDraft({
+                  type: 'group_monthly',
+                  courtName,
+                  date: getTodayIso(),
+                })
+              }
+              onOpenRoute={openDetail}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Partida no encontrada"
+              description="Esta partida no está disponible o ya fue cancelada."
+              actionLabel="Volver a partidas"
+              onAction={() => navigateTab('matches')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'new_session' && (
+          <CoachSessionFormPage
+            mode="create"
+            clubName={currentTenant.shortName}
+            initialDraft={formDraft}
+            onSubmit={handleCreateSession}
+            onCancel={handleBack}
+            onSyncHeader={handleSyncHeader}
+          />
+        )}
+
+        {route.view === 'edit_session' &&
+          (selectedSession ? (
+            <CoachSessionFormPage
+              mode="edit"
+              clubName={currentTenant.shortName}
+              initialSession={selectedSession}
+              onSubmit={(vals) => handleUpdateSession(selectedSession.id, vals)}
+              onCancel={handleBack}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Clase no encontrada"
+              description="No es posible editar una clase que no existe en tu agenda."
+              actionLabel="Volver a agenda"
+              onAction={() => navigateTab('agenda')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
       </main>
 
-      {/* Sheet: Programar nueva clase (sin tarifa económica) */}
-      {showNewClassModal && (
-        <div
-          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-[#071220]/70 p-0 sm:p-4 backdrop-blur-xs"
-          onClick={() => setShowNewClassModal(false)}
+      {/* Barra inferior píldora flotante idéntica a PrivateMobileNav (oculta en formularios) */}
+      {!isFormView && (
+        <nav
+          aria-label="Navegación móvil del profesor"
+          className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md md:hidden pointer-events-none"
         >
-          <div
-            className="w-full sm:max-w-lg max-h-[92dvh] flex flex-col rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#0E2239] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl overflow-hidden text-xs"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 sm:hidden shrink-0" />
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
-              <div>
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Programar nueva clase
-                </h3>
-                <p className="text-[#64748B] dark:text-slate-400">
-                  Añade una sesión a tu agenda en {currentTenant.shortName}.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewClassModal(false)}
-                className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 flex items-center justify-center cursor-pointer shrink-0"
-                aria-label="Cerrar"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
+            <div
+              aria-hidden="true"
+              className="absolute inset-1 pointer-events-none grid grid-cols-5"
+            >
+              <div
+                style={{
+                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  transform: `translateX(${(isRtl ? -1 : 1) * activeDockIndex * 100}%)`,
+                }}
+                className="h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none"
+              />
             </div>
 
-            <form onSubmit={handleCreateSession} className="overflow-y-auto p-5 space-y-4">
-              <div>
-                <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                  Tipo de sesión
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'individual', label: '1 vs 1' },
-                    { id: 'pair', label: 'Pareja' },
-                    { id: 'group_monthly', label: 'Grupo escuela' },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setNewType(item.id as typeof newType)}
-                      className={`min-h-[40px] px-3 rounded-full font-bold border transition text-center cursor-pointer ${
-                        newType === item.id
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                  Alumno o grupo
-                </label>
-                <input
-                  required
-                  type="text"
-                  placeholder="Ej. Carlos Méndez o Grupo Iniciación"
-                  value={newStudent}
-                  onChange={(e) => setNewStudent(e.target.value)}
-                  className={ADMIN_INPUT_CLASS}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                    Fecha
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
-                    className={ADMIN_INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                    Horario
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTime}
-                    onChange={(e) => setNewTime(e.target.value)}
-                    placeholder="17:00 - 18:00"
-                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                  Pista asignada
-                </label>
-                <select
-                  value={newCourt}
-                  onChange={(e) => setNewCourt(e.target.value)}
-                  className={ADMIN_INPUT_CLASS}
-                >
-                  <option value="Pista 1 — Panorámica WPT">Pista 1 — Panorámica WPT</option>
-                  <option value="Pista 2 — Panorámica Pro">Pista 2 — Panorámica Pro</option>
-                  <option value="Pista 3 — Panorámica Pro">Pista 3 — Panorámica Pro</option>
-                  <option value="Pista 7 — Individual 1 vs 1">Pista 7 — Individual 1 vs 1</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                  Objetivo técnico
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Ej. Salida de pared, colocación en volea de revés..."
-                  value={newTopic}
-                  onChange={(e) => setNewTopic(e.target.value)}
-                  className={ADMIN_INPUT_CLASS}
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 pb-[env(safe-area-inset-bottom)]">
-                <button
-                  type="button"
-                  onClick={() => setShowNewClassModal(false)}
-                  className="min-h-[44px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[44px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold cursor-pointer"
-                >
-                  Confirmar clase
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Barra inferior píldora flotante idéntica a PrivateMobileNav con las 5 páginas propias */}
-      <nav
-        aria-label="Navegación móvil del profesor"
-        className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md md:hidden pointer-events-none"
-      >
-        <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
-          <div
-            aria-hidden="true"
-            className="absolute inset-1 pointer-events-none grid grid-cols-5"
-          >
-            <div
-              style={{
-                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                transform: `translateX(${(isRtl ? -1 : 1) * activeDockIndex * 100}%)`,
-              }}
-              className="h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none"
-            />
-          </div>
-
-          <div className="relative z-10 grid grid-cols-5 items-center">
-            {dockItems.map((item, idx) => {
-              const Icon = item.icon;
-              const isActive = activeDockIndex === idx;
-              const href = `${coachBasePath}${COACH_PAGE_SUBPATHS[item.id]}`;
-              return (
-                <a
-                  key={item.id}
-                  href={href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigatePage(item.id);
-                  }}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
-                    isActive
-                      ? 'text-[#0B1A2D] font-bold'
-                      : 'text-white/80 hover:text-white font-medium'
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:scale-100 ${
-                      isActive ? 'scale-105' : 'scale-100'
+            <div className="relative z-10 grid grid-cols-5 items-center">
+              {dockItems.map((item, idx) => {
+                const Icon = item.icon;
+                const isActive = activeDockIndex === idx;
+                const href = `${coachBasePath}${COACH_LIST_SUBPATHS[item.id]}`;
+                return (
+                  <a
+                    key={item.id}
+                    href={href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateTab(item.id);
+                    }}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`min-h-[48px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-[1.2] tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+                      isActive
+                        ? 'text-[#0B1A2D] font-bold'
+                        : 'text-white/80 hover:text-white font-medium'
                     }`}
-                    strokeWidth={isActive ? 2.25 : 1.85}
-                  />
-                  <span className="whitespace-nowrap truncate max-w-full">{item.label}</span>
-                </a>
-              );
-            })}
+                  >
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:scale-100 ${
+                        isActive ? 'scale-105' : 'scale-100'
+                      }`}
+                      strokeWidth={isActive ? 2.25 : 1.85}
+                    />
+                    <span className="whitespace-nowrap truncate max-w-full pb-[1px]">{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      )}
     </div>
   );
 };
