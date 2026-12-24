@@ -294,9 +294,9 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     type: 'group_monthly',
     studentName: 'Perfeccionamiento y Táctica de Paredes',
     studentPhone: '+34 600 00 00 00',
-    courtName: 'Pista 3 — Panorámica Pro',
+    courtName: 'Pista 1 — A Grela WPT',
     date: 'Mañana',
-    time: '19:30 - 20:30',
+    time: '18:30 - 19:30',
     durationMinutes: 60,
     status: 'confirmed',
     focusTopic: 'Salida de pared con rebote alto y bajada agresiva.',
@@ -453,6 +453,66 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
     notes: 'Remate por 3 metros potente. Ajustando selección de tiro en defensa.',
   },
   {
+    id: 'st-diego-soto',
+    coachIds: ['coach-laura'],
+    name: 'Diego Soto',
+    level: 3.45,
+    sessionsCount: 7,
+    hand: 'Diestro',
+    position: 'Drive',
+    phone: '+34 618 24 70 11',
+    email: 'diego.soto@setmio.app',
+    notes: 'Alumno del grupo de perfeccionamiento. Trabajando salida de doble pared.',
+  },
+  {
+    id: 'st-elena-permuy',
+    coachIds: ['coach-laura'],
+    name: 'Elena Permuy',
+    level: 3.65,
+    sessionsCount: 9,
+    hand: 'Diestra',
+    position: 'Revés',
+    phone: '+34 629 18 53 40',
+    email: 'elena.permuy@setmio.app',
+    notes: 'Buen control de globo cruzado. Reforzar cierre en paralelo en red.',
+  },
+  {
+    id: 'st-roberto-loureiro',
+    coachIds: ['coach-laura'],
+    name: 'Roberto Loureiro',
+    level: 4.15,
+    sessionsCount: 4,
+    hand: 'Diestro',
+    position: 'Revés',
+    phone: '+34 641 72 09 33',
+    email: 'roberto.loureiro@setmio.app',
+    notes: 'Inscrito en Masterclass de Víbora y Remate por 3.',
+  },
+  {
+    id: 'st-anton-ferreiro',
+    coachIds: ['coach-laura'],
+    name: 'Antón Ferreiro',
+    level: 4.05,
+    sessionsCount: 3,
+    hand: 'Zurdo',
+    position: 'Drive',
+    phone: '+34 652 80 14 27',
+    email: 'anton.ferreiro@setmio.app',
+    notes: 'Buena víbora profunda. Mejorar selección del remate por 3.',
+  },
+  {
+    id: 'st-patricia-seoane',
+    coachIds: ['coach-laura'],
+    name: 'Patricia Seoane',
+    level: 4.1,
+    sessionsCount: 5,
+    hand: 'Diestra',
+    position: 'Drive',
+    phone: '+34 663 44 61 95',
+    email: 'patricia.seoane@setmio.app',
+    notes: 'Muy sólida en volea. Ajustando armado corto en bandeja rápida.',
+  },
+  {
     id: 'st-5',
     coachIds: ['coach-diego'],
     name: 'Sofía Pardo',
@@ -463,6 +523,42 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
     phone: '+34 655 31 44 10',
     email: 'sofia.pardo@setmio.app',
     notes: 'Iniciación rápida. Reforzar orientación de hombros en globo defensivo.',
+  },
+  {
+    id: 'st-manuel-torres',
+    coachIds: ['coach-diego'],
+    name: 'Manuel Torres',
+    level: 2.15,
+    sessionsCount: 4,
+    hand: 'Diestro',
+    position: 'Revés',
+    phone: '+34 648 91 20 14',
+    email: 'manuel.torres@setmio.app',
+    notes: 'Alumno de Iniciación Adultos Tarde. Mejorando regularidad en derecha.',
+  },
+  {
+    id: 'st-iria-gomez',
+    coachIds: ['coach-diego'],
+    name: 'Iria Gómez',
+    level: 2.3,
+    sessionsCount: 6,
+    hand: 'Diestra',
+    position: 'Drive',
+    phone: '+34 639 55 18 72',
+    email: 'iria.gomez@setmio.app',
+    notes: 'Gran progreso en lectura de pared de fondo y posición de espera.',
+  },
+  {
+    id: 'st-adrian-lopez',
+    coachIds: ['coach-diego'],
+    name: 'Adrián López',
+    level: 2.0,
+    sessionsCount: 3,
+    hand: 'Zurdo',
+    position: 'Drive',
+    phone: '+34 672 08 43 61',
+    email: 'adrian.lopez@setmio.app',
+    notes: 'Foco en empuñadura continental y devolución de saque suave.',
   },
   {
     id: 'st-6',
@@ -487,6 +583,30 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
     phone: '+34 666 45 21 89',
     email: 'hugo.castro@setmio.app',
     notes: 'Buena defensa de fondo. Ajustar altura de la volea de bloqueo.',
+  },
+  {
+    id: 'st-clara-dominguez',
+    coachIds: ['coach-alba'],
+    name: 'Clara Domínguez',
+    level: 3.7,
+    sessionsCount: 8,
+    hand: 'Diestra',
+    position: 'Drive',
+    phone: '+34 684 37 12 50',
+    email: 'clara.dominguez@setmio.app',
+    notes: 'Tecnificación Femenina 3,5+. Muy buena volea de bloqueo en paralelo.',
+  },
+  {
+    id: 'st-marta-seoane',
+    coachIds: ['coach-alba'],
+    name: 'Marta Seoane',
+    level: 3.85,
+    sessionsCount: 10,
+    hand: 'Diestra',
+    position: 'Revés',
+    phone: '+34 695 16 88 23',
+    email: 'marta.seoane@setmio.app',
+    notes: 'Gran salida de pared lateral. Consolidar bandeja profunda al centro.',
   },
 ];
 
@@ -882,11 +1002,35 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   return { view: 'home' };
 }
 
-export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab {
+export function pluralizeEs(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+export function formatCoachMatchSchedule(match: Pick<OpenMatch, 'startTime' | 'durationMinutes'>): {
+  isoDate: string;
+  dateLabel: string;
+  timeLabel: string;
+  durationMinutes: number;
+  dateTimeLine: string;
+} {
+  const isoDate = match.startTime.includes('T')
+    ? match.startTime.split('T')[0]
+    : match.startTime.slice(0, 10);
+  const timeLabel = match.startTime.includes('T')
+    ? match.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || ''
+    : '';
+  const dateLabel = formatSessionDate(isoDate);
+  const durationMinutes = match.durationMinutes || 90;
+  const dateTimeLine = timeLabel ? `${dateLabel} · ${timeLabel}` : dateLabel;
+  return { isoDate, dateLabel, timeLabel, durationMinutes, dateTimeLine };
+}
+
+export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab | null {
   switch (route.view) {
     case 'home':
-    case 'profile':
       return 'home';
+    case 'profile':
+      return null;
     case 'agenda':
     case 'new_session':
     case 'session_detail':
@@ -1014,10 +1158,11 @@ export function resolveAnyCoachStudent(
   return null;
 }
 
-const STORAGE_KEY = 'setmio_club_coach_state_v2';
+const STORAGE_KEY = 'setmio_club_coach_state_v3';
 
 export interface PersistedClubCoachState {
   scope: CoachScope;
+  selectedMonitorId: string;
   sessions: ClubCoachSession[];
   groups: AssignedSchoolGroup[];
   students: ClubCoachStudent[];
@@ -1049,6 +1194,7 @@ function normalizeScheduleList(raw: unknown, fallback: CoachScheduleDay[]): Coac
 export function loadPersistedCoachState(): PersistedClubCoachState {
   const fallback: PersistedClubCoachState = {
     scope: 'professor',
+    selectedMonitorId: 'all',
     sessions: INITIAL_CLUB_SESSIONS,
     groups: INITIAL_ASSIGNED_SCHOOL_GROUPS,
     students: INITIAL_CLUB_STUDENTS,
@@ -1103,8 +1249,18 @@ export function loadPersistedCoachState(): PersistedClubCoachState {
       ? { ...INITIAL_COACH_PROFILE, ...parsed.profile }
       : INITIAL_COACH_PROFILE;
 
+    const validMonitorIds = new Set(['all', ...INITIAL_COACH_MONITORS.map((m) => m.id)]);
+    const scope: CoachScope = parsed.scope === 'director' ? 'director' : 'professor';
+    const selectedMonitorId =
+      scope === 'director' &&
+      typeof parsed.selectedMonitorId === 'string' &&
+      validMonitorIds.has(parsed.selectedMonitorId)
+        ? parsed.selectedMonitorId
+        : 'all';
+
     return {
-      scope: parsed.scope === 'director' ? 'director' : 'professor',
+      scope,
+      selectedMonitorId,
       sessions,
       groups,
       students,

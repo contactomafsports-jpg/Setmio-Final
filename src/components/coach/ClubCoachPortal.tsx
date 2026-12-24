@@ -29,7 +29,6 @@ import {
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
-  AdminHorizontalScroll,
 } from '../admin/AdminUI';
 import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
 import {
@@ -42,6 +41,7 @@ import {
   buildCoachRoutePath,
   computePayrollTotals,
   formatCoachLevel,
+  formatCoachMatchSchedule,
   formatEur,
   formatScheduleHoursSummary,
   formatSessionDate,
@@ -49,6 +49,7 @@ import {
   getMonitorNameById,
   isSessionToday,
   loadPersistedCoachState,
+  pluralizeEs,
   resolveAnyCoachStudent,
   resolveCoachRouteFromPath,
   roundCurrency,
@@ -126,7 +127,7 @@ export const ClubCoachPortal: React.FC = () => {
   // Persisted coach demo state (survives reload on any detail or edited URL)
   const initialState = useMemo(() => loadPersistedCoachState(), []);
   const [coachScope, setCoachScope] = useState<CoachScope>(initialState.scope);
-  const [selectedMonitorId, setSelectedMonitorId] = useState<string>('all');
+  const [selectedMonitorId, setSelectedMonitorId] = useState<string>(initialState.selectedMonitorId);
   const [sessions, setSessions] = useState<ClubCoachSession[]>(initialState.sessions);
   const [groups, setGroups] = useState<AssignedSchoolGroup[]>(initialState.groups);
   const [students, setStudents] = useState<ClubCoachStudent[]>(initialState.students);
@@ -158,6 +159,7 @@ export const ClubCoachPortal: React.FC = () => {
   useEffect(() => {
     savePersistedCoachState({
       scope: coachScope,
+      selectedMonitorId,
       sessions,
       groups,
       students,
@@ -165,7 +167,7 @@ export const ClubCoachPortal: React.FC = () => {
       schedulesByCoach,
       profile,
     });
-  }, [coachScope, sessions, groups, students, payrolls, schedulesByCoach, profile]);
+  }, [coachScope, selectedMonitorId, sessions, groups, students, payrolls, schedulesByCoach, profile]);
 
   const handleChangeScope = useCallback(
     (nextScope: CoachScope) => {
@@ -574,7 +576,11 @@ export const ClubCoachPortal: React.FC = () => {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(text).catch(() => {});
       }
-      triggerDemoToast('Lista copiada', `${group.students.length} alumnos copiados al portapapeles.`, 'success');
+      triggerDemoToast(
+        'Lista copiada',
+        `${pluralizeEs(group.students.length, 'alumno copiado', 'alumnos copiados')} al portapapeles.`,
+        'success'
+      );
     },
     [triggerDemoToast]
   );
@@ -751,10 +757,10 @@ export const ClubCoachPortal: React.FC = () => {
     { id: 'availability', label: 'Horarios', icon: Clock },
   ];
 
-  const activeDockIndex = Math.max(
-    0,
-    dockItems.findIndex((i) => i.id === activeNavTab)
-  );
+  const matchedDockIndex = activeNavTab
+    ? dockItems.findIndex((i) => i.id === activeNavTab)
+    : -1;
+  const hasActiveDockItem = matchedDockIndex >= 0;
   const showCollapsedTitle = headerState.isTitleCollapsed && Boolean(headerState.stickyTitle);
   const hideHeaderBottomBorder = isSubPageWithBack && !showCollapsedTitle;
 
@@ -782,38 +788,39 @@ export const ClubCoachPortal: React.FC = () => {
   const renderMonitorSelector = () => {
     if (coachScope !== 'director') return null;
     return (
-      <div data-director-monitor-selector="true">
-        <AdminHorizontalScroll
-          fadeSurface="page"
-          bleedOnMobile={false}
-          trackClassName="flex items-center gap-1.5"
+      <div
+        data-director-monitor-selector="true"
+        role="group"
+        aria-label="Filtrar por monitor"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        <button
+          type="button"
+          onClick={() => setSelectedMonitorId('all')}
+          aria-pressed={selectedMonitorId === 'all'}
+          className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+            selectedMonitorId === 'all'
+              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+              : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+          }`}
         >
+          Todos
+        </button>
+        {INITIAL_COACH_MONITORS.map((m) => (
           <button
+            key={m.id}
             type="button"
-            onClick={() => setSelectedMonitorId('all')}
+            onClick={() => setSelectedMonitorId(m.id)}
+            aria-pressed={selectedMonitorId === m.id}
             className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
-              selectedMonitorId === 'all'
+              selectedMonitorId === m.id
                 ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                 : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
             }`}
           >
-            Todos los monitores
+            {m.name}
           </button>
-          {INITIAL_COACH_MONITORS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setSelectedMonitorId(m.id)}
-              className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
-                selectedMonitorId === m.id
-                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                  : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-              }`}
-            >
-              {m.name}
-            </button>
-          ))}
-        </AdminHorizontalScroll>
+        ))}
       </div>
     );
   };
@@ -1166,7 +1173,7 @@ export const ClubCoachPortal: React.FC = () => {
                         Clases hoy
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
-                        {todaySessions.filter((s) => s.status !== 'completed').length} pendientes
+                        {pluralizeEs(todaySessions.filter((s) => s.status !== 'completed').length, 'pendiente', 'pendientes')}
                       </div>
                     </div>
                     <span
@@ -1188,7 +1195,7 @@ export const ClubCoachPortal: React.FC = () => {
                           Impartidas
                         </div>
                         <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
-                          {completedCount} de {scopedSessions.length} sesiones
+                          {completedCount} de {pluralizeEs(scopedSessions.length, 'sesión', 'sesiones')}
                         </div>
                       </div>
                       <span
@@ -1216,7 +1223,7 @@ export const ClubCoachPortal: React.FC = () => {
                         Grupos y alumnos
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
-                        {scopedGroups.length} grupos · {scopedStudents.length} alumnos
+                        {pluralizeEs(scopedGroups.length, 'grupo', 'grupos')} · {pluralizeEs(scopedStudents.length, 'alumno', 'alumnos')}
                       </div>
                     </div>
                     <span
@@ -1237,7 +1244,7 @@ export const ClubCoachPortal: React.FC = () => {
                   Agenda de hoy
                 </h2>
                 <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                  {todaySessions.length} {todaySessions.length === 1 ? 'clase' : 'clases'}
+                  {pluralizeEs(todaySessions.length, 'clase', 'clases')}
                 </span>
               </div>
 
@@ -1398,11 +1405,7 @@ export const ClubCoachPortal: React.FC = () => {
               {renderMonitorSelector()}
             </header>
 
-            <AdminHorizontalScroll
-              fadeSurface="page"
-              bleedOnMobile={false}
-              trackClassName="flex items-center gap-1.5"
-            >
+            <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { id: 'all' as const, label: `Todas (${scopedSessions.length})` },
                 { id: 'courses' as const, label: `Cursos (${coursesCount})` },
@@ -1422,7 +1425,7 @@ export const ClubCoachPortal: React.FC = () => {
                   {f.label}
                 </button>
               ))}
-            </AdminHorizontalScroll>
+            </div>
 
             {visibleSessions.length === 0 ? (
               <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
@@ -1513,7 +1516,7 @@ export const ClubCoachPortal: React.FC = () => {
                   </h1>
                 </div>
                 <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {scopedGroups.length} grupos
+                  {pluralizeEs(scopedGroups.length, 'grupo', 'grupos')}
                 </span>
               </div>
 
@@ -1566,7 +1569,7 @@ export const ClubCoachPortal: React.FC = () => {
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0 pt-0.5">
                     <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                      {grp.currentStudents}/{grp.maxStudents} plazas
+                      {grp.currentStudents}/{grp.maxStudents} {grp.maxStudents === 1 ? 'plaza' : 'plazas'}
                     </span>
                     <ChevronRight className="w-4 h-4 text-[#64748B]" />
                   </div>
@@ -1683,7 +1686,7 @@ export const ClubCoachPortal: React.FC = () => {
                 </h1>
               </div>
               <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                {clubMatches.length} partidas
+                {pluralizeEs(clubMatches.length, 'partida', 'partidas')}
               </span>
             </header>
 
@@ -1694,12 +1697,7 @@ export const ClubCoachPortal: React.FC = () => {
             ) : (
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {clubMatches.map((m) => {
-                  const mDate = m.startTime.includes('T')
-                    ? m.startTime.split('T')[0]
-                    : m.startTime.slice(0, 10);
-                  const mTime = m.startTime.includes('T')
-                    ? m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5)
-                    : '';
+                  const sched = formatCoachMatchSchedule(m);
                   const isFull = m.players.length >= 4 || m.status === 'full';
                   const isCoachPlaying = m.players.some((p) =>
                     p.name.toLowerCase().includes(coachDisplayName.toLowerCase())
@@ -1719,8 +1717,7 @@ export const ClubCoachPortal: React.FC = () => {
                             {courtLabel}
                           </h3>
                           <p className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
-                            {formatDateDdMmYyyy(mDate)}
-                            {mTime ? ` · ${mTime}` : ''} · Nivel {formatCoachLevel(m.minLevel)} – {formatCoachLevel(m.maxLevel)}
+                            {sched.dateTimeLine} · Nivel {formatCoachLevel(m.minLevel)} – {formatCoachLevel(m.maxLevel)}
                             {isCoachPlaying ? ' · Participas' : ''}
                           </p>
                         </div>
@@ -1834,7 +1831,7 @@ export const ClubCoachPortal: React.FC = () => {
               </div>
             </header>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { id: 'all' as const, label: `Todas (${scopedPayrolls.length})` },
                 { id: 'paid' as const, label: `Pagadas (${scopedPayrolls.filter((p) => p.status === 'paid').length})` },
@@ -1878,7 +1875,7 @@ export const ClubCoachPortal: React.FC = () => {
                         </div>
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                            {rec.coachName} · {rec.sessionsCount} clases
+                            {rec.coachName} · {pluralizeEs(rec.sessionsCount, 'clase', 'clases')}
                           </div>
                           <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
                             {rec.periodLabel}
@@ -1928,207 +1925,234 @@ export const ClubCoachPortal: React.FC = () => {
             <header className="space-y-3">
               <div ref={titleSentinelRef} className="space-y-1">
                 <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                  {currentTenant.shortName} · Cuadrante semanal · {getMonitorNameById(activeScheduleCoachId)}
+                  {currentTenant.shortName} · Cuadrante semanal ·{' '}
+                  {coachScope === 'director' && selectedMonitorId === 'all'
+                    ? `${INITIAL_COACH_MONITORS.length} monitores`
+                    : getMonitorNameById(activeScheduleCoachId)}
                 </p>
                 <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Horarios
                 </h1>
                 <p className="text-sm text-[#64748B] dark:text-slate-400">
-                  Edita los días activos y las franjas horarias en las que se programan clases.
+                  {coachScope === 'director' && selectedMonitorId === 'all'
+                    ? 'Resumen de disponibilidad de toda la escuela. Elige un monitor para editar sus franjas.'
+                    : 'Edita los días activos y las franjas horarias en las que se programan clases.'}
                 </p>
               </div>
 
-              {coachScope === 'director' && (
-                <AdminHorizontalScroll
-                  fadeSurface="page"
-                  bleedOnMobile={false}
-                  trackClassName="flex items-center gap-1.5"
-                >
-                  {INITIAL_COACH_MONITORS.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectedMonitorId(m.id)}
-                      className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
-                        activeScheduleCoachId === m.id
-                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                          : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-                      }`}
-                    >
-                      {m.name}
-                    </button>
-                  ))}
-                </AdminHorizontalScroll>
-              )}
+              {renderMonitorSelector()}
             </header>
 
-            {scheduleError && (
-              <div
-                role="alert"
-                className="rounded-[16px] border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2"
-              >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{scheduleError}</span>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {scheduleDraft.map((sch) => (
-                <div
-                  key={sch.day}
-                  data-schedule-day={sch.day}
-                  className={`${ADMIN_CARD_CLASS} rounded-[20px] p-4 space-y-3`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-[#0B1A2D] dark:text-white text-[15px]">
-                        {sch.day}
-                      </div>
-                      <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                        {formatScheduleHoursSummary(sch)}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      aria-pressed={sch.active}
-                      onClick={() => {
-                        setScheduleError(null);
-                        setScheduleDraft((prev) =>
-                          prev.map((d) => (d.day === sch.day ? { ...d, active: !d.active } : d))
-                        );
-                      }}
-                      className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold border transition cursor-pointer shrink-0 ${
-                        sch.active
-                          ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
-                      }`}
+            {coachScope === 'director' && selectedMonitorId === 'all' ? (
+              <div className="space-y-3">
+                {INITIAL_COACH_MONITORS.map((m) => {
+                  const monSchedule = schedulesByCoach[m.id] || INITIAL_WEEKLY_SCHEDULE;
+                  const activeDays = monSchedule.filter((d) => d.active);
+                  const activeDaysLabel =
+                    activeDays.length > 0
+                      ? activeDays.map((d) => d.day.slice(0, 3)).join(', ')
+                      : 'Sin días activos';
+                  return (
+                    <div
+                      key={m.id}
+                      data-schedule-overview-monitor={m.id}
+                      className={`${ADMIN_CARD_CLASS} rounded-[20px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
                     >
-                      {sch.active ? 'Disponible' : 'Cerrado'}
-                    </button>
-                  </div>
-
-                  {sch.active && (
-                    <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-                      <div className="space-y-1.5">
-                        <div className="text-[11.5px] font-bold text-[#475569] dark:text-slate-300">
-                          Franja de mañana
+                      <div className="min-w-0 space-y-1">
+                        <div className="font-extrabold text-[#0B1A2D] dark:text-white text-[15px]">
+                          {m.name}
                         </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <label className="space-y-1">
-                            <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                              Inicio
-                            </span>
-                            <input
-                              type="time"
-                              aria-label={`${sch.day} inicio mañana`}
-                              value={sch.morningStart}
-                              onChange={(e) => {
-                                setScheduleError(null);
-                                const val = e.target.value;
-                                setScheduleDraft((prev) =>
-                                  prev.map((d) => (d.day === sch.day ? { ...d, morningStart: val } : d))
-                                );
-                              }}
-                              className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
-                            />
-                          </label>
-                          <label className="space-y-1">
-                            <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                              Fin
-                            </span>
-                            <input
-                              type="time"
-                              aria-label={`${sch.day} fin mañana`}
-                              value={sch.morningEnd}
-                              onChange={(e) => {
-                                setScheduleError(null);
-                                const val = e.target.value;
-                                setScheduleDraft((prev) =>
-                                  prev.map((d) => (d.day === sch.day ? { ...d, morningEnd: val } : d))
-                                );
-                              }}
-                              className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
-                            />
-                          </label>
+                        <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                          {pluralizeEs(activeDays.length, 'día activo', 'días activos')} · {activeDaysLabel}
                         </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11.5px] font-bold text-[#475569] dark:text-slate-300">
-                            Franja de tarde
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setScheduleError(null);
-                              setScheduleDraft((prev) =>
-                                prev.map((d) =>
-                                  d.day === sch.day ? { ...d, afternoonEnabled: !d.afternoonEnabled } : d
-                                )
-                              );
-                            }}
-                            className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 cursor-pointer min-h-[32px] px-2"
-                          >
-                            {sch.afternoonEnabled ? 'Quitar tarde' : 'Añadir tarde'}
-                          </button>
-                        </div>
-
-                        {sch.afternoonEnabled && (
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <label className="space-y-1">
-                              <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                                Inicio
-                              </span>
-                              <input
-                                type="time"
-                                aria-label={`${sch.day} inicio tarde`}
-                                value={sch.afternoonStart}
-                                onChange={(e) => {
-                                  setScheduleError(null);
-                                  const val = e.target.value;
-                                  setScheduleDraft((prev) =>
-                                    prev.map((d) => (d.day === sch.day ? { ...d, afternoonStart: val } : d))
-                                  );
-                                }}
-                                className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
-                              />
-                            </label>
-                            <label className="space-y-1">
-                              <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                                Fin
-                              </span>
-                              <input
-                                type="time"
-                                aria-label={`${sch.day} fin tarde`}
-                                value={sch.afternoonEnd}
-                                onChange={(e) => {
-                                  setScheduleError(null);
-                                  const val = e.target.value;
-                                  setScheduleDraft((prev) =>
-                                    prev.map((d) => (d.day === sch.day ? { ...d, afternoonEnd: val } : d))
-                                  );
-                                }}
-                                className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
-                              />
-                            </label>
+                        {activeDays[0] && (
+                          <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
+                            {activeDays[0].day}: {formatScheduleHoursSummary(activeDays[0])}
                           </div>
                         )}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMonitorId(m.id)}
+                        className="min-h-[40px] px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#132A45] dark:hover:bg-[#1A314D] text-white border border-[#0B1A2D] dark:border-[#243E5C] text-xs font-bold transition cursor-pointer shrink-0 self-start sm:self-center whitespace-nowrap"
+                      >
+                        Editar horario
+                      </button>
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <>
+                {scheduleError && (
+                  <div
+                    role="alert"
+                    className="rounded-[16px] border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{scheduleError}</span>
+                  </div>
+                )}
 
-            <button
-              type="button"
-              onClick={handleSaveSchedule}
-              className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
-            >
-              Guardar cambios de horario
-            </button>
+                <div className="space-y-3">
+                  {scheduleDraft.map((sch) => (
+                    <div
+                      key={sch.day}
+                      data-schedule-day={sch.day}
+                      className={`${ADMIN_CARD_CLASS} rounded-[20px] p-4 space-y-3`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[#0B1A2D] dark:text-white text-[15px]">
+                            {sch.day}
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                            {formatScheduleHoursSummary(sch)}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          aria-pressed={sch.active}
+                          onClick={() => {
+                            setScheduleError(null);
+                            setScheduleDraft((prev) =>
+                              prev.map((d) => (d.day === sch.day ? { ...d, active: !d.active } : d))
+                            );
+                          }}
+                          className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold border transition cursor-pointer shrink-0 ${
+                            sch.active
+                              ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                          }`}
+                        >
+                          {sch.active ? 'Disponible' : 'Cerrado'}
+                        </button>
+                      </div>
+
+                      {sch.active && (
+                        <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                          <div className="space-y-1.5">
+                            <div className="text-[11.5px] font-bold text-[#475569] dark:text-slate-300">
+                              Franja de mañana
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <label className="space-y-1">
+                                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                                  Inicio
+                                </span>
+                                <input
+                                  type="time"
+                                  aria-label={`${sch.day} inicio mañana`}
+                                  value={sch.morningStart}
+                                  onChange={(e) => {
+                                    setScheduleError(null);
+                                    const val = e.target.value;
+                                    setScheduleDraft((prev) =>
+                                      prev.map((d) => (d.day === sch.day ? { ...d, morningStart: val } : d))
+                                    );
+                                  }}
+                                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                                />
+                              </label>
+                              <label className="space-y-1">
+                                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                                  Fin
+                                </span>
+                                <input
+                                  type="time"
+                                  aria-label={`${sch.day} fin mañana`}
+                                  value={sch.morningEnd}
+                                  onChange={(e) => {
+                                    setScheduleError(null);
+                                    const val = e.target.value;
+                                    setScheduleDraft((prev) =>
+                                      prev.map((d) => (d.day === sch.day ? { ...d, morningEnd: val } : d))
+                                    );
+                                  }}
+                                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                                />
+                              </label>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11.5px] font-bold text-[#475569] dark:text-slate-300">
+                                Franja de tarde
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setScheduleError(null);
+                                  setScheduleDraft((prev) =>
+                                    prev.map((d) =>
+                                      d.day === sch.day ? { ...d, afternoonEnabled: !d.afternoonEnabled } : d
+                                    )
+                                  );
+                                }}
+                                className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 cursor-pointer min-h-[32px] px-2"
+                              >
+                                {sch.afternoonEnabled ? 'Quitar tarde' : 'Añadir tarde'}
+                              </button>
+                            </div>
+
+                            {sch.afternoonEnabled && (
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <label className="space-y-1">
+                                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                                    Inicio
+                                  </span>
+                                  <input
+                                    type="time"
+                                    aria-label={`${sch.day} inicio tarde`}
+                                    value={sch.afternoonStart}
+                                    onChange={(e) => {
+                                      setScheduleError(null);
+                                      const val = e.target.value;
+                                      setScheduleDraft((prev) =>
+                                        prev.map((d) => (d.day === sch.day ? { ...d, afternoonStart: val } : d))
+                                      );
+                                    }}
+                                    className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                                  />
+                                </label>
+                                <label className="space-y-1">
+                                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                                    Fin
+                                  </span>
+                                  <input
+                                    type="time"
+                                    aria-label={`${sch.day} fin tarde`}
+                                    value={sch.afternoonEnd}
+                                    onChange={(e) => {
+                                      setScheduleError(null);
+                                      const val = e.target.value;
+                                      setScheduleDraft((prev) =>
+                                        prev.map((d) => (d.day === sch.day ? { ...d, afternoonEnd: val } : d))
+                                      );
+                                    }}
+                                    className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                                  />
+                                </label>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveSchedule}
+                  className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
+                >
+                  Guardar cambios de horario
+                </button>
+              </>
+            )}
           </section>
         )}
 
@@ -2280,6 +2304,16 @@ export const ClubCoachPortal: React.FC = () => {
             clubName={currentTenant.shortName}
             scope={coachScope}
             avatarUrl={coachAvatarUrl}
+            monitorFilterBar={
+              coachScope === 'director' ? (
+                <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
+                  <p className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                    Monitor activo en Inicio, Agenda, Grupos, Alumnos, Nóminas y Horarios
+                  </p>
+                  {renderMonitorSelector()}
+                </div>
+              ) : undefined
+            }
             onChangeScope={handleChangeScope}
             onSaveProfile={handleSaveProfile}
             onOpenRoute={openDetail}
@@ -2347,16 +2381,18 @@ export const ClubCoachPortal: React.FC = () => {
               <div
                 style={{
                   transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                  transform: `translateX(${(isRtl ? -1 : 1) * activeDockIndex * 100}%)`,
+                  transform: `translateX(${(isRtl ? -1 : 1) * Math.max(0, matchedDockIndex) * 100}%)`,
                 }}
-                className="h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none"
+                className={`h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none ${
+                  hasActiveDockItem ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+                }`}
               />
             </div>
 
             <div className="relative z-10 grid grid-cols-5 items-center">
               {dockItems.map((item, idx) => {
                 const Icon = item.icon;
-                const isActive = activeDockIndex === idx;
+                const isActive = matchedDockIndex === idx;
                 const href = `${coachBasePath}${COACH_LIST_SUBPATHS[item.id]}`;
                 return (
                   <a

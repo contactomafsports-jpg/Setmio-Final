@@ -48,11 +48,13 @@ import {
   DEFAULT_COACH_ID,
   computePayrollTotals,
   formatCoachLevel,
+  formatCoachMatchSchedule,
   formatEur,
   formatSessionDate,
   getMonitorNameById,
   isSessionFutureDay,
   normalizeSessionDateForInput,
+  pluralizeEs,
   resolveStudentByNameOrId,
   sessionTypeLabel,
   slugifyStudentKey,
@@ -828,7 +830,7 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
                     {relatedGroup.name}
                   </div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {relatedGroup.currentStudents}/{relatedGroup.maxStudents} plazas · {relatedGroup.schedule}
+                    {relatedGroup.currentStudents}/{relatedGroup.maxStudents} {relatedGroup.maxStudents === 1 ? 'plaza' : 'plazas'} · {relatedGroup.schedule}
                   </div>
                 </div>
               </div>
@@ -979,7 +981,7 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
             Alumnos del grupo
           </h2>
           <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-            {group.students.length} alumnos
+            {pluralizeEs(group.students.length, 'alumno', 'alumnos')}
           </span>
         </div>
         <div className={ADMIN_DIVIDER_LIST_CLASS}>
@@ -1423,12 +1425,7 @@ export const CoachMatchDetail: React.FC<CoachMatchDetailProps> = ({
   onSyncHeader,
 }) => {
   const courtDisplay = cleanCourtDisplayName(match.courtName || 'Pista asignada', 'es');
-  const mDate = match.startTime.includes('T')
-    ? match.startTime.split('T')[0]
-    : match.startTime.slice(0, 10);
-  const mTime = match.startTime.includes('T')
-    ? match.startTime.replace('Z', '').split('T')[1]?.slice(0, 5)
-    : '';
+  const sched = formatCoachMatchSchedule(match);
   const isFull = match.players.length >= 4 || match.status === 'full';
   const freeSlots = Math.max(0, 4 - match.players.length);
   const isCoachPlaying = match.players.some((p) =>
@@ -1445,7 +1442,7 @@ export const CoachMatchDetail: React.FC<CoachMatchDetailProps> = ({
     >
       <CoachDetailHeader
         title={courtDisplay}
-        compactTitle={mTime ? `${courtDisplay} · ${mTime}` : courtDisplay}
+        compactTitle={sched.timeLabel ? `${courtDisplay} · ${sched.timeLabel}` : courtDisplay}
         initials="P"
         fallbackIcon={Trophy}
         onSyncHeader={onSyncHeader}
@@ -1462,8 +1459,7 @@ export const CoachMatchDetail: React.FC<CoachMatchDetailProps> = ({
         }
         metaLine={
           <span className="tabular-nums">
-            {formatDateDdMmYyyy(mDate)}
-            {mTime ? ` · ${mTime}` : ''} · {match.durationMinutes || 90} min
+            {sched.dateTimeLine} · {sched.durationMinutes} min
             {isCoachPlaying ? ' · Participas' : ''}
           </span>
         }
@@ -1498,10 +1494,7 @@ export const CoachMatchDetail: React.FC<CoachMatchDetailProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-[14.5px] font-bold tabular-nums">
             <Clock className="w-4 h-4 text-[#B7F229] shrink-0" />
-            <span>
-              {formatDateDdMmYyyy(mDate)}
-              {mTime ? ` · ${mTime}` : ''}
-            </span>
+            <span>{sched.dateTimeLine}</span>
           </div>
           <div className="text-xs font-bold text-[#B7F229] tabular-nums">
             Nivel {formatCoachLevel(match.minLevel)} – {formatCoachLevel(match.maxLevel)}
@@ -2308,6 +2301,7 @@ interface CoachProfilePageProps {
   clubName: string;
   scope: CoachScope;
   avatarUrl?: string | null;
+  monitorFilterBar?: React.ReactNode;
   onChangeScope: (scope: CoachScope) => void;
   onSaveProfile: (next: CoachProfileInfo) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
@@ -2319,6 +2313,7 @@ export const CoachProfilePage: React.FC<CoachProfilePageProps> = ({
   clubName,
   scope,
   avatarUrl,
+  monitorFilterBar,
   onChangeScope,
   onSaveProfile,
   onOpenRoute,
@@ -2418,6 +2413,7 @@ export const CoachProfilePage: React.FC<CoachProfilePageProps> = ({
             Director de escuela
           </button>
         </div>
+        {scope === 'director' && monitorFilterBar}
       </section>
 
       {/* Accesos rápidos propios */}
