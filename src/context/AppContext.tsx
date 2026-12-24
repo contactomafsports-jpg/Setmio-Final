@@ -2868,13 +2868,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const isDirectorPortalRole =
       (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') &&
       currentUser.role === 'ACADEMY_MANAGER';
-    const coachPortalSegment = isDirectorPortalRole ? 'director' : 'profesor';
+    const isIndependentCoachTenant = currentTenant.type === 'COACH';
+    const coachPortalSegment = isDirectorPortalRole
+      ? 'director'
+      : isIndependentCoachTenant
+        ? 'coach'
+        : 'profesor';
     const preserveCoachSubRoute =
       currentView === 'coach' &&
       (currentPath === `${prefix}/${coachPortalSegment}` ||
         currentPath.startsWith(`${prefix}/${coachPortalSegment}/`) ||
         (!isDirectorPortalRole &&
-          (currentPath.startsWith(`${prefix}/coach/`) ||
+          (currentPath === `${prefix}/coach` ||
+            currentPath.startsWith(`${prefix}/coach/`) ||
+            currentPath === '/coach' ||
             currentPath.startsWith('/coach/'))));
     const preserveJugadorSubRoute =
       currentView === 'player' &&
