@@ -3,8 +3,10 @@ import { useApp } from '../../context/AppContext';
 import { formatDateDdMmYyyy, getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName } from '../../lib/bookingStatus';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Banknote,
   Calendar,
   ChevronRight,
   Clock,
@@ -23,6 +25,7 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_INPUT_CLASS,
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
@@ -32,15 +35,23 @@ import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
 import {
   COACH_LIST_SUBPATHS,
   COACH_ROUTE_TITLES,
+  DEFAULT_COACH_ID,
+  INITIAL_COACH_MONITORS,
+  INITIAL_WEEKLY_SCHEDULE,
   RESTRICTED_CLUB_COACH_SEGMENTS,
   buildCoachRoutePath,
+  computePayrollTotals,
   formatCoachLevel,
+  formatEur,
+  formatScheduleHoursSummary,
   formatSessionDate,
   getActiveNavTabForRoute,
+  getMonitorNameById,
   isSessionToday,
   loadPersistedCoachState,
   resolveAnyCoachStudent,
   resolveCoachRouteFromPath,
+  roundCurrency,
   savePersistedCoachState,
   sessionSortKey,
   sessionTypeLabel,
@@ -49,12 +60,17 @@ import {
   type ClubCoachRoute,
   type ClubCoachSession,
   type ClubCoachStudent,
+  type CoachPayrollRecord,
+  type CoachProfileInfo,
   type CoachScheduleDay,
+  type CoachScope,
 } from './clubCoachData';
 import {
   CoachGroupDetail,
   CoachMatchDetail,
   CoachNotFoundCard,
+  CoachPayrollDetail,
+  CoachProfilePage,
   CoachSessionDetail,
   CoachSessionFormPage,
   CoachStudentDetail,
@@ -75,7 +91,11 @@ function defaultParentRouteFor(route: ClubCoachRoute): ClubCoachRoute {
       return { view: 'students' };
     case 'match_detail':
       return { view: 'matches' };
+    case 'payroll_detail':
+      return { view: 'payrolls' };
+    case 'payrolls':
     case 'availability':
+    case 'profile':
       return { view: 'home' };
     default:
       return { view: 'home' };
@@ -93,8 +113,6 @@ export const ClubCoachPortal: React.FC = () => {
   } = useApp();
 
   const isRtl = language === 'ar';
-  const coachDisplayName = currentUser?.name?.split(' (')[0] || 'Laura Senra';
-  const coachFirstName = coachDisplayName.split(' ')[0] || 'Laura';
   const coachBasePath = `/club/${currentTenant.slug}/profesor`;
 
   const [route, setRoute] = useState<ClubCoachRoute>(() =>
@@ -107,17 +125,68 @@ export const ClubCoachPortal: React.FC = () => {
 
   // Persisted coach demo state (survives reload on any detail or edited URL)
   const initialState = useMemo(() => loadPersistedCoachState(), []);
+  const [coachScope, setCoachScope] = useState<CoachScope>(initialState.scope);
+  const [selectedMonitorId, setSelectedMonitorId] = useState<string>('all');
   const [sessions, setSessions] = useState<ClubCoachSession[]>(initialState.sessions);
   const [groups, setGroups] = useState<AssignedSchoolGroup[]>(initialState.groups);
   const [students, setStudents] = useState<ClubCoachStudent[]>(initialState.students);
-  const [schedule, setSchedule] = useState<CoachScheduleDay[]>(initialState.schedule);
+  const [payrolls] = useState<CoachPayrollRecord[]>(initialState.payrolls);
+  const [schedulesByCoach, setSchedulesByCoach] = useState<Record<string, CoachScheduleDay[]>>(
+    initialState.schedulesByCoach
+  );
+  const [profile, setProfile] = useState<CoachProfileInfo>(initialState.profile);
+
+  const coachDisplayName = profile.name || currentUser?.name?.split(' (')[0] || 'Laura Senra';
+  const coachFirstName = coachDisplayName.split(' ')[0] || 'Laura';
+  const coachAvatarUrl = resolvePlayerAvatarUrl(coachDisplayName, undefined, customers) || null;
+
+  // Draft schedule editor for Horarios page
+  const activeScheduleCoachId =
+    coachScope === 'director' && selectedMonitorId !== 'all'
+      ? selectedMonitorId
+      : DEFAULT_COACH_ID;
+  const [scheduleDraft, setScheduleDraft] = useState<CoachScheduleDay[]>(
+    () => schedulesByCoach[activeScheduleCoachId] || INITIAL_WEEKLY_SCHEDULE
+  );
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
 
   useEffect(() => {
-    savePersistedCoachState({ sessions, groups, students, schedule });
-  }, [sessions, groups, students, schedule]);
+    setScheduleDraft(schedulesByCoach[activeScheduleCoachId] || INITIAL_WEEKLY_SCHEDULE);
+    setScheduleError(null);
+  }, [activeScheduleCoachId, schedulesByCoach]);
+
+  useEffect(() => {
+    savePersistedCoachState({
+      scope: coachScope,
+      sessions,
+      groups,
+      students,
+      payrolls,
+      schedulesByCoach,
+      profile,
+    });
+  }, [coachScope, sessions, groups, students, payrolls, schedulesByCoach, profile]);
+
+  const handleChangeScope = useCallback(
+    (nextScope: CoachScope) => {
+      setCoachScope(nextScope);
+      if (nextScope === 'professor') {
+        setSelectedMonitorId('all');
+      }
+      triggerDemoToast(
+        nextScope === 'director' ? 'Vista Director de escuela' : 'Vista Profesor',
+        nextScope === 'director'
+          ? 'Ahora ves los datos de todos los monitores del club.'
+          : 'Ahora ves únicamente tus clases, grupos y nóminas.',
+        'info'
+      );
+    },
+    [triggerDemoToast]
+  );
 
   // Filters on list pages
   const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
+  const [payrollFilter, setPayrollFilter] = useState<'all' | 'paid' | 'pending'>('all');
   const [searchStudent, setSearchStudent] = useState('');
 
   // Sticky header state
@@ -139,10 +208,13 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'group_detail' ||
     route.view === 'student_detail' ||
     route.view === 'match_detail' ||
+    route.view === 'payroll_detail' ||
+    route.view === 'profile' ||
     route.view === 'new_session' ||
     route.view === 'edit_session';
   const isFormView = route.view === 'new_session' || route.view === 'edit_session';
-  const isSubPageWithBack = isDetailOrFormView || route.view === 'availability';
+  const isSubPageWithBack =
+    isDetailOrFormView || route.view === 'availability' || route.view === 'payrolls';
 
   const handleSyncHeader = useCallback((next: CoachHeaderSyncPayload) => {
     setHeaderState((prev) => {
@@ -310,10 +382,18 @@ export const ClubCoachPortal: React.FC = () => {
 
   // Mutations
   const handleToggleCompleted = useCallback(
-    (cls: ClubCoachSession) => {
+    (cls: ClubCoachSession, note?: string) => {
       const nextStatus = cls.status === 'completed' ? 'confirmed' : 'completed';
       setSessions((prev) =>
-        prev.map((s) => (s.id === cls.id ? { ...s, status: nextStatus } : s))
+        prev.map((s) =>
+          s.id === cls.id
+            ? {
+                ...s,
+                status: nextStatus,
+                groupNote: nextStatus === 'completed' && note !== undefined ? note : s.groupNote,
+              }
+            : s
+        )
       );
       triggerDemoToast(
         nextStatus === 'completed' ? 'Asistencia registrada' : 'Clase reabierta',
@@ -364,6 +444,7 @@ export const ClubCoachPortal: React.FC = () => {
     (values: CoachSessionFormValues) => {
       const created: ClubCoachSession = {
         id: `cc-${Date.now()}`,
+        coachId: values.coachId || DEFAULT_COACH_ID,
         type: values.type,
         studentName: values.studentName,
         studentPhone: values.studentPhone,
@@ -395,6 +476,7 @@ export const ClubCoachPortal: React.FC = () => {
           s.id === sessionId
             ? {
                 ...s,
+                coachId: values.coachId || s.coachId,
                 type: values.type,
                 studentName: values.studentName,
                 studentPhone: values.studentPhone,
@@ -404,6 +486,7 @@ export const ClubCoachPortal: React.FC = () => {
                 durationMinutes: values.durationMinutes,
                 focusTopic: values.focusTopic,
                 groupNote: values.groupNote,
+                groupId: values.groupId,
               }
             : s
         )
@@ -413,6 +496,69 @@ export const ClubCoachPortal: React.FC = () => {
     },
     [navigateRoute, triggerDemoToast]
   );
+
+  const handleSaveProfile = useCallback(
+    (next: CoachProfileInfo) => {
+      setProfile(next);
+      triggerDemoToast('Perfil actualizado', 'Tus datos personales se han guardado.', 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const handleCopyPayrollSummary = useCallback(
+    (record: CoachPayrollRecord) => {
+      const totals = computePayrollTotals(record);
+      const summary = [
+        `Nómina ${record.periodLabel} — ${record.coachName}`,
+        `Ref.: ${record.reference}`,
+        `Salario base: ${formatEur(record.baseSalary)}`,
+        `Clases (${record.sessionsCount} × ${formatEur(record.hourlyRate)}): ${formatEur(totals.classesAmount)}`,
+        record.extraBonus > 0 ? `Bonus: ${formatEur(record.extraBonus)}` : null,
+        `Total bruto: ${formatEur(totals.gross)}`,
+        `Deducciones (IRPF + SS): -${formatEur(totals.deductions)}`,
+        `Neto a percibir: ${formatEur(totals.net)}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(summary).catch(() => {});
+      }
+      triggerDemoToast('Resumen copiado', `Desglose de ${record.periodLabel} copiado.`, 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const handleSaveSchedule = useCallback(() => {
+    for (const day of scheduleDraft) {
+      if (!day.active) continue;
+      if (!day.morningStart || !day.morningEnd || day.morningStart >= day.morningEnd) {
+        setScheduleError(`Revisa el horario de mañana del ${day.day.toLowerCase()}: la hora de inicio debe ser anterior a la de fin.`);
+        return;
+      }
+      if (
+        day.afternoonEnabled &&
+        (!day.afternoonStart || !day.afternoonEnd || day.afternoonStart >= day.afternoonEnd)
+      ) {
+        setScheduleError(`Revisa el horario de tarde del ${day.day.toLowerCase()}: la hora de inicio debe ser anterior a la de fin.`);
+        return;
+      }
+    }
+    setScheduleError(null);
+    const finalized = scheduleDraft.map((d) => ({
+      ...d,
+      hours: formatScheduleHoursSummary(d),
+    }));
+    setSchedulesByCoach((prev) => ({
+      ...prev,
+      [activeScheduleCoachId]: finalized,
+    }));
+    const targetName = getMonitorNameById(activeScheduleCoachId);
+    triggerDemoToast(
+      'Horarios guardados',
+      `Disponibilidad semanal de ${targetName} actualizada.`,
+      'success'
+    );
+  }, [scheduleDraft, activeScheduleCoachId, triggerDemoToast]);
 
   const openCreateFormWithDraft = useCallback(
     (draft?: Partial<CoachSessionFormValues>) => {
@@ -447,39 +593,105 @@ export const ClubCoachPortal: React.FC = () => {
     [coachBasePath, triggerDemoToast]
   );
 
-  // Derived metrics (strictly computed from visible lists)
+  // Effective monitor filter: professor ALWAYS sees only DEFAULT_COACH_ID
+  const effectiveMonitorFilter = coachScope === 'director' ? selectedMonitorId : DEFAULT_COACH_ID;
+
+  const scopedSessions = useMemo(
+    () =>
+      effectiveMonitorFilter === 'all'
+        ? sessions
+        : sessions.filter((s) => s.coachId === effectiveMonitorFilter),
+    [sessions, effectiveMonitorFilter]
+  );
+
+  const scopedGroups = useMemo(
+    () =>
+      effectiveMonitorFilter === 'all'
+        ? groups
+        : groups.filter((g) => g.coachId === effectiveMonitorFilter),
+    [groups, effectiveMonitorFilter]
+  );
+
+  const scopedStudents = useMemo(
+    () =>
+      effectiveMonitorFilter === 'all'
+        ? students
+        : students.filter((st) => st.coachIds.includes(effectiveMonitorFilter)),
+    [students, effectiveMonitorFilter]
+  );
+
+  const scopedPayrolls = useMemo(() => {
+    const base =
+      effectiveMonitorFilter === 'all'
+        ? payrolls
+        : payrolls.filter((p) => p.coachId === effectiveMonitorFilter);
+    return [...base].sort((a, b) => b.periodSortKey.localeCompare(a.periodSortKey));
+  }, [payrolls, effectiveMonitorFilter]);
+
+  const visiblePayrolls = useMemo(() => {
+    if (payrollFilter === 'all') return scopedPayrolls;
+    return scopedPayrolls.filter((p) => p.status === payrollFilter);
+  }, [scopedPayrolls, payrollFilter]);
+
+  const payrollSummary = useMemo(() => {
+    let totalNet = 0;
+    let paidNet = 0;
+    let pendingNet = 0;
+    let paidCount = 0;
+    let pendingCount = 0;
+    for (const p of visiblePayrolls) {
+      const { net } = computePayrollTotals(p);
+      totalNet += net;
+      if (p.status === 'paid') {
+        paidNet += net;
+        paidCount += 1;
+      } else {
+        pendingNet += net;
+        pendingCount += 1;
+      }
+    }
+    return {
+      totalNet: roundCurrency(totalNet),
+      paidNet: roundCurrency(paidNet),
+      pendingNet: roundCurrency(pendingNet),
+      paidCount,
+      pendingCount,
+    };
+  }, [visiblePayrolls]);
+
+  // Derived metrics (strictly computed from visible scoped lists)
   const completedCount = useMemo(
-    () => sessions.filter((s) => s.status === 'completed').length,
-    [sessions]
+    () => scopedSessions.filter((s) => s.status === 'completed').length,
+    [scopedSessions]
   );
   const completedPercent = useMemo(
-    () => (sessions.length > 0 ? Math.round((completedCount / sessions.length) * 100) : 0),
-    [completedCount, sessions.length]
+    () => (scopedSessions.length > 0 ? Math.round((completedCount / scopedSessions.length) * 100) : 0),
+    [completedCount, scopedSessions.length]
   );
   const coursesCount = useMemo(
-    () => sessions.filter((s) => s.type === 'group_monthly' && s.status !== 'completed').length,
-    [sessions]
+    () => scopedSessions.filter((s) => s.type === 'group_monthly' && s.status !== 'completed').length,
+    [scopedSessions]
   );
   const singleClassesCount = useMemo(
-    () => sessions.filter((s) => s.type !== 'group_monthly' && s.status !== 'completed').length,
-    [sessions]
+    () => scopedSessions.filter((s) => s.type !== 'group_monthly' && s.status !== 'completed').length,
+    [scopedSessions]
   );
   const todaySessions = useMemo(
     () =>
-      sessions
+      scopedSessions
         .filter((s) => isSessionToday(s.date))
         .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b))),
-    [sessions]
+    [scopedSessions]
   );
   const nextUpcomingSession = useMemo(() => {
-    const pending = sessions
+    const pending = scopedSessions
       .filter((s) => s.status !== 'completed')
       .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b)));
-    return pending[0] || sessions[0] || null;
-  }, [sessions]);
+    return pending[0] || scopedSessions[0] || null;
+  }, [scopedSessions]);
 
   const visibleSessions = useMemo(() => {
-    return [...sessions]
+    return [...scopedSessions]
       .filter((s) => {
         if (agendaFilter === 'history') return s.status === 'completed';
         if (agendaFilter === 'courses') return s.type === 'group_monthly' && s.status !== 'completed';
@@ -487,15 +699,15 @@ export const ClubCoachPortal: React.FC = () => {
         return true;
       })
       .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b)));
-  }, [sessions, agendaFilter]);
+  }, [scopedSessions, agendaFilter]);
 
   const filteredStudents = useMemo(() => {
     const q = searchStudent.trim().toLowerCase();
-    if (!q) return students;
-    return students.filter(
+    if (!q) return scopedStudents;
+    return scopedStudents.filter(
       (s) => s.name.toLowerCase().includes(q) || s.notes.toLowerCase().includes(q)
     );
-  }, [students, searchStudent]);
+  }, [scopedStudents, searchStudent]);
 
   const clubMatches = useMemo(
     () => openMatches.filter((m) => m.status !== 'canceled').slice(0, 12),
@@ -503,12 +715,12 @@ export const ClubCoachPortal: React.FC = () => {
   );
 
   const totalGroupSpots = useMemo(
-    () => groups.reduce((acc, g) => acc + g.maxStudents, 0),
-    [groups]
+    () => scopedGroups.reduce((acc, g) => acc + g.maxStudents, 0),
+    [scopedGroups]
   );
   const occupiedGroupSpots = useMemo(
-    () => groups.reduce((acc, g) => acc + g.currentStudents, 0),
-    [groups]
+    () => scopedGroups.reduce((acc, g) => acc + g.currentStudents, 0),
+    [scopedGroups]
   );
 
   const activeNavTab = getActiveNavTabForRoute(route);
@@ -535,6 +747,7 @@ export const ClubCoachPortal: React.FC = () => {
     { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
     { id: 'students', label: 'Alumnos', icon: Users },
     { id: 'matches', label: 'Partidas', icon: Trophy },
+    { id: 'payrolls', label: 'Nóminas', icon: Banknote },
     { id: 'availability', label: 'Horarios', icon: Clock },
   ];
 
@@ -559,10 +772,55 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'match_detail'
       ? openMatches.find((m) => m.id === route.id) || null
       : null;
+  const selectedPayroll =
+    route.view === 'payroll_detail'
+      ? payrolls.find((p) => p.id === route.id) || null
+      : null;
+
+  const scopeLabel = coachScope === 'director' ? 'Director de escuela' : 'Profesor';
+
+  const renderMonitorSelector = () => {
+    if (coachScope !== 'director') return null;
+    return (
+      <div data-director-monitor-selector="true">
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          bleedOnMobile={false}
+          trackClassName="flex items-center gap-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedMonitorId('all')}
+            className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+              selectedMonitorId === 'all'
+                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+            }`}
+          >
+            Todos los monitores
+          </button>
+          {INITIAL_COACH_MONITORS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setSelectedMonitorId(m.id)}
+              className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                selectedMonitorId === m.id
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                  : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+              }`}
+            >
+              {m.name}
+            </button>
+          ))}
+        </AdminHorizontalScroll>
+      </div>
+    );
+  };
 
   return (
     <div
-      className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 ${
+      className={`min-h-screen overflow-x-clip bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 ${
         isFormView ? 'pb-10' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-10'
       } font-sans antialiased`}
     >
@@ -652,7 +910,10 @@ export const ClubCoachPortal: React.FC = () => {
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <NotificationsPopover variant="coach" />
-          <UserProfileDropdown variant="coach" />
+          <UserProfileDropdown
+            variant="coach"
+            onOpenProfileModal={() => openDetail({ view: 'profile' })}
+          />
         </div>
       </header>
 
@@ -694,28 +955,76 @@ export const ClubCoachPortal: React.FC = () => {
             data-coach-page="home"
             className="max-w-5xl mx-auto space-y-7 sm:space-y-8 animate-in fade-in duration-150 motion-reduce:animate-none"
           >
-            {/* 1. Saludo */}
-            <header
-              ref={titleSentinelRef}
-              className="flex items-start justify-between gap-3 min-w-0"
-            >
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 break-words">
-                  {currentTenant.name} · Profesor
-                </p>
-                <h1 className="text-[26px] sm:text-[30px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Hola, {coachFirstName}
-                </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigateRoute({ view: 'availability' }, { pushOrigin: true })}
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
-                title="Horarios"
-                aria-label="Horarios"
+            {/* 1. Saludo + Selector de alcance */}
+            <header className="space-y-3.5">
+              <div
+                ref={titleSentinelRef}
+                className="flex items-start justify-between gap-3 min-w-0"
               >
-                <Clock className="w-5 h-5" />
-              </button>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 break-words">
+                    {currentTenant.name} · {scopeLabel}
+                  </p>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                    Hola, {coachFirstName}
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openDetail({ view: 'profile' })}
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full overflow-hidden bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-white inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+                  title="Mi perfil"
+                  aria-label="Mi perfil"
+                >
+                  {coachAvatarUrl ? (
+                    <img
+                      src={coachAvatarUrl}
+                      alt={coachDisplayName}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover block"
+                    />
+                  ) : (
+                    <span className="text-sm font-extrabold text-[#B7F229]">
+                      {getInitials(coachDisplayName)}
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              {/* Alcance Profesor / Director de escuela */}
+              <div className="space-y-2.5">
+                <div
+                  role="tablist"
+                  aria-label="Alcance de vista profesor"
+                  data-coach-scope-switcher="true"
+                  className={`${ADMIN_TABS_TRACK} w-full sm:w-auto sm:inline-grid grid grid-cols-2`}
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={coachScope === 'professor'}
+                    onClick={() => handleChangeScope('professor')}
+                    className={`min-h-[38px] px-4 rounded-full text-xs flex items-center justify-center whitespace-nowrap transition cursor-pointer ${
+                      coachScope === 'professor' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                    }`}
+                  >
+                    Profesor
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={coachScope === 'director'}
+                    onClick={() => handleChangeScope('director')}
+                    className={`min-h-[38px] px-4 rounded-full text-xs flex items-center justify-center whitespace-nowrap transition cursor-pointer ${
+                      coachScope === 'director' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                    }`}
+                  >
+                    Director de escuela
+                  </button>
+                </div>
+
+                {renderMonitorSelector()}
+              </div>
             </header>
 
             {/* 2. Accesos rápidos (una sola primaria lima también en oscuro) */}
@@ -740,11 +1049,12 @@ export const ClubCoachPortal: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-4 gap-3 text-center pt-1">
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1">
                 {[
                   { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
                   { id: 'students' as const, label: 'Alumnos', icon: Users },
                   { id: 'matches' as const, label: 'Partidas', icon: Trophy },
+                  { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
                   { id: 'availability' as const, label: 'Horarios', icon: Clock },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -753,16 +1063,16 @@ export const ClubCoachPortal: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() =>
-                        item.id === 'availability'
-                          ? navigateRoute({ view: 'availability' }, { pushOrigin: true })
+                        item.id === 'availability' || item.id === 'payrolls'
+                          ? navigateRoute({ view: item.id }, { pushOrigin: true })
                           : navigateTab(item.id)
                       }
-                      className="flex flex-col items-center group cursor-pointer select-none min-h-[44px]"
+                      className="flex flex-col items-center group cursor-pointer select-none min-h-[44px] min-w-0"
                     >
-                      <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 group-active:scale-95 shadow-2xs">
-                        <Icon className="w-6 h-6" />
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 group-active:scale-95 shadow-2xs">
+                        <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
-                      <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                      <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-1.5 tracking-tight whitespace-nowrap truncate max-w-full">
                         {item.label}
                       </span>
                     </button>
@@ -815,6 +1125,11 @@ export const ClubCoachPortal: React.FC = () => {
                     <span className="tabular-nums text-slate-300">
                       {nextUpcomingSession.durationMinutes} min
                     </span>
+                    {coachScope === 'director' && (
+                      <span className="text-[#B7F229] font-semibold">
+                        {getMonitorNameById(nextUpcomingSession.coachId)}
+                      </span>
+                    )}
                   </div>
 
                   <p className="text-[13px] text-slate-200/90 leading-relaxed pt-3 border-t border-white/12 break-words">
@@ -828,10 +1143,14 @@ export const ClubCoachPortal: React.FC = () => {
             <section className="space-y-3">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Tu resumen
+                  {coachScope === 'director' ? 'Resumen de la escuela' : 'Tu resumen'}
                 </h2>
                 <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400">
-                  {currentTenant.shortName}
+                  {coachScope === 'director'
+                    ? selectedMonitorId === 'all'
+                      ? `${INITIAL_COACH_MONITORS.length} monitores`
+                      : getMonitorNameById(selectedMonitorId)
+                    : currentTenant.shortName}
                 </span>
               </div>
 
@@ -850,7 +1169,10 @@ export const ClubCoachPortal: React.FC = () => {
                         {todaySessions.filter((s) => s.status !== 'completed').length} pendientes
                       </div>
                     </div>
-                    <span className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                    <span
+                      data-home-kpi="today-sessions"
+                      className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0"
+                    >
                       {todaySessions.length}
                     </span>
                   </button>
@@ -866,10 +1188,13 @@ export const ClubCoachPortal: React.FC = () => {
                           Impartidas
                         </div>
                         <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
-                          {completedCount} de {sessions.length} sesiones
+                          {completedCount} de {scopedSessions.length} sesiones
                         </div>
                       </div>
-                      <span className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                      <span
+                        data-home-kpi="completed-percent"
+                        className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0"
+                      >
                         {completedPercent}%
                       </span>
                     </div>
@@ -891,10 +1216,13 @@ export const ClubCoachPortal: React.FC = () => {
                         Grupos y alumnos
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
-                        {groups.length} grupos · {students.length} alumnos
+                        {scopedGroups.length} grupos · {scopedStudents.length} alumnos
                       </div>
                     </div>
-                    <span className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0">
+                    <span
+                      data-home-kpi="group-spots"
+                      className="text-[26px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white shrink-0"
+                    >
                       {occupiedGroupSpots}/{totalGroupSpots}
                     </span>
                   </button>
@@ -916,7 +1244,7 @@ export const ClubCoachPortal: React.FC = () => {
               {todaySessions.length === 0 ? (
                 <div className={`${ADMIN_CARD_CLASS} p-6 text-center space-y-3`}>
                   <p className="text-sm text-[#64748B] dark:text-slate-400">
-                    No tienes clases programadas hoy.
+                    No hay clases programadas hoy para esta vista.
                   </p>
                   <button
                     type="button"
@@ -962,6 +1290,7 @@ export const ClubCoachPortal: React.FC = () => {
                           <div className="min-w-0 flex-1 space-y-0.5">
                             <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
                               {cls.time} · {sessionTypeLabel(cls.type)}
+                              {coachScope === 'director' ? ` · ${getMonitorNameById(cls.coachId)}` : ''}
                             </div>
                             <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                               {cls.studentName}
@@ -995,7 +1324,7 @@ export const ClubCoachPortal: React.FC = () => {
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Grupos asignados
+                  {coachScope === 'director' ? 'Grupos de la escuela' : 'Grupos asignados'}
                 </h2>
                 <button
                   type="button"
@@ -1007,7 +1336,7 @@ export const ClubCoachPortal: React.FC = () => {
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {groups.map((grp) => (
+                {scopedGroups.map((grp) => (
                   <button
                     key={grp.id}
                     type="button"
@@ -1017,6 +1346,7 @@ export const ClubCoachPortal: React.FC = () => {
                     <div className="min-w-0 space-y-1">
                       <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
                         {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
+                        {coachScope === 'director' ? ` · ${getMonitorNameById(grp.coachId)}` : ''}
                       </div>
                       <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                         {grp.name}
@@ -1050,7 +1380,7 @@ export const ClubCoachPortal: React.FC = () => {
               <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                    {coachDisplayName} · {currentTenant.shortName}
+                    {coachScope === 'director' ? 'Escuela completa' : coachDisplayName} · {currentTenant.shortName}
                   </p>
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                     Agenda y clases
@@ -1065,15 +1395,16 @@ export const ClubCoachPortal: React.FC = () => {
                   <span>Nueva clase</span>
                 </button>
               </div>
+              {renderMonitorSelector()}
             </header>
 
             <AdminHorizontalScroll
               fadeSurface="page"
-              bleedOnMobile
+              bleedOnMobile={false}
               trackClassName="flex items-center gap-1.5"
             >
               {[
-                { id: 'all' as const, label: `Todas (${sessions.length})` },
+                { id: 'all' as const, label: `Todas (${scopedSessions.length})` },
                 { id: 'courses' as const, label: `Cursos (${coursesCount})` },
                 { id: 'classes' as const, label: `Sueltas (${singleClassesCount})` },
                 { id: 'history' as const, label: `Impartidas (${completedCount})` },
@@ -1138,6 +1469,7 @@ export const ClubCoachPortal: React.FC = () => {
                           </h3>
                           <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                             {cls.courtName}
+                            {coachScope === 'director' ? ` · ${getMonitorNameById(cls.coachId)}` : ''}
                           </p>
                         </div>
                       </div>
@@ -1174,21 +1506,23 @@ export const ClubCoachPortal: React.FC = () => {
               <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                    {currentTenant.shortName} · Escuela
+                    {currentTenant.shortName} · {coachScope === 'director' ? 'Dirección de escuela' : 'Escuela'}
                   </p>
                   <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                     Grupos de escuela
                   </h1>
                 </div>
                 <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {groups.length} grupos
+                  {scopedGroups.length} grupos
                 </span>
               </div>
+
+              {renderMonitorSelector()}
 
               <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white px-4 py-3.5 grid grid-cols-3 gap-2">
                 <div className="text-center min-w-0">
                   <div className="text-lg font-extrabold tabular-nums text-white leading-none">
-                    {groups.length}
+                    {scopedGroups.length}
                   </div>
                   <div className="text-[11px] font-medium text-slate-300 mt-1">Asignados</div>
                 </div>
@@ -1208,7 +1542,7 @@ export const ClubCoachPortal: React.FC = () => {
             </header>
 
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
-              {groups.map((grp) => (
+              {scopedGroups.map((grp) => (
                 <button
                   key={grp.id}
                   type="button"
@@ -1218,6 +1552,7 @@ export const ClubCoachPortal: React.FC = () => {
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
                       {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
+                      {coachScope === 'director' ? ` · ${getMonitorNameById(grp.coachId)}` : ''}
                     </div>
                     <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                       {grp.name}
@@ -1260,9 +1595,11 @@ export const ClubCoachPortal: React.FC = () => {
                   </h1>
                 </div>
                 <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {filteredStudents.length} de {students.length}
+                  {filteredStudents.length} de {scopedStudents.length}
                 </span>
               </div>
+
+              {renderMonitorSelector()}
 
               <div className="relative w-full sm:max-w-sm">
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
@@ -1284,7 +1621,7 @@ export const ClubCoachPortal: React.FC = () => {
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {filteredStudents.map((st) => {
                   const avatarUrl = resolvePlayerAvatarUrl(st.name, undefined, customers);
-                  const sessionTotal = sessions.filter((s) =>
+                  const sessionTotal = scopedSessions.filter((s) =>
                     s.studentName.toLowerCase().includes(st.name.toLowerCase())
                   ).length;
                   return (
@@ -1438,69 +1775,356 @@ export const ClubCoachPortal: React.FC = () => {
         )}
 
         {/* ==================================================================
-            HORARIOS (/profesor/horarios)
+            NÓMINAS Y PAGOS (/profesor/nominas)
+            ================================================================== */}
+        {route.view === 'payrolls' && (
+          <section
+            data-coach-page="payrolls"
+            className="max-w-3xl mx-auto space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          >
+            <header className="space-y-3">
+              <div ref={titleSentinelRef} className="space-y-1">
+                <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                  {currentTenant.shortName} · {coachScope === 'director' ? 'Equipo técnico' : coachDisplayName}
+                </p>
+                <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Nóminas y pagos
+                </h1>
+              </div>
+
+              {renderMonitorSelector()}
+
+              {/* Resumen derivado exactamente de las nóminas visibles */}
+              <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-4 sm:p-5 space-y-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-300">
+                    Total neto visible ({visiblePayrolls.length})
+                  </span>
+                  <span
+                    data-payroll-summary-total="true"
+                    className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#B7F229]"
+                  >
+                    {formatEur(payrollSummary.totalNet)}
+                  </span>
+                </div>
+                <div className="pt-3 border-t border-white/12 grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="text-[11px] font-medium text-slate-300">
+                      Pagado ({payrollSummary.paidCount})
+                    </div>
+                    <div
+                      data-payroll-summary-paid="true"
+                      className="text-base font-extrabold tabular-nums text-white mt-0.5"
+                    >
+                      {formatEur(payrollSummary.paidNet)}
+                    </div>
+                  </div>
+                  <div className="border-l border-white/12 pl-3">
+                    <div className="text-[11px] font-medium text-slate-300">
+                      Pendiente ({payrollSummary.pendingCount})
+                    </div>
+                    <div
+                      data-payroll-summary-pending="true"
+                      className="text-base font-extrabold tabular-nums text-[#B7F229] mt-0.5"
+                    >
+                      {formatEur(payrollSummary.pendingNet)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {[
+                { id: 'all' as const, label: `Todas (${scopedPayrolls.length})` },
+                { id: 'paid' as const, label: `Pagadas (${scopedPayrolls.filter((p) => p.status === 'paid').length})` },
+                { id: 'pending' as const, label: `Pendientes (${scopedPayrolls.filter((p) => p.status === 'pending').length})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setPayrollFilter(f.id)}
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                    payrollFilter === f.id
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {visiblePayrolls.length === 0 ? (
+              <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-sm text-[#64748B] dark:text-slate-400`}>
+                No hay nóminas en este filtro.
+              </div>
+            ) : (
+              <div className={ADMIN_DIVIDER_LIST_CLASS}>
+                {visiblePayrolls.map((rec) => {
+                  const totals = computePayrollTotals(rec);
+                  const isPaid = rec.status === 'paid';
+                  return (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      data-payroll-row={rec.id}
+                      onClick={() => openDetail({ view: 'payroll_detail', id: rec.id })}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[76px]"
+                    >
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0 mt-0.5">
+                          <Banknote className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                            {rec.coachName} · {rec.sessionsCount} clases
+                          </div>
+                          <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                            {rec.periodLabel}
+                          </h3>
+                          <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                            Bruto {formatEur(totals.gross)} · Retenciones -{formatEur(totals.deductions)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-right">
+                          <div
+                            data-payroll-row-net={totals.net.toFixed(2)}
+                            className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums"
+                          >
+                            {formatEur(totals.net)}
+                          </div>
+                          <div
+                            className={`text-[11px] font-bold ${
+                              isPaid
+                                ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                : 'text-[#64748B] dark:text-slate-300'
+                            }`}
+                          >
+                            {isPaid ? 'Pagada' : 'Pendiente'}
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ==================================================================
+            HORARIOS EDITABLES (/profesor/horarios)
             ================================================================== */}
         {route.view === 'availability' && (
           <section
             data-coach-page="availability"
             className="max-w-3xl mx-auto space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
           >
-            <header ref={titleSentinelRef} className="space-y-1">
-              <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                {currentTenant.shortName} · Cuadrante semanal
-              </p>
-              <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                Horarios
-              </h1>
-              <p className="text-sm text-[#64748B] dark:text-slate-400">
-                Franjas en las que {currentTenant.shortName} programa tus clases y grupos de escuela.
-              </p>
+            <header className="space-y-3">
+              <div ref={titleSentinelRef} className="space-y-1">
+                <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                  {currentTenant.shortName} · Cuadrante semanal · {getMonitorNameById(activeScheduleCoachId)}
+                </p>
+                <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Horarios
+                </h1>
+                <p className="text-sm text-[#64748B] dark:text-slate-400">
+                  Edita los días activos y las franjas horarias en las que se programan clases.
+                </p>
+              </div>
+
+              {coachScope === 'director' && (
+                <AdminHorizontalScroll
+                  fadeSurface="page"
+                  bleedOnMobile={false}
+                  trackClassName="flex items-center gap-1.5"
+                >
+                  {INITIAL_COACH_MONITORS.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setSelectedMonitorId(m.id)}
+                      className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeScheduleCoachId === m.id
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      {m.name}
+                    </button>
+                  ))}
+                </AdminHorizontalScroll>
+              )}
             </header>
 
-            <div className={ADMIN_DIVIDER_LIST_CLASS}>
-              {schedule.map((sch) => (
-                <button
+            {scheduleError && (
+              <div
+                role="alert"
+                className="rounded-[16px] border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{scheduleError}</span>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {scheduleDraft.map((sch) => (
+                <div
                   key={sch.day}
-                  type="button"
-                  onClick={() =>
-                    setSchedule((prev) =>
-                      prev.map((d) =>
-                        d.day === sch.day ? { ...d, active: !d.active } : d
-                      )
-                    )
-                  }
-                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[60px]"
+                  data-schedule-day={sch.day}
+                  className={`${ADMIN_CARD_CLASS} rounded-[20px] p-4 space-y-3`}
                 >
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#0B1A2D] dark:text-white text-[14px]">
-                      {sch.day}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-[#0B1A2D] dark:text-white text-[15px]">
+                        {sch.day}
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                        {formatScheduleHoursSummary(sch)}
+                      </div>
                     </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                      {sch.hours}
-                    </div>
+
+                    <button
+                      type="button"
+                      aria-pressed={sch.active}
+                      onClick={() => {
+                        setScheduleError(null);
+                        setScheduleDraft((prev) =>
+                          prev.map((d) => (d.day === sch.day ? { ...d, active: !d.active } : d))
+                        );
+                      }}
+                      className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold border transition cursor-pointer shrink-0 ${
+                        sch.active
+                          ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      {sch.active ? 'Disponible' : 'Cerrado'}
+                    </button>
                   </div>
-                  <span
-                    className={`text-xs font-bold shrink-0 ${
-                      sch.active
-                        ? 'text-[#3F6212] dark:text-[#B7F229]'
-                        : 'text-[#64748B] dark:text-slate-400'
-                    }`}
-                  >
-                    {sch.active ? 'Disponible' : 'Cerrado'}
-                  </span>
-                </button>
+
+                  {sch.active && (
+                    <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-bold text-[#475569] dark:text-slate-300">
+                          Franja de mañana
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <label className="space-y-1">
+                            <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                              Inicio
+                            </span>
+                            <input
+                              type="time"
+                              aria-label={`${sch.day} inicio mañana`}
+                              value={sch.morningStart}
+                              onChange={(e) => {
+                                setScheduleError(null);
+                                const val = e.target.value;
+                                setScheduleDraft((prev) =>
+                                  prev.map((d) => (d.day === sch.day ? { ...d, morningStart: val } : d))
+                                );
+                              }}
+                              className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                            />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                              Fin
+                            </span>
+                            <input
+                              type="time"
+                              aria-label={`${sch.day} fin mañana`}
+                              value={sch.morningEnd}
+                              onChange={(e) => {
+                                setScheduleError(null);
+                                const val = e.target.value;
+                                setScheduleDraft((prev) =>
+                                  prev.map((d) => (d.day === sch.day ? { ...d, morningEnd: val } : d))
+                                );
+                              }}
+                              className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11.5px] font-bold text-[#475569] dark:text-slate-300">
+                            Franja de tarde
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setScheduleError(null);
+                              setScheduleDraft((prev) =>
+                                prev.map((d) =>
+                                  d.day === sch.day ? { ...d, afternoonEnabled: !d.afternoonEnabled } : d
+                                )
+                              );
+                            }}
+                            className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 cursor-pointer min-h-[32px] px-2"
+                          >
+                            {sch.afternoonEnabled ? 'Quitar tarde' : 'Añadir tarde'}
+                          </button>
+                        </div>
+
+                        {sch.afternoonEnabled && (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <label className="space-y-1">
+                              <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                                Inicio
+                              </span>
+                              <input
+                                type="time"
+                                aria-label={`${sch.day} inicio tarde`}
+                                value={sch.afternoonStart}
+                                onChange={(e) => {
+                                  setScheduleError(null);
+                                  const val = e.target.value;
+                                  setScheduleDraft((prev) =>
+                                    prev.map((d) => (d.day === sch.day ? { ...d, afternoonStart: val } : d))
+                                  );
+                                }}
+                                className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                              />
+                            </label>
+                            <label className="space-y-1">
+                              <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                                Fin
+                              </span>
+                              <input
+                                type="time"
+                                aria-label={`${sch.day} fin tarde`}
+                                value={sch.afternoonEnd}
+                                onChange={(e) => {
+                                  setScheduleError(null);
+                                  const val = e.target.value;
+                                  setScheduleDraft((prev) =>
+                                    prev.map((d) => (d.day === sch.day ? { ...d, afternoonEnd: val } : d))
+                                  );
+                                }}
+                                className={`${ADMIN_INPUT_CLASS} min-h-[42px] py-2 tabular-nums`}
+                              />
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
 
             <button
               type="button"
-              onClick={() =>
-                triggerDemoToast(
-                  'Disponibilidad actualizada',
-                  'Tu horario se ha guardado en el cuadrante de la escuela del club.',
-                  'success'
-                )
-              }
+              onClick={handleSaveSchedule}
               className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
             >
               Guardar cambios de horario
@@ -1518,6 +2142,8 @@ export const ClubCoachPortal: React.FC = () => {
               students={students}
               groups={groups}
               customers={customers}
+              monitors={INITIAL_COACH_MONITORS}
+              scope={coachScope}
               onToggleCompleted={handleToggleCompleted}
               onSaveNote={handleSaveSessionNote}
               onOpenRoute={openDetail}
@@ -1543,6 +2169,7 @@ export const ClubCoachPortal: React.FC = () => {
               onSaveGroupNote={handleSaveGroupNote}
               onScheduleForGroup={(grp) =>
                 openCreateFormWithDraft({
+                  coachId: grp.coachId,
                   type: 'group_monthly',
                   studentName: grp.name,
                   courtName: grp.courtName,
@@ -1575,6 +2202,7 @@ export const ClubCoachPortal: React.FC = () => {
               onSaveStudentNote={handleSaveStudentNote}
               onScheduleForStudent={(st) =>
                 openCreateFormWithDraft({
+                  coachId: st.coachIds[0] || DEFAULT_COACH_ID,
                   type: 'individual',
                   studentName: st.name,
                   studentPhone: st.phone,
@@ -1622,10 +2250,56 @@ export const ClubCoachPortal: React.FC = () => {
             />
           ))}
 
+        {route.view === 'payroll_detail' &&
+          (selectedPayroll ? (
+            <CoachPayrollDetail
+              payroll={selectedPayroll}
+              clubName={currentTenant.name}
+              onCopySummary={handleCopyPayrollSummary}
+              onPrint={() => {
+                if (typeof window !== 'undefined' && typeof window.print === 'function') {
+                  window.print();
+                }
+              }}
+              onOpenRoute={openDetail}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Nómina no encontrada"
+              description="No encontramos este recibo en tu histórico de pagos."
+              actionLabel="Volver a nóminas"
+              onAction={() => navigateTab('payrolls')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'profile' && (
+          <CoachProfilePage
+            profile={profile}
+            clubName={currentTenant.shortName}
+            scope={coachScope}
+            avatarUrl={coachAvatarUrl}
+            onChangeScope={handleChangeScope}
+            onSaveProfile={handleSaveProfile}
+            onOpenRoute={openDetail}
+            onSyncHeader={handleSyncHeader}
+          />
+        )}
+
         {route.view === 'new_session' && (
           <CoachSessionFormPage
             mode="create"
             clubName={currentTenant.shortName}
+            scope={coachScope}
+            monitors={INITIAL_COACH_MONITORS}
+            students={scopedStudents}
+            groups={scopedGroups}
+            defaultCoachId={
+              coachScope === 'director' && selectedMonitorId !== 'all'
+                ? selectedMonitorId
+                : DEFAULT_COACH_ID
+            }
             initialDraft={formDraft}
             onSubmit={handleCreateSession}
             onCancel={handleBack}
@@ -1638,6 +2312,11 @@ export const ClubCoachPortal: React.FC = () => {
             <CoachSessionFormPage
               mode="edit"
               clubName={currentTenant.shortName}
+              scope={coachScope}
+              monitors={INITIAL_COACH_MONITORS}
+              students={students}
+              groups={groups}
+              defaultCoachId={selectedSession.coachId}
               initialSession={selectedSession}
               onSubmit={(vals) => handleUpdateSession(selectedSession.id, vals)}
               onCancel={handleBack}

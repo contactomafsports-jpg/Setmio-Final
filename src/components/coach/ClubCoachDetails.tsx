@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
+  Banknote,
   Calendar,
   Check,
   ChevronRight,
@@ -14,10 +16,13 @@ import {
   MoreHorizontal,
   Phone,
   Plus,
+  Printer,
   RotateCcw,
+  ShieldCheck,
   Trophy,
   User,
   Users,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import type { CustomerItem, OpenMatch } from '../../types/database';
@@ -32,12 +37,21 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
 } from '../admin/AdminUI';
 import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
 import {
   CLUB_COACH_COURTS,
+  COACH_TIME_SLOTS,
+  DEFAULT_COACH_ID,
+  computePayrollTotals,
   formatCoachLevel,
+  formatEur,
   formatSessionDate,
+  getMonitorNameById,
+  isSessionFutureDay,
   normalizeSessionDateForInput,
   resolveStudentByNameOrId,
   sessionTypeLabel,
@@ -46,6 +60,10 @@ import {
   type ClubCoachRoute,
   type ClubCoachSession,
   type ClubCoachStudent,
+  type CoachMonitor,
+  type CoachPayrollRecord,
+  type CoachProfileInfo,
+  type CoachScope,
 } from './clubCoachData';
 
 export interface CoachHeaderSyncPayload {
@@ -64,6 +82,7 @@ interface CoachDetailActionItem {
   target?: string;
   rel?: string;
   variant?: 'primary' | 'secondary';
+  disabled?: boolean;
 }
 
 interface CoachDetailMenuItem {
@@ -261,7 +280,18 @@ const CoachDetailHeader: React.FC<CoachDetailHeaderProps> = ({
               );
             }
             return (
-              <button key={act.id} type="button" onClick={act.onClick} className={pillClass}>
+              <button
+                key={act.id}
+                type="button"
+                disabled={act.disabled}
+                aria-disabled={act.disabled || undefined}
+                onClick={act.disabled ? undefined : act.onClick}
+                className={`${pillClass} ${
+                  act.disabled
+                    ? 'opacity-50 cursor-not-allowed active:scale-100 hover:brightness-100'
+                    : ''
+                }`}
+              >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{act.label}</span>
               </button>
@@ -390,7 +420,9 @@ interface CoachSessionDetailProps {
   students: ClubCoachStudent[];
   groups: AssignedSchoolGroup[];
   customers: CustomerItem[];
-  onToggleCompleted: (s: ClubCoachSession) => void;
+  monitors: CoachMonitor[];
+  scope: CoachScope;
+  onToggleCompleted: (s: ClubCoachSession, note?: string) => void;
   onSaveNote: (sessionId: string, note: string) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
@@ -401,6 +433,8 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
   students,
   groups,
   customers,
+  monitors,
+  scope,
   onToggleCompleted,
   onSaveNote,
   onOpenRoute,
@@ -408,13 +442,33 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
 }) => {
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState(session.groupNote || '');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmNote, setConfirmNote] = useState(session.groupNote || '');
 
   useEffect(() => {
     setNoteDraft(session.groupNote || '');
+    setConfirmNote(session.groupNote || '');
     setEditingNote(false);
+    setConfirmOpen(false);
   }, [session.id, session.groupNote]);
 
+  useEffect(() => {
+    if (!confirmOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setConfirmOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmOpen]);
+
   const isCompleted = session.status === 'completed';
+  const isFutureSession = isSessionFutureDay(session.date);
+  const attendanceBlocked = !isCompleted && isFutureSession;
+  const monitorName = getMonitorNameById(session.coachId, monitors);
+
   const matchedStudent = useMemo(
     () =>
       session.type === 'individual'
@@ -439,6 +493,12 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
     e.preventDefault();
     onSaveNote(session.id, noteDraft.trim());
     setEditingNote(false);
+  };
+
+  const handleConfirmToggle = () => {
+    const trimmed = confirmNote.trim();
+    onToggleCompleted(session, trimmed || undefined);
+    setConfirmOpen(false);
   };
 
   const menuItems: CoachDetailMenuItem[] = [
@@ -521,6 +581,7 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
         metaLine={
           <span className="tabular-nums">
             {formatSessionDate(session.date)} · {session.time} · {session.durationMinutes} min
+            {scope === 'director' ? ` · ${monitorName}` : ''}
           </span>
         }
         actions={[
@@ -529,11 +590,106 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
             label: isCompleted ? 'Reabrir clase' : 'Pasar asistencia',
             icon: isCompleted ? RotateCcw : Check,
             variant: 'primary',
-            onClick: () => onToggleCompleted(session),
+            disabled: attendanceBlocked,
+            onClick: () => {
+              setConfirmNote(session.groupNote || '');
+              setConfirmOpen(true);
+            },
           },
         ]}
         menuItems={menuItems}
       />
+
+      {attendanceBlocked && (
+        <div
+          role="note"
+          data-future-attendance-warning="true"
+          className="rounded-[18px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 flex items-start gap-2.5 text-xs text-[#475569] dark:text-slate-300"
+        >
+          <AlertCircle className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+          <p className="leading-snug">
+            Esta clase está programada para una fecha futura ({formatSessionDate(session.date)}). No se puede marcar asistencia hasta el día de la sesión.
+          </p>
+        </div>
+      )}
+
+      {/* Diálogo in-page de confirmación de asistencia (sin window.confirm) */}
+      {confirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="coach-confirm-attendance-title"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-[#0B1A2D]/55 backdrop-blur-[2px] animate-in fade-in duration-150"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <h2
+                  id="coach-confirm-attendance-title"
+                  className="text-lg font-extrabold text-[#0B1A2D] dark:text-white leading-tight"
+                >
+                  {isCompleted ? 'Confirmar reapertura' : 'Confirmar asistencia'}
+                </h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {session.studentName} · {formatSessionDate(session.date)} · {session.time}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                aria-label="Cerrar confirmación"
+                className="w-9 h-9 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center text-[#64748B] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {!isCompleted ? (
+              <div className="space-y-2">
+                <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
+                  La clase quedará registrada como impartida en la agenda y contará en el resumen del periodo.
+                </p>
+                <label htmlFor="coach-confirm-note" className={ADMIN_FORM_LABEL_CLASS}>
+                  Nota rápida de asistencia (opcional)
+                </label>
+                <textarea
+                  id="coach-confirm-note"
+                  rows={2}
+                  value={confirmNote}
+                  onChange={(e) => setConfirmNote(e.target.value)}
+                  placeholder="Ej. Asistencia completa, buen ritmo en red..."
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
+                ¿Quieres reabrir esta clase? Volverá al estado programada y se descontará de las sesiones impartidas.
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className={`${ADMIN_BTN_SECONDARY} min-h-[44px]`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                data-confirm-attendance-submit="true"
+                onClick={handleConfirmToggle}
+                className={`${ADMIN_BTN_PRIMARY} min-h-[44px]`}
+              >
+                {isCompleted ? 'Confirmar reapertura' : 'Confirmar asistencia'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Resumen horario y pista (tarjeta marino maestro, sin importes) */}
       <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] space-y-3.5">
@@ -1438,6 +1594,7 @@ export const CoachMatchDetail: React.FC<CoachMatchDetailProps> = ({
    ============================================================================ */
 
 export interface CoachSessionFormValues {
+  coachId: string;
   type: ClubCoachSession['type'];
   studentName: string;
   studentPhone: string;
@@ -1453,6 +1610,11 @@ export interface CoachSessionFormValues {
 interface CoachSessionFormPageProps {
   mode: 'create' | 'edit';
   clubName: string;
+  scope: CoachScope;
+  monitors: CoachMonitor[];
+  students: ClubCoachStudent[];
+  groups: AssignedSchoolGroup[];
+  defaultCoachId: string;
   initialSession?: ClubCoachSession;
   initialDraft?: Partial<CoachSessionFormValues>;
   onSubmit: (values: CoachSessionFormValues) => void;
@@ -1460,9 +1622,16 @@ interface CoachSessionFormPageProps {
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
 }
 
+const MANUAL_OPTION_VALUE = '__manual__';
+
 export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   mode,
   clubName,
+  scope,
+  monitors,
+  students,
+  groups,
+  defaultCoachId,
   initialSession,
   initialDraft,
   onSubmit,
@@ -1471,24 +1640,48 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
 }) => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pageTitle = mode === 'edit' ? 'Editar clase' : 'Nueva clase';
+  const todayIso = getTodayIso();
 
   useStickyHeaderCollapse(titleRef, { stickyTitle: pageTitle }, onSyncHeader);
 
-  const [type, setType] = useState<ClubCoachSession['type']>(
-    initialSession?.type || initialDraft?.type || 'individual'
+  const initialType: ClubCoachSession['type'] =
+    initialSession?.type || initialDraft?.type || 'individual';
+  const initialStudent = initialSession?.studentName ?? initialDraft?.studentName ?? '';
+
+  const [coachId, setCoachId] = useState(
+    initialSession?.coachId || initialDraft?.coachId || defaultCoachId || DEFAULT_COACH_ID
   );
-  const [studentName, setStudentName] = useState(
-    initialSession?.studentName || initialDraft?.studentName || ''
-  );
+  const [type, setType] = useState<ClubCoachSession['type']>(initialType);
+
+  const isKnownStudent = students.some((s) => s.name === initialStudent);
+  const isKnownGroup = groups.some((g) => g.name === initialStudent);
+  const [selectedEntity, setSelectedEntity] = useState<string>(() => {
+    if (!initialStudent) return '';
+    if (initialType === 'group_monthly' && isKnownGroup) return initialStudent;
+    if (initialType !== 'group_monthly' && isKnownStudent) return initialStudent;
+    return MANUAL_OPTION_VALUE;
+  });
+  const [manualName, setManualName] = useState<string>(() => {
+    if (!initialStudent) return '';
+    if (initialType === 'group_monthly' && isKnownGroup) return '';
+    if (initialType !== 'group_monthly' && isKnownStudent) return '';
+    return initialStudent;
+  });
+
   const [studentPhone, setStudentPhone] = useState(
     initialSession?.studentPhone || initialDraft?.studentPhone || ''
+  );
+  const [groupId, setGroupId] = useState<string | undefined>(
+    initialSession?.groupId || initialDraft?.groupId
   );
   const [date, setDate] = useState(
     initialSession
       ? normalizeSessionDateForInput(initialSession.date)
-      : initialDraft?.date || getTodayIso()
+      : initialDraft?.date || todayIso
   );
-  const [time, setTime] = useState(initialSession?.time || initialDraft?.time || '16:00 - 17:00');
+  const [time, setTime] = useState(
+    initialSession?.time || initialDraft?.time || COACH_TIME_SLOTS[5]
+  );
   const [durationMinutes, setDurationMinutes] = useState(
     initialSession?.durationMinutes || initialDraft?.durationMinutes || 60
   );
@@ -1501,21 +1694,98 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   const [groupNote, setGroupNote] = useState(
     initialSession?.groupNote || initialDraft?.groupNote || ''
   );
+  const [studentError, setStudentError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  const originalEditDate = initialSession
+    ? normalizeSessionDateForInput(initialSession.date)
+    : null;
+
+  const availableTimeSlots = useMemo(() => {
+    if (COACH_TIME_SLOTS.includes(time)) return COACH_TIME_SLOTS;
+    return [time, ...COACH_TIME_SLOTS];
+  }, [time]);
+
+  const effectiveStudentName =
+    selectedEntity === MANUAL_OPTION_VALUE ? manualName.trim() : selectedEntity.trim();
+
+  const handleTypeChange = (nextType: ClubCoachSession['type']) => {
+    setType(nextType);
+    setSelectedEntity('');
+    setManualName('');
+    setGroupId(undefined);
+    setStudentError(null);
+  };
+
+  const handleEntityChange = (value: string) => {
+    setSelectedEntity(value);
+    setStudentError(null);
+    if (value === '' || value === MANUAL_OPTION_VALUE) {
+      if (value === MANUAL_OPTION_VALUE) setGroupId(undefined);
+      return;
+    }
+    if (type === 'group_monthly') {
+      const grp = groups.find((g) => g.name === value);
+      if (grp) {
+        setGroupId(grp.id);
+        setCourtName(grp.courtName);
+        if (COACH_TIME_SLOTS.includes(grp.schedule)) {
+          setTime(grp.schedule);
+        }
+        setCoachId(grp.coachId);
+      }
+    } else {
+      const st = students.find((s) => s.name === value);
+      if (st) {
+        setStudentPhone(st.phone);
+      }
+    }
+  };
+
+  const handleDateChange = (nextDate: string) => {
+    setDate(nextDate);
+    if (nextDate && nextDate < todayIso && (mode === 'create' || nextDate !== originalEditDate)) {
+      setDateError('No se puede programar una clase en una fecha pasada.');
+    } else {
+      setDateError(null);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentName.trim()) return;
+    let hasError = false;
+
+    if (!effectiveStudentName) {
+      setStudentError(
+        type === 'group_monthly'
+          ? 'Selecciona un grupo o introduce el nombre manualmente.'
+          : 'Selecciona un alumno o introduce el nombre manualmente.'
+      );
+      hasError = true;
+    }
+
+    if (!date) {
+      setDateError('Selecciona una fecha para la clase.');
+      hasError = true;
+    } else if (date < todayIso && (mode === 'create' || date !== originalEditDate)) {
+      setDateError('No se puede programar una clase en una fecha pasada.');
+      hasError = true;
+    }
+
+    if (hasError) return;
+
     onSubmit({
+      coachId,
       type,
-      studentName: studentName.trim(),
+      studentName: effectiveStudentName,
       studentPhone: studentPhone.trim() || '+34 600 00 00 00',
       date,
-      time: time.trim() || '16:00 - 17:00',
+      time,
       durationMinutes,
       courtName,
       focusTopic: focusTopic.trim() || 'Tecnificación general y táctica en pista.',
       groupNote: groupNote.trim() || undefined,
-      groupId: initialSession?.groupId || initialDraft?.groupId,
+      groupId: type === 'group_monthly' ? groupId : undefined,
     });
   };
 
@@ -1536,7 +1806,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
         </h1>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Tipo y participantes</h2>
 
@@ -1551,7 +1821,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setType(item.id)}
+                  onClick={() => handleTypeChange(item.id)}
                   className={`min-h-[44px] px-3 rounded-full text-xs font-bold border transition text-center whitespace-nowrap cursor-pointer ${
                     type === item.id
                       ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
@@ -1564,20 +1834,94 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
             </div>
           </div>
 
+          {scope === 'director' && (
+            <div>
+              <label htmlFor="coach-form-monitor" className={ADMIN_FORM_LABEL_CLASS}>
+                Monitor asignado
+              </label>
+              <select
+                id="coach-form-monitor"
+                value={coachId}
+                onChange={(e) => setCoachId(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              >
+                {monitors.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} — {m.roleTitle}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
-            <label htmlFor="coach-form-student" className={ADMIN_FORM_LABEL_CLASS}>
-              Alumno o grupo
+            <label htmlFor="coach-form-student-select" className={ADMIN_FORM_LABEL_CLASS}>
+              {type === 'group_monthly' ? 'Grupo de escuela' : 'Alumno'}
             </label>
-            <input
-              id="coach-form-student"
-              required
-              type="text"
-              placeholder="Ej. Carlos Méndez o Grupo Iniciación"
-              value={studentName}
-              onChange={(e) => setStudentName(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            />
+            <select
+              id="coach-form-student-select"
+              value={selectedEntity}
+              aria-invalid={studentError ? 'true' : undefined}
+              onChange={(e) => handleEntityChange(e.target.value)}
+              className={`${ADMIN_INPUT_CLASS} ${
+                studentError ? 'border-red-500 dark:border-red-400 focus:ring-red-400' : ''
+              }`}
+            >
+              <option value="">
+                {type === 'group_monthly' ? 'Selecciona un grupo...' : 'Selecciona un alumno...'}
+              </option>
+              {type === 'group_monthly'
+                ? groups.map((g) => (
+                    <option key={g.id} value={g.name}>
+                      {g.name} ({g.currentStudents}/{g.maxStudents})
+                    </option>
+                  ))
+                : students.map((st) => (
+                    <option key={st.id} value={st.name}>
+                      {st.name} (Nivel {formatCoachLevel(st.level)})
+                    </option>
+                  ))}
+              <option value={MANUAL_OPTION_VALUE}>
+                {type === 'group_monthly'
+                  ? 'Otro grupo / escribir manualmente'
+                  : 'Otro alumno / escribir manualmente'}
+              </option>
+            </select>
           </div>
+
+          {selectedEntity === MANUAL_OPTION_VALUE && (
+            <div>
+              <label htmlFor="coach-form-student-manual" className={ADMIN_FORM_LABEL_CLASS}>
+                {type === 'group_monthly' ? 'Nombre del grupo' : 'Nombre del alumno o pareja'}
+              </label>
+              <input
+                id="coach-form-student-manual"
+                type="text"
+                placeholder={
+                  type === 'group_monthly'
+                    ? 'Ej. Tecnificación Sábados'
+                    : 'Ej. Nombre y apellidos'
+                }
+                value={manualName}
+                onChange={(e) => {
+                  setManualName(e.target.value);
+                  if (e.target.value.trim()) setStudentError(null);
+                }}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          )}
+
+          {studentError && (
+            <p
+              role="alert"
+              data-form-error="student"
+              className="text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-1.5"
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{studentError}</span>
+            </p>
+          )}
 
           <div>
             <label htmlFor="coach-form-phone" className={ADMIN_FORM_LABEL_CLASS}>
@@ -1605,26 +1949,42 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
               <input
                 id="coach-form-date"
                 type="date"
-                required
+                min={mode === 'create' ? todayIso : undefined}
+                aria-invalid={dateError ? 'true' : undefined}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className={ADMIN_INPUT_CLASS}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className={`${ADMIN_INPUT_CLASS} ${
+                  dateError ? 'border-red-500 dark:border-red-400 focus:ring-red-400' : ''
+                }`}
               />
+              {dateError && (
+                <p
+                  role="alert"
+                  data-form-error="date"
+                  className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-1.5"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{dateError}</span>
+                </p>
+              )}
             </div>
 
             <div>
               <label htmlFor="coach-form-time" className={ADMIN_FORM_LABEL_CLASS}>
                 Horario
               </label>
-              <input
+              <select
                 id="coach-form-time"
-                type="text"
-                required
-                placeholder="17:00 - 18:00"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
+              >
+                {availableTimeSlots.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -1709,3 +2069,491 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
     </section>
   );
 };
+
+/* ============================================================================
+   6. DETALLE DE NÓMINA (/profesor/nominas/:id)
+   ============================================================================ */
+
+interface CoachPayrollDetailProps {
+  payroll: CoachPayrollRecord;
+  clubName: string;
+  onCopySummary: (payroll: CoachPayrollRecord) => void;
+  onPrint: () => void;
+  onOpenRoute: (route: ClubCoachRoute) => void;
+  onSyncHeader: (next: CoachHeaderSyncPayload) => void;
+}
+
+export const CoachPayrollDetail: React.FC<CoachPayrollDetailProps> = ({
+  payroll,
+  clubName,
+  onCopySummary,
+  onPrint,
+  onOpenRoute,
+  onSyncHeader,
+}) => {
+  const totals = computePayrollTotals(payroll);
+  const isPaid = payroll.status === 'paid';
+
+  return (
+    <article
+      data-coach-detail="payroll"
+      className="max-w-3xl mx-auto space-y-4 sm:space-y-5 pb-6 animate-in fade-in duration-150 motion-reduce:animate-none"
+    >
+      <CoachDetailHeader
+        title={`Nómina ${payroll.periodLabel}`}
+        compactTitle={payroll.periodLabel}
+        initials={getInitials(payroll.coachName)}
+        fallbackIcon={Banknote}
+        onSyncHeader={onSyncHeader}
+        roleLine={
+          <>
+            <span>{payroll.coachName}</span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span className={isPaid ? 'text-[#3F6212] dark:text-[#B7F229]' : 'text-[#0B1A2D] dark:text-white'}>
+              {isPaid ? 'Pagada' : 'Pendiente de abono'}
+            </span>
+          </>
+        }
+        metaLine={
+          <span className="tabular-nums">
+            Ref. {payroll.reference} · Emitida {formatDateDdMmYyyy(payroll.issueDate)}
+          </span>
+        }
+        actions={[
+          {
+            id: 'copy-payroll',
+            label: 'Copiar resumen',
+            icon: Copy,
+            variant: 'primary',
+            onClick: () => onCopySummary(payroll),
+          },
+        ]}
+        menuItems={[
+          {
+            id: 'print',
+            label: 'Imprimir justificante',
+            icon: Printer,
+            onClick: onPrint,
+          },
+          {
+            id: 'back-list',
+            label: 'Ver todas las nóminas',
+            icon: Banknote,
+            dividerBefore: true,
+            onClick: () => onOpenRoute({ view: 'payrolls' }),
+          },
+        ]}
+      />
+
+      {/* Resumen marino con importe neto derivado */}
+      <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold text-slate-300">Neto a percibir</div>
+            <div
+              data-payroll-net="true"
+              className="text-[30px] leading-tight font-extrabold tabular-nums text-[#B7F229] mt-0.5"
+            >
+              {formatEur(totals.net)}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] font-semibold text-slate-300">Estado</div>
+            <div className="text-sm font-bold text-white mt-0.5">
+              {isPaid ? 'Abonada' : 'Pendiente'}
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-white/12 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div className="text-sm sm:text-base font-extrabold tabular-nums">
+              {formatEur(totals.gross)}
+            </div>
+            <div className="text-[11px] font-medium text-slate-300 mt-0.5">Total bruto</div>
+          </div>
+          <div className="border-x border-white/12">
+            <div className="text-sm sm:text-base font-extrabold tabular-nums text-slate-200">
+              -{formatEur(totals.deductions)}
+            </div>
+            <div className="text-[11px] font-medium text-slate-300 mt-0.5">Retenciones</div>
+          </div>
+          <div>
+            <div className="text-sm sm:text-base font-extrabold tabular-nums text-[#B7F229]">
+              {payroll.sessionsCount}
+            </div>
+            <div className="text-[11px] font-medium text-slate-300 mt-0.5">Clases</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Desglose de devengos y deducciones (cuadre exacto) */}
+      <section className={`${ADMIN_CARD_CLASS} rounded-[24px] p-5 space-y-4`}>
+        <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">Desglose de conceptos</h2>
+
+        <div className="space-y-2.5 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[#475569] dark:text-slate-300">Salario base fijo</span>
+            <span className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums">
+              {formatEur(payroll.baseSalary)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[#475569] dark:text-slate-300 tabular-nums">
+              Clases impartidas ({payroll.sessionsCount} × {formatEur(payroll.hourlyRate)})
+            </span>
+            <span className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums">
+              {formatEur(totals.classesAmount)}
+            </span>
+          </div>
+
+          {payroll.extraBonus > 0 && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[#475569] dark:text-slate-300">
+                {payroll.bonusConcept || 'Complemento variable'}
+              </span>
+              <span className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums">
+                {formatEur(payroll.extraBonus)}
+              </span>
+            </div>
+          )}
+
+          <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+            <span className="font-bold text-[#0B1A2D] dark:text-white">Total devengado (bruto)</span>
+            <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {formatEur(totals.gross)}
+            </span>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[#475569] dark:text-slate-300">Retención IRPF</span>
+            <span className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums">
+              -{formatEur(payroll.irpfRetention)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[#475569] dark:text-slate-300">Cotización Seguridad Social</span>
+            <span className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums">
+              -{formatEur(payroll.socialSecurity)}
+            </span>
+          </div>
+
+          <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
+            <span className="font-bold text-[#0B1A2D] dark:text-white">Total deducciones</span>
+            <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              -{formatEur(totals.deductions)}
+            </span>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t-2 border-[#0B1A2D]/15 dark:border-white/15 flex items-center justify-between gap-3">
+          <span className="text-base font-extrabold text-[#0B1A2D] dark:text-white">
+            Líquido a percibir (neto)
+          </span>
+          <span className="text-lg font-extrabold text-[#3F6212] dark:text-[#B7F229] tabular-nums">
+            {formatEur(totals.net)}
+          </span>
+        </div>
+      </section>
+
+      {/* Datos del pago */}
+      <section className={`${ADMIN_CARD_CLASS} rounded-[24px] p-5 space-y-3`}>
+        <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">Datos del abono</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">Club pagador</div>
+            <div className="font-semibold text-[#0B1A2D] dark:text-white mt-0.5">{clubName}</div>
+          </div>
+          <div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">Método de pago</div>
+            <div className="font-semibold text-[#0B1A2D] dark:text-white mt-0.5">
+              {payroll.paymentMethod}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">Cuenta bancaria</div>
+            <div className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+              {payroll.ibanMask}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-[#64748B] dark:text-slate-400">
+              {isPaid ? 'Fecha de pago' : 'Fecha de emisión'}
+            </div>
+            <div className="font-semibold text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
+              {formatDateDdMmYyyy(isPaid && payroll.paidDate ? payroll.paidDate : payroll.issueDate)}
+            </div>
+          </div>
+        </div>
+        {payroll.notes && (
+          <p className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
+            {payroll.notes}
+          </p>
+        )}
+      </section>
+    </article>
+  );
+};
+
+/* ============================================================================
+   7. MI PERFIL (/profesor/perfil)
+   ============================================================================ */
+
+interface CoachProfilePageProps {
+  profile: CoachProfileInfo;
+  clubName: string;
+  scope: CoachScope;
+  avatarUrl?: string | null;
+  onChangeScope: (scope: CoachScope) => void;
+  onSaveProfile: (next: CoachProfileInfo) => void;
+  onOpenRoute: (route: ClubCoachRoute) => void;
+  onSyncHeader: (next: CoachHeaderSyncPayload) => void;
+}
+
+export const CoachProfilePage: React.FC<CoachProfilePageProps> = ({
+  profile,
+  clubName,
+  scope,
+  avatarUrl,
+  onChangeScope,
+  onSaveProfile,
+  onOpenRoute,
+  onSyncHeader,
+}) => {
+  const [name, setName] = useState(profile.name);
+  const [phone, setPhone] = useState(profile.phone);
+  const [email, setEmail] = useState(profile.email);
+  const [specialty, setSpecialty] = useState(profile.specialty);
+  const [certification, setCertification] = useState(profile.certification);
+  const [bio, setBio] = useState(profile.bio);
+
+  useEffect(() => {
+    setName(profile.name);
+    setPhone(profile.phone);
+    setEmail(profile.email);
+    setSpecialty(profile.specialty);
+    setCertification(profile.certification);
+    setBio(profile.bio);
+  }, [profile]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSaveProfile({
+      name: name.trim() || profile.name,
+      phone: phone.trim(),
+      email: email.trim(),
+      specialty: specialty.trim(),
+      certification: certification.trim(),
+      bio: bio.trim(),
+    });
+  };
+
+  return (
+    <article
+      data-coach-detail="profile"
+      className="max-w-3xl mx-auto space-y-5 pb-8 animate-in fade-in duration-150 motion-reduce:animate-none"
+    >
+      <CoachDetailHeader
+        title={profile.name}
+        compactTitle={profile.name}
+        avatarUrl={avatarUrl || null}
+        initials={getInitials(profile.name)}
+        onSyncHeader={onSyncHeader}
+        roleLine={
+          <>
+            <span>{scope === 'director' ? 'Director de escuela' : 'Profesor del club'}</span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span>{clubName}</span>
+          </>
+        }
+        metaLine={
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Phone className="w-3.5 h-3.5 shrink-0" />
+              <span>{profile.phone}</span>
+            </span>
+            <span className="text-[#CBD5E1] dark:text-slate-600" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 break-all">
+              <Mail className="w-3.5 h-3.5 shrink-0" />
+              <span>{profile.email}</span>
+            </span>
+          </div>
+        }
+      />
+
+      {/* Alcance de la vista (Profesor / Director de escuela) */}
+      <section className={`${ADMIN_CARD_CLASS} rounded-[24px] p-5 space-y-3`}>
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">Alcance del panel</h2>
+            <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+              {scope === 'director'
+                ? 'Ves las clases, grupos, alumnos, horarios y nóminas de todos los monitores de la escuela.'
+                : 'Ves únicamente tus clases, grupos, alumnos, horarios y nóminas asignadas.'}
+            </p>
+          </div>
+        </div>
+        <div className={`${ADMIN_TABS_TRACK} w-full grid grid-cols-2`}>
+          <button
+            type="button"
+            onClick={() => onChangeScope('professor')}
+            className={`min-h-[40px] rounded-full text-xs flex items-center justify-center transition cursor-pointer ${
+              scope === 'professor' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+            }`}
+          >
+            Profesor
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeScope('director')}
+            className={`min-h-[40px] rounded-full text-xs flex items-center justify-center transition cursor-pointer ${
+              scope === 'director' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+            }`}
+          >
+            Director de escuela
+          </button>
+        </div>
+      </section>
+
+      {/* Accesos rápidos propios */}
+      <section className={ADMIN_DIVIDER_LIST_CLASS}>
+        <button
+          type="button"
+          onClick={() => onOpenRoute({ view: 'payrolls' })}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[60px]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+              <Banknote className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nóminas y pagos</div>
+              <div className="text-xs text-[#64748B] dark:text-slate-400">
+                Consulta recibos y desglose mensual
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenRoute({ view: 'availability' })}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[60px]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Horarios semanales</div>
+              <div className="text-xs text-[#64748B] dark:text-slate-400">
+                Edita franjas de mañana y tarde
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+        </button>
+      </section>
+
+      {/* Formulario maestro editable */}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos personales y profesionales</h2>
+
+          <div>
+            <label htmlFor="coach-profile-name" className={ADMIN_FORM_LABEL_CLASS}>
+              Nombre visible
+            </label>
+            <input
+              id="coach-profile-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="coach-profile-phone" className={ADMIN_FORM_LABEL_CLASS}>
+                Teléfono
+              </label>
+              <input
+                id="coach-profile-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="coach-profile-email" className={ADMIN_FORM_LABEL_CLASS}>
+                Correo electrónico
+              </label>
+              <input
+                id="coach-profile-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="coach-profile-specialty" className={ADMIN_FORM_LABEL_CLASS}>
+              Especialidad
+            </label>
+            <input
+              id="coach-profile-specialty"
+              type="text"
+              value={specialty}
+              onChange={(e) => setSpecialty(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="coach-profile-cert" className={ADMIN_FORM_LABEL_CLASS}>
+              Titulación
+            </label>
+            <input
+              id="coach-profile-cert"
+              type="text"
+              value={certification}
+              onChange={(e) => setCertification(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="coach-profile-bio" className={ADMIN_FORM_LABEL_CLASS}>
+              Presentación breve
+            </label>
+            <textarea
+              id="coach-profile-bio"
+              rows={3}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+        </section>
+
+        <div className="flex justify-end">
+          <button type="submit" className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}>
+            Guardar perfil
+          </button>
+        </div>
+      </form>
+    </article>
+  );
+};
+

@@ -1,8 +1,29 @@
 import { formatDateDdMmYyyy, getRelativeIsoDate, getTodayIso } from '../../lib/format';
 import type { CustomerItem, OpenMatch } from '../../types/database';
 
+export type CoachScope = 'professor' | 'director';
+
+export interface CoachMonitor {
+  id: string;
+  name: string;
+  roleTitle: string;
+  specialty: string;
+  phone: string;
+  email: string;
+}
+
+export interface CoachProfileInfo {
+  name: string;
+  phone: string;
+  email: string;
+  specialty: string;
+  certification: string;
+  bio: string;
+}
+
 export interface ClubCoachSession {
   id: string;
+  coachId: string;
   type: 'individual' | 'pair' | 'group_monthly';
   studentName: string;
   studentPhone: string;
@@ -18,6 +39,7 @@ export interface ClubCoachSession {
 
 export interface ClubCoachStudent {
   id: string;
+  coachIds: string[];
   name: string;
   level: number;
   sessionsCount: number;
@@ -30,6 +52,7 @@ export interface ClubCoachStudent {
 
 export interface AssignedSchoolGroup {
   id: string;
+  coachId: string;
   name: string;
   type: 'course_monthly' | 'single_class';
   durationLabel: string;
@@ -45,8 +68,73 @@ export interface AssignedSchoolGroup {
 
 export interface CoachScheduleDay {
   day: string;
-  hours: string;
   active: boolean;
+  morningStart: string;
+  morningEnd: string;
+  afternoonEnabled: boolean;
+  afternoonStart: string;
+  afternoonEnd: string;
+  hours: string;
+}
+
+export interface CoachPayrollRecord {
+  id: string;
+  coachId: string;
+  coachName: string;
+  periodLabel: string;
+  periodSortKey: string;
+  issueDate: string;
+  paidDate?: string;
+  status: 'paid' | 'pending';
+  paymentMethod: string;
+  ibanMask: string;
+  reference: string;
+  baseSalary: number;
+  sessionsCount: number;
+  hourlyRate: number;
+  extraBonus: number;
+  bonusConcept?: string;
+  irpfRetention: number;
+  socialSecurity: number;
+  notes?: string;
+}
+
+export interface ComputedPayrollTotals {
+  classesAmount: number;
+  gross: number;
+  deductions: number;
+  net: number;
+}
+
+export function roundCurrency(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function computePayrollTotals(record: CoachPayrollRecord): ComputedPayrollTotals {
+  const classesAmount = roundCurrency(record.sessionsCount * record.hourlyRate);
+  const gross = roundCurrency(record.baseSalary + classesAmount + record.extraBonus);
+  const deductions = roundCurrency(record.irpfRetention + record.socialSecurity);
+  const net = roundCurrency(gross - deductions);
+  return { classesAmount, gross, deductions, net };
+}
+
+export function formatEur(amount: number): string {
+  const fixed = roundCurrency(amount).toFixed(2);
+  const isNeg = fixed.startsWith('-');
+  const abs = isNeg ? fixed.slice(1) : fixed;
+  const [intPart, decPart] = abs.split('.');
+  const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${isNeg ? '-' : ''}${groupedInt},${decPart} €`;
+}
+
+export function formatScheduleHoursSummary(day: Pick<
+  CoachScheduleDay,
+  'active' | 'morningStart' | 'morningEnd' | 'afternoonEnabled' | 'afternoonStart' | 'afternoonEnd'
+>): string {
+  if (!day.active) return 'Descanso / No disponible';
+  const morning = `${day.morningStart} - ${day.morningEnd}`;
+  if (!day.afternoonEnabled) return morning;
+  return `${morning} · ${day.afternoonStart} - ${day.afternoonEnd}`;
 }
 
 export type ClubCoachRoute =
@@ -61,9 +149,19 @@ export type ClubCoachRoute =
   | { view: 'student_detail'; id: string }
   | { view: 'matches' }
   | { view: 'match_detail'; id: string }
-  | { view: 'availability' };
+  | { view: 'payrolls' }
+  | { view: 'payroll_detail'; id: string }
+  | { view: 'availability' }
+  | { view: 'profile' };
 
-export type ClubCoachNavTab = 'home' | 'agenda' | 'groups' | 'students' | 'matches' | 'availability';
+export type ClubCoachNavTab =
+  | 'home'
+  | 'agenda'
+  | 'groups'
+  | 'students'
+  | 'matches'
+  | 'payrolls'
+  | 'availability';
 
 export const COACH_LIST_SUBPATHS: Record<ClubCoachNavTab, string> = {
   home: '',
@@ -71,6 +169,7 @@ export const COACH_LIST_SUBPATHS: Record<ClubCoachNavTab, string> = {
   groups: '/grupos',
   students: '/alumnos',
   matches: '/partidas',
+  payrolls: '/nominas',
   availability: '/horarios',
 };
 
@@ -86,7 +185,10 @@ export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   student_detail: 'Ficha de alumno',
   matches: 'Partidas',
   match_detail: 'Detalle de partida',
+  payrolls: 'Nóminas y pagos',
+  payroll_detail: 'Detalle de nómina',
   availability: 'Horarios',
+  profile: 'Mi perfil',
 };
 
 export const RESTRICTED_CLUB_COACH_SEGMENTS = [
@@ -106,9 +208,61 @@ export const RESTRICTED_CLUB_COACH_SEGMENTS = [
   'editor-web',
 ];
 
+export const DEFAULT_COACH_ID = 'coach-laura';
+
+export const INITIAL_COACH_MONITORS: CoachMonitor[] = [
+  {
+    id: 'coach-laura',
+    name: 'Laura Senra',
+    roleTitle: 'Entrenadora principal',
+    specialty: 'Competición y menores',
+    phone: '+34 610 44 22 18',
+    email: 'laura.senra@setmio.app',
+  },
+  {
+    id: 'coach-diego',
+    name: 'Diego Ferreiro',
+    roleTitle: 'Monitor de escuela',
+    specialty: 'Iniciación y adultos',
+    phone: '+34 620 88 15 42',
+    email: 'diego.ferreiro@setmio.app',
+  },
+  {
+    id: 'coach-alba',
+    name: 'Alba Vázquez',
+    roleTitle: 'Monitora de tecnificación',
+    specialty: 'Táctica de paredes y volea',
+    phone: '+34 633 71 90 25',
+    email: 'alba.vazquez@setmio.app',
+  },
+];
+
+export const INITIAL_COACH_PROFILE: CoachProfileInfo = {
+  name: 'Laura Senra',
+  phone: '+34 610 44 22 18',
+  email: 'laura.senra@setmio.app',
+  specialty: 'Competición, menores y táctica de pared',
+  certification: 'Entrenadora Nacional FEP Nivel II',
+  bio: 'Responsable de grupos de perfeccionamiento y preparación física en pista dentro de la escuela del club.',
+};
+
+export const COACH_TIME_SLOTS = [
+  '09:00 - 10:00',
+  '10:00 - 11:00',
+  '11:00 - 12:00',
+  '12:00 - 13:00',
+  '16:00 - 17:00',
+  '17:00 - 18:00',
+  '18:00 - 19:00',
+  '18:30 - 19:30',
+  '19:30 - 20:30',
+  '20:30 - 21:30',
+];
+
 export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   {
     id: 'cc-1',
+    coachId: 'coach-laura',
     type: 'individual',
     studentName: 'Carlos Méndez',
     studentPhone: '+34 644 55 66 77',
@@ -122,6 +276,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   },
   {
     id: 'cc-2',
+    coachId: 'coach-laura',
     type: 'pair',
     studentName: 'Brais Quintana & Marcos Seijo',
     studentPhone: '+34 622 11 00 99',
@@ -135,6 +290,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   },
   {
     id: 'cc-3',
+    coachId: 'coach-laura',
     type: 'group_monthly',
     studentName: 'Perfeccionamiento y Táctica de Paredes',
     studentPhone: '+34 600 00 00 00',
@@ -149,6 +305,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   },
   {
     id: 'cc-4',
+    coachId: 'coach-laura',
     type: 'individual',
     studentName: 'Lucía Casal',
     studentPhone: '+34 688 22 33 44',
@@ -161,6 +318,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   },
   {
     id: 'cc-past-1',
+    coachId: 'coach-laura',
     type: 'group_monthly',
     studentName: 'Curso Iniciación Mañanas',
     studentPhone: '+34 600 00 00 00',
@@ -174,6 +332,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   },
   {
     id: 'cc-past-2',
+    coachId: 'coach-laura',
     type: 'individual',
     studentName: 'Carlos Méndez',
     studentPhone: '+34 644 55 66 77',
@@ -185,11 +344,69 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     focusTopic: 'Lectura de salida de doble pared lateral.',
     groupNote: 'Clase completada con excelente ritmo de piernas.',
   },
+  // Sesiones de otros monitores (visibles en modo Director de escuela)
+  {
+    id: 'cc-diego-1',
+    coachId: 'coach-diego',
+    type: 'group_monthly',
+    studentName: 'Iniciación Adultos Tarde',
+    studentPhone: '+34 620 88 15 42',
+    courtName: 'Pista 3 — Panorámica Pro',
+    date: 'Hoy',
+    time: '19:30 - 20:30',
+    durationMinutes: 60,
+    status: 'confirmed',
+    focusTopic: 'Control de derecha y globo profundo desde fondo de pista.',
+    groupId: 'grp-diego-1',
+  },
+  {
+    id: 'cc-diego-2',
+    coachId: 'coach-diego',
+    type: 'individual',
+    studentName: 'Sofía Pardo',
+    studentPhone: '+34 655 31 44 10',
+    courtName: 'Pista 7 — Individual 1 vs 1',
+    date: getRelativeIsoDate(-1),
+    time: '16:00 - 17:00',
+    durationMinutes: 60,
+    status: 'completed',
+    focusTopic: 'Empuñadura continental y devolución de saque.',
+    groupNote: 'Muy buena consistencia en el último juego de control.',
+  },
+  {
+    id: 'cc-alba-1',
+    coachId: 'coach-alba',
+    type: 'pair',
+    studentName: 'Noelia Rivas & Hugo Castro',
+    studentPhone: '+34 677 12 34 56',
+    courtName: 'Pista 1 — A Grela WPT',
+    date: 'Mañana',
+    time: '18:00 - 19:00',
+    durationMinutes: 60,
+    status: 'confirmed',
+    focusTopic: 'Volea bloqueada y transición defensiva tras chiquita.',
+  },
+  {
+    id: 'cc-alba-2',
+    coachId: 'coach-alba',
+    type: 'group_monthly',
+    studentName: 'Tecnificación Femenina 3,5+',
+    studentPhone: '+34 633 71 90 25',
+    courtName: 'Pista 2 — Panorámica Pro',
+    date: getRelativeIsoDate(-3),
+    time: '18:30 - 19:30',
+    durationMinutes: 60,
+    status: 'completed',
+    focusTopic: 'Víbora al pico de cristal y cierre en paralelo.',
+    groupNote: 'Asistencia completa · Subir intensidad en bloqueos la próxima sesión.',
+    groupId: 'grp-alba-1',
+  },
 ];
 
 export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
   {
     id: 'st-1',
+    coachIds: ['coach-laura'],
     name: 'Carlos Méndez',
     level: 3.85,
     sessionsCount: 12,
@@ -201,6 +418,7 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
   },
   {
     id: 'st-2',
+    coachIds: ['coach-laura'],
     name: 'Brais Quintana',
     level: 3.6,
     sessionsCount: 8,
@@ -212,6 +430,7 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
   },
   {
     id: 'st-3',
+    coachIds: ['coach-laura'],
     name: 'Lucía Casal',
     level: 2.9,
     sessionsCount: 6,
@@ -223,6 +442,7 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
   },
   {
     id: 'st-4',
+    coachIds: ['coach-laura'],
     name: 'Marcos Seijo',
     level: 3.9,
     sessionsCount: 15,
@@ -232,11 +452,48 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
     email: 'marcos.seijo@setmio.app',
     notes: 'Remate por 3 metros potente. Ajustando selección de tiro en defensa.',
   },
+  {
+    id: 'st-5',
+    coachIds: ['coach-diego'],
+    name: 'Sofía Pardo',
+    level: 2.45,
+    sessionsCount: 5,
+    hand: 'Diestra',
+    position: 'Drive',
+    phone: '+34 655 31 44 10',
+    email: 'sofia.pardo@setmio.app',
+    notes: 'Iniciación rápida. Reforzar orientación de hombros en globo defensivo.',
+  },
+  {
+    id: 'st-6',
+    coachIds: ['coach-alba'],
+    name: 'Noelia Rivas',
+    level: 3.55,
+    sessionsCount: 9,
+    hand: 'Diestra',
+    position: 'Revés',
+    phone: '+34 677 12 34 56',
+    email: 'noelia.rivas@setmio.app',
+    notes: 'Muy agresiva al resto. Trabajar lectura de bajada cruzada.',
+  },
+  {
+    id: 'st-7',
+    coachIds: ['coach-alba'],
+    name: 'Hugo Castro',
+    level: 3.4,
+    sessionsCount: 7,
+    hand: 'Diestro',
+    position: 'Drive',
+    phone: '+34 666 45 21 89',
+    email: 'hugo.castro@setmio.app',
+    notes: 'Buena defensa de fondo. Ajustar altura de la volea de bloqueo.',
+  },
 ];
 
 export const INITIAL_ASSIGNED_SCHOOL_GROUPS: AssignedSchoolGroup[] = [
   {
     id: 'grp-2',
+    coachId: 'coach-laura',
     name: 'Perfeccionamiento y Táctica de Paredes',
     type: 'course_monthly',
     durationLabel: 'Mensual · 8 clases',
@@ -251,6 +508,7 @@ export const INITIAL_ASSIGNED_SCHOOL_GROUPS: AssignedSchoolGroup[] = [
   },
   {
     id: 'grp-5',
+    coachId: 'coach-laura',
     name: 'Masterclass de Víbora y Remate por 3',
     type: 'single_class',
     durationLabel: 'Clase suelta · 90 min',
@@ -262,16 +520,229 @@ export const INITIAL_ASSIGNED_SCHOOL_GROUPS: AssignedSchoolGroup[] = [
     maxStudents: 4,
     students: ['Roberto Loureiro', 'Antón Ferreiro', 'Patricia Seoane'],
   },
+  {
+    id: 'grp-diego-1',
+    coachId: 'coach-diego',
+    name: 'Iniciación Adultos Tarde',
+    type: 'course_monthly',
+    durationLabel: 'Mensual · 8 clases',
+    levelCategory: 'Nivel 1,50 - 2,50',
+    days: ['Martes', 'Jueves'],
+    schedule: '19:30 - 20:30',
+    courtName: 'Pista 3 — Panorámica Pro',
+    currentStudents: 4,
+    maxStudents: 4,
+    students: ['Sofía Pardo', 'Manuel Torres', 'Iria Gómez', 'Adrián López'],
+    lastNote: 'Grupo completo y muy participativo. Avanzan bien con la pared de fondo.',
+  },
+  {
+    id: 'grp-alba-1',
+    coachId: 'coach-alba',
+    name: 'Tecnificación Femenina 3,5+',
+    type: 'course_monthly',
+    durationLabel: 'Mensual · 8 clases',
+    levelCategory: 'Nivel 3,50 - 4,25',
+    days: ['Lunes', 'Miércoles'],
+    schedule: '18:30 - 19:30',
+    courtName: 'Pista 2 — Panorámica Pro',
+    currentStudents: 3,
+    maxStudents: 4,
+    students: ['Noelia Rivas', 'Clara Domínguez', 'Marta Seoane'],
+    lastNote: 'Gran evolución en el bloqueo de volea y juego paralelo.',
+  },
 ];
 
+function buildDay(
+  day: string,
+  active: boolean,
+  morningStart: string,
+  morningEnd: string,
+  afternoonEnabled: boolean,
+  afternoonStart: string,
+  afternoonEnd: string
+): CoachScheduleDay {
+  const base: CoachScheduleDay = {
+    day,
+    active,
+    morningStart,
+    morningEnd,
+    afternoonEnabled,
+    afternoonStart,
+    afternoonEnd,
+    hours: '',
+  };
+  base.hours = formatScheduleHoursSummary(base);
+  return base;
+}
+
 export const INITIAL_WEEKLY_SCHEDULE: CoachScheduleDay[] = [
-  { day: 'Lunes', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Martes', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Miércoles', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Jueves', hours: '09:00 - 13:00 · 16:30 - 21:30', active: true },
-  { day: 'Viernes', hours: '09:00 - 14:00 · 16:00 - 20:00', active: true },
-  { day: 'Sábado', hours: '09:30 - 14:00 · Clinics intensivos', active: true },
-  { day: 'Domingo', hours: 'Descanso / Competición', active: false },
+  buildDay('Lunes', true, '09:00', '13:00', true, '16:30', '21:30'),
+  buildDay('Martes', true, '09:00', '13:00', true, '16:30', '21:30'),
+  buildDay('Miércoles', true, '09:00', '13:00', true, '16:30', '21:30'),
+  buildDay('Jueves', true, '09:00', '13:00', true, '16:30', '21:30'),
+  buildDay('Viernes', true, '09:00', '14:00', true, '16:00', '20:00'),
+  buildDay('Sábado', true, '09:30', '14:00', false, '16:00', '19:00'),
+  buildDay('Domingo', false, '10:00', '13:30', false, '16:00', '19:00'),
+];
+
+export const INITIAL_SCHEDULES_BY_COACH: Record<string, CoachScheduleDay[]> = {
+  'coach-laura': INITIAL_WEEKLY_SCHEDULE,
+  'coach-diego': [
+    buildDay('Lunes', false, '10:00', '13:00', false, '17:00', '21:00'),
+    buildDay('Martes', true, '10:00', '13:00', true, '17:00', '21:00'),
+    buildDay('Miércoles', true, '10:00', '13:00', true, '17:00', '21:00'),
+    buildDay('Jueves', true, '10:00', '13:00', true, '17:00', '21:00'),
+    buildDay('Viernes', true, '10:00', '14:00', true, '16:30', '20:30'),
+    buildDay('Sábado', true, '09:30', '13:30', false, '16:00', '19:00'),
+    buildDay('Domingo', false, '10:00', '13:00', false, '16:00', '19:00'),
+  ],
+  'coach-alba': [
+    buildDay('Lunes', true, '09:30', '13:00', true, '16:30', '20:30'),
+    buildDay('Martes', true, '09:30', '13:00', false, '16:30', '20:30'),
+    buildDay('Miércoles', true, '09:30', '13:00', true, '16:30', '20:30'),
+    buildDay('Jueves', true, '09:30', '13:00', true, '17:00', '21:00'),
+    buildDay('Viernes', true, '09:30', '13:30', false, '16:00', '19:30'),
+    buildDay('Sábado', false, '10:00', '13:30', false, '16:00', '19:00'),
+    buildDay('Domingo', false, '10:00', '13:30', false, '16:00', '19:00'),
+  ],
+};
+
+export const INITIAL_COACH_PAYROLLS: CoachPayrollRecord[] = [
+  {
+    id: 'nom-laura-2026-12',
+    coachId: 'coach-laura',
+    coachName: 'Laura Senra',
+    periodLabel: 'Diciembre 2026',
+    periodSortKey: '2026-12',
+    issueDate: '2026-12-23',
+    status: 'pending',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES48 ···· ···· ···· 4821',
+    reference: 'NOM-2026-12-LS',
+    baseSalary: 1150,
+    sessionsCount: 38,
+    hourlyRate: 18,
+    extraBonus: 120,
+    bonusConcept: 'Coordinación de tecnificación',
+    irpfRetention: 234.48,
+    socialSecurity: 124.16,
+    notes: 'Liquidación prevista antes del día 31 de diciembre.',
+  },
+  {
+    id: 'nom-laura-2026-11',
+    coachId: 'coach-laura',
+    coachName: 'Laura Senra',
+    periodLabel: 'Noviembre 2026',
+    periodSortKey: '2026-11',
+    issueDate: '2026-11-28',
+    paidDate: '2026-11-30',
+    status: 'paid',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES48 ···· ···· ···· 4821',
+    reference: 'NOM-2026-11-LS',
+    baseSalary: 1150,
+    sessionsCount: 42,
+    hourlyRate: 18,
+    extraBonus: 90,
+    bonusConcept: 'Plus asistencia grupos completos',
+    irpfRetention: 239.52,
+    socialSecurity: 126.85,
+  },
+  {
+    id: 'nom-laura-2026-10',
+    coachId: 'coach-laura',
+    coachName: 'Laura Senra',
+    periodLabel: 'Octubre 2026',
+    periodSortKey: '2026-10',
+    issueDate: '2026-10-29',
+    paidDate: '2026-10-31',
+    status: 'paid',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES48 ···· ···· ···· 4821',
+    reference: 'NOM-2026-10-LS',
+    baseSalary: 1150,
+    sessionsCount: 36,
+    hourlyRate: 18,
+    extraBonus: 0,
+    irpfRetention: 215.76,
+    socialSecurity: 114.26,
+  },
+  {
+    id: 'nom-diego-2026-12',
+    coachId: 'coach-diego',
+    coachName: 'Diego Ferreiro',
+    periodLabel: 'Diciembre 2026',
+    periodSortKey: '2026-12',
+    issueDate: '2026-12-23',
+    status: 'pending',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES71 ···· ···· ···· 9104',
+    reference: 'NOM-2026-12-DF',
+    baseSalary: 950,
+    sessionsCount: 28,
+    hourlyRate: 16,
+    extraBonus: 60,
+    bonusConcept: 'Clinic iniciación sábado',
+    irpfRetention: 174.96,
+    socialSecurity: 92.66,
+  },
+  {
+    id: 'nom-diego-2026-11',
+    coachId: 'coach-diego',
+    coachName: 'Diego Ferreiro',
+    periodLabel: 'Noviembre 2026',
+    periodSortKey: '2026-11',
+    issueDate: '2026-11-28',
+    paidDate: '2026-11-30',
+    status: 'paid',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES71 ···· ···· ···· 9104',
+    reference: 'NOM-2026-11-DF',
+    baseSalary: 950,
+    sessionsCount: 31,
+    hourlyRate: 16,
+    extraBonus: 0,
+    irpfRetention: 173.52,
+    socialSecurity: 91.9,
+  },
+  {
+    id: 'nom-alba-2026-12',
+    coachId: 'coach-alba',
+    coachName: 'Alba Vázquez',
+    periodLabel: 'Diciembre 2026',
+    periodSortKey: '2026-12',
+    issueDate: '2026-12-23',
+    status: 'pending',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES29 ···· ···· ···· 3317',
+    reference: 'NOM-2026-12-AV',
+    baseSalary: 980,
+    sessionsCount: 26,
+    hourlyRate: 17,
+    extraBonus: 80,
+    bonusConcept: 'Jornada de tecnificación femenina',
+    irpfRetention: 180.24,
+    socialSecurity: 95.46,
+  },
+  {
+    id: 'nom-alba-2026-11',
+    coachId: 'coach-alba',
+    coachName: 'Alba Vázquez',
+    periodLabel: 'Noviembre 2026',
+    periodSortKey: '2026-11',
+    issueDate: '2026-11-28',
+    paidDate: '2026-11-30',
+    status: 'paid',
+    paymentMethod: 'Transferencia bancaria SEPA',
+    ibanMask: 'ES29 ···· ···· ···· 3317',
+    reference: 'NOM-2026-11-AV',
+    baseSalary: 980,
+    sessionsCount: 24,
+    hourlyRate: 17,
+    extraBonus: 0,
+    irpfRetention: 166.56,
+    socialSecurity: 88.21,
+  },
 ];
 
 export const CLUB_COACH_COURTS = [
@@ -281,6 +752,10 @@ export const CLUB_COACH_COURTS = [
   'Pista 1 — A Grela WPT',
   'Pista 7 — Individual 1 vs 1',
 ];
+
+export function getMonitorNameById(coachId: string, monitors: CoachMonitor[] = INITIAL_COACH_MONITORS): string {
+  return monitors.find((m) => m.id === coachId)?.name || 'Laura Senra';
+}
 
 export function formatCoachLevel(lvl: number): string {
   return lvl.toFixed(2).replace('.', ',');
@@ -309,18 +784,6 @@ export function isSessionToday(dateStr: string): boolean {
   return false;
 }
 
-export function sessionSortKey(session: ClubCoachSession): string {
-  const todayIso = getTodayIso();
-  const clean = session.date.trim().toLowerCase();
-  let iso = todayIso;
-  if (clean === 'hoy') iso = todayIso;
-  else if (clean === 'mañana' || clean === 'manana') iso = getRelativeIsoDate(1);
-  else if (clean === 'ayer') iso = getRelativeIsoDate(-1);
-  else if (/^\d{4}-\d{2}-\d{2}/.test(session.date)) iso = session.date.slice(0, 10);
-  const startHm = (session.time.match(/(\d{1,2}:\d{2})/) || [])[1] || '00:00';
-  return `${iso}T${startHm.padStart(5, '0')}`;
-}
-
 export function normalizeSessionDateForInput(dateStr: string): string {
   const clean = dateStr.trim().toLowerCase();
   if (clean === 'hoy') return getTodayIso();
@@ -328,6 +791,16 @@ export function normalizeSessionDateForInput(dateStr: string): string {
   if (clean === 'ayer') return getRelativeIsoDate(-1);
   if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.slice(0, 10);
   return getTodayIso();
+}
+
+export function isSessionFutureDay(dateStr: string): boolean {
+  return normalizeSessionDateForInput(dateStr) > getTodayIso();
+}
+
+export function sessionSortKey(session: ClubCoachSession): string {
+  const iso = normalizeSessionDateForInput(session.date);
+  const startHm = (session.time.match(/(\d{1,2}:\d{2})/) || [])[1] || '00:00';
+  return `${iso}T${startHm.padStart(5, '0')}`;
 }
 
 export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): string {
@@ -354,8 +827,14 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
       return `${basePath}/partidas`;
     case 'match_detail':
       return `${basePath}/partidas/${encodeURIComponent(route.id)}`;
+    case 'payrolls':
+      return `${basePath}/nominas`;
+    case 'payroll_detail':
+      return `${basePath}/nominas/${encodeURIComponent(route.id)}`;
     case 'availability':
       return `${basePath}/horarios`;
+    case 'profile':
+      return `${basePath}/perfil`;
   }
 }
 
@@ -390,8 +869,15 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
     if (!seg1) return { view: 'matches' };
     return { view: 'match_detail', id: seg1 };
   }
+  if (seg0 === 'nominas') {
+    if (!seg1) return { view: 'payrolls' };
+    return { view: 'payroll_detail', id: seg1 };
+  }
   if (seg0 === 'horarios') {
     return { view: 'availability' };
+  }
+  if (seg0 === 'perfil') {
+    return { view: 'profile' };
   }
   return { view: 'home' };
 }
@@ -399,6 +885,7 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
 export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab {
   switch (route.view) {
     case 'home':
+    case 'profile':
       return 'home';
     case 'agenda':
     case 'new_session':
@@ -414,6 +901,9 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
     case 'matches':
     case 'match_detail':
       return 'matches';
+    case 'payrolls':
+    case 'payroll_detail':
+      return 'payrolls';
     case 'availability':
       return 'availability';
   }
@@ -446,6 +936,7 @@ export function resolveStudentByNameOrId(
     const rawPos = (cust.position || '').toLowerCase();
     return {
       id: cust.id,
+      coachIds: [DEFAULT_COACH_ID],
       name: cust.name,
       level: typeof cust.level === 'number' ? cust.level : 3.5,
       sessionsCount: 0,
@@ -488,6 +979,7 @@ export function resolveAnyCoachStudent(
     if (foundName) {
       return {
         id: slugifyStudentKey(foundName),
+        coachIds: [g.coachId || DEFAULT_COACH_ID],
         name: foundName,
         level: 3.5,
         sessionsCount: 1,
@@ -508,6 +1000,7 @@ export function resolveAnyCoachStudent(
     if (pl) {
       return {
         id: pl.id || slugifyStudentKey(pl.name),
+        coachIds: [DEFAULT_COACH_ID],
         name: pl.name,
         level: typeof pl.level === 'number' ? pl.level : 3.5,
         sessionsCount: 0,
@@ -521,32 +1014,103 @@ export function resolveAnyCoachStudent(
   return null;
 }
 
-const STORAGE_KEY = 'setmio_club_coach_state_v1';
+const STORAGE_KEY = 'setmio_club_coach_state_v2';
 
 export interface PersistedClubCoachState {
+  scope: CoachScope;
   sessions: ClubCoachSession[];
   groups: AssignedSchoolGroup[];
   students: ClubCoachStudent[];
-  schedule: CoachScheduleDay[];
+  payrolls: CoachPayrollRecord[];
+  schedulesByCoach: Record<string, CoachScheduleDay[]>;
+  profile: CoachProfileInfo;
+}
+
+function normalizeScheduleList(raw: unknown, fallback: CoachScheduleDay[]): CoachScheduleDay[] {
+  if (!Array.isArray(raw) || raw.length === 0) return fallback;
+  return raw.map((item, idx) => {
+    const def = fallback[idx] || fallback[0];
+    const obj = item as Partial<CoachScheduleDay>;
+    const normalized: CoachScheduleDay = {
+      day: typeof obj.day === 'string' && obj.day ? obj.day : def.day,
+      active: typeof obj.active === 'boolean' ? obj.active : def.active,
+      morningStart: typeof obj.morningStart === 'string' && /^\d{2}:\d{2}$/.test(obj.morningStart) ? obj.morningStart : def.morningStart,
+      morningEnd: typeof obj.morningEnd === 'string' && /^\d{2}:\d{2}$/.test(obj.morningEnd) ? obj.morningEnd : def.morningEnd,
+      afternoonEnabled: typeof obj.afternoonEnabled === 'boolean' ? obj.afternoonEnabled : def.afternoonEnabled,
+      afternoonStart: typeof obj.afternoonStart === 'string' && /^\d{2}:\d{2}$/.test(obj.afternoonStart) ? obj.afternoonStart : def.afternoonStart,
+      afternoonEnd: typeof obj.afternoonEnd === 'string' && /^\d{2}:\d{2}$/.test(obj.afternoonEnd) ? obj.afternoonEnd : def.afternoonEnd,
+      hours: '',
+    };
+    normalized.hours = formatScheduleHoursSummary(normalized);
+    return normalized;
+  });
 }
 
 export function loadPersistedCoachState(): PersistedClubCoachState {
   const fallback: PersistedClubCoachState = {
+    scope: 'professor',
     sessions: INITIAL_CLUB_SESSIONS,
     groups: INITIAL_ASSIGNED_SCHOOL_GROUPS,
     students: INITIAL_CLUB_STUDENTS,
-    schedule: INITIAL_WEEKLY_SCHEDULE,
+    payrolls: INITIAL_COACH_PAYROLLS,
+    schedulesByCoach: INITIAL_SCHEDULES_BY_COACH,
+    profile: INITIAL_COACH_PROFILE,
   };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PersistedClubCoachState>;
+
+    const sessions: ClubCoachSession[] =
+      Array.isArray(parsed.sessions) && parsed.sessions.length > 0
+        ? parsed.sessions.map((s) => ({ ...s, coachId: s.coachId || DEFAULT_COACH_ID }))
+        : fallback.sessions;
+
+    const groups: AssignedSchoolGroup[] =
+      Array.isArray(parsed.groups) && parsed.groups.length > 0
+        ? parsed.groups.map((g) => ({ ...g, coachId: g.coachId || DEFAULT_COACH_ID }))
+        : fallback.groups;
+
+    const students: ClubCoachStudent[] =
+      Array.isArray(parsed.students) && parsed.students.length > 0
+        ? parsed.students.map((st) => ({
+            ...st,
+            coachIds: Array.isArray(st.coachIds) && st.coachIds.length > 0 ? st.coachIds : [DEFAULT_COACH_ID],
+          }))
+        : fallback.students;
+
+    const payrolls: CoachPayrollRecord[] =
+      Array.isArray(parsed.payrolls) && parsed.payrolls.length > 0
+        ? parsed.payrolls
+        : fallback.payrolls;
+
+    const schedulesByCoach: Record<string, CoachScheduleDay[]> = {
+      ...INITIAL_SCHEDULES_BY_COACH,
+    };
+    if (parsed.schedulesByCoach && typeof parsed.schedulesByCoach === 'object') {
+      for (const monitor of INITIAL_COACH_MONITORS) {
+        if (parsed.schedulesByCoach[monitor.id]) {
+          schedulesByCoach[monitor.id] = normalizeScheduleList(
+            parsed.schedulesByCoach[monitor.id],
+            INITIAL_SCHEDULES_BY_COACH[monitor.id] || INITIAL_WEEKLY_SCHEDULE
+          );
+        }
+      }
+    }
+
+    const profile: CoachProfileInfo = parsed.profile
+      ? { ...INITIAL_COACH_PROFILE, ...parsed.profile }
+      : INITIAL_COACH_PROFILE;
+
     return {
-      sessions: Array.isArray(parsed.sessions) && parsed.sessions.length > 0 ? parsed.sessions : fallback.sessions,
-      groups: Array.isArray(parsed.groups) && parsed.groups.length > 0 ? parsed.groups : fallback.groups,
-      students: Array.isArray(parsed.students) && parsed.students.length > 0 ? parsed.students : fallback.students,
-      schedule: Array.isArray(parsed.schedule) && parsed.schedule.length > 0 ? parsed.schedule : fallback.schedule,
+      scope: parsed.scope === 'director' ? 'director' : 'professor',
+      sessions,
+      groups,
+      students,
+      payrolls,
+      schedulesByCoach,
+      profile,
     };
   } catch {
     return fallback;
