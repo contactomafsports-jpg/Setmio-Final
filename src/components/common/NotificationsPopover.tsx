@@ -52,12 +52,16 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   );
   const isClubStaffCoach = variant === 'coach' && currentTenant.type === 'PADEL_CLUB';
   const isIndependentCoach = variant === 'coach' && currentTenant.type === 'COACH';
-  const useAdminChromeSize = variant === 'admin' || isClubStaffCoach || isIndependentCoach;
+  const isProAthlete = variant === 'coach' && currentTenant.type === 'PRO_PLAYER';
+  const isOrganizer = variant === 'coach' && currentTenant.type === 'TOURNAMENT_ORGANIZER';
+  const useAdminChromeSize = variant === 'admin' || isClubStaffCoach || isIndependentCoach || isProAthlete || isOrganizer;
   const useModernChrome = useAdminChromeSize || isWlPlayer || isStandalonePlayer;
   const isClubReception = variant === 'admin' && navConfig.isReception;
   const canOpenSettings =
     variant === 'player' ||
     isIndependentCoach ||
+    isProAthlete ||
+    isOrganizer ||
     (!isClubStaffCoach && canAccessAdminTab('settings', navConfig));
   const resolveNotifOrigin = (notif: NotificationItem) =>
     (notif.originSection || (
@@ -68,7 +72,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       'agenda'
     )) as any;
   const canJumpToNotification = (notif: NotificationItem) => {
-    if (isClubStaffCoach || isIndependentCoach || variant === 'player') return false;
+    if (isClubStaffCoach || isIndependentCoach || isProAthlete || isOrganizer || variant === 'player') return false;
     return canAccessAdminTab(resolveNotifOrigin(notif), navConfig);
   };
   const ECONOMIC_METADATA_KEY_RE =
@@ -208,6 +212,89 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       },
     },
   ]);
+  const [athleteNotifications, setAthleteNotifications] = useState<NotificationItem[]>([
+    {
+      id: 'ath-notif-1',
+      title: 'Convocatoria confirmada · FIP Platinum Milano',
+      message: 'Cuadro principal publicado para la gira europea. Debut confirmado en pista central.',
+      type: 'tournament',
+      timestamp: 'Hoy, 10:20',
+      read: false,
+      originLabel: 'Calendario',
+      metadata: {
+        Torneo: 'FIP Platinum Milano',
+        Fase: 'Cuadro principal',
+      },
+    },
+    {
+      id: 'ath-notif-2',
+      title: 'Bloque físico y víbora de ataque',
+      message: 'Sesión técnica programada con Héctor Salgado para preparar Premier Padel P2 Lisboa.',
+      type: 'booking',
+      timestamp: 'Hoy, 08:50',
+      read: false,
+      originLabel: 'Calendario',
+      metadata: {
+        Entrenador: 'Héctor Salgado',
+        Objetivo: 'Potencia en remate y víbora',
+      },
+    },
+    {
+      id: 'ath-notif-3',
+      title: 'Entrega de patrocinador próxima',
+      message: 'Bullpadel solicita el material audiovisual de pretemporada antes de cierre de mes.',
+      type: 'system',
+      timestamp: 'Ayer, 18:30',
+      read: true,
+      originLabel: 'Patrocinadores',
+      metadata: {
+        Marca: 'Bullpadel',
+        Acción: 'Reels y sesión fotográfica',
+      },
+    },
+  ]);
+  const [organizerNotifications, setOrganizerNotifications] = useState<NotificationItem[]>([
+    {
+      id: 'org-notif-1',
+      title: 'Nueva inscripción confirmada',
+      message: 'Nueva pareja inscrita en Open Rías Baixas 2027 (1ª Masculina).',
+      type: 'tournament',
+      timestamp: 'Hoy, 11:05',
+      read: false,
+      originLabel: 'Inscripciones',
+      metadata: {
+        Prueba: 'Open Rías Baixas 2027',
+        Categoría: '1ª Masculina',
+        Estado: 'Confirmada',
+      },
+    },
+    {
+      id: 'org-notif-2',
+      title: 'Cuotas pendientes de revisión',
+      message: 'Revisa los comprobantes pendientes de Prueba Ciudad de A Coruña antes del cierre de cuadro.',
+      type: 'payment',
+      timestamp: 'Hoy, 09:10',
+      read: false,
+      originLabel: 'Inscripciones',
+      metadata: {
+        Prueba: 'Prueba Ciudad de A Coruña',
+        Acción: 'Validar transferencias',
+      },
+    },
+    {
+      id: 'org-notif-3',
+      title: 'Patrocinio en negociación',
+      message: 'Banca Norte ha revisado la propuesta de presencia principal en el circuito.',
+      type: 'system',
+      timestamp: 'Ayer, 17:45',
+      read: true,
+      originLabel: 'Patrocinadores',
+      metadata: {
+        Marca: 'Banca Norte',
+        Circuito: 'Circuito Galego Pádel Tour',
+      },
+    },
+  ]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close on outside click
@@ -229,6 +316,10 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     ? standaloneNotifications
     : isIndependentCoach
     ? independentCoachNotifications
+    : isProAthlete
+    ? athleteNotifications
+    : isOrganizer
+    ? organizerNotifications
     : notifications;
 
   const visibleNotifications = sourceNotifications
@@ -318,6 +409,15 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
         window.history.pushState(null, '', base);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
+    } else if (isProAthlete || isOrganizer) {
+      setCurrentView('admin');
+      if (typeof window !== 'undefined') {
+        const base = window.location.pathname.startsWith('/p/')
+          ? `/p/${currentTenant.slug}/gestion/perfil`
+          : `/club/${currentTenant.slug}/gestion/perfil`;
+        window.history.pushState(null, '', base);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
     } else {
       setCurrentView('admin');
       setAdminTab('settings');
@@ -388,6 +488,36 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   };
 
   const getTypeLabel = (type: NotificationItem['type']) => {
+    if (isProAthlete) {
+      switch (type) {
+        case 'booking':
+          return 'Entrenamiento';
+        case 'match':
+          return 'Partido';
+        case 'tournament':
+          return 'Torneo';
+        case 'payment':
+          return 'Patrocinio';
+        case 'system':
+        default:
+          return 'Patrocinio';
+      }
+    }
+    if (isOrganizer) {
+      switch (type) {
+        case 'booking':
+          return 'Agenda';
+        case 'match':
+          return 'Cuadro';
+        case 'tournament':
+          return 'Inscripción';
+        case 'payment':
+          return 'Cuotas';
+        case 'system':
+        default:
+          return 'Patrocinio';
+      }
+    }
     switch (type) {
       case 'booking':
         return nt('notif.type.booking');
@@ -429,6 +559,14 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       setIndependentCoachNotifications((prev) =>
         prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
       );
+    } else if (isProAthlete) {
+      setAthleteNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
+      );
+    } else if (isOrganizer) {
+      setOrganizerNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
+      );
     } else if (markSingleNotificationAsRead) {
       markSingleNotificationAsRead(notif.id);
     }
@@ -441,6 +579,10 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       setStandaloneNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     } else if (isIndependentCoach) {
       setIndependentCoachNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } else if (isProAthlete) {
+      setAthleteNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } else if (isOrganizer) {
+      setOrganizerNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     } else {
       markNotificationsAsRead();
     }
@@ -719,7 +861,11 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                   <span>
                     {variant === 'player'
                       ? nt('notif.configurePlayer')
-                      : nt('notif.configureClub')}
+                      : isProAthlete || isOrganizer
+                        ? 'Configurar perfil y avisos'
+                        : isIndependentCoach
+                          ? 'Configurar ajustes'
+                          : nt('notif.configureClub')}
                   </span>
                   <ExternalLink className="w-3 h-3 opacity-60" />
                 </button>

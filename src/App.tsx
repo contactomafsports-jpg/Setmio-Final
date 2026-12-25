@@ -82,6 +82,8 @@ import { AdminAIAgent } from './components/admin/AdminAIAgent';
 import { PlayerPortal } from './components/player/PlayerPortal';
 import { SuperadminHQ } from './components/hq/SuperadminHQ';
 import { CoachPortal } from './components/coach/CoachPortal';
+import { ProAthletePortal } from './components/athlete/ProAthletePortal';
+import { OrganizerPortal } from './components/organizer/OrganizerPortal';
 
 import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 
@@ -1379,7 +1381,13 @@ export function App() {
       ))}
 
           {currentView === 'admin' && (
-            <AdminLayout>{renderAdminTab()}</AdminLayout>
+            currentTenant.type === 'PRO_PLAYER' ? (
+              <ProAthletePortal />
+            ) : currentTenant.type === 'TOURNAMENT_ORGANIZER' ? (
+              <OrganizerPortal />
+            ) : (
+              <AdminLayout>{renderAdminTab()}</AdminLayout>
+            )
           )}
 
   {currentView === 'player' && <PlayerPortal />}

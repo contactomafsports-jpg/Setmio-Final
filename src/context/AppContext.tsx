@@ -1516,7 +1516,7 @@ const ROLE_PROFILES: Record<UserRole, UserSession> = {
   TOURNAMENT_ORGANIZER: {
     id: 'user-tourn-01',
     name: 'Nacho Castro (Torneos & Ligas)',
-    email: 'torneos@padelsanmateo.es',
+    email: 'torneos@circuitogalegopadel.com',
     role: 'TOURNAMENT_ORGANIZER',
     avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80',
     playLevel: 4.0,
@@ -1933,7 +1933,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (initialRoute.clubSlug === 'academiaelite') return ROLE_PROFILES.ACADEMY_MANAGER;
     if (initialRoute.clubSlug === 'martinsanchez') return ROLE_PROFILES.PROFESSIONAL_PLAYER;
-    if (initialRoute.clubSlug === 'circuitonorte') return ROLE_PROFILES.TOURNAMENT_ORGANIZER;
+    if (initialRoute.clubSlug === 'circuitonorte' || initialRoute.clubSlug === 'circuitogalegopadel') return ROLE_PROFILES.TOURNAMENT_ORGANIZER;
     if (initialRoute.clubSlug === 'varelacoach') return INDEPENDENT_COACH_PROFILE;
     const savedClubRole = getSavedDemoClubRole();
     if (initialRoute.view === 'admin') {
@@ -2684,7 +2684,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           } else if (target?.type === 'PRO_PLAYER' || route.clubSlug === 'martinsanchez') {
             setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
-          } else if (target?.type === 'TOURNAMENT_ORGANIZER' || route.clubSlug === 'circuitonorte') {
+          } else if (target?.type === 'TOURNAMENT_ORGANIZER' || route.clubSlug === 'circuitonorte' || route.clubSlug === 'circuitogalegopadel') {
             setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
           } else if (target?.type === 'COACH' || route.clubSlug === 'varelacoach') {
             setCurrentUser(INDEPENDENT_COACH_PROFILE);
@@ -2887,10 +2887,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       currentView === 'player' &&
       !isWhiteLabelPlayerPreview &&
       (currentPath === '/app' || currentPath.startsWith('/app/'));
+    const preserveRolePortalSubRoute =
+      currentView === 'admin' &&
+      (currentTenant.type === 'PRO_PLAYER' || currentTenant.type === 'TOURNAMENT_ORGANIZER') &&
+      (currentPath === `${prefix}/gestion` ||
+        currentPath.startsWith(`${prefix}/gestion/`));
     const path = bookingRouteOverride
       ? bookingRouteOverride
       : currentView === 'admin'
-      ? `${prefix}${routeForAdminTab[adminTab]}`
+      ? preserveRolePortalSubRoute
+        ? currentPath
+        : `${prefix}${routeForAdminTab[adminTab]}`
       : currentView === 'player'
         ? preserveJugadorSubRoute || preserveSetmioPlayerRoute
           ? currentPath
@@ -4367,6 +4374,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsWhiteLabelPlayerPreview(false);
         setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
         setCurrentViewState('admin');
+        setAdminTabState('dashboard');
         triggerDemoToast('Demo Atleta Profesional', 'Gestión de sponsors, torneos FIP y rendimiento deportivo.', 'success');
       } else if (demoId === 'organizer') {
         saveDemoClubRole(null);
@@ -4379,7 +4387,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsWhiteLabelPlayerPreview(false);
         setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
         setCurrentViewState('admin');
-        setAdminTabState('tournaments');
+        setAdminTabState('dashboard');
         triggerDemoToast('Demo Organizador de Eventos', 'Gestión de competiciones, ligas, patrocinadores y sedes.', 'success');
       } else if (demoId === 'setmio_player') {
         saveDemoClubRole(null);
