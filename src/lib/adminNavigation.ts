@@ -94,6 +94,9 @@ const ADMIN_TAB_PARENT: Partial<Record<AdminTab, AdminTab>> = {
 };
 
 export function canAccessAdminTab(tab: AdminTab, navConfig: AdminNavConfig): boolean {
+  if (navConfig.isReception && tab === 'new_cafe_product') {
+    return false;
+  }
   if (tab === 'dashboard') {
     return navConfig.allItems.some((item) => item.id === 'dashboard') || navConfig.allItems.length === 0;
   }

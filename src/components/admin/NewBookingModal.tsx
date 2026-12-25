@@ -111,9 +111,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     customers,
     triggerDemoToast,
     currentTenant,
+    currentUser,
     setAgendaDate,
     adminLanguage,
   } = useApp();
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
 
   const mt = (key: string, params?: Record<string, string | number>, fallback?: string) =>
     adminT(adminLanguage, key, params, fallback);
@@ -216,8 +218,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
   // Socio Club selection
   const clubRegisteredPlayers = useMemo(() => {
-    if (customers && customers.length > 0) {
-      return customers.map((c) => ({
+    const scopedVenueKey = formVenueId || 'venue-san-mateo';
+    const baseCustomers = isReception
+      ? (customers || []).filter((c) => (c.venueId || 'venue-san-mateo') === scopedVenueKey)
+      : customers;
+    if (baseCustomers && baseCustomers.length > 0) {
+      return baseCustomers.map((c) => ({
         id: c.id,
         name: c.name,
         phone: c.phone,
@@ -238,7 +244,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       { id: 'c-5', name: 'Rosa Carballo', phone: '+34 633 11 44 22', email: 'rosa.carballo@email.es', isMember: true, label: `Rosa Carballo (${getAdminMemberRoleLabel('Rosa Carballo', adminLanguage)} #519 · 633 11 44 22)` },
       { id: 'c-6', name: 'Rubén Loureiro', phone: '+34 666 77 88 99', email: 'ruben.loureiro@email.es', isMember: true, label: `Rubén Loureiro (${getAdminMemberRoleLabel('Rubén Loureiro', adminLanguage)} #601 · 666 77 88 99)` },
     ];
-  }, [customers, adminLanguage]);
+  }, [customers, adminLanguage, isReception, formVenueId]);
 
   const [selectedMember, setSelectedMember] = useState(clubRegisteredPlayers[0]?.label || 'Carlos Méndez (Socio #108)');
 
@@ -280,12 +286,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   // Available courts for selected venue
   const availableCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-    if (!hasMultipleVenues) return ordered;
+    if (!isReception && !hasMultipleVenues) return ordered;
     const filtered = ordered.filter(
       (c) => c.venueId === formVenueId || (!c.venueId && formVenueId === 'venue-san-mateo')
     );
     return filtered.length > 0 ? filtered : ordered;
-  }, [courts, formVenueId, hasMultipleVenues]);
+  }, [courts, formVenueId, hasMultipleVenues, isReception]);
 
   useEffect(() => {
     if (availableCourts.length > 0 && !availableCourts.some((c) => c.id === formCourtId)) {
@@ -438,11 +444,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   const hours = formDuration / 60;
   const isZeroPrice = !isEditing && (clientType === 'block' || clientType === 'club');
   const parsedEditPrice = Math.max(0, parseFloat(editPrice) || 0);
+  const rateCalculatedPrice = Math.round((currentCourt?.hourlyRate || 28) * hours * 100) / 100;
   const calculatedPrice = isEditing
-    ? parsedEditPrice
+    ? (isReception ? rateCalculatedPrice : parsedEditPrice)
     : isZeroPrice
     ? 0
-    : (currentCourt?.hourlyRate || 28) * hours;
+    : rateCalculatedPrice;
 
   const isPastDate = formDate < todayIso;
   const isTodaySelected = formDate === todayIso;
@@ -1327,15 +1334,22 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <label htmlFor="eb-price" className={ADMIN_FORM_LABEL_CLASS}>
                   {mt('nb.edit.price')}
                 </label>
-                <input
-                  id="eb-price"
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  value={editPrice}
-                  onChange={(e) => setEditPrice(e.target.value)}
-                  className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
-                />
+                {isReception ? (
+                  <div className={`${ADMIN_INPUT_CLASS} flex items-center justify-between font-bold tabular-nums`}>
+                    <span>{formatAdminCurrency(adminLanguage, rateCalculatedPrice, currentTenant.currency || 'EUR')}</span>
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Tarifa</span>
+                  </div>
+                ) : (
+                  <input
+                    id="eb-price"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={editPrice}
+                    onChange={(e) => setEditPrice(e.target.value)}
+                    className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
+                  />
+                )}
               </div>
             </div>
             <div>

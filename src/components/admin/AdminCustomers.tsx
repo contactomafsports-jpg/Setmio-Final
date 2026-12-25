@@ -555,6 +555,7 @@ export const AdminCustomers: React.FC<{
     sendGroupConvocatoria,
     isMultiVenue,
     venues,
+    getAccessibleVenues,
     selectedVenueId,
     isConsolidatedView,
     saveScrollSnapshot,
@@ -562,7 +563,7 @@ export const AdminCustomers: React.FC<{
     adminLanguage,
     currentUser,
   } = useApp();
-  const isReception = currentUser?.role === 'RECEPTION';
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
   const tt = (key: string, params?: Record<string, string | number>) =>
     adminT(adminLanguage, key, params);
   const fmtCurrency = (val: number) =>
@@ -802,10 +803,17 @@ export const AdminCustomers: React.FC<{
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   };
-  const realVenues = React.useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
-  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const realVenues = React.useMemo(
+    () => (getAccessibleVenues() || venues || []).filter((v) => v.id !== 'all'),
+    [getAccessibleVenues, venues]
+  );
+  const isMultiVenueActive = !isReception && Boolean(isMultiVenue) && realVenues.length > 1;
   const isAllVenues =
-    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
+    !isReception &&
+    (!isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all');
+  const effectiveScopedVenueId = isReception
+    ? (selectedVenueId && selectedVenueId !== 'all' ? selectedVenueId : (realVenues[0]?.id || 'venue-san-mateo'))
+    : selectedVenueId;
 
   const getVenueLabelById = (venueId?: string) => {
     const vId = venueId || realVenues[0]?.id;
@@ -819,23 +827,23 @@ export const AdminCustomers: React.FC<{
       return customerList;
     }
     const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
-    return customerList.filter((c) => (c.venueId || defaultVenueId) === selectedVenueId);
-  }, [customerList, isAllVenues, realVenues, selectedVenueId]);
+    return customerList.filter((c) => (c.venueId || defaultVenueId) === effectiveScopedVenueId);
+  }, [customerList, isAllVenues, realVenues, effectiveScopedVenueId]);
 
   const venueScopedGroups = React.useMemo(() => {
     if (isAllVenues) return playerGroups;
-    const activeVenue = realVenues.find((v) => v.id === selectedVenueId);
-    const activeShort = cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, selectedVenueId).toLowerCase();
+    const activeVenue = realVenues.find((v) => v.id === effectiveScopedVenueId);
+    const activeShort = cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, effectiveScopedVenueId).toLowerCase();
     return playerGroups.filter((g) => {
       const gVenueId = (g as { venueId?: string }).venueId;
-      if (gVenueId) return gVenueId === selectedVenueId;
+      if (gVenueId) return gVenueId === effectiveScopedVenueId;
       if (g.category === 'venue') {
         const text = `${g.name} ${g.description}`.toLowerCase();
         return text.includes(activeShort);
       }
       return false;
     });
-  }, [isAllVenues, playerGroups, realVenues, selectedVenueId]);
+  }, [isAllVenues, playerGroups, realVenues, effectiveScopedVenueId]);
 
   // Handlers de Edición y Eliminación de Miembros / Clientes
   const handleOpenEditCustomer = (cust: CustomerItem) => {
@@ -1257,7 +1265,7 @@ export const AdminCustomers: React.FC<{
       {/* Cabecera Estándar con Selector de Sede Unificado (Filtro con Todas) */}
       <AdminSectionHeader
         title={tt('cust.title')}
-        allowAllVenues={true}
+        allowAllVenues={!isReception}
         rightDatum={
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
             {crmSubTab === 'members'

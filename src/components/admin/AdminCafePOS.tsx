@@ -592,8 +592,8 @@ interface CafeProductDetailSheetProps {
   product: CafeProduct | null;
   venueLabel?: string;
   onClose: () => void;
-  onEdit: (product: CafeProduct) => void;
-  onDelete: (product: CafeProduct) => void;
+  onEdit?: (product: CafeProduct) => void;
+  onDelete?: (product: CafeProduct) => void;
 }
 
 const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
@@ -1001,22 +1001,28 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
         </div>
 
         {/* Pie fijo */}
-        <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white dark:bg-[#0E2239] flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => onDelete(product)}
-            className="min-h-[48px] px-4 rounded-full text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 transition cursor-pointer shrink-0 inline-flex items-center justify-center"
-          >
-            {pt('pos.detail.delete')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onEdit(product)}
-            className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-[0.98] inline-flex items-center justify-center"
-          >
-            {pt('pos.detail.edit')}
-          </button>
-        </div>
+        {(onDelete || onEdit) && (
+          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white dark:bg-[#0E2239] flex items-center gap-3 shrink-0">
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(product)}
+                className="min-h-[48px] px-4 rounded-full text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 transition cursor-pointer shrink-0 inline-flex items-center justify-center"
+              >
+                {pt('pos.detail.delete')}
+              </button>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(product)}
+                className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-[0.98] inline-flex items-center justify-center"
+              >
+                {pt('pos.detail.edit')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Visor a pantalla completa de imagen/vídeo */}
@@ -1275,7 +1281,7 @@ export const AdminCafePOS: React.FC<{
 
   // Navegación Nivel 2: Gestión Integral de Catálogo e Inventario
   const [isCatalogManagementOpen, setIsCatalogManagementOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+    if (isReception || typeof window === 'undefined') return false;
     const subview = window.sessionStorage.getItem('setmio_pos_return_subview');
     if (subview === 'catalog') {
       window.sessionStorage.removeItem('setmio_pos_return_subview');
@@ -1297,6 +1303,7 @@ export const AdminCafePOS: React.FC<{
   const [posViewerDoc, setPosViewerDoc] = useState<AdminDocumentPayload | null>(null);
 
   const openCatalogView = () => {
+    if (isReception) return;
     saveScrollSnapshot('origin:pos_cafe_sub');
     setIsCatalogFiltersOpen(false);
     setIsCatalogManagementOpen(true);
@@ -1597,16 +1604,20 @@ export const AdminCafePOS: React.FC<{
   const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
 
   // Club members synchronized from unified customers store
-  const walletMembers = useMemo(
-    () =>
-      customers.map((c) => ({
-        id: c.id,
-        name: c.name,
-        memberNum: c.memberNum || (c.isMember ? adminT(adminLanguage, 'pos.memberBadge') : adminT(adminLanguage, 'pos.casualBadge')),
-        balance: c.balance ?? 0,
-      })),
-    [customers, adminLanguage]
-  );
+  const walletMembers = useMemo(() => {
+    const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+    const scopedVenueId = posVenueFilter && posVenueFilter !== 'all' ? posVenueFilter : defaultVenueId;
+    const scopedCustomers =
+      isReception || (hasMultipleVenues && posVenueFilter !== 'all')
+        ? customers.filter((c) => (c.venueId || defaultVenueId) === scopedVenueId)
+        : customers;
+    return scopedCustomers.map((c) => ({
+      id: c.id,
+      name: c.name,
+      memberNum: c.memberNum || (c.isMember ? adminT(adminLanguage, 'pos.memberBadge') : adminT(adminLanguage, 'pos.casualBadge')),
+      balance: c.balance ?? 0,
+    }));
+  }, [customers, adminLanguage, isReception, hasMultipleVenues, posVenueFilter, concreteVenues]);
 
   // 1. Detect and Preload pending charge from Booking Drawer / Agenda
   useEffect(() => {
@@ -2076,7 +2087,8 @@ export const AdminCafePOS: React.FC<{
   // Assign Wallet Top-up
   const handleAddWalletTopup = () => {
     if (!selectedWalletMember) return;
-    const finalAmount = customWalletInput ? parseFloat(customWalletInput) : walletAmount;
+    const finalAmount =
+      !isReception && customWalletInput ? parseFloat(customWalletInput) : walletAmount;
     if (isNaN(finalAmount) || finalAmount <= 0) {
       triggerDemoToast(pt('pos.toast.invalidAmountTitle'), pt('pos.toast.invalidAmountDesc'), 'warning');
       return;
@@ -2195,6 +2207,7 @@ export const AdminCafePOS: React.FC<{
 
   // Export Arqueo CSV
   const handleExportArqueoCSV = () => {
+    if (isReception) return;
     const csvContent =
       'data:text/csv;charset=utf-8,' +
       [
@@ -2216,21 +2229,23 @@ export const AdminCafePOS: React.FC<{
   };
 
   // Abrir sheet 94% de creación/edición de producto TPV sobre la vista actual
-  const [isProductSheetOpen, setIsProductSheetOpen] = useState<boolean>(defaultOpenNewProduct);
+  const [isProductSheetOpen, setIsProductSheetOpen] = useState<boolean>(!isReception && defaultOpenNewProduct);
 
   useEffect(() => {
-    if (defaultOpenNewProduct) {
+    if (defaultOpenNewProduct && !isReception) {
       setIsProductSheetOpen(true);
     }
-  }, [defaultOpenNewProduct]);
+  }, [defaultOpenNewProduct, isReception]);
 
   const openNewProductModal = () => {
+    if (isReception) return;
     saveScrollSnapshot('origin:pos_cafe');
     setEditingCafeProductId(null);
     setIsProductSheetOpen(true);
   };
 
   const openEditProductModal = (prod: CafeProduct) => {
+    if (isReception) return;
     saveScrollSnapshot('origin:pos_cafe');
     setEditingCafeProductId(prod.id);
     setIsProductSheetOpen(true);
@@ -2449,8 +2464,9 @@ export const AdminCafePOS: React.FC<{
   }, [filteredGlobalPayments]);
 
   const filteredTransactions = posTransactions.filter((tx) => {
-    if (hasMultipleVenues && posVenueFilter !== 'all') {
-      return tx.venueId === posVenueFilter;
+    if ((isReception || hasMultipleVenues) && posVenueFilter !== 'all') {
+      const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+      return (tx.venueId || defaultVenueId) === posVenueFilter;
     }
     return true;
   });
@@ -2459,6 +2475,7 @@ export const AdminCafePOS: React.FC<{
     const todayIso = getTodayIso();
     const term = bookingSearch.toLowerCase().trim();
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
+    const targetVenueId = posVenueFilter && posVenueFilter !== 'all' ? posVenueFilter : defaultVenueId;
     return bookings
       .filter((b) => {
         if (b.status === 'canceled') return false;
@@ -2469,14 +2486,14 @@ export const AdminCafePOS: React.FC<{
           b.courtName.toLowerCase().includes(term) ||
           (b.participants || []).some((p) => p.name.toLowerCase().includes(term));
         if (!matchTerm) return false;
-        if (hasMultipleVenues && posVenueFilter !== 'all') {
+        if (isReception || (hasMultipleVenues && posVenueFilter !== 'all')) {
           const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || defaultVenueId;
-          if (bVenue !== posVenueFilter) return false;
+          if (bVenue !== targetVenueId) return false;
         }
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [bookings, bookingSearch, hasMultipleVenues, posVenueFilter, courts, concreteVenues]);
+  }, [bookings, bookingSearch, isReception, hasMultipleVenues, posVenueFilter, courts, concreteVenues]);
 
   const filteredMembers = walletMembers.filter((m) => {
     const term = walletSearch.toLowerCase().trim();
@@ -2546,8 +2563,8 @@ export const AdminCafePOS: React.FC<{
             ]}
           />
 
-        {/* Retícula Simétrica 2x2 de Acciones Principales */}
-        <div className="grid grid-cols-2 gap-3 w-full pt-1">
+        {/* Retícula Simétrica de Acciones Principales (3 para Recepción sin Catálogo, 2x2 para Admin) */}
+        <div className={`grid ${isReception ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'} gap-3 w-full pt-1`}>
           {/* 1. Asignar Reserva */}
           <button
             type="button"
@@ -2581,20 +2598,22 @@ export const AdminCafePOS: React.FC<{
             </span>
           </button>
 
-          {/* 3. Productos */}
-          <button
-            type="button"
-            onClick={openCatalogView}
-            className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
-            title={pt('pos.action.productsTitle')}
-          >
-            <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
-              <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
-              {pt('pos.action.products')}
-            </span>
-          </button>
+          {/* 3. Productos (Solo Admin) */}
+          {!isReception && (
+            <button
+              type="button"
+              onClick={openCatalogView}
+              className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
+              title={pt('pos.action.productsTitle')}
+            >
+              <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
+                <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
+              </div>
+              <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
+                {pt('pos.action.products')}
+              </span>
+            </button>
+          )}
 
           {/* 4. Arqueo de Caja */}
           <button
@@ -3045,17 +3064,19 @@ export const AdminCafePOS: React.FC<{
                 })}
               </AdminHorizontalScroll>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsCategoryModalOpen(true)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center gap-1.5 text-sm font-bold transition cursor-pointer shrink-0"
-                  title={pt('pos.categories.btnTitle')}
-                >
-                  <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span className="hidden sm:inline">{pt('pos.categories.btn')}</span>
-                </button>
-              </div>
+              {!isReception && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsCategoryModalOpen(true)}
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center gap-1.5 text-sm font-bold transition cursor-pointer shrink-0"
+                    title={pt('pos.categories.btnTitle')}
+                  >
+                    <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span className="hidden sm:inline">{pt('pos.categories.btn')}</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5 pb-1">
@@ -3781,14 +3802,16 @@ export const AdminCafePOS: React.FC<{
                 </span>
               }
               rightSlot={
-                <button
-                  type="button"
-                  onClick={handleExportArqueoCSV}
-                  className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span className="hidden sm:inline">{pt('pos.payments.exportCsv')}</span>
-                </button>
+                !isReception ? (
+                  <button
+                    type="button"
+                    onClick={handleExportArqueoCSV}
+                    className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span className="hidden sm:inline">{pt('pos.payments.exportCsv')}</span>
+                  </button>
+                ) : undefined
               }
             />
 
@@ -4198,15 +4221,17 @@ export const AdminCafePOS: React.FC<{
         subtitle={formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}
         footer={
           <div className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5 w-full">
-              <button
-                type="button"
-                onClick={handleExportArqueoCSV}
-                className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
-              >
-                <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>{pt('pos.arqueo.export')}</span>
-              </button>
+            <div className={`grid ${isReception ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5 w-full`}>
+              {!isReception && (
+                <button
+                  type="button"
+                  onClick={handleExportArqueoCSV}
+                  className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
+                >
+                  <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                  <span>{pt('pos.arqueo.export')}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -4534,16 +4559,24 @@ export const AdminCafePOS: React.FC<{
             : undefined
         }
         onClose={closeProductDetail}
-        onEdit={(prod) => {
-          setReturnToDetailProductId(prod.id);
-          setSelectedProductDetail(null);
-          openEditProductModal(prod);
-        }}
-        onDelete={(prod) => {
-          setReturnToDetailProductId(prod.id);
-          setSelectedProductDetail(null);
-          setProductToDelete(prod);
-        }}
+        onEdit={
+          isReception
+            ? undefined
+            : (prod) => {
+                setReturnToDetailProductId(prod.id);
+                setSelectedProductDetail(null);
+                openEditProductModal(prod);
+              }
+        }
+        onDelete={
+          isReception
+            ? undefined
+            : (prod) => {
+                setReturnToDetailProductId(prod.id);
+                setSelectedProductDetail(null);
+                setProductToDelete(prod);
+              }
+        }
       />
 
       {/* ======================================================================
@@ -4863,13 +4896,15 @@ export const AdminCafePOS: React.FC<{
                       </button>
                     ))}
 
-                    <input
-                      type="number"
-                      placeholder={pt('pos.assign.customAmountPh')}
-                      value={customWalletInput}
-                      onChange={(e) => setCustomWalletInput(e.target.value)}
-                      className="min-h-[40px] px-3.5 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
+                    {!isReception && (
+                      <input
+                        type="number"
+                        placeholder={pt('pos.assign.customAmountPh')}
+                        value={customWalletInput}
+                        onChange={(e) => setCustomWalletInput(e.target.value)}
+                        className="min-h-[40px] px-3.5 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      />
+                    )}
                   </div>
 
                   <div className="pt-2 flex justify-end">
@@ -5238,25 +5273,27 @@ export const AdminCafePOS: React.FC<{
         subtitle={pt('pos.quickActionsSubtitle')}
       >
         <div className="space-y-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setIsQuickActionSheetOpen(false);
-              openNewProductModal();
-            }}
-            className="w-full min-h-[54px] p-4 rounded-2xl bg-[#B7F229]/20 hover:bg-[#B7F229]/30 border border-[#B7F229]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
-                <ShoppingBag className="w-5 h-5" />
+          {!isReception && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsQuickActionSheetOpen(false);
+                openNewProductModal();
+              }}
+              className="w-full min-h-[54px] p-4 rounded-2xl bg-[#B7F229]/20 hover:bg-[#B7F229]/30 border border-[#B7F229]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{pt('pos.quick.newProduct')}</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-300">{pt('pos.quick.newProductDesc')}</div>
+                </div>
               </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">{pt('pos.quick.newProduct')}</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">{pt('pos.quick.newProductDesc')}</div>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-          </button>
+              <ArrowRight className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+            </button>
+          )}
 
           <button
             type="button"

@@ -122,6 +122,7 @@ export const AdminAgenda: React.FC = () => {
     adminLanguage,
   } = useApp();
   const currency = currentTenant?.currency || 'EUR';
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
 
   const todayIso = getTodayIso();
   const currentDate = agendaDate || todayIso;
@@ -275,21 +276,23 @@ export const AdminAgenda: React.FC = () => {
     return concreteVenues[0]?.id || 'venue-san-mateo';
   }, [selectedVenueId, concreteVenues]);
 
+  const shouldFilterByAgendaVenue = isReception || (concreteVenues.length > 1 && !showAllAgendaVenues);
+
   const displayedCourts = useMemo(() => {
     const venueOrderMap = new Map(concreteVenues.map((v, idx) => [v.id, idx]));
     const ordered = [...courts].sort((a, b) => {
-      if (showAllAgendaVenues) {
+      if (!shouldFilterByAgendaVenue) {
         const va = venueOrderMap.get(a.venueId || 'venue-san-mateo') ?? 99;
         const vb = venueOrderMap.get(b.venueId || 'venue-san-mateo') ?? 99;
         if (va !== vb) return va - vb;
       }
       return (a.displayOrder || 0) - (b.displayOrder || 0);
     });
-    if (concreteVenues.length <= 1 || showAllAgendaVenues) return ordered;
+    if (!shouldFilterByAgendaVenue) return ordered;
     return ordered.filter(
       (c) => c.venueId === effectiveAgendaVenueId || (!c.venueId && effectiveAgendaVenueId === 'venue-san-mateo')
     );
-  }, [courts, concreteVenues, showAllAgendaVenues, effectiveAgendaVenueId]);
+  }, [courts, concreteVenues, shouldFilterByAgendaVenue, effectiveAgendaVenueId]);
 
   const dayBookings = useMemo(() => {
     return bookings
@@ -297,7 +300,7 @@ export const AdminAgenda: React.FC = () => {
         if (b.status === 'canceled') return false;
         const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
         if (bDate !== currentDate) return false;
-        if (concreteVenues.length > 1 && !showAllAgendaVenues) {
+        if (shouldFilterByAgendaVenue) {
           const court = courts.find((c) => c.id === b.courtId);
           const venue = b.venueId || court?.venueId || 'venue-san-mateo';
           if (venue !== effectiveAgendaVenueId) return false;
@@ -310,7 +313,7 @@ export const AdminAgenda: React.FC = () => {
           (a.courtName || '').localeCompare(b.courtName || '') ||
           a.id.localeCompare(b.id)
       );
-  }, [bookings, currentDate, concreteVenues.length, showAllAgendaVenues, effectiveAgendaVenueId, courts]);
+  }, [bookings, currentDate, shouldFilterByAgendaVenue, effectiveAgendaVenueId, courts]);
 
   const bookingsByCourt = useMemo(() => {
     const map = new Map<string, Booking[]>();
@@ -328,7 +331,7 @@ export const AdminAgenda: React.FC = () => {
         if (m.status === 'canceled') return false;
         const mDate = extractBookingDateIso(m.startTime);
         if (mDate !== currentDate) return false;
-        if (concreteVenues.length > 1 && !showAllAgendaVenues) {
+        if (shouldFilterByAgendaVenue) {
           const court = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
           const venue = m.venueId || court?.venueId || 'venue-san-mateo';
           if (venue !== effectiveAgendaVenueId) return false;
@@ -336,7 +339,7 @@ export const AdminAgenda: React.FC = () => {
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [openMatches, currentDate, concreteVenues.length, showAllAgendaVenues, effectiveAgendaVenueId, courts]);
+  }, [openMatches, currentDate, shouldFilterByAgendaVenue, effectiveAgendaVenueId, courts]);
 
   const openMatchesByCourt = useMemo(() => {
     const map = new Map<string, OpenMatch[]>();
@@ -509,7 +512,7 @@ export const AdminAgenda: React.FC = () => {
       {/* 1. CABECERA ESTÁNDAR (28px) + BOTÓN PRIMARIO + (48px) */}
       <AdminSectionHeader
         title={adminT(adminLanguage, 'agenda.title')}
-        allowAllVenues={true}
+        allowAllVenues={!isReception}
         rightDatum={
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
             {adminT(adminLanguage, 'agenda.headerCount', {

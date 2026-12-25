@@ -99,8 +99,10 @@ export const AdminMatches: React.FC = () => {
     leaveOpenMatch,
     courts,
     currentTenant,
+    currentUser,
     isMultiVenue,
     venues,
+    getAccessibleVenues,
     selectedVenueId,
     isConsolidatedView,
     triggerDemoToast,
@@ -129,11 +131,15 @@ export const AdminMatches: React.FC = () => {
     currentTenant.domains?.[0]?.hostname ||
     `${currentTenant.slug || 'club'}.es`;
 
-  const realVenues = (venues || []).filter((v) => v.id !== 'all');
-  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
+  const realVenues = (getAccessibleVenues() || venues || []).filter((v) => v.id !== 'all');
+  const isMultiVenueActive = !isReception && Boolean(isMultiVenue) && realVenues.length > 1;
   const isAllVenues =
-    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
-  const concreteVenueId = !isAllVenues ? selectedVenueId : 'all';
+    !isReception &&
+    (!isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all');
+  const concreteVenueId = isReception
+    ? (selectedVenueId && selectedVenueId !== 'all' ? selectedVenueId : (realVenues[0]?.id || 'venue-san-mateo'))
+    : (!isAllVenues ? selectedVenueId : 'all');
 
   // Filters State (Sede única + filtros locales de fecha y estado)
   const [search, setSearch] = useState('');
@@ -512,28 +518,30 @@ export const AdminMatches: React.FC = () => {
     label: string;
   }
 
-  const registeredClubMembers: ClubPlayerOption[] = useMemo(
-    () =>
-      customers.slice(0, 16).map((c) => {
-        const isFemale = inferSpanishGenderByName(c.name) === 'f';
-        const num = (c.memberNum || '').replace(/^#/, '') || mt('matches.addModal.clubTag');
-        const roleTag = c.isMember
-          ? mt(isFemale ? 'matches.addModal.memberTagFemale' : 'matches.addModal.memberTagMale', { num })
-          : mt(isFemale ? 'matches.addModal.guestTagFemale' : 'matches.addModal.guestTagMale');
-        return {
+  const registeredClubMembers: ClubPlayerOption[] = useMemo(() => {
+    const defaultVenueId = realVenues[0]?.id || 'venue-san-mateo';
+    const scopedCustomers = isReception
+      ? customers.filter((c) => (c.venueId || defaultVenueId) === concreteVenueId)
+      : customers;
+    return scopedCustomers.slice(0, 16).map((c) => {
+      const isFemale = inferSpanishGenderByName(c.name) === 'f';
+      const num = (c.memberNum || '').replace(/^#/, '') || mt('matches.addModal.clubTag');
+      const roleTag = c.isMember
+        ? mt(isFemale ? 'matches.addModal.memberTagFemale' : 'matches.addModal.memberTagMale', { num })
+        : mt(isFemale ? 'matches.addModal.guestTagFemale' : 'matches.addModal.guestTagMale');
+      return {
+        name: c.name,
+        level: Number(c.level || 3.5),
+        memberNum: c.isMember ? `#${(c.memberNum || '').replace(/^#/, '')}` : 'Inv',
+        isMember: Boolean(c.isMember),
+        label: mt('matches.addModal.memberOptionLabel', {
           name: c.name,
-          level: Number(c.level || 3.5),
-          memberNum: c.isMember ? `#${(c.memberNum || '').replace(/^#/, '')}` : 'Inv',
-          isMember: Boolean(c.isMember),
-          label: mt('matches.addModal.memberOptionLabel', {
-            name: c.name,
-            role: roleTag,
-            level: formatAdminLevel(adminLanguage, Number(c.level || 3.5)),
-          }),
-        };
-      }),
-    [customers, adminLanguage]
-  );
+          role: roleTag,
+          level: formatAdminLevel(adminLanguage, Number(c.level || 3.5)),
+        }),
+      };
+    });
+  }, [customers, adminLanguage, isReception, concreteVenueId, realVenues]);
 
   // Source of matches: if openMatches happens to be empty, always ensure fallback to INITIAL_OPEN_MATCHES
   const effectiveMatches = useMemo(() => {
@@ -957,7 +965,8 @@ export const AdminMatches: React.FC = () => {
 
     let finalName = '';
     let finalLevel = guestLevel;
-    const customFee = customPlayerFee ? parseFloat(customPlayerFee) : selectedMatchForAdd.pricePerPlayer;
+    const customFee =
+      !isReception && customPlayerFee ? parseFloat(customPlayerFee) : selectedMatchForAdd.pricePerPlayer;
 
     if (inviteTab === 'registered') {
       const found = registeredClubMembers.find((m) => m.name === selectedMemberOption);
@@ -1088,7 +1097,7 @@ export const AdminMatches: React.FC = () => {
       durationMinutes: editFormData.durationMinutes,
       minLevel: editFormData.minLevel,
       maxLevel: editFormData.maxLevel,
-      pricePerPlayer: editFormData.pricePerPlayer,
+      pricePerPlayer: isReception ? editingMatch.pricePerPlayer : editFormData.pricePerPlayer,
       gender: editFormData.gender,
       mode: editFormData.mode,
     });
@@ -1963,19 +1972,23 @@ export const AdminMatches: React.FC = () => {
                               <span>{mt('matches.detail.notifyGroup')}</span>
                             </button>
                           )}
-                          <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setShowMatchMoreActions(false);
-                              setMatchToDelete(liveDetailMatch);
-                            }}
-                            className="w-full min-h-[44px] text-left px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4 shrink-0" />
-                            <span>{mt('matches.detail.deleteMatch')}</span>
-                          </button>
+                          {!isReception && (
+                            <>
+                              <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setShowMatchMoreActions(false);
+                                  setMatchToDelete(liveDetailMatch);
+                                }}
+                                className="w-full min-h-[44px] text-left px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4 shrink-0" />
+                                <span>{mt('matches.detail.deleteMatch')}</span>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </>
                     )}
@@ -1990,7 +2003,7 @@ export const AdminMatches: React.FC = () => {
           {/* 1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE ÚNICO */}
           <AdminSectionHeader
             title={mt('matches.title')}
-            allowAllVenues={true}
+            allowAllVenues={!isReception}
             rightSlot={
               <button
                 type="button"
@@ -2856,22 +2869,29 @@ export const AdminMatches: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  {mt('matches.addModal.customFeeLabel')}
+                  {isReception ? 'Tarifa por plaza' : mt('matches.addModal.customFeeLabel')}
                 </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    placeholder={mt('matches.addModal.customFeePlaceholder', {
-                      price: formatAdminCurrency(adminLanguage, selectedMatchForAdd.pricePerPlayer),
-                    })}
-                    value={customPlayerFee}
-                    onChange={(e) => setCustomPlayerFee(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                  <span className="text-xs text-slate-400 font-bold shrink-0">€</span>
-                </div>
+                {isReception ? (
+                  <div className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums flex items-center justify-between">
+                    <span>{formatAdminCurrency(adminLanguage, selectedMatchForAdd.pricePerPlayer)}</span>
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Tarifa del club</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      placeholder={mt('matches.addModal.customFeePlaceholder', {
+                        price: formatAdminCurrency(adminLanguage, selectedMatchForAdd.pricePerPlayer),
+                      })}
+                      value={customPlayerFee}
+                      onChange={(e) => setCustomPlayerFee(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    />
+                    <span className="text-xs text-slate-400 font-bold shrink-0">€</span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 flex justify-end gap-2.5">
@@ -3096,14 +3116,20 @@ export const AdminMatches: React.FC = () => {
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                   {mt('matches.editModal.pricePerPlayer')}
                 </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  value={editFormData.pricePerPlayer}
-                  onChange={(e) => setEditFormData({ ...editFormData, pricePerPlayer: parseFloat(e.target.value) })}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums"
-                />
+                {isReception ? (
+                  <div className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums flex items-center">
+                    {formatAdminCurrency(adminLanguage, editFormData.pricePerPlayer)}
+                  </div>
+                ) : (
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={editFormData.pricePerPlayer}
+                    onChange={(e) => setEditFormData({ ...editFormData, pricePerPlayer: parseFloat(e.target.value) })}
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums"
+                  />
+                )}
               </div>
 
               <div>

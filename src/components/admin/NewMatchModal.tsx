@@ -62,11 +62,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     updateOpenMatch,
     customers,
     currentTenant,
+    currentUser,
     triggerDemoToast,
     adminLanguage,
   } = useApp();
 
   const mt = (key: string, params?: Record<string, string | number>) => adminT(adminLanguage, key, params);
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
   const venues = getAccessibleVenues();
 
   const todayStr = useMemo(() => {
@@ -126,12 +128,20 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
   // Filter courts by venue
   const availableCourts = useMemo(() => {
-    if (isMultiVenue && modalVenueId) {
-      const filtered = courts.filter((c) => c.venueId === modalVenueId);
+    if ((isReception || isMultiVenue) && modalVenueId) {
+      const filtered = courts.filter(
+        (c) => c.venueId === modalVenueId || (!c.venueId && modalVenueId === 'venue-san-mateo')
+      );
       return filtered.length > 0 ? filtered : courts;
     }
     return courts;
-  }, [courts, isMultiVenue, modalVenueId]);
+  }, [courts, isMultiVenue, isReception, modalVenueId]);
+
+  const scopedCustomers = useMemo(() => {
+    if (!isReception) return customers;
+    const targetVenue = modalVenueId || venues.find((v) => v.id !== 'all')?.id || 'venue-san-mateo';
+    return customers.filter((c) => (c.venueId || 'venue-san-mateo') === targetVenue);
+  }, [customers, isReception, modalVenueId, venues]);
 
   // Synchronize court selection if current is not in available
   React.useEffect(() => {
@@ -431,7 +441,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   onChange={(e) => setTitularCustomerId(e.target.value)}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  {customers.map((c) => (
+                  {scopedCustomers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.isMember ? getAdminMemberRoleLabel(c.name, adminLanguage) : mt('nm.clientLabel')}) · {mt('nm.levelLabel', { level: formatAdminLevel(adminLanguage, c.level ?? 4.0) })}
                     </option>
@@ -701,25 +711,39 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               <label className={ADMIN_FORM_LABEL_CLASS}>
                 {mt('nm.pricePerSlot')}
               </label>
-              <input
-                type="number"
-                step="0.50"
-                value={pricePerPlayer}
-                onChange={(e) => setPricePerPlayer(parseFloat(e.target.value) || 0)}
-                className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
-              />
+              {isReception ? (
+                <div className={`${ADMIN_INPUT_CLASS} flex items-center justify-between font-bold tabular-nums`}>
+                  <span>{formatAdminCurrency(adminLanguage, pricePerPlayer)}</span>
+                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Tarifa</span>
+                </div>
+              ) : (
+                <input
+                  type="number"
+                  step="0.50"
+                  value={pricePerPlayer}
+                  onChange={(e) => setPricePerPlayer(parseFloat(e.target.value) || 0)}
+                  className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
+                />
+              )}
             </div>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
                 {mt('nm.memberPrice')}
               </label>
-              <input
-                type="number"
-                step="0.50"
-                value={memberPricePerPlayer}
-                onChange={(e) => setMemberPricePerPlayer(parseFloat(e.target.value) || 0)}
-                className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
-              />
+              {isReception ? (
+                <div className={`${ADMIN_INPUT_CLASS} flex items-center justify-between font-bold tabular-nums`}>
+                  <span>{formatAdminCurrency(adminLanguage, memberPricePerPlayer)}</span>
+                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Socio</span>
+                </div>
+              ) : (
+                <input
+                  type="number"
+                  step="0.50"
+                  value={memberPricePerPlayer}
+                  onChange={(e) => setMemberPricePerPlayer(parseFloat(e.target.value) || 0)}
+                  className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
+                />
+              )}
             </div>
           </div>
         </section>

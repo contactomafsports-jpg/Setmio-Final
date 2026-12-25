@@ -354,7 +354,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     allBookingsFilters,
     setAllBookingsFilters,
     adminLanguage,
+    currentUser,
   } = useApp();
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
   const currency = currentTenant?.currency || 'EUR';
   const bookingStatusOptions = useMemo(() => getBookingStatusFilterOptions(adminLanguage), [adminLanguage]);
   const paymentStatusOptions = useMemo(() => getPaymentStatusFilterOptions(adminLanguage), [adminLanguage]);
@@ -402,23 +404,33 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     [getAccessibleVenues]
   );
 
+  const scopedVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : availableVenues[0]?.id || 'venue-san-mateo';
+
+  const effectiveDraftVenueId = isReception
+    ? (draftVenueId && draftVenueId !== 'all' ? draftVenueId : scopedVenueId)
+    : draftVenueId;
+
   const draftAvailableCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-    if (draftVenueId === 'all') return ordered;
+    if (!isReception && effectiveDraftVenueId === 'all') return ordered;
     return ordered.filter(
-      (c) => c.venueId === draftVenueId || (!c.venueId && draftVenueId === 'venue-san-mateo')
+      (c) => c.venueId === effectiveDraftVenueId || (!c.venueId && effectiveDraftVenueId === 'venue-san-mateo')
     );
-  }, [courts, draftVenueId]);
+  }, [courts, effectiveDraftVenueId, isReception]);
 
   const availableCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-    if (isConsolidatedView || selectedVenueId === 'all') {
+    if (!isReception && (isConsolidatedView || selectedVenueId === 'all')) {
       return ordered;
     }
+    const targetVenueId = isReception ? scopedVenueId : selectedVenueId;
     return ordered.filter(
-      (c) => c.venueId === selectedVenueId || (!c.venueId && selectedVenueId === 'venue-san-mateo')
+      (c) => c.venueId === targetVenueId || (!c.venueId && targetVenueId === 'venue-san-mateo')
     );
-  }, [courts, selectedVenueId, isConsolidatedView]);
+  }, [courts, selectedVenueId, isConsolidatedView, isReception, scopedVenueId]);
 
   useEffect(() => {
     if (courtFilter !== 'all' && !availableCourts.some((c) => c.id === courtFilter)) {
@@ -457,7 +469,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   const handleApplySheetFilters = () => {
-    setSelectedVenueId(draftVenueId);
+    setSelectedVenueId(isReception ? scopedVenueId : draftVenueId);
     setAllBookingsFilters((prev) => ({
       ...prev,
       courtFilter: draftCourtFilter,
@@ -470,7 +482,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   const handleClearSheetFilters = () => {
-    setDraftVenueId('all');
+    setDraftVenueId(isReception ? scopedVenueId : 'all');
     setDraftCourtFilter('all');
     setDraftStatusFilter('all');
     setDraftPaymentFilter('all');
@@ -574,7 +586,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           (b.title && b.title.toLowerCase().includes(term)) ||
           (b.notes && b.notes.toLowerCase().includes(term));
 
-        const matchesVenue = isConsolidatedView || selectedVenueId === 'all' || bVenue === selectedVenueId;
+        const matchesVenue = isReception
+          ? bVenue === scopedVenueId
+          : isConsolidatedView || selectedVenueId === 'all' || bVenue === selectedVenueId;
 
         const matchesCourt = courtFilter === 'all' || b.courtId === courtFilter;
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Calendar,
+  CalendarCheck2,
   Users,
   ArrowRight,
   Trophy,
@@ -225,7 +226,7 @@ export const ClubDashboard: React.FC = () => {
 
   const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Mateo';
 
-  const { displayedBookings, isShowingNextScheduled } = React.useMemo(() => {
+  const { displayedBookings, isShowingNextScheduled, upcomingCountForShift } = React.useMemo(() => {
     const nowHm = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
 
     const venueActiveBookings = bookings
@@ -323,7 +324,11 @@ export const ClubDashboard: React.FC = () => {
       };
     });
 
-    return { displayedBookings: mapped, isShowingNextScheduled: usingFutureFallback };
+    return {
+      displayedBookings: mapped,
+      isShowingNextScheduled: usingFutureFallback,
+      upcomingCountForShift: upcomingToday.length,
+    };
   }, [bookings, courts, customers, venues, selectedVenueId, isConsolidatedView, todayIso, adminLanguage]);
 
   const navigateAdmin = (tab: Parameters<typeof setAdminTab>[0], subPath: string) => {
@@ -499,46 +504,47 @@ export const ClubDashboard: React.FC = () => {
         </div>
 
         {(() => {
+          const freeCourtsNow = Math.max(0, totalCourtsCount - occupiedCourtsCount);
+          const freeCourtsPct =
+            totalCourtsCount > 0 ? Math.round((freeCourtsNow / totalCourtsCount) * 100) : 0;
           const liveMetrics = navConfig.isReception
             ? [
                 {
-                  id: 'occupancy',
-                  label: adminT(adminLanguage, 'dash.metric.shiftActivity'),
-                  value: formatAdminPercent(adminLanguage, occupancyPercentage),
-                  hint: adminT(adminLanguage, 'dash.metric.shiftHint', {
-                    occupied: occupiedCourtsCount,
-                    total: totalCourtsCount,
-                    count: todayActiveBookings.length,
-                  }),
-                  icon: Activity,
-                  onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
-                  progressPercent: occupancyPercentage,
-                },
-                {
-                  id: 'revenue',
-                  label: adminT(adminLanguage, 'dash.metric.todayCollections'),
-                  value: formatAdminCurrency(
-                    adminLanguage,
-                    todayCollections.totalAmount,
-                    currentTenant.currency || 'EUR'
-                  ),
-                  hint:
-                    todayCollections.transactionsCount === 1
-                      ? '1 cobro hoy'
-                      : `${todayCollections.transactionsCount} cobros hoy`,
-                  icon: Euro,
-                  onClick: () => navigateAdmin('pos_cafe', '/gestion/tpv'),
+                  id: 'arrivals',
+                  label: 'Llegadas próximas',
+                  value: String(upcomingCountForShift),
+                  hint: isShowingNextScheduled
+                    ? `${displayedBookings.length} en agenda próxima`
+                    : upcomingCountForShift === 1
+                    ? '1 reserva pendiente hoy'
+                    : `${upcomingCountForShift} reservas pendientes hoy`,
+                  icon: CalendarCheck2,
+                  onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
                 },
                 {
                   id: 'pending',
-                  label: adminT(adminLanguage, 'dash.metric.pendingToday'),
+                  label: 'Pendientes de cobro',
                   value: formatAdminCurrency(adminLanguage, pendingTodaySum, currentTenant.currency || 'EUR'),
                   hint:
-                    pendingTodaySum > 0
+                    pendingTodayCount > 0
                       ? adminT(adminLanguage, 'dash.metric.pendingTodayHint', { count: pendingTodayCount })
                       : adminT(adminLanguage, 'dash.metric.upToDate'),
                   icon: Clock,
                   onClick: () => navigateAdmin(bookingsListTab, bookingsListPath),
+                },
+                {
+                  id: 'free-courts',
+                  label: 'Pistas libres ahora',
+                  value: `${freeCourtsNow} / ${totalCourtsCount}`,
+                  hint:
+                    occupiedCourtsCount === 0
+                      ? 'Todas disponibles ahora'
+                      : occupiedCourtsCount === 1
+                      ? '1 pista en juego'
+                      : `${occupiedCourtsCount} pistas en juego`,
+                  icon: Activity,
+                  onClick: () => navigateAdmin('agenda', '/gestion/reservas'),
+                  progressPercent: freeCourtsPct,
                 },
               ]
             : [

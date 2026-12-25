@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import {
@@ -146,6 +146,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     bookings,
     openMatches,
     venues,
+    getAccessibleVenues,
     customers,
     setAdminTab,
     triggerDemoToast,
@@ -160,6 +161,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   } = useApp();
 
   const { isSidebarCollapsed } = useAdminShell();
+  const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
+  const accessibleVenueIds = useMemo(
+    () => new Set(getAccessibleVenues().filter((v) => v.id !== 'all').map((v) => v.id)),
+    [getAccessibleVenues]
+  );
 
   const [copiedPin, setCopiedPin] = useState(false);
   const [showPin, setShowPin] = useState(false);
@@ -273,9 +279,12 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reservation) return;
-    const priceNum = parseFloat(editPrice) || 0;
     const targetCourt = courts.find((c) => c.name === editCourtName || c.name.startsWith(editCourtName));
     const targetCourtId = targetCourt?.id || reservation.courtId || 'court-1';
+    const ratePrice = (targetCourt?.hourlyRate || 28) * (durationMins / 60);
+    const priceNum = isReception
+      ? (targetCourt ? Math.round(ratePrice * 100) / 100 : (Number(reservation.totalPrice) || 28))
+      : (parseFloat(editPrice) || 0);
 
     if (editStatus !== 'canceled') {
       const overlapCheck = findScheduleOverlaps({
@@ -327,7 +336,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   };
 
   const handleConfirmDelete = () => {
-    if (!reservation) return;
+    if (!reservation || isReception) return;
     deleteBooking(reservation.id);
     setIsDeleteConfirmOpen(false);
     triggerDemoToast(
@@ -1270,19 +1279,23 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <AlertTriangle className="w-4 h-4 text-[#64748B] dark:text-slate-400" />
                     <span>{rt('rd.footer.cancelBooking')}</span>
                   </button>
-                  <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setShowMoreActions(false);
-                      setIsDeleteConfirmOpen(true);
-                    }}
-                    className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4 text-rose-500" />
-                    <span>{rt('rd.footer.deleteBooking')}</span>
-                  </button>
+                  {!isReception && (
+                    <>
+                      <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setShowMoreActions(false);
+                          setIsDeleteConfirmOpen(true);
+                        }}
+                        className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4 text-rose-500" />
+                        <span>{rt('rd.footer.deleteBooking')}</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </>
             )}
@@ -1477,7 +1490,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     onChange={(e) => setEditCourtName(e.target.value)}
                     className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                   >
-                    {courts.map((c) => (
+                    {(isReception
+                      ? courts.filter((c) =>
+                          accessibleVenueIds.size > 0
+                            ? accessibleVenueIds.has(c.venueId || 'venue-san-mateo')
+                            : (c.venueId || 'venue-san-mateo') === (reservation.venueId || 'venue-san-mateo')
+                        )
+                      : courts
+                    ).map((c) => (
                       <option key={c.id} value={c.name}>
                         {localizeCourtName(c.name, activeLang)} ({fmtMoney(c.hourlyRate)}/h)
                       </option>
@@ -1535,14 +1555,30 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold mb-1">{rt('nb.edit.price')}</label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      value={editPrice}
-                      onChange={(e) => setEditPrice(e.target.value)}
-                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-bold tabular-nums"
-                    />
+                    {isReception ? (
+                      <div className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 flex items-center justify-between font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">
+                        <span>
+                          {fmtMoney(
+                            (() => {
+                              const targetCourt = courts.find((c) => c.name === editCourtName || c.name.startsWith(editCourtName));
+                              return targetCourt
+                                ? Math.round((targetCourt.hourlyRate || 28) * (durationMins / 60) * 100) / 100
+                                : (parseFloat(editPrice) || 0);
+                            })()
+                          )}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Tarifa</span>
+                      </div>
+                    ) : (
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={editPrice}
+                        onChange={(e) => setEditPrice(e.target.value)}
+                        className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-bold tabular-nums"
+                      />
+                    )}
                   </div>
                   <div>
                     <label className="block font-bold mb-1">{rt('rd.edit.status')}</label>
