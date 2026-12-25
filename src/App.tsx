@@ -235,7 +235,17 @@ export function App() {
     }
     if (currentView === 'public') {
       if (!isCorporateLanding) {
-        const title = currentTenant?.branding?.seoTitle || `${clubName} — Reservas online, escuela y tienda`;
+        const defaultRoleTitle =
+          currentTenant?.type === 'ACADEMY'
+            ? `${clubName} — Escuela, grupos y monitores`
+            : currentTenant?.type === 'COACH'
+              ? `${clubName} — Clases de pádel y bonos`
+              : currentTenant?.type === 'PRO_PLAYER'
+                ? `${clubName} — Temporada, resultados y patrocinadores`
+                : currentTenant?.type === 'TOURNAMENT_ORGANIZER'
+                  ? `${clubName} — Eventos, inscripciones y patrocinadores`
+                  : `${clubName} — Reservas online, escuela y tienda`;
+        const title = currentTenant?.branding?.seoTitle || defaultRoleTitle;
         document.title = title;
         const metaDesc = document.querySelector('meta[name="description"]');
         if (metaDesc && currentTenant?.branding?.seoDescription) {
@@ -1327,6 +1337,11 @@ export function App() {
             />
           ) : renderPublicPage()}
         </CorporateLayout>
+      ) : currentTenant.type === 'ACADEMY' ||
+        currentTenant.type === 'COACH' ||
+        currentTenant.type === 'PRO_PLAYER' ||
+        currentTenant.type === 'TOURNAMENT_ORGANIZER' ? (
+        <PublicEntityLanding />
       ) : (
         <div
           data-club-whitelabel="true"
@@ -1412,7 +1427,15 @@ export function App() {
       {currentView !== 'admin' &&
         currentView !== 'coach' &&
         currentView !== 'hq' &&
-        currentView !== 'player' && <DraggableAIAgent />}
+        currentView !== 'player' &&
+        !(
+          currentView === 'public' &&
+          !isCorporateLanding &&
+          (currentTenant.type === 'ACADEMY' ||
+            currentTenant.type === 'COACH' ||
+            currentTenant.type === 'PRO_PLAYER' ||
+            currentTenant.type === 'TOURNAMENT_ORGANIZER')
+        ) && <DraggableAIAgent />}
 
       {/* 4. WhatsApp Floating CTA button */}
       <WhatsAppFloat />
