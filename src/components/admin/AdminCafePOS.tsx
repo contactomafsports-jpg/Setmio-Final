@@ -1124,6 +1124,52 @@ export const AdminCafePOS: React.FC<{
 
   const isReception = currentUser?.role === 'RECEPTION' || currentUser?.role === 'STAFF';
 
+  const SHIFT_OPEN_HM = '08:30';
+  const SHIFT_CLOSE_HM = '23:30';
+  const SHIFT_OPEN_MINUTES = 8 * 60 + 30;
+  const SHIFT_CLOSE_MINUTES = 23 * 60 + 30;
+  const RECEPTION_OPENING_FLOAT = 150;
+
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const [isReceptionShiftClosed, setIsReceptionShiftClosed] = useState(false);
+  const [receptionShiftClosedAtHm, setReceptionShiftClosedAtHm] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const nowDateObj = useMemo(() => new Date(nowTick), [nowTick]);
+  const nowMinutes = nowDateObj.getHours() * 60 + nowDateObj.getMinutes();
+  const nowHm = useMemo(() => formatTime24h(nowDateObj), [nowDateObj]);
+
+  const receptionShiftState: 'pending' | 'active' | 'closed' = isReceptionShiftClosed
+    ? 'closed'
+    : nowMinutes < SHIFT_OPEN_MINUTES
+    ? 'pending'
+    : nowMinutes >= SHIFT_CLOSE_MINUTES
+    ? 'closed'
+    : 'active';
+
+  const receptionShiftBadgeLabel =
+    receptionShiftState === 'pending'
+      ? `Abre a las ${SHIFT_OPEN_HM}`
+      : receptionShiftState === 'closed'
+      ? receptionShiftClosedAtHm
+        ? `Turno cerrado · ${receptionShiftClosedAtHm}`
+        : `Turno cerrado · Cierre ${SHIFT_CLOSE_HM}`
+      : pt('pos.shift.active');
+
+  const isTransactionWithinCutoff = (tx: POSTransactionItem, todayIso: string) => {
+    if (!isTransactionFromToday(tx, todayIso)) return false;
+    if (!tx.time) return true;
+    const match = tx.time.match(/(\d{1,2}):(\d{2})/);
+    if (!match) return true;
+    const txMinutes = Number(match[1]) * 60 + Number(match[2]);
+    if (!Number.isFinite(txMinutes)) return true;
+    return txMinutes <= nowMinutes;
+  };
+
   const { isSidebarCollapsed } = useAdminShell();
 
   useEffect(() => {
@@ -1421,29 +1467,34 @@ export const AdminCafePOS: React.FC<{
 
   const [isChargeConfirmOpen, setIsChargeConfirmOpen] = useState(false);
 
-  // Transacciones de mostrador (TPV físico) filtradas en tiempo real por sede
+  // Transacciones del turno filtradas en tiempo real por sede y hora de corte
   const activeShiftTransactions = useMemo(() => {
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
-      if (resolveTransactionChannel(tx) !== 'counter') return false;
+      if (!isReception && resolveTransactionChannel(tx) !== 'counter') return false;
       if (isAllPosVenues) return true;
       return (tx.venueId || defaultVenueId) === consultationVenueId;
     });
-  }, [posTransactions, isAllPosVenues, consultationVenueId, concreteVenues]);
+  }, [posTransactions, isReception, isAllPosVenues, consultationVenueId, concreteVenues]);
 
   const activeShiftTodayTransactions = useMemo(() => {
     const todayIso = getTodayIso();
-    return activeShiftTransactions.filter(
-      (tx) => tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date
+    return activeShiftTransactions.filter((tx) =>
+      isReception
+        ? isTransactionWithinCutoff(tx, todayIso)
+        : tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date
     );
-  }, [activeShiftTransactions]);
+  }, [activeShiftTransactions, isReception, nowMinutes]);
 
   const activeShiftSalesTotal = useMemo(() => {
     const sum = activeShiftTodayTransactions.reduce((acc, tx) => acc + tx.amount, 0);
     return Math.round(sum * 100) / 100;
   }, [activeShiftTodayTransactions]);
 
-  const sessionSalesTotal = sessionSalesTotalOverride !== null ? sessionSalesTotalOverride : activeShiftSalesTotal;
+  const sessionSalesTotal =
+    !isReception && sessionSalesTotalOverride !== null
+      ? sessionSalesTotalOverride
+      : activeShiftSalesTotal;
   const setSessionSalesTotal = (val: number | ((prev: number) => number)) => {
     if (typeof val === 'function') {
       setSessionSalesTotalOverride((prev) => val(prev !== null ? prev : activeShiftSalesTotal));
@@ -1479,55 +1530,86 @@ export const AdminCafePOS: React.FC<{
     const todayIso = getTodayIso();
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
-      if (resolveTransactionChannel(tx) !== 'counter') return false;
-      const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
-      if (!isToday) return false;
+      if (!isReception && resolveTransactionChannel(tx) !== 'counter') return false;
+      const inDayScope = isReception
+        ? isTransactionWithinCutoff(tx, todayIso)
+        : tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
+      if (!inDayScope) return false;
       return (tx.venueId || defaultVenueId) === arqueoVenueFilter;
     });
-  }, [posTransactions, arqueoVenueFilter, concreteVenues]);
+  }, [posTransactions, isReception, arqueoVenueFilter, concreteVenues, nowMinutes]);
 
   const arqueoSalesTotal = useMemo(() => {
-    if (sessionSalesTotalOverride === 0 && arqueoVenueFilter === resolvedLocalPosVenueId) {
+    if (
+      !isReception &&
+      sessionSalesTotalOverride === 0 &&
+      arqueoVenueFilter === resolvedLocalPosVenueId
+    ) {
       return 0;
     }
     return Math.round(arqueoTransactions.reduce((acc, t) => acc + t.amount, 0) * 100) / 100;
-  }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, resolvedLocalPosVenueId]);
+  }, [arqueoTransactions, isReception, sessionSalesTotalOverride, arqueoVenueFilter, resolvedLocalPosVenueId]);
 
-  const arqueoCardTotal = useMemo(() => {
-    if (arqueoSalesTotal === 0) return 0;
-    const sum = arqueoTransactions
-      .filter((t) => {
-        const pm = t.paymentMethod.toLowerCase();
-        return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe') || pm.includes('terminal');
-      })
-      .reduce((a, b) => a + b.amount, 0);
-    return Math.round(sum * 100) / 100;
+  const arqueoMethodStats = useMemo(() => {
+    const isCard = (pm: string) =>
+      pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe') || pm.includes('terminal');
+    const isCash = (pm: string) => pm.includes('efectivo');
+
+    let card = 0;
+    let cardCount = 0;
+    let cash = 0;
+    let cashCount = 0;
+    let wallet = 0;
+    let walletCount = 0;
+    let counterTotal = 0;
+    let counterCount = 0;
+    let digitalTotal = 0;
+    let digitalCount = 0;
+
+    if (arqueoSalesTotal !== 0) {
+      for (const tx of arqueoTransactions) {
+        const pm = (tx.paymentMethod || '').toLowerCase();
+        const amt = Number(tx.amount || 0);
+        if (isCard(pm)) {
+          card += amt;
+          cardCount += 1;
+        } else if (isCash(pm)) {
+          cash += amt;
+          cashCount += 1;
+        } else {
+          wallet += amt;
+          walletCount += 1;
+        }
+
+        if (resolveTransactionChannel(tx) === 'counter') {
+          counterTotal += amt;
+          counterCount += 1;
+        } else {
+          digitalTotal += amt;
+          digitalCount += 1;
+        }
+      }
+    }
+
+    return {
+      card: Math.round(card * 100) / 100,
+      cardCount,
+      cash: Math.round(cash * 100) / 100,
+      cashCount,
+      wallet: Math.round(wallet * 100) / 100,
+      walletCount,
+      counterTotal: Math.round(counterTotal * 100) / 100,
+      counterCount,
+      digitalTotal: Math.round(digitalTotal * 100) / 100,
+      digitalCount,
+    };
   }, [arqueoTransactions, arqueoSalesTotal]);
 
-  const arqueoCashTotal = useMemo(() => {
-    if (arqueoSalesTotal === 0) return 0;
-    const sum = arqueoTransactions
-      .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
-      .reduce((a, b) => a + b.amount, 0);
-    return Math.round(sum * 100) / 100;
-  }, [arqueoTransactions, arqueoSalesTotal]);
-
-  const arqueoWalletTotal = useMemo(() => {
-    if (arqueoSalesTotal === 0) return 0;
-    const sum = arqueoTransactions
-      .filter((t) => {
-        const pm = t.paymentMethod.toLowerCase();
-        return (
-          !pm.includes('tarjeta') &&
-          !pm.includes('datáfono') &&
-          !pm.includes('stripe') &&
-          !pm.includes('terminal') &&
-          !pm.includes('efectivo')
-        );
-      })
-      .reduce((a, b) => a + b.amount, 0);
-    return Math.round(sum * 100) / 100;
-  }, [arqueoTransactions, arqueoSalesTotal]);
+  const arqueoCardTotal = arqueoMethodStats.card;
+  const arqueoCashTotal = arqueoMethodStats.cash;
+  const arqueoWalletTotal = arqueoMethodStats.wallet;
+  const arqueoOpeningFloat = RECEPTION_OPENING_FLOAT;
+  const arqueoExpectedDrawerCash = Math.round((arqueoOpeningFloat + arqueoCashTotal) * 100) / 100;
 
   const arqueoCategoryBreakdown = useMemo(() => {
     if (arqueoSalesTotal === 0) {
@@ -2190,17 +2272,30 @@ export const AdminCafePOS: React.FC<{
       title: pt('pos.doc.arqueoTitle', { venue: venueLabel }),
       subtitle: pt('pos.doc.arqueoSubtitle', { tenant: currentTenant.name }),
       issueDate: pt('pos.doc.arqueoDate', { date: formatAdminDate(adminLanguage, new Date()) }),
-      statusLabel: pt('pos.shift.active'),
-      statusTone: 'paid',
+      statusLabel: isReception ? receptionShiftBadgeLabel : pt('pos.shift.active'),
+      statusTone: isReception && receptionShiftState === 'pending' ? 'pending' : 'paid',
       venueName: venueLabel,
       paymentMethodLabel: pt('pos.doc.arqueoMethod'),
       items: [
-        { id: 'arq-card', description: pt('pos.doc.arqueoCard'), quantity: 1, unitPrice: Number(arqueoCardTotal.toFixed(2)), total: Number(arqueoCardTotal.toFixed(2)) },
-        { id: 'arq-cash', description: pt('pos.doc.arqueoCash'), quantity: 1, unitPrice: Number(arqueoCashTotal.toFixed(2)), total: Number(arqueoCashTotal.toFixed(2)) },
-        { id: 'arq-wallet', description: pt('pos.doc.arqueoWallet'), quantity: 1, unitPrice: Number(arqueoWalletTotal.toFixed(2)), total: Number(arqueoWalletTotal.toFixed(2)) },
+        { id: 'arq-card', description: `${pt('pos.doc.arqueoCard')} (${arqueoMethodStats.cardCount})`, quantity: 1, unitPrice: Number(arqueoCardTotal.toFixed(2)), total: Number(arqueoCardTotal.toFixed(2)) },
+        { id: 'arq-cash', description: `${pt('pos.doc.arqueoCash')} (${arqueoMethodStats.cashCount})`, quantity: 1, unitPrice: Number(arqueoCashTotal.toFixed(2)), total: Number(arqueoCashTotal.toFixed(2)) },
+        { id: 'arq-wallet', description: `${pt('pos.doc.arqueoWallet')} (${arqueoMethodStats.walletCount})`, quantity: 1, unitPrice: Number(arqueoWalletTotal.toFixed(2)), total: Number(arqueoWalletTotal.toFixed(2)) },
+        ...(isReception
+          ? [
+              {
+                id: 'arq-float',
+                description: `Fondo inicial de caja (no sumado a ventas)`,
+                quantity: 1,
+                unitPrice: 0,
+                total: 0,
+              },
+            ]
+          : []),
       ],
       total: arqueoSalesTotal,
-      notes: pt('pos.doc.arqueoNotes', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) }),
+      notes: isReception
+        ? `${pt('pos.doc.arqueoNotes', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) })} · ${arqueoTransactions.length} cobros · Efectivo esperado: ${fmtMoney(arqueoExpectedDrawerCash)} (${fmtMoney(arqueoOpeningFloat)} fondo + ${fmtMoney(arqueoCashTotal)} efectivo) · Corte ${nowHm}.`
+        : pt('pos.doc.arqueoNotes', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) }),
       shareRecipientHint: currentTenant.contactEmail || currentTenant.name,
     });
   };
@@ -2333,23 +2428,25 @@ export const AdminCafePOS: React.FC<{
   const todayCollections = useMemo(
     () =>
       computeTodayCollectionsByChannel(
-        posTransactions,
+        isReception
+          ? posTransactions.filter((tx) => isTransactionWithinCutoff(tx, getTodayIso()))
+          : posTransactions,
         posVenueFilter,
         getTodayIso(),
         concreteVenues[0]?.id || 'venue-san-mateo'
       ),
-    [posTransactions, posVenueFilter, concreteVenues]
+    [posTransactions, isReception, posVenueFilter, concreteVenues, nowMinutes]
   );
 
   const posVenuePayments = useMemo(() => {
     const todayIso = getTodayIso();
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
-      if (isReception && !isTransactionFromToday(tx, todayIso)) return false;
+      if (isReception && !isTransactionWithinCutoff(tx, todayIso)) return false;
       if (posVenueFilter === 'all') return true;
       return (tx.venueId || defaultVenueId) === posVenueFilter;
     });
-  }, [posTransactions, posVenueFilter, isReception, concreteVenues]);
+  }, [posTransactions, posVenueFilter, isReception, concreteVenues, nowMinutes]);
 
   // Pagos Consolidados Multi-Turno y Multi-Canal con Filtros Avanzados
   const filteredGlobalPayments = useMemo(() => {
@@ -2536,7 +2633,9 @@ export const AdminCafePOS: React.FC<{
               {
                 label: pt('pos.kpi.counterCash'),
                 value: fmtMoney(sessionSalesTotal),
-                hint: isAllPosVenues
+                hint: isReception
+                  ? `Hasta las ${nowHm} · ${formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId)}`
+                  : isAllPosVenues
                   ? pt('pos.kpi.counterAll')
                   : pt('pos.kpi.counterVenue', {
                       venue: formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
@@ -2547,7 +2646,7 @@ export const AdminCafePOS: React.FC<{
               {
                 label: pt('pos.kpi.charges'),
                 value: pt('pos.kpi.ticketsCount', { count: activeShiftTodayTransactions.length }),
-                hint: pt('pos.kpi.counterOnly'),
+                hint: isReception ? 'Todos los canales' : pt('pos.kpi.counterOnly'),
                 icon: ShoppingBag,
               },
               {
@@ -2557,7 +2656,7 @@ export const AdminCafePOS: React.FC<{
                     ? sessionSalesTotal / activeShiftTodayTransactions.length
                     : 0
                 ),
-                hint: pt('pos.kpi.counterAvg'),
+                hint: isReception ? receptionShiftBadgeLabel : pt('pos.kpi.counterAvg'),
                 icon: Receipt,
               },
             ]}
@@ -4078,7 +4177,7 @@ export const AdminCafePOS: React.FC<{
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                   {pt('pos.payDetail.venue')}
                 </span>
-                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                   {formatVenueDisplayName(selectedPaymentDetail.venueName, selectedPaymentDetail.venueId)}
                 </div>
               </div>
@@ -4087,7 +4186,7 @@ export const AdminCafePOS: React.FC<{
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                   {pt('pos.payDetail.attendedBy')}
                 </span>
-                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                   {localizePosCashierFallback(selectedPaymentDetail.cashierName || currentUser?.name, adminLanguage)}
                 </div>
               </div>
@@ -4096,7 +4195,7 @@ export const AdminCafePOS: React.FC<{
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                   {pt('pos.payDetail.customer')}
                 </span>
-                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                   {localizePosCustomerFallback(selectedPaymentDetail.customerName, adminLanguage)}
                 </div>
               </div>
@@ -4105,7 +4204,7 @@ export const AdminCafePOS: React.FC<{
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                   {pt('pos.payDetail.register')}
                 </span>
-                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                   {pt('pos.payDetail.registerVal')}
                 </div>
               </div>
@@ -4245,19 +4344,37 @@ export const AdminCafePOS: React.FC<{
 
             <button
               type="button"
+              disabled={isReception && (receptionShiftState === 'closed' || receptionShiftState === 'pending')}
               onClick={() => {
+                if (isReception) {
+                  setIsReceptionShiftClosed(true);
+                  setReceptionShiftClosedAtHm(nowHm);
+                  setArqueoModalOpen(false);
+                  triggerDemoToast(
+                    pt('pos.arqueo.toastClosedTitle'),
+                    `Cierre registrado con ${arqueoTransactions.length} cobros · ${fmtMoney(arqueoSalesTotal)} · Efectivo esperado ${fmtMoney(arqueoExpectedDrawerCash)}.`,
+                    'success'
+                  );
+                  return;
+                }
                 setSessionSalesTotal(0);
                 setArqueoModalOpen(false);
                 triggerDemoToast(
                   pt('pos.arqueo.toastClosedTitle'),
-                  pt('pos.arqueo.toastClosedDesc', { amount: fmtMoney(0) }),
+                  pt('pos.arqueo.toastClosedDesc', { amount: fmtMoney(arqueoSalesTotal) }),
                   'success'
                 );
               }}
-              className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[46px] h-[46px]`}
+              className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[46px] h-[46px] disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>{pt('pos.arqueo.closeShift')}</span>
+              <span>
+                {isReception && receptionShiftState === 'pending'
+                  ? `Turno pendiente (${SHIFT_OPEN_HM})`
+                  : isReception && receptionShiftState === 'closed'
+                  ? 'Turno cerrado'
+                  : pt('pos.arqueo.closeShift')}
+              </span>
             </button>
           </div>
         }
@@ -4299,10 +4416,22 @@ export const AdminCafePOS: React.FC<{
                 </div>
               </button>
 
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 select-none shrink-0">
-                <Check className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
-                <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {pt('pos.shift.active')}
+              <div
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border select-none shrink-0 ${
+                  isReception && receptionShiftState === 'pending'
+                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                    : isReception && receptionShiftState === 'closed'
+                    ? 'bg-slate-200/70 dark:bg-[#132A45] border-slate-300/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
+                    : 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
+                }`}
+              >
+                {(!isReception || receptionShiftState === 'active') ? (
+                  <Check className="w-3 h-3 stroke-[2.5]" />
+                ) : (
+                  <Clock className="w-3 h-3 stroke-[2.2]" />
+                )}
+                <span className="text-[11px] font-bold">
+                  {isReception ? receptionShiftBadgeLabel : pt('pos.shift.active')}
                 </span>
               </div>
             </div>
@@ -4338,23 +4467,47 @@ export const AdminCafePOS: React.FC<{
           </div>
 
           <div className="p-5 rounded-[22px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-md space-y-3">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-slate-300 uppercase tracking-wider text-[10px]">
-                {pt('pos.arqueo.totalCollected')}
+                {isReception
+                  ? `Total del turno · ${arqueoTransactions.length} ${arqueoTransactions.length === 1 ? 'pago' : 'pagos'}`
+                  : pt('pos.arqueo.totalCollected')}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-black text-[10px] tracking-wider uppercase shadow-2xs">
-                {pt('pos.shift.active')}
+              <span
+                className={`px-2.5 py-0.5 rounded-full font-black text-[10px] tracking-wider uppercase shadow-2xs ${
+                  isReception && receptionShiftState === 'pending'
+                    ? 'bg-amber-400 text-[#0B1A2D]'
+                    : isReception && receptionShiftState === 'closed'
+                    ? 'bg-slate-600 text-white'
+                    : 'bg-[#B7F229] text-[#0B1A2D]'
+                }`}
+              >
+                {isReception ? receptionShiftBadgeLabel : pt('pos.shift.active')}
               </span>
             </div>
-            <div className="flex items-baseline justify-between">
+            <div className="flex items-baseline justify-between gap-3">
               <div className="text-3xl sm:text-4xl font-black text-[#B7F229] tracking-tight tabular-nums">
                 {fmtMoney(arqueoSalesTotal)}
               </div>
               <div className="text-right text-[11px] text-slate-300 space-y-0.5">
-                <div>{new Date().toLocaleDateString(getAdminLocaleTag(adminLanguage), { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-                <div className="text-slate-300 tabular-nums">{pt('pos.arqueo.opening')}</div>
+                <div>{nowDateObj.toLocaleDateString(getAdminLocaleTag(adminLanguage), { weekday: 'short', day: 'numeric', month: 'short' })}</div>
+                <div className="text-slate-300 tabular-nums">
+                  {isReception
+                    ? `Horario ${SHIFT_OPEN_HM}–${SHIFT_CLOSE_HM} · Corte ${nowHm}`
+                    : pt('pos.arqueo.opening')}
+                </div>
               </div>
             </div>
+            {isReception && arqueoTransactions.length > 0 && (
+              <div className="text-[11px] text-slate-200 bg-white/10 rounded-[12px] px-3 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 tabular-nums">
+                <span>
+                  Mostrador ({arqueoMethodStats.counterCount}): <strong>{fmtMoney(arqueoMethodStats.counterTotal)}</strong>
+                </span>
+                <span>
+                  App / Online ({arqueoMethodStats.digitalCount}): <strong>{fmtMoney(arqueoMethodStats.digitalTotal)}</strong>
+                </span>
+              </div>
+            )}
             <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
               <div className="flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-[#B7F229]" />
@@ -4362,10 +4515,41 @@ export const AdminCafePOS: React.FC<{
               </div>
               <div className="flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-[#B7F229]" />
-                <span>{pt('pos.arqueo.responsible', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) })}</span>
+                <span className="break-words">{pt('pos.arqueo.responsible', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) })}</span>
               </div>
             </div>
           </div>
+
+          {/* Efectivo esperado en cajón (Fondo inicial + Efectivo cobrado) */}
+          {isReception && (
+            <div className="p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                  <Banknote className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>Efectivo esperado en caja</span>
+                </h4>
+                <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+                  {arqueoMethodStats.cashCount} {arqueoMethodStats.cashCount === 1 ? 'cobro' : 'cobros'}
+                </span>
+              </div>
+              <div className="space-y-1.5 pt-1">
+                <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
+                  <span>Fondo inicial</span>
+                  <span className="font-semibold tabular-nums">{fmtMoney(arqueoOpeningFloat)}</span>
+                </div>
+                <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
+                  <span>+ Efectivo cobrado</span>
+                  <span className="font-semibold tabular-nums">{fmtMoney(arqueoCashTotal)}</span>
+                </div>
+                <div className="pt-1.5 border-t border-slate-200/70 dark:border-[#1A314D] flex justify-between items-center">
+                  <span className="font-bold text-[#0B1A2D] dark:text-white">= Efectivo esperado</span>
+                  <span className="text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                    {fmtMoney(arqueoExpectedDrawerCash)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Desglose por Método de Pago */}
           <div className="space-y-2">
@@ -4382,9 +4566,8 @@ export const AdminCafePOS: React.FC<{
                   {fmtMoney(arqueoCardTotal)}
                 </div>
                 <div className="text-[11px] font-medium text-slate-400 tabular-nums">
-                  {pt('pos.arqueo.pctOps', {
-                    pct: arqueoSalesTotal > 0 ? Math.round((arqueoCardTotal / arqueoSalesTotal) * 100) : 0,
-                  })}
+                  {arqueoMethodStats.cardCount} {arqueoMethodStats.cardCount === 1 ? 'pago' : 'pagos'} ·{' '}
+                  {arqueoSalesTotal > 0 ? Math.round((arqueoCardTotal / arqueoSalesTotal) * 100) : 0}%
                 </div>
               </div>
 
@@ -4396,21 +4579,23 @@ export const AdminCafePOS: React.FC<{
                 <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
                   {fmtMoney(arqueoCashTotal)}
                 </div>
-                <div className="text-[11px] font-medium text-slate-400">
-                  {pt('pos.arqueo.cashDrawer')}
+                <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                  {arqueoMethodStats.cashCount} {arqueoMethodStats.cashCount === 1 ? 'pago' : 'pagos'} ·{' '}
+                  {arqueoSalesTotal > 0 ? Math.round((arqueoCashTotal / arqueoSalesTotal) * 100) : 0}%
                 </div>
               </div>
 
               <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <Wallet className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>{pt('pos.pm.member_wallet')}</span>
+                  <span>{isReception ? 'App / Monedero / Otros' : pt('pos.pm.member_wallet')}</span>
                 </span>
                 <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
                   {fmtMoney(arqueoWalletTotal)}
                 </div>
-                <div className="text-[11px] font-medium text-slate-400">
-                  {pt('pos.arqueo.memberBalance')}
+                <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                  {arqueoMethodStats.walletCount} {arqueoMethodStats.walletCount === 1 ? 'pago' : 'pagos'} ·{' '}
+                  {arqueoSalesTotal > 0 ? Math.round((arqueoWalletTotal / arqueoSalesTotal) * 100) : 0}%
                 </div>
               </div>
             </div>

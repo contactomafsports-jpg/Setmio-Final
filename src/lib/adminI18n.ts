@@ -286,7 +286,7 @@ const ES_DICT: Record<string, string> = {
   'venue.manageVenues': 'Gestionar sedes →',
   'venue.changeVenue': 'Cambiar sede operativa',
   'venue.toggleOpen': 'Conmutar estado de apertura de la sede',
-  'venue.openUntil': 'Abierto · {time}',
+  'venue.openUntil': 'Abierto hasta las {time}',
   'venue.closed': 'Cerrado',
   'venue.venuesCount': '{count} sedes',
   'venue.courtsCount': '{count} pistas',
