@@ -51,11 +51,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     variant === 'admin' || isWlPlayer ? adminLanguage : undefined
   );
   const isClubStaffCoach = variant === 'coach' && currentTenant.type === 'PADEL_CLUB';
-  const useAdminChromeSize = variant === 'admin' || isClubStaffCoach;
+  const isIndependentCoach = variant === 'coach' && currentTenant.type === 'COACH';
+  const useAdminChromeSize = variant === 'admin' || isClubStaffCoach || isIndependentCoach;
   const useModernChrome = useAdminChromeSize || isWlPlayer || isStandalonePlayer;
   const isClubReception = variant === 'admin' && navConfig.isReception;
   const canOpenSettings =
     variant === 'player' ||
+    isIndependentCoach ||
     (!isClubStaffCoach && canAccessAdminTab('settings', navConfig));
   const resolveNotifOrigin = (notif: NotificationItem) =>
     (notif.originSection || (
@@ -66,7 +68,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       'agenda'
     )) as any;
   const canJumpToNotification = (notif: NotificationItem) => {
-    if (isClubStaffCoach || variant === 'player') return false;
+    if (isClubStaffCoach || isIndependentCoach || variant === 'player') return false;
     return canAccessAdminTab(resolveNotifOrigin(notif), navConfig);
   };
   const ECONOMIC_METADATA_KEY_RE =
@@ -163,6 +165,49 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       },
     },
   ]);
+  const [independentCoachNotifications, setIndependentCoachNotifications] = useState<NotificationItem[]>([
+    {
+      id: 'indep-notif-1',
+      title: 'Clase confirmada · Mateo Álvarez',
+      message: 'Sesión de volea ofensiva hoy a las 17:30 en Pista central · Centro Atlántico.',
+      type: 'booking',
+      timestamp: 'Hoy, 09:40',
+      read: false,
+      originLabel: 'Clases',
+      metadata: {
+        Alumno: 'Mateo Álvarez',
+        Modalidad: 'Individual · 60 min',
+        Ubicación: 'Pista central · Centro Atlántico',
+      },
+    },
+    {
+      id: 'indep-notif-2',
+      title: 'Bono pendiente de cobro',
+      message: 'Sofía Castro tiene pendiente el Bizum del Bono 5 clases base (190 €).',
+      type: 'payment',
+      timestamp: 'Hoy, 08:15',
+      read: false,
+      originLabel: 'Bonos y pagos',
+      metadata: {
+        Alumno: 'Sofía Castro',
+        Importe: '190 €',
+        Método: 'Bizum',
+      },
+    },
+    {
+      id: 'indep-notif-3',
+      title: 'Renovación sugerida de bono',
+      message: 'Diego Pardo ha agotado su Bono 4 sesiones pareja.',
+      type: 'system',
+      timestamp: 'Ayer, 20:10',
+      read: true,
+      originLabel: 'Bonos y pagos',
+      metadata: {
+        Alumno: 'Diego Pardo',
+        Estado: '0 sesiones restantes',
+      },
+    },
+  ]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close on outside click
@@ -180,7 +225,11 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     };
   }, [isOpen]);
 
-  const sourceNotifications = isStandalonePlayer ? standaloneNotifications : notifications;
+  const sourceNotifications = isStandalonePlayer
+    ? standaloneNotifications
+    : isIndependentCoach
+    ? independentCoachNotifications
+    : notifications;
 
   const visibleNotifications = sourceNotifications
     .filter((item, index, self) => self.findIndex((n) => n.id === item.id) === index)
@@ -258,6 +307,15 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
           ? '/jugador/perfil/notificaciones'
           : '/app/mas/notificaciones';
         window.history.pushState(null, '', target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    } else if (isIndependentCoach) {
+      setCurrentView('coach');
+      if (typeof window !== 'undefined') {
+        const base = window.location.pathname.startsWith('/p/')
+          ? `/p/${currentTenant.slug}/profesor/ajustes`
+          : `/club/${currentTenant.slug}/profesor/ajustes`;
+        window.history.pushState(null, '', base);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
     } else {
@@ -367,6 +425,10 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       setStandaloneNotifications((prev) =>
         prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
       );
+    } else if (isIndependentCoach) {
+      setIndependentCoachNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
+      );
     } else if (markSingleNotificationAsRead) {
       markSingleNotificationAsRead(notif.id);
     }
@@ -377,6 +439,8 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   const handleMarkAllRead = () => {
     if (isStandalonePlayer) {
       setStandaloneNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } else if (isIndependentCoach) {
+      setIndependentCoachNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     } else {
       markNotificationsAsRead();
     }
