@@ -1471,6 +1471,11 @@ export function App() {
       {/* 8. Demo Action Notification Toast */}
       {demoToast && (() => {
         const isPlayerToast = currentView === 'player';
+        const isPortalToast =
+          currentView === 'player' ||
+          currentView === 'admin' ||
+          currentView === 'coach' ||
+          currentView === 'hq';
         const isWhiteLabelPlayerToast = currentView === 'player' && isWhiteLabelPlayerPreview;
         const isWhiteLabelToast =
           (currentView === 'public' && !isCorporateLanding) || isWhiteLabelPlayerToast;
@@ -1483,11 +1488,13 @@ export function App() {
               : undefined
           }
           className={`fixed ${
-            isPlayerToast
-              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-6'
-              : 'top-16 sm:top-20'
+            isPortalToast
+              ? `bottom-[calc(5.25rem+env(safe-area-inset-bottom))] ${
+                  isPlayerToast ? 'md:bottom-6' : 'md:top-20 md:bottom-auto'
+                }`
+              : 'bottom-[max(1rem,env(safe-area-inset-bottom))] sm:top-20 sm:bottom-auto'
           } right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-3.5 sm:p-4 shadow-2xl flex items-start gap-3 animate-in fade-in ${
-            isPlayerToast ? 'slide-in-from-bottom-3' : 'slide-in-from-top-3'
+            isPortalToast ? 'slide-in-from-bottom-3 md:slide-in-from-top-3' : 'slide-in-from-bottom-3 sm:slide-in-from-top-3'
           } duration-150 ${
             isWhiteLabelToast
               ? 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'

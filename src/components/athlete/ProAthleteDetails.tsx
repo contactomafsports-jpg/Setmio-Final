@@ -80,6 +80,34 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+const AutoGrowTextarea: React.FC<
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>
+> = ({ value, className = '', rows = 2, ...rest }) => {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const sync = () => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      value={value}
+      className={`${ADMIN_INPUT_CLASS} resize-none overflow-hidden leading-relaxed ${className}`}
+      {...rest}
+    />
+  );
+};
+
 export const AthleteNotFound: React.FC<{
   title: string;
   description: string;
@@ -460,11 +488,11 @@ export const AthleteEventForm: React.FC<{
           <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Objetivos y notas</h2>
           <div className="space-y-1.5">
             <label htmlFor="ath-ev-goal" className={ADMIN_FORM_LABEL_CLASS}>Objetivo deportivo</label>
-            <textarea id="ath-ev-goal" rows={2} value={goal} onChange={(e) => setGoal(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="ath-ev-goal" rows={2} value={goal} onChange={(e) => setGoal(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="ath-ev-notes" className={ADMIN_FORM_LABEL_CLASS}>Logística y notas</label>
-            <textarea id="ath-ev-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="ath-ev-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
 
@@ -682,7 +710,7 @@ export const AthleteResultForm: React.FC<{
 
           <div className="space-y-1.5">
             <label htmlFor="res-notes" className={ADMIN_FORM_LABEL_CLASS}>Notas del partido</label>
-            <textarea id="res-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="res-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
 
@@ -902,7 +930,7 @@ export const AthleteSponsorForm: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="asp-del" className={ADMIN_FORM_LABEL_CLASS}>Compromisos</label>
-            <textarea id="asp-del" rows={2} value={deliverables} onChange={(e) => setDeliverables(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="asp-del" rows={2} value={deliverables} onChange={(e) => setDeliverables(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="asp-ms" className={ADMIN_FORM_LABEL_CLASS}>Próximo hito (opcional)</label>
@@ -1001,7 +1029,7 @@ export const AthleteProfileSubPage: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="ap-bio" className={ADMIN_FORM_LABEL_CLASS}>Biografía</label>
-            <textarea id="ap-bio" rows={3} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="ap-bio" rows={3} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} />
           </div>
         </div>
         <div className="flex items-center justify-end gap-3">
@@ -1105,18 +1133,18 @@ export const AthleteWebSubPage: React.FC<{
         <div className="space-y-1">
           <div className="text-[11.5px] font-bold text-[#B7F229]">{draft.badgeText}</div>
           <div className="text-[19px] font-extrabold">{profileName}</div>
-          <div className="text-xs text-slate-300 flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-[#B7F229]" />
-            <span>{url}</span>
+          <div className="text-xs text-slate-300 flex items-center gap-1.5 min-w-0">
+            <Globe className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+            <span className="break-all">{url}</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
           <button
             type="button"
             onClick={onOpenPublicWeb}
-            className="min-h-[42px] px-4 rounded-full bg-[#B7F229] text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] px-4 rounded-full bg-[#B7F229] text-[#0B1A2D] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             <span>Abrir web pública</span>
           </button>
           <button
@@ -1130,9 +1158,9 @@ export const AthleteWebSubPage: React.FC<{
               setCopied(true);
               window.setTimeout(() => setCopied(false), 1800);
             }}
-            className="min-h-[42px] px-4 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] px-4 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#B7F229]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
             <span>{copied ? 'Enlace copiado' : 'Copiar enlace'}</span>
           </button>
         </div>
@@ -1158,7 +1186,7 @@ export const AthleteWebSubPage: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="aw-sub" className={ADMIN_FORM_LABEL_CLASS}>Descripción</label>
-            <textarea id="aw-sub" rows={2} value={draft.heroSubtitle} onChange={(e) => setDraft({ ...draft, heroSubtitle: e.target.value })} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="aw-sub" rows={2} value={draft.heroSubtitle} onChange={(e) => setDraft({ ...draft, heroSubtitle: e.target.value })} />
           </div>
           <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
             {[

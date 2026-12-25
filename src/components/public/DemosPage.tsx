@@ -44,6 +44,26 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
           : language === 'ca' || language === 'va'
             ? 'Veure web pública'
             : 'Ver web pública';
+  const athleteWhiteLabelVal =
+    language === 'en'
+      ? 'Official website'
+      : language === 'pt'
+        ? 'Site oficial'
+        : language === 'it'
+          ? 'Sito ufficiale'
+          : language === 'ca' || language === 'va'
+            ? 'Web oficial'
+            : 'Web oficial';
+  const organizerWhiteLabelVal =
+    language === 'en'
+      ? 'Official portal'
+      : language === 'pt'
+        ? 'Portal oficial'
+        : language === 'it'
+          ? 'Portale ufficiale'
+          : language === 'ca' || language === 'va'
+            ? 'Portal oficial'
+            : 'Portal oficial';
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -358,6 +378,12 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       </span>
                     </div>
                     <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.whiteLabelLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {athleteWhiteLabelVal}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
                       <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.circuitLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
                         {copy.cards.proAthlete.circuitVal}
@@ -423,6 +449,12 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.setmioLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
                         {copy.cards.organizer.setmioRoles}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300 shrink-0">{copy.whiteLabelLabel}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white text-end min-w-0">
+                        {organizerWhiteLabelVal}
                       </span>
                     </div>
                     <div className="flex items-start justify-between gap-3">

@@ -78,6 +78,34 @@ function useCollapseHeader(
   }, [titleRef, stickyTitle]);
 }
 
+const AutoGrowTextarea: React.FC<
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>
+> = ({ value, className = '', rows = 2, ...rest }) => {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const sync = () => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      value={value}
+      className={`${ADMIN_INPUT_CLASS} resize-none overflow-hidden leading-relaxed ${className}`}
+      {...rest}
+    />
+  );
+};
+
 export const OrganizerNotFound: React.FC<{
   title: string;
   description: string;
@@ -489,7 +517,7 @@ export const OrganizerCompetitionForm: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cmp-desc" className={ADMIN_FORM_LABEL_CLASS}>Descripción</label>
-            <textarea id="cmp-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="cmp-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
@@ -764,7 +792,7 @@ export const OrganizerRegistrationForm: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="reg-notes" className={ADMIN_FORM_LABEL_CLASS}>Notas</label>
-            <textarea id="reg-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="reg-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
@@ -958,7 +986,7 @@ export const OrganizerSponsorForm: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="osp-ben" className={ADMIN_FORM_LABEL_CLASS}>Contraprestaciones</label>
-            <textarea id="osp-ben" rows={2} value={benefits} onChange={(e) => setBenefits(e.target.value)} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="osp-ben" rows={2} value={benefits} onChange={(e) => setBenefits(e.target.value)} />
           </div>
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
@@ -1036,7 +1064,7 @@ export const OrganizerProfileSubPage: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="op-desc" className={ADMIN_FORM_LABEL_CLASS}>Descripción</label>
-            <textarea id="op-desc" rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="op-desc" rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </div>
         </div>
         <div className="flex items-center justify-end gap-3">
@@ -1085,18 +1113,18 @@ export const OrganizerWebSubPage: React.FC<{
         <div className="space-y-1">
           <div className="text-[11.5px] font-bold text-[#B7F229]">{draft.badgeText}</div>
           <div className="text-[19px] font-extrabold">{orgName}</div>
-          <div className="text-xs text-slate-300 flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-[#B7F229]" />
-            <span>{url}</span>
+          <div className="text-xs text-slate-300 flex items-center gap-1.5 min-w-0">
+            <Globe className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+            <span className="break-all">{url}</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
           <button
             type="button"
             onClick={onOpenPublicWeb}
-            className="min-h-[42px] px-4 rounded-full bg-[#B7F229] text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] px-4 rounded-full bg-[#B7F229] text-[#0B1A2D] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             <span>Abrir web pública</span>
           </button>
           <button
@@ -1110,9 +1138,9 @@ export const OrganizerWebSubPage: React.FC<{
               setCopied(true);
               window.setTimeout(() => setCopied(false), 1800);
             }}
-            className="min-h-[42px] px-4 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] px-4 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#B7F229]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
             <span>{copied ? 'Enlace copiado' : 'Copiar enlace'}</span>
           </button>
         </div>
@@ -1138,7 +1166,7 @@ export const OrganizerWebSubPage: React.FC<{
           </div>
           <div className="space-y-1.5">
             <label htmlFor="ow-sub" className={ADMIN_FORM_LABEL_CLASS}>Descripción</label>
-            <textarea id="ow-sub" rows={2} value={draft.heroSubtitle} onChange={(e) => setDraft({ ...draft, heroSubtitle: e.target.value })} className={`${ADMIN_INPUT_CLASS} resize-none`} />
+            <AutoGrowTextarea id="ow-sub" rows={2} value={draft.heroSubtitle} onChange={(e) => setDraft({ ...draft, heroSubtitle: e.target.value })} />
           </div>
           <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
             {[

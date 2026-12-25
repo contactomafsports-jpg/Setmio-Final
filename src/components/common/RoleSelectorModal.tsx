@@ -32,7 +32,9 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
   if (!isOpen) return null;
 
   const modal = getCorporateCommon(language).roleModal;
-  const coachOwnSub = getPagesCopy(language).demos.cards.coach.ownSub;
+  const demosCopy = getPagesCopy(language).demos;
+  const coachOwnSub = demosCopy.cards.coach.ownSub;
+  const whiteLabelLabel = demosCopy.whiteLabelLabel;
   const viewPublicWebLabel =
     language === 'en'
       ? 'View public website'
@@ -43,6 +45,26 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
           : language === 'ca' || language === 'va'
             ? 'Veure web pública'
             : 'Ver web pública';
+  const athleteWhiteLabelVal =
+    language === 'en'
+      ? 'Official website'
+      : language === 'pt'
+        ? 'Site oficial'
+        : language === 'it'
+          ? 'Sito ufficiale'
+          : language === 'ca' || language === 'va'
+            ? 'Web oficial'
+            : 'Web oficial';
+  const organizerWhiteLabelVal =
+    language === 'en'
+      ? 'Official portal'
+      : language === 'pt'
+        ? 'Portal oficial'
+        : language === 'it'
+          ? 'Portale ufficiale'
+          : language === 'ca' || language === 'va'
+            ? 'Portal oficial'
+            : 'Portal oficial';
 
   const handleLaunch = (
     demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
@@ -301,13 +323,17 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 </div>
 
                 <div className="p-3 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1">
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>{modal.environment}</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Atleta Pro Setmio</span>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                    <span className="shrink-0">{modal.environment}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-end">Atleta Pro Setmio</span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>{modal.circuit}</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Premier Padel / FIP</span>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                    <span className="shrink-0">{whiteLabelLabel}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-end">{athleteWhiteLabelVal}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                    <span className="shrink-0">{modal.circuit}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-end">Premier Padel / FIP</span>
                   </div>
                 </div>
               </div>
@@ -360,13 +386,17 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 </div>
 
                 <div className="p-3 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1">
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>{modal.environment}</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Organizador de Eventos</span>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                    <span className="shrink-0">{modal.environment}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-end">Organizador de Eventos</span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>{modal.scope}</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">{modal.cards.organizer.scopeVal}</span>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                    <span className="shrink-0">{whiteLabelLabel}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-end">{organizerWhiteLabelVal}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                    <span className="shrink-0">{modal.scope}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white text-end">{modal.cards.organizer.scopeVal}</span>
                   </div>
                 </div>
               </div>
