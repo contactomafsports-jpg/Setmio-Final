@@ -58,9 +58,10 @@ export const PWAInstallPrompt: React.FC = () => {
   const titleText = isPublicCorporate
     ? 'Instalar Setmio Web App'
     : `Instalar App de ${brandName}`;
-  const subtitleText = isPublicCorporate
-    ? 'Acceso directo desde tu pantalla de inicio'
-    : 'Acceso rápido a reservas directas sin descargas pesadas';
+  const subtitleText =
+    isPublicCorporate || currentTenant.type !== 'PADEL_CLUB'
+      ? 'Acceso directo desde tu pantalla de inicio'
+      : 'Acceso rápido a reservas directas sin descargas pesadas';
 
   const clubThemeStyle = !isPublicCorporate ? getClubThemeCssVars(currentTenant.branding) : undefined;
   const clubMonogram = getClubMonogram(currentTenant.name, currentTenant.shortName);

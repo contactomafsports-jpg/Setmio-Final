@@ -299,7 +299,13 @@ export const SetmioPlayerApp: React.FC = () => {
   const activePrimaryTab = getPrimaryTabForRoute(route);
   const activeDockIndex = DOCK_ITEMS.findIndex((d) => d.id === activePrimaryTab);
   const isPrincipal = isPrincipalPlayerRoute(route);
-  const showPlayerBars = isPrincipal || route.kind === 'reservar';
+  const isFormSheetRoute =
+    route.kind === 'datos_edit' ||
+    route.kind === 'datos_privacy_edit' ||
+    route.kind === 'datos_new' ||
+    route.kind === 'entrenamientos_new' ||
+    route.kind === 'analisis_filters';
+  const showPlayerBars = isPrincipal || isFormSheetRoute || route.kind === 'reservar';
 
   const handleBack = useCallback(() => {
     switch (route.kind) {
@@ -720,22 +726,26 @@ export const SetmioPlayerApp: React.FC = () => {
         return <SetmioPlayerDataView {...sharedProps} />;
       case 'datos_edit':
         return (
-          <EditPlayerProfileFormPage
-            profile={state.profile}
-            titleRef={titleRef}
-            onSave={handleSaveProfile}
-            onCancel={() => navigate({ kind: 'datos' })}
-          />
+          <>
+            <SetmioPlayerDataView {...sharedProps} />
+            <EditPlayerProfileFormPage
+              profile={state.profile}
+              onSave={handleSaveProfile}
+              onCancel={() => navigate({ kind: 'datos' })}
+            />
+          </>
         );
       case 'datos_privacy_edit':
         return (
-          <EditPlayerPrivacyFormPage
-            privacy={state.privacy}
-            weeklyGoalSessions={state.weeklyGoalSessions}
-            titleRef={titleRef}
-            onSave={handleSavePrivacy}
-            onCancel={() => navigate({ kind: 'datos' })}
-          />
+          <>
+            <SetmioPlayerDataView {...sharedProps} />
+            <EditPlayerPrivacyFormPage
+              privacy={state.privacy}
+              weeklyGoalSessions={state.weeklyGoalSessions}
+              onSave={handleSavePrivacy}
+              onCancel={() => navigate({ kind: 'datos' })}
+            />
+          </>
         );
       case 'datos_search':
         return (
@@ -743,11 +753,13 @@ export const SetmioPlayerApp: React.FC = () => {
         );
       case 'datos_new':
         return (
-          <NewMatchFormPage
-            titleRef={titleRef}
-            onSave={handleCreateMatch}
-            onCancel={handleBack}
-          />
+          <>
+            <SetmioPlayerDataView {...sharedProps} />
+            <NewMatchFormPage
+              onSave={handleCreateMatch}
+              onCancel={handleBack}
+            />
+          </>
         );
       case 'match_detail': {
         const match = state.matches.find((m) => m.id === route.id);
@@ -786,11 +798,13 @@ export const SetmioPlayerApp: React.FC = () => {
         );
       case 'entrenamientos_new':
         return (
-          <NewTrainingFormPage
-            titleRef={titleRef}
-            onSave={handleCreateTraining}
-            onCancel={handleBack}
-          />
+          <>
+            <SetmioPlayerTrainingsView {...sharedProps} />
+            <NewTrainingFormPage
+              onSave={handleCreateTraining}
+              onCancel={handleBack}
+            />
+          </>
         );
       case 'training_detail': {
         const training = state.trainings.find((t) => t.id === route.id);
@@ -826,21 +840,23 @@ export const SetmioPlayerApp: React.FC = () => {
         return <SetmioPlayerAnalysisView {...sharedProps} />;
       case 'analisis_filters':
         return (
-          <AnalysisFiltersFormPage
-            state={state}
-            filters={analysisFilters}
-            titleRef={titleRef}
-            onApply={(next) => {
-              handleUpdateAnalysisFilters(next);
-              triggerDemoToast(
-                'Filtros aplicados',
-                'Métricas, gráfico y partidos actualizados.',
-                'success'
-              );
-              navigate({ kind: 'analisis', filters: next }, true);
-            }}
-            onCancel={() => navigate({ kind: 'analisis' })}
-          />
+          <>
+            <SetmioPlayerAnalysisView {...sharedProps} />
+            <AnalysisFiltersFormPage
+              state={state}
+              filters={analysisFilters}
+              onApply={(next) => {
+                handleUpdateAnalysisFilters(next);
+                triggerDemoToast(
+                  'Filtros aplicados',
+                  'Métricas, gráfico y partidos actualizados.',
+                  'success'
+                );
+                navigate({ kind: 'analisis', filters: next }, true);
+              }}
+              onCancel={() => navigate({ kind: 'analisis' })}
+            />
+          </>
         );
       case 'analisis_search':
         return (

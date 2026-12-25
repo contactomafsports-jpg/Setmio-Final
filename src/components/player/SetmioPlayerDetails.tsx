@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -65,6 +66,166 @@ import {
 
 const SP_INPUT =
   'w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:focus:ring-[#B7F229] transition-colors';
+
+interface PlayerFormSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  eyebrow?: string;
+  children: React.ReactNode;
+  summaryLeft?: React.ReactNode;
+  summaryRight?: React.ReactNode;
+  cancelLabel?: string;
+  submitLabel: string;
+  formId: string;
+  disabled?: boolean;
+  maxWidthClass?: string;
+}
+
+/**
+ * Master form sheet matching AdminFormSheet geometry:
+ * bottom-anchored portal overlay, drag handle, fixed header (eyebrow + title + X),
+ * scrollable body, and fixed footer with live summary + 2-column Cancel / Submit grid.
+ */
+const PlayerFormSheet: React.FC<PlayerFormSheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  eyebrow,
+  children,
+  summaryLeft,
+  summaryRight,
+  cancelLabel = 'Cancelar',
+  submitLabel,
+  formId,
+  disabled = false,
+  maxWidthClass = 'sm:max-w-2xl lg:max-w-3xl',
+}) => {
+  const savedScrollYRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isOpen && !wasOpenRef.current) {
+      savedScrollYRef.current = window.scrollY;
+      wasOpenRef.current = true;
+    } else if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const targetY = savedScrollYRef.current;
+      savedScrollYRef.current = null;
+      if (targetY !== null) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current && savedScrollYRef.current !== null && typeof window !== 'undefined') {
+        const targetY = savedScrollYRef.current;
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const sheetNode = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[105] flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:px-4 sm:pt-6"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full ${maxWidthClass} h-[94dvh] max-h-[96dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F5F7F8] dark:bg-[#071220] border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
+
+        <header className="px-4 sm:px-6 py-4 bg-[#F5F7F8] dark:bg-[#071220] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0 flex-1">
+            {eyebrow && (
+              <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
+                {eyebrow}
+              </span>
+            )}
+            <h2 className="text-[20px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
+              {title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Cerrar"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
+          {children}
+        </div>
+
+        <footer className="px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] shrink-0 shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+          <div className="space-y-2.5">
+            {(summaryLeft || summaryRight) && (
+              <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
+                <div className="font-medium text-[#64748B] dark:text-slate-300 truncate">
+                  {summaryLeft}
+                </div>
+                {summaryRight && (
+                  <div className="font-extrabold text-[17px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+                    {summaryRight}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="submit"
+                form={formId}
+                disabled={disabled}
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] dark:bg-[#B7F229] dark:hover:brightness-95 disabled:opacity-50 text-white dark:text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+              >
+                {submitLabel}
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
+};
 
 interface DetailMenuAction {
   id: string;
@@ -1034,10 +1195,10 @@ export const TrainingsSearchFormPage: React.FC<{
 export const AnalysisFiltersFormPage: React.FC<{
   state: SetmioPlayerState;
   filters: AnalysisFilterState;
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  titleRef?: React.RefObject<HTMLHeadingElement | null>;
   onApply: (next: AnalysisFilterState) => void;
   onCancel: () => void;
-}> = ({ state, filters, titleRef, onApply, onCancel }) => {
+}> = ({ state, filters, onApply, onCancel }) => {
   const [draft, setDraft] = useState<AnalysisFilterState>(filters);
 
   const partnerOptions = useMemo(() => {
@@ -1065,21 +1226,18 @@ export const AnalysisFiltersFormPage: React.FC<{
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 pb-10">
-      <div className="space-y-1">
-        <h1
-          ref={titleRef}
-          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
-        >
-          Periodo y filtros
-        </h1>
-        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 tabular-nums">
-          {previewMatches.length}{' '}
-          {previewMatches.length === 1 ? 'partido coincide' : 'partidos coinciden'} con esta selección.
-        </p>
-      </div>
-
-      <section className={`${SP_CARD} p-5 space-y-5`}>
+    <PlayerFormSheet
+      isOpen
+      onClose={onCancel}
+      eyebrow="Análisis"
+      title="Periodo y filtros"
+      formId="sp-analysis-filters-form"
+      submitLabel="Aplicar filtros"
+      summaryLeft={hasChanges ? 'Filtros activos' : 'Todos los partidos'}
+      summaryRight={`${previewMatches.length} ${previewMatches.length === 1 ? 'partido' : 'partidos'}`}
+    >
+      <form id="sp-analysis-filters-form" onSubmit={handleSubmit} className="space-y-4">
+        <section className={`${SP_CARD} p-4 sm:p-5 space-y-5`}>
         {/* Periodo */}
         <div className="space-y-2">
           <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
@@ -1216,27 +1374,23 @@ export const AnalysisFiltersFormPage: React.FC<{
         )}
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setDraft(DEFAULT_ANALYSIS_FILTERS)}
-          disabled={!hasChanges}
-          className={`${SP_BTN_SECONDARY} disabled:opacity-45 disabled:cursor-not-allowed`}
-        >
-          <RotateCcw className="w-4 h-4 shrink-0" />
-          <span>Restablecer</span>
-        </button>
-
-        <div className="flex items-center gap-2.5 ml-auto">
-          <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
-            Cancelar
-          </button>
-          <button type="submit" className={SP_BTN_PRIMARY}>
-            <span>Aplicar filtros</span>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+            {previewMatches.length}{' '}
+            {previewMatches.length === 1 ? 'partido coincide' : 'partidos coinciden'} con esta selección.
+          </p>
+          <button
+            type="button"
+            onClick={() => setDraft(DEFAULT_ANALYSIS_FILTERS)}
+            disabled={!hasChanges}
+            className={`${SP_BTN_SECONDARY} min-h-[38px] text-xs disabled:opacity-45 disabled:cursor-not-allowed`}
+          >
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span>Restablecer</span>
           </button>
         </div>
-      </div>
-    </form>
+      </form>
+    </PlayerFormSheet>
   );
 };
 
@@ -1306,10 +1460,10 @@ export const AnalysisSearchFormPage: React.FC<{
    ============================================================================ */
 
 export const NewMatchFormPage: React.FC<{
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  titleRef?: React.RefObject<HTMLHeadingElement | null>;
   onSave: (match: Omit<PlayerMatchItem, 'id'>) => void;
   onCancel: () => void;
-}> = ({ titleRef, onSave, onCancel }) => {
+}> = ({ onSave, onCancel }) => {
   const [partnerName, setPartnerName] = useState('Diego Soto');
   const [opponents, setOpponents] = useState('');
   const [clubName, setClubName] = useState('Club Norte Indoor');
@@ -1343,15 +1497,18 @@ export const NewMatchFormPage: React.FC<{
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 pb-10">
-      <h1
-        ref={titleRef}
-        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
-      >
-        Registrar partido
-      </h1>
-
-      <section className={`${SP_CARD} p-5 space-y-4`}>
+    <PlayerFormSheet
+      isOpen
+      onClose={onCancel}
+      eyebrow="Datos · Nuevo partido"
+      title="Registrar partido"
+      formId="sp-new-match-form"
+      submitLabel="Guardar partido"
+      summaryLeft={`${result === 'win' ? 'Victoria' : 'Derrota'} · ${format}`}
+      summaryRight={result === 'win' ? '+0,03' : '−0,02'}
+    >
+      <form id="sp-new-match-form" onSubmit={handleSubmit} className="space-y-4">
+        <section className={`${SP_CARD} p-4 sm:p-5 space-y-4`}>
         <div className="grid grid-cols-2 gap-2">
           {(['win', 'loss'] as const).map((r) => (
             <button
@@ -1452,25 +1609,17 @@ export const NewMatchFormPage: React.FC<{
             className={`${SP_INPUT} min-h-[88px] resize-none`}
           />
         </div>
-      </section>
-
-      <div className="flex items-center justify-end gap-2.5">
-        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
-          Cancelar
-        </button>
-        <button type="submit" className={SP_BTN_PRIMARY}>
-          Guardar partido
-        </button>
-      </div>
-    </form>
+        </section>
+      </form>
+    </PlayerFormSheet>
   );
 };
 
 export const NewTrainingFormPage: React.FC<{
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  titleRef?: React.RefObject<HTMLHeadingElement | null>;
   onSave: (training: Omit<PlayerTrainingItem, 'id'>) => void;
   onCancel: () => void;
-}> = ({ titleRef, onSave, onCancel }) => {
+}> = ({ onSave, onCancel }) => {
   const [title, setTitle] = useState('');
   const [focus, setFocus] = useState<PlayerTrainingItem['focus']>('Táctica');
   const [coachName, setCoachName] = useState('Laura Domínguez');
@@ -1513,15 +1662,18 @@ export const NewTrainingFormPage: React.FC<{
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 pb-10">
-      <h1
-        ref={titleRef}
-        className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
-      >
-        Nuevo entrenamiento
-      </h1>
-
-      <section className={`${SP_CARD} p-5 space-y-4`}>
+    <PlayerFormSheet
+      isOpen
+      onClose={onCancel}
+      eyebrow="Entrenamientos · Nueva sesión"
+      title="Nuevo entrenamiento"
+      formId="sp-new-training-form"
+      submitLabel="Programar sesión"
+      summaryLeft={`${focus} · 60 min`}
+      summaryRight={timeHm}
+    >
+      <form id="sp-new-training-form" onSubmit={handleSubmit} className="space-y-4">
+        <section className={`${SP_CARD} p-4 sm:p-5 space-y-4`}>
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
             Título de la sesión
@@ -1629,17 +1781,9 @@ export const NewTrainingFormPage: React.FC<{
             className={SP_INPUT}
           />
         </div>
-      </section>
-
-      <div className="flex items-center justify-end gap-2.5">
-        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
-          Cancelar
-        </button>
-        <button type="submit" className={SP_BTN_PRIMARY}>
-          Programar sesión
-        </button>
-      </div>
-    </form>
+        </section>
+      </form>
+    </PlayerFormSheet>
   );
 };
 
@@ -1781,16 +1925,27 @@ export const FriendsPage: React.FC<{
         </h1>
         <button
           type="button"
-          onClick={() => setShowAdd((p) => !p)}
-          className={showAdd ? SP_BTN_SECONDARY : SP_BTN_PRIMARY}
+          onClick={() => setShowAdd(true)}
+          className={SP_BTN_PRIMARY}
         >
-          {showAdd ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          <span>{showAdd ? 'Cerrar' : 'Añadir'}</span>
+          <Plus className="w-4 h-4" />
+          <span>Añadir</span>
         </button>
       </div>
 
-      {showAdd && (
+      <PlayerFormSheet
+        isOpen={showAdd}
+        onClose={() => setShowAdd(false)}
+        eyebrow="Amigos y parejas"
+        title="Añadir jugador"
+        formId="sp-add-partner-form"
+        submitLabel="Guardar jugador"
+        summaryLeft={`Posición · ${side}`}
+        summaryRight="Nivel 3,80"
+        maxWidthClass="sm:max-w-lg"
+      >
         <form
+          id="sp-add-partner-form"
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
@@ -1798,18 +1953,30 @@ export const FriendsPage: React.FC<{
             setName('');
             setShowAdd(false);
           }}
-          className={`${SP_CARD} p-4 space-y-3`}
+          className={`${SP_CARD} p-4 sm:p-5 space-y-4`}
         >
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nombre y apellido"
-            className={SP_INPUT}
-            required
-          />
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="sp-add-partner-name"
+              className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
+            >
+              Nombre y apellido
+            </label>
+            <input
+              id="sp-add-partner-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Claudia Navarro"
+              className={SP_INPUT}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <span className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              Posición habitual
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
               {(['Drive', 'Revés', 'Ambas'] as const).map((s) => (
                 <button
                   key={s}
@@ -1821,12 +1988,9 @@ export const FriendsPage: React.FC<{
                 </button>
               ))}
             </div>
-            <button type="submit" className={SP_BTN_PRIMARY}>
-              Guardar
-            </button>
           </div>
         </form>
-      )}
+      </PlayerFormSheet>
 
       <div className={SP_DIVIDER_LIST}>
         {state.partners.map((p) => (
@@ -2006,10 +2170,10 @@ export const PlayerProfilePage: React.FC<{
 
 export const EditPlayerProfileFormPage: React.FC<{
   profile: PlayerProfileData;
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  titleRef?: React.RefObject<HTMLHeadingElement | null>;
   onSave: (next: PlayerProfileData) => void;
   onCancel: () => void;
-}> = ({ profile, titleRef, onSave, onCancel }) => {
+}> = ({ profile, onSave, onCancel }) => {
   const [name, setName] = useState(profile.name);
   const [dominantHand, setDominantHand] = useState<PlayerProfileData['dominantHand']>(
     profile.dominantHand
@@ -2053,20 +2217,22 @@ export const EditPlayerProfileFormPage: React.FC<{
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 pb-12">
-      <div className="space-y-1">
-        <h1
-          ref={titleRef}
-          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
-        >
-          Editar ficha del jugador
-        </h1>
-        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+    <PlayerFormSheet
+      isOpen
+      onClose={onCancel}
+      eyebrow="Datos · Carnet Setmio Player"
+      title="Editar ficha del jugador"
+      formId="sp-edit-profile-form"
+      submitLabel="Guardar cambios"
+      summaryLeft={`${preferredSide} · ${dominantHand}`}
+      summaryRight={`${clubs.length} ${clubs.length === 1 ? 'club' : 'clubes'}`}
+    >
+      <form id="sp-edit-profile-form" onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 px-1">
           Los cambios se aplican en Datos, Inicio y tu carnet Setmio Player.
         </p>
-      </div>
 
-      <section className={`${SP_CARD} p-5 space-y-4`}>
+        <section className={`${SP_CARD} p-4 sm:p-5 space-y-4`}>
         <div className="space-y-1.5">
           <label
             htmlFor="sp-edit-name"
@@ -2254,27 +2420,19 @@ export const EditPlayerProfileFormPage: React.FC<{
             />
           </div>
         </div>
-      </section>
-
-      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
-        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
-          Cancelar
-        </button>
-        <button type="submit" className={SP_BTN_PRIMARY}>
-          Guardar cambios
-        </button>
-      </div>
-    </form>
+        </section>
+      </form>
+    </PlayerFormSheet>
   );
 };
 
 export const EditPlayerPrivacyFormPage: React.FC<{
   privacy: PlayerPrivacyPreferences;
   weeklyGoalSessions: number;
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  titleRef?: React.RefObject<HTMLHeadingElement | null>;
   onSave: (nextPrivacy: PlayerPrivacyPreferences, nextWeeklyGoal: number) => void;
   onCancel: () => void;
-}> = ({ privacy, weeklyGoalSessions, titleRef, onSave, onCancel }) => {
+}> = ({ privacy, weeklyGoalSessions, onSave, onCancel }) => {
   const [draft, setDraft] = useState<PlayerPrivacyPreferences>(privacy);
   const [goal, setGoal] = useState<number>(weeklyGoalSessions);
 
@@ -2327,21 +2485,23 @@ export const EditPlayerPrivacyFormPage: React.FC<{
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 pb-12">
-      <div className="space-y-1">
-        <h1
-          ref={titleRef}
-          className="text-[24px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white"
-        >
-          Privacidad y preferencias
-        </h1>
-        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
+    <PlayerFormSheet
+      isOpen
+      onClose={onCancel}
+      eyebrow="Datos · Ajustes de cuenta"
+      title="Privacidad y preferencias"
+      formId="sp-edit-privacy-form"
+      submitLabel="Guardar preferencias"
+      summaryLeft={`Perfil ${draft.profileVisibility.toLowerCase()}`}
+      summaryRight={`${goal} ses./sem`}
+    >
+      <form id="sp-edit-privacy-form" onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 px-1">
           Elige qué ven otros jugadores, qué avisos recibes y cómo prefieres jugar.
         </p>
-      </div>
 
-      {/* Qué se ve de tu perfil */}
-      <section className={`${SP_CARD} overflow-hidden`}>
+        {/* Qué se ve de tu perfil */}
+        <section className={`${SP_CARD} overflow-hidden`}>
         <div className="p-5 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
           <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
             Qué se ve de tu perfil
@@ -2493,17 +2653,9 @@ export const EditPlayerPrivacyFormPage: React.FC<{
             ))}
           </div>
         </div>
-      </section>
-
-      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
-        <button type="button" onClick={onCancel} className={SP_BTN_SECONDARY}>
-          Cancelar
-        </button>
-        <button type="submit" className={SP_BTN_PRIMARY}>
-          Guardar preferencias
-        </button>
-      </div>
-    </form>
+        </section>
+      </form>
+    </PlayerFormSheet>
   );
 };
 
@@ -2698,12 +2850,12 @@ export const WalletPage: React.FC<{
             type="button"
             onClick={() => {
               setErrorMsg('');
-              setShowTopUp((prev) => !prev);
+              setShowTopUp(true);
             }}
-            className={showTopUp ? SP_BTN_SECONDARY : SP_BTN_PRIMARY}
+            className={SP_BTN_PRIMARY}
           >
-            {showTopUp ? <X className="w-4 h-4 shrink-0" /> : <Plus className="w-4 h-4 shrink-0" />}
-            <span>{showTopUp ? 'Cerrar' : 'Recargar saldo'}</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Recargar saldo</span>
           </button>
         </div>
 
@@ -2724,16 +2876,28 @@ export const WalletPage: React.FC<{
       </section>
 
       {/* Formulario de recarga */}
-      {showTopUp && (
-        <form onSubmit={handleSubmit} className={`${SP_CARD} p-5 space-y-4`}>
-          <div className="space-y-1">
-            <h2 className="text-[15.5px] font-extrabold text-[#0B1A2D] dark:text-white">
-              Añadir saldo
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-slate-400">
-              El importe se suma de inmediato a tu historial de movimientos.
-            </p>
-          </div>
+      <PlayerFormSheet
+        isOpen={showTopUp}
+        onClose={() => {
+          setShowTopUp(false);
+          setErrorMsg('');
+        }}
+        eyebrow="Monedero"
+        title="Añadir saldo"
+        formId="sp-wallet-topup-form"
+        submitLabel="Confirmar recarga"
+        summaryLeft="Importe a añadir"
+        summaryRight={
+          Number.isFinite(amountToAdd) && amountToAdd > 0
+            ? formatEuroEs(amountToAdd, true)
+            : '—'
+        }
+        maxWidthClass="sm:max-w-lg"
+      >
+        <form id="sp-wallet-topup-form" onSubmit={handleSubmit} className={`${SP_CARD} p-4 sm:p-5 space-y-4`}>
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
+            El importe se suma de inmediato a tu historial de movimientos.
+          </p>
 
           <div className="flex flex-wrap gap-2">
             {[10, 25, 50].map((preset) => {
@@ -2779,24 +2943,8 @@ export const WalletPage: React.FC<{
           {errorMsg && (
             <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{errorMsg}</p>
           )}
-
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setShowTopUp(false);
-                setErrorMsg('');
-              }}
-              className={SP_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button type="submit" className={SP_BTN_PRIMARY}>
-              Confirmar recarga
-            </button>
-          </div>
         </form>
-      )}
+      </PlayerFormSheet>
 
       {/* Movimientos */}
       <section className="space-y-3">
@@ -2906,6 +3054,7 @@ export const HelpPage: React.FC<{
   onNotify: (title: string, description: string, variant?: 'success' | 'info' | 'warning') => void;
 }> = ({ titleRef, onBack, onNotify }) => {
   const [openFaqId, setOpenFaqId] = useState<string>(PLAYER_FAQS[0].id);
+  const [showContactSheet, setShowContactSheet] = useState(false);
   const [topic, setTopic] = useState<(typeof HELP_TOPICS)[number]>('Nivel');
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
@@ -2915,6 +3064,7 @@ export const HelpPage: React.FC<{
     if (!message.trim()) return;
     setSent(true);
     setMessage('');
+    setShowContactSheet(false);
     onNotify('Consulta enviada', `Tema: ${topic}. Te responderemos por correo.`, 'success');
   };
 
@@ -2980,66 +3130,83 @@ export const HelpPage: React.FC<{
         </div>
       </section>
 
-      {/* Formulario de contacto */}
-      <form onSubmit={handleSubmit} className={`${SP_CARD} p-5 space-y-4`}>
-        <div className="space-y-1">
+      {/* Acción de contacto con soporte en hoja formulario */}
+      <section className={`${SP_CARD} p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4`}>
+        <div className="space-y-1 min-w-0">
           <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
             Escribir a soporte
           </h2>
           <p className="text-xs text-[#64748B] dark:text-slate-400">
             Cuéntanos qué necesitas revisar en tu cuenta de jugador.
           </p>
+          {sent && (
+            <p className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229] pt-1">
+              Hemos registrado tu consulta. Te contestaremos en tu correo habitual.
+            </p>
+          )}
         </div>
+        <button
+          type="button"
+          onClick={() => setShowContactSheet(true)}
+          className={SP_BTN_PRIMARY}
+        >
+          <span>Escribir consulta</span>
+        </button>
+      </section>
 
-        <div className="space-y-2">
-          <div className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200">Tema</div>
-          <div className="flex flex-wrap gap-2">
-            {HELP_TOPICS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setTopic(item)}
-                className={`${SP_CHIP_BASE} ${topic === item ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label
-            htmlFor="player-help-message"
-            className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
-          >
-            Mensaje
-          </label>
-          <textarea
-            id="player-help-message"
-            rows={4}
-            value={message}
-            onChange={(e) => {
-              setMessage(e.target.value);
-              if (sent) setSent(false);
-            }}
-            placeholder="Describe brevemente tu duda o el partido, sesión o movimiento que quieres revisar."
-            className={`${SP_INPUT} min-h-[108px] resize-y`}
-            required
-          />
-        </div>
-
-        {sent && (
-          <p className="text-xs font-semibold text-[#7C3AED] dark:text-[#B7F229]">
-            Hemos registrado tu consulta. Te contestaremos en tu correo habitual.
+      <PlayerFormSheet
+        isOpen={showContactSheet}
+        onClose={() => setShowContactSheet(false)}
+        eyebrow="Ayuda · Soporte"
+        title="Escribir a soporte"
+        formId="sp-help-support-form"
+        submitLabel="Enviar consulta"
+        summaryLeft={`Tema · ${topic}`}
+        maxWidthClass="sm:max-w-lg"
+      >
+        <form id="sp-help-support-form" onSubmit={handleSubmit} className={`${SP_CARD} p-4 sm:p-5 space-y-4`}>
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
+            Cuéntanos qué necesitas revisar en tu cuenta de jugador.
           </p>
-        )}
 
-        <div className="flex justify-end">
-          <button type="submit" className={SP_BTN_PRIMARY}>
-            Enviar consulta
-          </button>
-        </div>
-      </form>
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-[#0B1A2D] dark:text-slate-200">Tema</div>
+            <div className="flex flex-wrap gap-2">
+              {HELP_TOPICS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setTopic(item)}
+                  className={`${SP_CHIP_BASE} ${topic === item ? SP_CHIP_ACTIVE : SP_CHIP_INACTIVE}`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="player-help-message"
+              className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
+            >
+              Mensaje
+            </label>
+            <textarea
+              id="player-help-message"
+              rows={4}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                if (sent) setSent(false);
+              }}
+              placeholder="Describe brevemente tu duda o el partido, sesión o movimiento que quieres revisar."
+              className={`${SP_INPUT} min-h-[108px] resize-y`}
+              required
+            />
+          </div>
+        </form>
+      </PlayerFormSheet>
     </div>
   );
 };

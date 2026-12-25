@@ -4,6 +4,7 @@ import {
   Building2,
   CheckCircle2,
   ChevronRight,
+  Globe,
   GraduationCap,
   Layers,
   Smartphone,
@@ -28,11 +29,21 @@ interface DemosPageProps {
 type DemoFilter = 'all' | 'business' | 'player_hq';
 
 export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
-  const { switchDemoAccount, setPublicPage } = useApp();
+  const { switchDemoAccount, setPublicPage, navigateToEntityWeb } = useApp();
   const { publicLanguage: language } = usePublicLanguage();
   const [activeFilter, setActiveFilter] = useState<DemoFilter>('all');
   const common = getCorporateCommon(language);
   const copy = getPagesCopy(language).demos;
+  const viewPublicWebLabel =
+    language === 'en'
+      ? 'View public website'
+      : language === 'pt'
+        ? 'Ver site público'
+        : language === 'it'
+          ? 'Vedi sito pubblico'
+          : language === 'ca' || language === 'va'
+            ? 'Veure web pública'
+            : 'Ver web pública';
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -355,14 +366,27 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleLaunch('pro_athlete')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>{copy.cards.proAthlete.cta}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleLaunch('pro_athlete')}
+                    className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>{copy.cards.proAthlete.cta}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                  </button>
+                  <a
+                    href="/p/martinsanchez"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToEntityWeb('martinsanchez');
+                    }}
+                    className="w-full min-h-[40px] py-2 px-4 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
+                    <span>{viewPublicWebLabel}</span>
+                  </a>
+                </div>
               </article>
             )}
 
@@ -410,14 +434,27 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleLaunch('organizer')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>{copy.cards.organizer.cta}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleLaunch('organizer')}
+                    className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>{copy.cards.organizer.cta}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                  </button>
+                  <a
+                    href="/p/circuitogalegopadel"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToEntityWeb('circuitogalegopadel');
+                    }}
+                    className="w-full min-h-[40px] py-2 px-4 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
+                    <span>{viewPublicWebLabel}</span>
+                  </a>
+                </div>
               </article>
             )}
 

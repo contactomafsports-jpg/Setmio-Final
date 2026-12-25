@@ -162,7 +162,8 @@ export const OrganizerPublicView: React.FC = () => {
                 {metrics.activeCompetitionsCount}
               </div>
               <div className="text-xs text-slate-300 mt-1">
-                Pruebas activas ({metrics.openCompetitionsCount} abierta)
+                Pruebas activas ({metrics.openCompetitionsCount}{' '}
+                {metrics.openCompetitionsCount === 1 ? 'abierta' : 'abiertas'})
               </div>
             </div>
             <div>

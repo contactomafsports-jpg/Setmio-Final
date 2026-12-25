@@ -4,6 +4,7 @@ import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import {
   X,
   Building2,
+  Globe,
   GraduationCap,
   User,
   ArrowRight,
@@ -24,7 +25,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { switchDemoAccount } = useApp();
+  const { switchDemoAccount, navigateToEntityWeb } = useApp();
   const { publicLanguage: language } = usePublicLanguage();
   const [activeFilter, setActiveFilter] = useState<'all' | 'business' | 'player_hq'>('all');
 
@@ -32,6 +33,16 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
 
   const modal = getCorporateCommon(language).roleModal;
   const coachOwnSub = getPagesCopy(language).demos.cards.coach.ownSub;
+  const viewPublicWebLabel =
+    language === 'en'
+      ? 'View public website'
+      : language === 'pt'
+        ? 'Ver site público'
+        : language === 'it'
+          ? 'Vedi sito pubblico'
+          : language === 'ca' || language === 'va'
+            ? 'Veure web pública'
+            : 'Ver web pública';
 
   const handleLaunch = (
     demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
@@ -301,14 +312,28 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleLaunch('pro_athlete')}
-                className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <span>{modal.cards.proAthlete.cta}</span>
-                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => handleLaunch('pro_athlete')}
+                  className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>{modal.cards.proAthlete.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                </button>
+                <a
+                  href="/p/martinsanchez"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToEntityWeb('martinsanchez');
+                    onClose();
+                  }}
+                  className="w-full min-h-[38px] py-1.5 px-3 rounded-xl border border-slate-300/90 dark:border-white/[0.18] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5 shrink-0" />
+                  <span>{viewPublicWebLabel}</span>
+                </a>
+              </div>
             </div>
           )}
 
@@ -346,14 +371,28 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleLaunch('organizer')}
-                className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <span>{modal.cards.organizer.cta}</span>
-                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => handleLaunch('organizer')}
+                  className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>{modal.cards.organizer.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                </button>
+                <a
+                  href="/p/circuitogalegopadel"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToEntityWeb('circuitogalegopadel');
+                    onClose();
+                  }}
+                  className="w-full min-h-[38px] py-1.5 px-3 rounded-xl border border-slate-300/90 dark:border-white/[0.18] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5 shrink-0" />
+                  <span>{viewPublicWebLabel}</span>
+                </a>
+              </div>
             </div>
           )}
 
