@@ -35,19 +35,26 @@ import {
   Plus,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
-import { OpenMatchesView } from '../public/OpenMatchesView';
 import { PlayerPublicProfileView } from '../public/PlayerPublicProfileView';
 import { PlayerHeader } from './PlayerHeader';
 import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
 import {
   BookingDetailView,
+  CourtBookingFormView,
   CourtDetailView,
   MatchDetailView,
+  NewFriendFormView,
+  NewMatchFormView,
   ProductDetailView,
   SchoolGroupDetailView,
   SchoolSessionDetailView,
+  TeamDetailView,
+  TournamentDetailView,
+  TournamentRegisterFormView,
   WHITE_LABEL_SCHOOL_GROUP,
   WHITE_LABEL_SCHOOL_SESSIONS,
+  type ClubTeamItem,
+  type PaymentMethodChoice,
 } from './WhiteLabelDetailViews';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
 import { playerT } from '../../lib/playerI18n';
@@ -81,15 +88,24 @@ type DetailOrigin =
   | 'partidos'
   | 'escuela'
   | 'grupo'
-  | 'tienda';
+  | 'tienda'
+  | 'torneos'
+  | 'equipos'
+  | 'amigos';
 
 type WhiteLabelDetailRoute =
   | { kind: 'booking'; id: string; origin: DetailOrigin }
   | { kind: 'court'; id: string; origin: DetailOrigin }
+  | { kind: 'court-book'; id: string; origin: DetailOrigin }
   | { kind: 'match'; id: string; origin: DetailOrigin }
+  | { kind: 'new-match'; id: string; origin: DetailOrigin }
   | { kind: 'school-group'; id: string; origin: DetailOrigin }
   | { kind: 'school-session'; id: string; origin: DetailOrigin }
-  | { kind: 'product'; id: string; origin: DetailOrigin };
+  | { kind: 'product'; id: string; origin: DetailOrigin }
+  | { kind: 'tournament'; id: string; origin: DetailOrigin }
+  | { kind: 'tournament-register'; id: string; origin: DetailOrigin }
+  | { kind: 'team'; id: string; origin: DetailOrigin }
+  | { kind: 'new-friend'; id: string; origin: DetailOrigin };
 
 const stripJugadorPrefix = (pathname: string): string => {
   const cleaned = pathname.replace(/\/+$/, '') || '/';
@@ -112,6 +128,9 @@ const parseJugadorLocation = (
     'escuela',
     'grupo',
     'tienda',
+    'torneos',
+    'equipos',
+    'amigos',
   ];
   const fromOrigin = validOrigins.includes(rawFrom as DetailOrigin)
     ? (rawFrom as DetailOrigin)
@@ -128,6 +147,17 @@ const parseJugadorLocation = (
       },
     };
   }
+  const courtBookMatch = rel.match(/^\/(?:jugador|app)\/reservas\/([^/]+)\/reservar$/);
+  if (courtBookMatch) {
+    return {
+      tab: 'booking',
+      detail: {
+        kind: 'court-book',
+        id: decodeURIComponent(courtBookMatch[1]),
+        origin: fromOrigin || 'reservas',
+      },
+    };
+  }
   const courtMatch = rel.match(/^\/(?:jugador|app)\/reservas\/([^/]+)$/);
   if (courtMatch) {
     return {
@@ -136,6 +166,16 @@ const parseJugadorLocation = (
         kind: 'court',
         id: decodeURIComponent(courtMatch[1]),
         origin: fromOrigin || 'reservas',
+      },
+    };
+  }
+  if (rel === '/jugador/partidos/nueva' || rel === '/app/partidos/nueva') {
+    return {
+      tab: 'matches',
+      detail: {
+        kind: 'new-match',
+        id: 'nueva',
+        origin: fromOrigin || 'partidos',
       },
     };
   }
@@ -185,6 +225,49 @@ const parseJugadorLocation = (
         kind: 'product',
         id: decodeURIComponent(productMatch[1]),
         origin: fromOrigin || 'tienda',
+      },
+    };
+  }
+  const tournamentRegMatch = rel.match(/^\/(?:jugador|app)\/torneos\/([^/]+)\/inscripcion$/);
+  if (tournamentRegMatch) {
+    return {
+      tab: 'tournaments',
+      detail: {
+        kind: 'tournament-register',
+        id: decodeURIComponent(tournamentRegMatch[1]),
+        origin: fromOrigin || 'torneos',
+      },
+    };
+  }
+  const tournamentMatch = rel.match(/^\/(?:jugador|app)\/torneos\/([^/]+)$/);
+  if (tournamentMatch) {
+    return {
+      tab: 'tournaments',
+      detail: {
+        kind: 'tournament',
+        id: decodeURIComponent(tournamentMatch[1]),
+        origin: fromOrigin || 'torneos',
+      },
+    };
+  }
+  const teamMatch = rel.match(/^\/(?:jugador|app)\/equipos\/([^/]+)$/);
+  if (teamMatch) {
+    return {
+      tab: 'teams',
+      detail: {
+        kind: 'team',
+        id: decodeURIComponent(teamMatch[1]),
+        origin: fromOrigin || 'equipos',
+      },
+    };
+  }
+  if (rel === '/jugador/amigos/nuevo' || rel === '/app/amigos/nuevo') {
+    return {
+      tab: 'friends',
+      detail: {
+        kind: 'new-friend',
+        id: 'nuevo',
+        origin: fromOrigin || 'amigos',
       },
     };
   }
@@ -325,6 +408,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     tournaments,
     courts,
     venues,
+    customers,
     isMultiVenue,
     setIsMultiVenueMode,
     triggerDemoToast,
@@ -332,6 +416,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     logoutOrExitDemo,
     cancelBooking,
     createBooking,
+    createOpenMatch,
     updateOpenMatch,
     leaveOpenMatch,
     switchDemoAccount,
@@ -353,14 +438,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [myBookingsFilter, setMyBookingsFilter] = useState<'upcoming' | 'past'>('upcoming');
   const [tournamentFilter, setTournamentFilter] = useState<'inscribed' | 'in_progress' | 'upcoming'>('inscribed');
+  const [enrolledTournamentIds, setEnrolledTournamentIds] = useState<string[]>([]);
+  const [confirmedTeamIds, setConfirmedTeamIds] = useState<string[]>(['team-2']);
+  const [matchLevelFilter, setMatchLevelFilter] = useState<'all' | 'iniciacion' | 'intermedio' | 'avanzado'>('all');
 
   const [friends, setFriends] = useState<ClubFriend[]>(INITIAL_CLUB_FRIENDS);
   const [friendSearch, setFriendSearch] = useState('');
   const [friendPos, setFriendPos] = useState<'all' | 'Drive' | 'Revés' | 'Ambas'>('all');
-  const [addFriendOpen, setAddFriendOpen] = useState(false);
-  const [newFriendName, setNewFriendName] = useState('');
-  const [newFriendLevel, setNewFriendLevel] = useState('3.75');
-  const [newFriendPos, setNewFriendPos] = useState<'Drive' | 'Revés' | 'Ambas'>('Drive');
 
   // Player multi-venue filter (persisted per club in localStorage; empty array = "Todas las sedes")
   const concreteVenues = useMemo(
@@ -502,14 +586,26 @@ export const WhiteLabelPlayerView: React.FC = () => {
         return `${base}/mis-reservas/${enc}${q}`;
       case 'court':
         return `${base}/reservas/${enc}${q}`;
+      case 'court-book':
+        return `${base}/reservas/${enc}/reservar${q}`;
       case 'match':
         return `${base}/partidos/${enc}${q}`;
+      case 'new-match':
+        return `${base}/partidos/nueva${q}`;
       case 'school-group':
         return `${base}/escuela/grupo/${enc}${q}`;
       case 'school-session':
         return `${base}/escuela/sesion/${enc}${q}`;
       case 'product':
         return `${base}/tienda/${enc}${q}`;
+      case 'tournament':
+        return `${base}/torneos/${enc}${q}`;
+      case 'tournament-register':
+        return `${base}/torneos/${enc}/inscripcion${q}`;
+      case 'team':
+        return `${base}/equipos/${enc}${q}`;
+      case 'new-friend':
+        return `${base}/amigos/nuevo${q}`;
     }
   };
 
@@ -538,6 +634,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
     else if (route.origin === 'partidos') setActiveTab('matches');
     else if (route.origin === 'escuela' || route.origin === 'grupo') setActiveTab('academy');
     else if (route.origin === 'tienda') setActiveTab('shop');
+    else if (route.origin === 'torneos') setActiveTab('tournaments');
+    else if (route.origin === 'equipos') setActiveTab('teams');
+    else if (route.origin === 'amigos') setActiveTab('friends');
     const target = getDetailPath(route);
     if (
       typeof window !== 'undefined' &&
@@ -567,6 +666,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
       partidos: 'matches',
       escuela: 'academy',
       tienda: 'shop',
+      torneos: 'tournaments',
+      equipos: 'teams',
+      amigos: 'friends',
     };
     navigateTab(originTabMap[origin] || 'overview');
   };
@@ -612,13 +714,24 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const getBookingPerPlayerPrice = (booking: Booking): number =>
     getBookingCourtTotal(booking) / 4;
 
+  const isCurrentUserMember = useMemo(() => {
+    const clean = (s?: string) => (s || '').split(' (')[0].trim().toLocaleLowerCase();
+    const matched = customers.find(
+      (c) => c.id === currentUser.id || clean(c.name) === clean(currentUser.name)
+    );
+    if (matched) return Boolean(matched.isMember);
+    return currentUser.name.toLowerCase().includes('socio');
+  }, [customers, currentUser.id, currentUser.name]);
+
   const getMatchPerPlayerPrice = (match: OpenMatch): number => {
     const court = courts.find((c) => c.id === match.courtId);
-    if (court?.hourlyRate) {
-      const hours = (match.durationMinutes || 90) / 60;
-      return (court.hourlyRate * hours) / 4;
+    const regularPrice = court?.hourlyRate
+      ? (court.hourlyRate * ((match.durationMinutes || 90) / 60)) / 4
+      : match.pricePerPlayer;
+    if (isCurrentUserMember && typeof match.memberPricePerPlayer === 'number' && match.memberPricePerPlayer > 0) {
+      return match.memberPricePerPlayer;
     }
-    return match.pricePerPlayer;
+    return regularPrice;
   };
 
   const formatLevel = (value: number) => {
@@ -730,44 +843,100 @@ export const WhiteLabelPlayerView: React.FC = () => {
     [openMatches, currentTenant.id, normalizedName, effectiveVenueFilter, showVenueSelector, primaryVenueId]
   );
 
-  // Strictly single-club open matches filtered by player-selected venues (or primary venue in single-venue mode)
-  const clubOpenMatches = useMemo(() => {
+  // Strictly future open matches with available spots for this club & selected venues
+  const availableFutureOpenMatches = useMemo(() => {
+    const nowMs = Date.now();
     return openMatches
       .filter((m) => !m.tenantId || m.tenantId === currentTenant.id)
       .filter((m) => matchesSelectedVenue(m.venueId))
-      .filter((m) => m.status === 'open' && m.players.length < 4)
-      .slice(0, 3);
+      .filter((m) => {
+        const startMs = new Date(m.startTime).getTime();
+        return (
+          m.status === 'open' &&
+          m.players.length < 4 &&
+          !Number.isNaN(startMs) &&
+          startMs > nowMs
+        );
+      })
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   }, [openMatches, currentTenant.id, effectiveVenueFilter, showVenueSelector, primaryVenueId]);
+
+  const clubOpenMatches = useMemo(
+    () => availableFutureOpenMatches.slice(0, 3),
+    [availableFutureOpenMatches]
+  );
+
+  const filteredOpenMatches = useMemo(() => {
+    return availableFutureOpenMatches.filter((m) => {
+      if (matchLevelFilter === 'iniciacion' && m.maxLevel > 3.25) return false;
+      if (matchLevelFilter === 'intermedio' && (m.minLevel < 3.0 || m.maxLevel > 4.5)) return false;
+      if (matchLevelFilter === 'avanzado' && m.minLevel < 4.0) return false;
+      return true;
+    });
+  }, [availableFutureOpenMatches, matchLevelFilter]);
 
   const clubProducts = useMemo(
     () => products.filter((p) => !p.tenantId || p.tenantId === currentTenant.id),
     [products, currentTenant.id]
   );
 
-  const enrolledTournaments = tournaments.slice(0, 1);
+  const enrolledTournaments = useMemo(
+    () =>
+      tournaments.filter(
+        (tr, idx) => idx === 0 || enrolledTournamentIds.includes(tr.id)
+      ),
+    [tournaments, enrolledTournamentIds]
+  );
   const inProgressTournaments = tournaments.filter((tr) => tr.status === 'in_progress');
   const upcomingTournaments = tournaments.filter(
-    (tr) => tr.status === 'registration_open' || tr.status === 'upcoming'
+    (tr) =>
+      (tr.status === 'registration_open' || tr.status === 'upcoming') &&
+      !enrolledTournaments.some((e) => e.id === tr.id)
   );
 
-  const myTeams = [
-    {
-      id: 'team-1',
-      name: 'Absoluto Masculino A',
-      category: '1ª Categoría · División de Honor',
-      role: 'Titular',
-      nextMatch: 'vs Club de Campo Ferrol · Dom 11:00',
-      status: 'Convocado',
-    },
-    {
-      id: 'team-2',
-      name: `Liga Social ${currentTenant.shortName}`,
-      category: 'Nivel 3.5 – 4.5',
-      role: 'Capitán de pareja',
-      nextMatch: 'vs Pareja Gómez / Permuy · Jue 19:30',
-      status: 'Confirmado',
-    },
-  ];
+  const myTeams: ClubTeamItem[] = useMemo(
+    () => [
+      {
+        id: 'team-1',
+        name: 'Absoluto Masculino A',
+        category: '1ª Categoría · División de Honor',
+        role: 'Titular',
+        nextMatch: 'vs Club de Campo Ferrol · Dom 11:00',
+        status: 'Convocado',
+        coach: 'Laura Senra',
+        captain: 'Pablo Vello',
+        venueLabel: currentTenant.shortName || currentTenant.name,
+        record: '8 victorias · 2 derrotas',
+        description:
+          'Equipo principal del club en competición autonómica. Entrenamiento táctico conjunto todos los miércoles a las 20:30.',
+        roster: [
+          { name: 'Pablo Vello', position: 'Revés', level: 4.8, role: 'Capitán' },
+          { name: currentUser.name.split(' (')[0], position: 'Revés', level: currentUser.playLevel, role: 'Titular' },
+          { name: 'Mateo Varela', position: 'Drive', level: 4.15 },
+          { name: 'David Castro', position: 'Drive', level: 4.1 },
+        ],
+      },
+      {
+        id: 'team-2',
+        name: `Liga Social ${currentTenant.shortName}`,
+        category: 'Nivel 3.5 – 4.5',
+        role: 'Capitán de pareja',
+        nextMatch: 'vs Pareja Gómez / Permuy · Jue 19:30',
+        status: 'Confirmado',
+        coach: 'Iago Fernández',
+        captain: currentUser.name.split(' (')[0],
+        venueLabel: currentTenant.shortName || currentTenant.name,
+        record: '5 victorias · 1 derrota',
+        description:
+          'Liga interna del club con formato round-robin de primavera y fase final en fin de semana.',
+        roster: [
+          { name: currentUser.name.split(' (')[0], position: 'Revés', level: currentUser.playLevel, role: 'Capitán' },
+          { name: 'Lucas Piñeiro', position: 'Drive', level: 3.85 },
+        ],
+      },
+    ],
+    [currentTenant.shortName, currentTenant.name, currentUser.name, currentUser.playLevel]
+  );
 
   const handleExitPreview = () => {
     if (currentTenant.type === 'ACADEMY') {
@@ -856,7 +1025,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const handleQuickJoinMatch = (
     match: OpenMatch,
     position: 'drive' | 'reves' | 'both' = 'both',
-    payNow = true
+    payNow = true,
+    paymentMethod: PaymentMethodChoice = 'card',
+    appliedPrice?: number
   ) => {
     const clean = (s?: string) => (s || '').split(' (')[0].trim().toLocaleLowerCase();
     if (match.players.some((p) => clean(p.name) === clean(currentUser.name))) {
@@ -867,6 +1038,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
       triggerDemoToast('Partida completa', 'Esta partida ya no tiene plazas libres.', 'warning');
       return;
     }
+    const price = appliedPrice ?? getMatchPerPlayerPrice(match);
     const updatedPlayers = [
       ...match.players,
       {
@@ -875,30 +1047,38 @@ export const WhiteLabelPlayerView: React.FC = () => {
         level: currentUser.playLevel,
         position,
         paid: payNow,
+        customPrice: price,
       },
     ];
     updateOpenMatch(match.id, {
       players: updatedPlayers,
       status: updatedPlayers.length >= 4 ? 'full' : 'open',
     });
+    const methodLabel =
+      paymentMethod === 'wallet'
+        ? 'monedero del club'
+        : paymentMethod === 'club'
+        ? 'pago en el club'
+        : 'tarjeta o Bizum';
     triggerDemoToast(
       payNow ? 'Plaza reservada y pagada' : 'Plaza reservada',
       payNow
-        ? `Te has apuntado a ${match.courtName} (${formatMoney(getMatchPerPlayerPrice(match))}).`
-        : `Plaza bloqueada en ${match.courtName}. Recuerda pagar antes del inicio.`,
+        ? `Te has apuntado a ${match.courtName} con ${methodLabel} (${formatMoney(price)}).`
+        : `Plaza reservada en ${match.courtName} (${formatMoney(price)}). Abona en el club antes de jugar.`,
       'success'
     );
   };
 
-  const handlePayMatchShare = (match: OpenMatch) => {
+  const handlePayMatchShare = (match: OpenMatch, appliedPrice?: number) => {
     const clean = (s?: string) => (s || '').split(' (')[0].trim().toLocaleLowerCase();
     const updatedPlayers = match.players.map((p) =>
       clean(p.name) === clean(currentUser.name) ? { ...p, paid: true } : p
     );
     updateOpenMatch(match.id, { players: updatedPlayers });
+    const price = appliedPrice ?? getMatchPerPlayerPrice(match);
     triggerDemoToast(
       'Pago realizado',
-      `Has abonado ${formatMoney(getMatchPerPlayerPrice(match))} en ${match.courtName}.`,
+      `Has abonado ${formatMoney(price)} en ${match.courtName}.`,
       'success'
     );
   };
@@ -1157,13 +1337,33 @@ export const WhiteLabelPlayerView: React.FC = () => {
               court={foundCourt}
               venue={foundVenue}
               tenant={currentTenant}
-              bookings={bookings}
               showVenueSelector={showVenueSelector}
+              onBack={navigateBackFromDetail}
+              onOpenBookingForm={(courtId) =>
+                openDetail({ kind: 'court-book', id: courtId, origin: 'reservas' })
+              }
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'court-book' && (() => {
+          const foundCourt = courts.find((c) => c.id === detailRoute.id) || null;
+          const foundVenue = foundCourt?.venueId
+            ? venues.find((v) => v.id === foundCourt.venueId)
+            : undefined;
+          return (
+            <CourtBookingFormView
+              court={foundCourt}
+              venue={foundVenue}
+              tenant={currentTenant}
+              bookings={bookings}
               currentUserId={currentUser.id}
               currentUserName={currentUser.name}
-              onBack={navigateBackFromDetail}
+              onBack={() =>
+                openDetail({ kind: 'court', id: detailRoute.id, origin: detailRoute.origin })
+              }
               onCreateBooking={createBooking}
-              onOpenBookingDetail={(bookingId) =>
+              onCreated={(bookingId) =>
                 openDetail({ kind: 'booking', id: bookingId, origin: 'mis-reservas' })
               }
             />
@@ -1185,12 +1385,75 @@ export const WhiteLabelPlayerView: React.FC = () => {
               showVenueSelector={showVenueSelector}
               currentUserName={currentUser.name}
               currentUserLevel={currentUser.playLevel}
+              isMember={isCurrentUserMember}
               onBack={navigateBackFromDetail}
               onJoinMatch={handleQuickJoinMatch}
               onPayShare={handlePayMatchShare}
               onLeaveMatch={handleLeaveMatch}
               onCopyLink={handleCopyMatchLink}
               onJoinWaitingList={handleWaitingList}
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'new-match' && (() => {
+          const availableCourts = courts
+            .filter((c) => !c.tenantId || c.tenantId === currentTenant.id)
+            .filter((c) => matchesSelectedVenue(c.venueId));
+          return (
+            <NewMatchFormView
+              courts={availableCourts.length > 0 ? availableCourts : courts}
+              venues={venues}
+              showVenueSelector={showVenueSelector}
+              isMember={isCurrentUserMember}
+              currentUserLevel={currentUser.playLevel}
+              onBack={navigateBackFromDetail}
+              onCreate={(data) => {
+                const matchedVenue = data.court.venueId
+                  ? venues.find((v) => v.id === data.court.venueId)
+                  : undefined;
+                const applied = isCurrentUserMember
+                  ? data.memberPricePerPlayer
+                  : data.pricePerPlayer;
+                const payNow = data.paymentMethod !== 'club';
+                createOpenMatch({
+                  venueId: data.court.venueId,
+                  venueName: matchedVenue?.name,
+                  venueShortName: matchedVenue?.shortName || resolveVenueLabel(data.court.venueId),
+                  courtId: data.court.id,
+                  courtName: data.court.name,
+                  creatorName: currentUser.name,
+                  creatorLevel: currentUser.playLevel,
+                  startTime: `${data.date}T${data.time}:00`,
+                  durationMinutes: 90,
+                  minLevel: data.minLevel,
+                  maxLevel: data.maxLevel,
+                  pricePerPlayer: data.pricePerPlayer,
+                  memberPricePerPlayer: data.memberPricePerPlayer,
+                  status: 'open',
+                  mode: 'competitive',
+                  visibility: 'public',
+                  gender: data.gender,
+                  paymentMode: 'split',
+                  paymentPolicy: 'both',
+                  players: [
+                    {
+                      id: `p-${Date.now()}`,
+                      name: currentUser.name,
+                      level: currentUser.playLevel,
+                      position: data.position,
+                      paid: payNow,
+                      customPrice: applied,
+                    },
+                  ],
+                });
+                triggerDemoToast(
+                  'Partida publicada',
+                  `Tu partida en ${data.court.name} ya está abierta para otros jugadores.`,
+                  'success'
+                );
+                navigateTab('matches');
+              }}
             />
           );
         })()}
@@ -1266,6 +1529,110 @@ export const WhiteLabelPlayerView: React.FC = () => {
             />
           );
         })()}
+
+        {detailRoute?.kind === 'tournament' && (() => {
+          const foundTournament = tournaments.find((tr) => tr.id === detailRoute.id) || null;
+          const isEnrolled = foundTournament
+            ? enrolledTournaments.some((e) => e.id === foundTournament.id)
+            : false;
+          return (
+            <TournamentDetailView
+              tournament={foundTournament}
+              isEnrolled={isEnrolled}
+              onBack={navigateBackFromDetail}
+              onOpenRegister={(id) =>
+                openDetail({ kind: 'tournament-register', id, origin: 'torneos' })
+              }
+              onShare={(tr) =>
+                triggerDemoToast(
+                  'Enlace copiado',
+                  `Puedes compartir ${tr.title} con tu pareja.`,
+                  'success'
+                )
+              }
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'tournament-register' && (() => {
+          const foundTournament = tournaments.find((tr) => tr.id === detailRoute.id) || null;
+          return (
+            <TournamentRegisterFormView
+              tournament={foundTournament}
+              onBack={() =>
+                openDetail({
+                  kind: 'tournament',
+                  id: detailRoute.id,
+                  origin: detailRoute.origin,
+                })
+              }
+              onSubmit={({ tournament, categoryName, partnerName }) => {
+                setEnrolledTournamentIds((prev) =>
+                  prev.includes(tournament.id) ? prev : [...prev, tournament.id]
+                );
+                triggerDemoToast(
+                  'Inscripción confirmada',
+                  `Inscritos en ${tournament.title} (${categoryName}) con ${partnerName}.`,
+                  'success'
+                );
+                openDetail({ kind: 'tournament', id: tournament.id, origin: 'torneos' });
+              }}
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'team' && (() => {
+          const foundTeam = myTeams.find((t) => t.id === detailRoute.id) || null;
+          const confirmed = foundTeam ? confirmedTeamIds.includes(foundTeam.id) : false;
+          return (
+            <TeamDetailView
+              team={foundTeam}
+              confirmed={confirmed}
+              onBack={navigateBackFromDetail}
+              onToggleConfirm={(team) => {
+                setConfirmedTeamIds((prev) => {
+                  const exists = prev.includes(team.id);
+                  triggerDemoToast(
+                    exists ? 'Confirmación retirada' : 'Asistencia confirmada',
+                    exists
+                      ? `Has retirado tu confirmación con ${team.name}.`
+                      : `Confirmada tu participación con ${team.name}.`,
+                    'success'
+                  );
+                  return exists ? prev.filter((id) => id !== team.id) : [...prev, team.id];
+                });
+              }}
+              onShare={(team) =>
+                triggerDemoToast(
+                  'Enlace copiado',
+                  `Puedes compartir la convocatoria de ${team.name}.`,
+                  'success'
+                )
+              }
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'new-friend' && (
+          <NewFriendFormView
+            onBack={navigateBackFromDetail}
+            onSave={({ name, level, position }) => {
+              setFriends((prev) => [
+                {
+                  id: `f-${Date.now()}`,
+                  name,
+                  level,
+                  position,
+                  matchesTogether: 0,
+                  status: 'available',
+                },
+                ...prev,
+              ]);
+              triggerDemoToast('Compañero añadido', 'Ya puedes invitarle a tus partidas.', 'success');
+              navigateTab('friends');
+            }}
+          />
+        )}
 
         {/* INICIO — Admin-aligned consumer home: crisp greeting, 1 lime CTA + navy pill + 4 circular actions, compact next booking card */}
         {!detailRoute && activeTab === 'overview' && (
@@ -1673,11 +2040,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (userJoined) {
-                                openDetail({ kind: 'match', id: match.id, origin: 'inicio' });
-                                return;
-                              }
-                              handleQuickJoinMatch(match);
+                              openDetail({ kind: 'match', id: match.id, origin: 'inicio' });
                             }}
                             className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 whitespace-nowrap ${secondaryOutlineBtnClass}`}
                           >
@@ -1949,16 +2312,134 @@ export const WhiteLabelPlayerView: React.FC = () => {
           );
         })()}
 
-        {/* PARTIDAS */}
+        {/* PARTIDAS ABIERTAS — Strictly future matches with available spots, member rate highlighted */}
         {!detailRoute && activeTab === 'matches' && (
-          <div className="animate-in fade-in duration-150">
-            <OpenMatchesView
-              selectedVenueIds={effectiveVenueFilter}
-              playerFriendly
-              onSelectMatch={(matchId) =>
-                openDetail({ kind: 'match', id: matchId, origin: 'partidos' })
-              }
-            />
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-0.5">
+                <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  Partidas abiertas
+                </h1>
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                  {isCurrentUserMember
+                    ? 'Solo partidas futuras con plazas libres · tarifa de socio aplicada.'
+                    : 'Solo partidas futuras con plazas libres para unirte.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openDetail({ kind: 'new-match', id: 'nueva', origin: 'partidos' })}
+                className={`min-h-[42px] px-5 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 self-start sm:self-auto ${primaryBtnClass}`}
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Publicar partida</span>
+              </button>
+            </header>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+              {[
+                { id: 'all' as const, label: 'Todos los niveles' },
+                { id: 'iniciacion' as const, label: 'Iniciación' },
+                { id: 'intermedio' as const, label: 'Intermedio' },
+                { id: 'avanzado' as const, label: 'Avanzado' },
+              ].map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setMatchLevelFilter(chip.id)}
+                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition cursor-pointer ${
+                    matchLevelFilter === chip.id
+                      ? activeTabChipClass
+                      : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+
+            {filteredOpenMatches.length === 0 ? (
+              <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-8 text-center space-y-3">
+                <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${iconTintClass}`}>
+                  <Users className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                    No hay partidas abiertas con plazas
+                  </h2>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Prueba otro filtro de nivel o publica tu propia partida.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {filteredOpenMatches.map((m) => {
+                  const freeSpots = Math.max(0, 4 - m.players.length);
+                  const joined = m.players.some((p) => cleanPerson(p.name) === normalizedName);
+                  const price = getMatchPerPlayerPrice(m);
+                  return (
+                    <div
+                      key={m.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openDetail({ kind: 'match', id: m.id, origin: 'partidos' })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openDetail({ kind: 'match', id: m.id, origin: 'partidos' });
+                        }
+                      }}
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                          <span className={`font-bold ${emphasisTextClass}`}>
+                            {freeSpots === 1 ? '1 plaza libre' : `${freeSpots} plazas libres`}
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                          <span className="text-[#64748B] dark:text-slate-400 tabular-nums">
+                            Nivel {formatLevel(m.minLevel)}–{formatLevel(m.maxLevel)}
+                          </span>
+                        </div>
+                        <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
+                          {m.courtName}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                          <span>{formatDateDdMmYyyy(m.startTime)} · {formatTime24h(m.startTime, true)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{m.durationMinutes} min</span>
+                          {showVenueSelector && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{shortVenueChipLabel(resolveVenueLabel(m.venueId, m.venueShortName, m.venueName))}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                        <div className="text-left sm:text-right leading-tight">
+                          <span className="block font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                            {formatMoney(price)}
+                          </span>
+                          <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                            {isCurrentUserMember ? 'Socio · /\u00A0jug.' : '/\u00A0jug.'}
+                          </span>
+                        </div>
+                        <span
+                          className={`min-h-[38px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center shrink-0 ${
+                            joined ? secondaryOutlineBtnClass : secondaryNavyBtnClass
+                          }`}
+                        >
+                          {joined ? 'Ver plaza' : 'Elegir plaza'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -2216,7 +2697,19 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 ? inProgressTournaments
                 : upcomingTournaments
               ).map((tr) => (
-                <div key={tr.id} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div
+                  key={tr.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' });
+                    }
+                  }}
+                  className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
+                >
                   <div className="space-y-0.5 min-w-0">
                     <div className={`text-[11px] font-bold ${emphasisTextClass}`}>
                       {tournamentFilter === 'inscribed'
@@ -2233,25 +2726,29 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)}\u00A0/\u00A0jug.` : ''}
                     </p>
                   </div>
-                  {tournamentFilter === 'upcoming' ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerDemoToast(
-                          'Solicitud enviada',
-                          `Te has preinscrito en ${tr.title}.`,
-                          'success'
-                        )
-                      }
-                      className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
-                    >
-                      Inscribirme
-                    </button>
-                  ) : (
-                    <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300 shrink-0 tabular-nums">
-                      Viernes · 19:00
-                    </span>
-                  )}
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                    {tournamentFilter === 'upcoming' ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openDetail({
+                            kind: 'tournament-register',
+                            id: tr.id,
+                            origin: 'torneos',
+                          });
+                        }}
+                        className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
+                      >
+                        Inscribirme
+                      </button>
+                    ) : (
+                      <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300 shrink-0 tabular-nums">
+                        Ver detalle
+                      </span>
+                    )}
+                    <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -2271,34 +2768,63 @@ export const WhiteLabelPlayerView: React.FC = () => {
             </header>
 
             <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-              {myTeams.map((team) => (
-                <div key={team.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1 min-w-0">
-                    <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
-                      {team.role} · <span className={emphasisTextClass}>{team.status}</span>
-                    </div>
-                    <h3 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
-                      {team.name}
-                    </h3>
-                    <p className="text-xs text-[#64748B] dark:text-slate-400">
-                      {team.category} · {team.nextMatch}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      triggerDemoToast(
-                        'Asistencia confirmada',
-                        `Confirmada tu participación con ${team.name}.`,
-                        'success'
-                      )
-                    }
-                    className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
+              {myTeams.map((team) => {
+                const confirmed = confirmedTeamIds.includes(team.id);
+                return (
+                  <div
+                    key={team.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDetail({ kind: 'team', id: team.id, origin: 'equipos' })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openDetail({ kind: 'team', id: team.id, origin: 'equipos' });
+                      }
+                    }}
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
                   >
-                    Confirmar
-                  </button>
-                </div>
-              ))}
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                        {team.role} ·{' '}
+                        <span className={emphasisTextClass}>
+                          {confirmed ? 'Asistencia confirmada' : team.status}
+                        </span>
+                      </div>
+                      <h3 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white">
+                        {team.name}
+                      </h3>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400">
+                        {team.category} · {team.nextMatch}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmedTeamIds((prev) =>
+                            prev.includes(team.id)
+                              ? prev.filter((id) => id !== team.id)
+                              : [...prev, team.id]
+                          );
+                          triggerDemoToast(
+                            confirmed ? 'Confirmación retirada' : 'Asistencia confirmada',
+                            confirmed
+                              ? `Has retirado tu confirmación con ${team.name}.`
+                              : `Confirmada tu participación con ${team.name}.`,
+                            'success'
+                          );
+                        }}
+                        className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
+                      >
+                        {confirmed ? 'Confirmado' : 'Confirmar'}
+                      </button>
+                      <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -2392,7 +2918,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setAddFriendOpen(true)}
+                onClick={() => openDetail({ kind: 'new-friend', id: 'nuevo', origin: 'amigos' })}
                 className={`min-h-[42px] px-5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 self-start sm:self-auto ${primaryBtnClass}`}
               >
                 <UserPlus className="w-4 h-4" />
@@ -2511,7 +3037,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
       </main>
 
-      {/* Floating Pill Mobile Dock (active lime pill cleanly nested inside border) */}
+      {/* Floating Pill Mobile Dock (hidden on detail & form pages so their clean bottom bar stands alone) */}
+      {!detailRoute && (
       <nav
         aria-label="Navegación inferior"
         className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md lg:hidden pointer-events-none"
@@ -2570,6 +3097,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
           </div>
         </div>
       </nav>
+      )}
 
       {/* "Más" Bottom Sheet (Mobile) */}
       {moreSheetOpen &&
@@ -2753,106 +3281,6 @@ export const WhiteLabelPlayerView: React.FC = () => {
           document.body
         )}
 
-      {/* Modal: Añadir compañero */}
-      {addFriendOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            style={getClubThemeCssVars(currentTenant.branding)}
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-xs"
-            onClick={() => setAddFriendOpen(false)}
-          >
-            <form
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newFriendName.trim()) return;
-                setFriends((prev) => [
-                  {
-                    id: `f-${Date.now()}`,
-                    name: newFriendName.trim(),
-                    level: parseFloat(newFriendLevel) || 3.75,
-                    position: newFriendPos,
-                    matchesTogether: 0,
-                    status: 'available',
-                  },
-                  ...prev,
-                ]);
-                setNewFriendName('');
-                setAddFriendOpen(false);
-                triggerDemoToast('Compañero añadido', 'Ya puedes invitarle a tus partidas.', 'success');
-              }}
-              className="w-full max-w-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[24px] p-6 space-y-4 text-[#0B1A2D] dark:text-slate-100"
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold">Añadir compañero</h2>
-                <button
-                  type="button"
-                  onClick={() => setAddFriendOpen(false)}
-                  aria-label={pt('nav.close')}
-                  className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="space-y-3 text-xs">
-                <label className="block space-y-1">
-                  <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Nombre</span>
-                  <input
-                    type="text"
-                    required
-                    value={newFriendName}
-                    onChange={(e) => setNewFriendName(e.target.value)}
-                    placeholder="Ej. Mario Gómez"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
-                  />
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1">
-                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Nivel</span>
-                    <select
-                      value={newFriendLevel}
-                      onChange={(e) => setNewFriendLevel(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
-                    >
-                      {[1.5, 2.0, 2.5, 3.0, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5].map((l) => (
-                        <option key={l} value={l.toFixed(2)}>{formatLevel(l)}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Lado</span>
-                    <select
-                      value={newFriendPos}
-                      onChange={(e) => setNewFriendPos(e.target.value as 'Drive' | 'Revés' | 'Ambas')}
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] text-[#0B1A2D] dark:text-white"
-                    >
-                      <option value="Drive">Drive</option>
-                      <option value="Revés">Revés</option>
-                      <option value="Ambas">Ambas</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setAddFriendOpen(false)}
-                  className="min-h-[44px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-xs font-bold cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className={`min-h-[44px] px-5 rounded-full text-xs font-bold ${primaryBtnClass}`}
-                >
-                  Guardar
-                </button>
-              </div>
-            </form>
-          </div>,
-          document.body
-        )}
     </div>
   );
 };
