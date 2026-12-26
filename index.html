@@ -38,13 +38,42 @@
       (function () {
         try {
           var root = document.documentElement;
-          var theme = localStorage.getItem('setmio_corporate_theme');
-          var isDark = theme === 'dark';
+          var path = window.location.pathname || '/';
+          var themeKey = 'setmio_corporate_theme';
+          if (/^\/app(\/|$)/.test(path)) {
+            themeKey = 'setmio_player_theme';
+          } else if (
+            /^\/(admin|gestion|hq|superadmin)(\/|$)/.test(path) ||
+            /^\/(club|p)\/[^/]+\/(gestion|admin|profesor|director|coach|hq|superadmin)(\/|$)/.test(path)
+          ) {
+            themeKey = 'setmio_admin_theme';
+          } else if (
+            /^\/(club|p)\/[^/]+(\/|$)/.test(path) ||
+            /^\/jugador(\/|$)/.test(path)
+          ) {
+            themeKey = 'setmio_club_theme';
+          }
+          var theme = localStorage.getItem(themeKey) || localStorage.getItem('setmio_corporate_theme');
+          var isDark =
+            theme === 'dark' ||
+            (theme === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) {
             root.classList.remove('light');
             root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+            root.style.backgroundColor = '#0B1A2D';
+          } else {
+            root.classList.remove('dark');
+            root.classList.add('light');
+            root.style.colorScheme = 'light';
+            root.style.backgroundColor = '#F5F7F8';
           }
-          var path = window.location.pathname || '/';
+          var metaThemeColor = document.querySelector('meta[name="theme-color"]');
+          if (metaThemeColor) {
+            metaThemeColor.setAttribute('content', isDark ? '#0B1A2D' : '#F5F7F8');
+          }
           var isHome = path === '/' || /^\/(es|es-AR|gl|en|pt|fr|de|it|ca|eu|va|ar)\/?$/.test(path);
           var isStandalone =
             (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -65,7 +94,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white antialiased selection:bg-[#B7F229] selection:text-[#0B1A2D] transition-colors duration-200">
+  <body class="bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white antialiased selection:bg-[#B7F229] selection:text-[#0B1A2D]">
     <div id="root"><div id="setmio-boot-cover" aria-hidden="true"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -70,8 +70,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
     demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
     subRole?: string
   ) => {
-    switchDemoAccount(demoId, subRole);
     onClose();
+    switchDemoAccount(demoId, subRole);
   };
 
   return (

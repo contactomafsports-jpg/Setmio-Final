@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import carlosPlayerAvatar from '../assets/images/carlos_mendez_avatar_1797932677208.jpg';
 import {
   Tenant,
@@ -1101,6 +1101,7 @@ export interface DemoNotificationToast {
   title: string;
   description: string;
   type: 'info' | 'success' | 'warning';
+  isEntryNotice?: boolean;
 }
 
 export interface AIMessage {
@@ -1362,7 +1363,12 @@ interface AppContextType {
 
   // Demo Toast helper
   demoToast: DemoNotificationToast | null;
-  triggerDemoToast: (title: string, description: string, type?: 'info' | 'success' | 'warning') => void;
+  triggerDemoToast: (
+    title: string,
+    description: string,
+    type?: 'info' | 'success' | 'warning',
+    options?: { isEntryNotice?: boolean }
+  ) => void;
   clearDemoToast: () => void;
 
   // Level 2 New Booking Draft State & Agenda persistence
@@ -1572,6 +1578,34 @@ const INDEPENDENT_COACH_PROFILE: UserSession = {
   playLevel: 5.5,
 };
 
+function resolveEffectiveTheme(mode: ThemeMode): 'light' | 'dark' {
+  if (mode === 'dark') return 'dark';
+  if (mode === 'light') return 'light';
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+function applyDomTheme(mode: ThemeMode): 'light' | 'dark' {
+  const effective = resolveEffectiveTheme(mode);
+  if (typeof document === 'undefined') return effective;
+  const root = document.documentElement;
+  root.classList.toggle('dark', effective === 'dark');
+  root.classList.toggle('light', effective !== 'dark');
+  root.style.colorScheme = effective;
+  const bg = effective === 'dark' ? '#0B1A2D' : '#F5F7F8';
+  root.style.backgroundColor = bg;
+  if (document.body) {
+    document.body.style.backgroundColor = bg;
+  }
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    metaThemeColor.setAttribute('content', bg);
+  }
+  return effective;
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Demo Toast (Declared early so all hooks/handlers can reference it)
   const [demoToast, setDemoToast] = useState<DemoNotificationToast | null>(null);
@@ -1579,15 +1613,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const triggerDemoToast = useCallback((
     title: string,
     description: string,
-    type: 'info' | 'success' | 'warning' = 'info'
+    type: 'info' | 'success' | 'warning' = 'info',
+    options?: { isEntryNotice?: boolean }
   ) => {
-    setDemoToast({ id: `toast-${Date.now()}`, title, description, type });
+    setDemoToast({
+      id: `toast-${Date.now()}`,
+      title,
+      description,
+      type,
+      isEntryNotice: options?.isEntryNotice,
+    });
   }, []);
 
   const clearDemoToast = useCallback(() => setDemoToast(null), []);
 
   useEffect(() => {
-    if (!demoToast) return;
+    if (!demoToast || demoToast.isEntryNotice) return;
     const timer = setTimeout(() => {
       setDemoToast(null);
     }, 4500);
@@ -2001,12 +2042,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [aiSettingsFromChat, setAiSettingsFromChat] = useState<boolean>(false);
   const aiChatReturnRef = React.useRef<{ tab: AdminTab; scrollY: number } | null>(null);
 
+  const activeThemeRef = useRef<ThemeMode>('light');
+
   const setCurrentView = useCallback((view: MainView) => {
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
     if (view !== 'public') {
       setIsCorporateLanding(false);
+      if (view === 'player') {
+        setPlayerTheme(preserved);
+        setClubTheme(preserved);
+      } else {
+        setAdminTheme(preserved);
+        setClubTheme(preserved);
+      }
+      applyDomTheme(preserved);
     }
     setCurrentViewState(view);
-  }, []);
+  }, [setAdminTheme, setClubTheme, setPlayerTheme]);
   const setPublicPage = useCallback((page: PublicPage) => setPublicPageState(page), []);
   const setAdminTab = useCallback((tab: AdminTab) => setAdminTabState(tab), []);
   const setPlayerTab = useCallback((tab: PlayerTab) => setPlayerTabState(tab), []);
@@ -2436,8 +2488,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ? corporateTheme
     : clubTheme;
 
+  activeThemeRef.current = theme;
+
   const setTheme = useCallback(
     (mode: ThemeMode) => {
+      applyDomTheme(mode);
       if (isStandaloneSetmioPlayerView) {
         setPlayerTheme(mode);
         return;
@@ -2464,25 +2519,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleTheme = useCallback(() => {
     if (isStandaloneSetmioPlayerView) {
-      const isCurrentlyDark =
-        playerTheme === 'dark' ||
-        (playerTheme === 'system' &&
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches);
-      setPlayerTheme(isCurrentlyDark ? 'light' : 'dark');
+      const next: ThemeMode = resolveEffectiveTheme(playerTheme) === 'dark' ? 'light' : 'dark';
+      applyDomTheme(next);
+      setPlayerTheme(next);
       return;
     }
     if (isCorporateLanding && !isInternalThemeView) {
+      const next: ThemeMode = resolveEffectiveTheme(corporateTheme) === 'dark' ? 'light' : 'dark';
+      applyDomTheme(next);
       toggleCorporateTheme();
       return;
     }
     const currentMode = isInternalThemeView ? adminTheme : clubTheme;
-    const isCurrentlyDark =
-      currentMode === 'dark' ||
-      (currentMode === 'system' &&
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches);
-    const next: ThemeMode = isCurrentlyDark ? 'light' : 'dark';
+    const next: ThemeMode = resolveEffectiveTheme(currentMode) === 'dark' ? 'light' : 'dark';
+    applyDomTheme(next);
     setAdminTheme(next);
     setClubTheme(next);
   }, [
@@ -2491,6 +2541,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPlayerTheme,
     isInternalThemeView,
     isCorporateLanding,
+    corporateTheme,
     adminTheme,
     clubTheme,
     toggleCorporateTheme,
@@ -2498,10 +2549,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setClubTheme,
   ]);
 
-  // Sincronización del DOM con el tema activo del entorno
-  useEffect(() => {
-    const root = document.documentElement;
-
+  // Sincronización síncrona del DOM con el tema activo del entorno (antes de pintar)
+  useLayoutEffect(() => {
     const activeMode = isStandaloneSetmioPlayerView
       ? playerTheme
       : isInternalThemeView
@@ -2510,22 +2559,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? corporateTheme
       : clubTheme;
 
-    if (activeMode === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else if (activeMode === 'light') {
-      root.classList.remove('dark');
-      root.classList.add('light');
-    } else {
-      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (isDark) {
-        root.classList.add('dark');
-        root.classList.remove('light');
-      } else {
-        root.classList.remove('dark');
-        root.classList.add('light');
-      }
-    }
+    applyDomTheme(activeMode);
   }, [
     isStandaloneSetmioPlayerView,
     playerTheme,
@@ -2556,6 +2590,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentTenant, isCorporateLanding]);
 
   const navigateToEntityWeb = (slug: string) => {
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
+    setClubTheme(preserved);
+    setAdminTheme(preserved);
+    applyDomTheme(preserved);
     setIsCorporateLanding(false);
     const target = tenants.find((t) => t.slug === slug || t.id === slug);
     if (target) {
@@ -2623,6 +2661,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const navigateToCorporate = () => {
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
+    setCorporateTheme(preserved);
+    applyDomTheme(preserved);
+    setDemoToast((prev) => (prev?.isEntryNotice ? null : prev));
     setIsCorporateLanding(true);
     setCurrentViewState('public');
     setPublicPageState('home');
@@ -3639,6 +3681,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       role === 'COACH' && currentTenant.type === 'COACH'
         ? INDEPENDENT_COACH_PROFILE
         : ROLE_PROFILES[role] || ROLE_PROFILES.PLAYER;
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
+    setAdminTheme(preserved);
+    setClubTheme(preserved);
+    setPlayerTheme(preserved);
+    applyDomTheme(preserved);
     setCurrentUser(profile);
     setIsCorporateLanding(false);
     setSelectedBookingId(null);
@@ -3697,6 +3744,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('Error closing Supabase session:', err);
       });
     }
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
+    setCorporateTheme(preserved);
+    applyDomTheme(preserved);
     setCurrentUser(ROLE_PROFILES.PLAYER);
     setCurrentViewState('public');
     setPublicPage('home');
@@ -4192,6 +4242,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isWhiteLabelPlayerPreview,
   ]);
   const enterWhiteLabelPlayerPreview = () => {
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
+    setClubTheme(preserved);
+    setAdminTheme(preserved);
+    applyDomTheme(preserved);
     if (currentTenant.type === 'PADEL_CLUB') {
       saveDemoClubRole('player');
     }
@@ -4205,18 +4259,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     triggerDemoToast(
       t('white_label.player_view', 'Vista Jugador'),
       `Cargando la app del socio con la agenda, pistas y catálogo de ${currentTenant.name}`,
-      'info'
+      'info',
+      { isEntryNotice: true }
     );
   };
 
   const exitWhiteLabelPlayerPreview = () => {
+    const preserved = resolveEffectiveTheme(activeThemeRef.current);
+    setAdminTheme(preserved);
+    setClubTheme(preserved);
+    applyDomTheme(preserved);
     setIsWhiteLabelPlayerPreview(false);
     setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
     setCurrentViewState('admin');
     triggerDemoToast(
       `Gestión de ${currentTenant.shortName}`,
       `Has vuelto al panel de administración de ${currentTenant.name}.`,
-      'info'
+      'info',
+      { isEntryNotice: true }
     );
   };
 
@@ -4239,29 +4299,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
       subRole?: string
     ) => {
-      const currentActiveMode: ThemeMode = isInternalThemeView
+      const currentActiveMode: ThemeMode = isStandaloneSetmioPlayerView
+        ? playerTheme
+        : isInternalThemeView
         ? adminTheme
         : isCorporateLanding
         ? corporateTheme
         : clubTheme;
-      const preservedTheme: ThemeMode =
-        currentActiveMode === 'system' && typeof window !== 'undefined'
-          ? window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-          : currentActiveMode;
+      const preservedTheme: ThemeMode = resolveEffectiveTheme(currentActiveMode);
       if (demoId === 'setmio_player') {
-        try {
-          if (!localStorage.getItem('setmio_player_theme')) {
-            setPlayerTheme(preservedTheme);
-          }
-        } catch {
-          // Ignore storage issues
-        }
+        setPlayerTheme(preservedTheme);
       } else {
         setAdminTheme(preservedTheme);
         setClubTheme(preservedTheme);
       }
+      applyDomTheme(preservedTheme);
 
       setIsCorporateLanding(false);
       setSelectedBookingId(null);
@@ -4286,32 +4338,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Club · Jugador de club', 'Vista de la app con la marca blanca oficial de San Mateo.', 'info');
+          triggerDemoToast('Demo Club · Jugador de club', 'Vista de la app con la marca blanca oficial de San Mateo.', 'info', { isEntryNotice: true });
         } else if (subRole === 'director' || subRole === 'director_escuela') {
           saveDemoClubRole('director');
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Club · Director de escuela', 'Dirección de escuela en Setmio con todos los monitores, clases y nóminas de San Mateo.', 'info');
+          triggerDemoToast('Demo Club · Director de escuela', 'Dirección de escuela en Setmio con todos los monitores, clases y nóminas de San Mateo.', 'info', { isEntryNotice: true });
         } else if (subRole === 'coach' || subRole === 'profesor') {
           saveDemoClubRole('coach');
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Club · Profesor', 'Panel de profesor en Setmio con tus clases, grupos y alumnos de San Mateo (Laura Senra).', 'info');
+          triggerDemoToast('Demo Club · Profesor', 'Panel de profesor en Setmio con tus clases, grupos y alumnos de San Mateo (Laura Senra).', 'info', { isEntryNotice: true });
         } else if (subRole === 'reception' || subRole === 'recepcion') {
           saveDemoClubRole('reception');
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.RECEPTION);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Club · Recepción', 'Panel de mostrador y cobros de hoy de San Mateo (Iván Gómez).', 'info');
+          triggerDemoToast('Demo Club · Recepción', 'Panel de mostrador y cobros de hoy de San Mateo (Iván Gómez).', 'info', { isEntryNotice: true });
         } else {
           // Default: Administrador Club
           saveDemoClubRole('admin');
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Club · Administrador', 'Panel de gestión integral del club.', 'success');
+          triggerDemoToast('Demo Club · Administrador', 'Panel de gestión integral del club.', 'success', { isEntryNotice: true });
         }
       } else if (demoId === 'academy') {
         saveDemoClubRole(null);
@@ -4325,18 +4377,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Academia · Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info');
+          triggerDemoToast('Demo Academia · Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info', { isEntryNotice: true });
         } else if (subRole === 'coach' || subRole === 'profesor') {
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Academia · Profesor', 'Vista de profesor con únicamente tus clases, grupos, calendario y horarios.', 'info');
+          triggerDemoToast('Demo Academia · Profesor', 'Vista de profesor con únicamente tus clases, grupos, calendario y horarios.', 'info', { isEntryNotice: true });
         } else {
           // Default: Director de escuela
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Academia · Director de escuela', 'Dirección de escuela con calendario de clases, monitores, alumnos y nóminas.', 'success');
+          triggerDemoToast('Demo Academia · Director de escuela', 'Dirección de escuela con calendario de clases, monitores, alumnos y nóminas.', 'success', { isEntryNotice: true });
         }
       } else if (demoId === 'coach') {
         saveDemoClubRole(null);
@@ -4350,18 +4402,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Profesor · Alumno', 'App del alumno con la marca blanca de Carlos Varela.', 'info');
+          triggerDemoToast('Demo Profesor · Alumno', 'App del alumno con la marca blanca de Carlos Varela.', 'info', { isEntryNotice: true });
         } else if (subRole === 'player' || subRole === 'jugador') {
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Profesor · Jugador', 'Vista de jugador en Setmio para reservas y torneos.', 'info');
+          triggerDemoToast('Demo Profesor · Jugador', 'Vista de jugador en Setmio para reservas y torneos.', 'info', { isEntryNotice: true });
         } else {
           // Default: Panel de profesor
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(INDEPENDENT_COACH_PROFILE);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Profesor · Panel de profesor', 'Gestión personal de bonos y clases privadas de Carlos Varela.', 'success');
+          triggerDemoToast('Demo Profesor · Panel de profesor', 'Gestión personal de bonos y clases privadas de Carlos Varela.', 'success', { isEntryNotice: true });
         }
       } else if (demoId === 'pro_athlete') {
         saveDemoClubRole(null);
@@ -4375,7 +4427,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
         setCurrentViewState('admin');
         setAdminTabState('dashboard');
-        triggerDemoToast('Demo Atleta Profesional', 'Gestión de sponsors, torneos FIP y rendimiento deportivo.', 'success');
+        triggerDemoToast('Demo Atleta Profesional', 'Gestión de sponsors, torneos FIP y rendimiento deportivo.', 'success', { isEntryNotice: true });
       } else if (demoId === 'organizer') {
         saveDemoClubRole(null);
         const organizerTenant =
@@ -4388,7 +4440,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
         setCurrentViewState('admin');
         setAdminTabState('dashboard');
-        triggerDemoToast('Demo Organizador de Eventos', 'Gestión de competiciones, ligas, patrocinadores y sedes.', 'success');
+        triggerDemoToast('Demo Organizador de Eventos', 'Gestión de competiciones, ligas, patrocinadores y sedes.', 'success', { isEntryNotice: true });
       } else if (demoId === 'setmio_player') {
         saveDemoClubRole(null);
         const clubTenant = tenants.find((t) => t.id === 'tenant-san-mateo-01') || tenants[0];
@@ -4407,13 +4459,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (typeof window !== 'undefined' && window.location.pathname !== '/app') {
           window.history.pushState({ setmioPlayer: true }, '', '/app');
         }
-        triggerDemoToast('Setmio Player', 'Tu progreso, entrenamientos y partidos en un solo lugar.', 'success');
+        triggerDemoToast('Setmio Player', 'Tu progreso, entrenamientos y partidos en un solo lugar.', 'success', { isEntryNotice: true });
       }
     },
     [
       tenants,
       currentTenant,
       triggerDemoToast,
+      isStandaloneSetmioPlayerView,
+      playerTheme,
       isInternalThemeView,
       adminTheme,
       isCorporateLanding,

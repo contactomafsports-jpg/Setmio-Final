@@ -99,7 +99,7 @@ export function ParaJugadoresPage({
   onOpenDemo,
   onOpenRegister: _onOpenRegister,
 }: ParaJugadoresPageProps) {
-  const { setCurrentView, setPublicPage } = useApp();
+  const { switchDemoAccount, setPublicPage } = useApp();
   const { publicLanguage: language } = usePublicLanguage();
   const common = getCorporateCommon(language);
   const p = getSolutionsCopy(language).playerAppSection;
@@ -265,8 +265,7 @@ export function ParaJugadoresPage({
   };
 
   const handleOpenPlayerPortal = () => {
-    setCurrentView('player');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    switchDemoAccount('setmio_player');
   };
 
   const pillarIcons = [TrendingUp, Users, Bot, Link2];

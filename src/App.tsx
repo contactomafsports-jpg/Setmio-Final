@@ -1322,8 +1322,59 @@ export function App() {
     }
   };
 
+  const surfaceKey =
+    currentView === 'public'
+      ? isCorporateLanding
+        ? 'public-corporate'
+        : `public-entity-${currentTenant.type}`
+      : currentView === 'player'
+        ? isWhiteLabelPlayerPreview
+          ? `player-whitelabel-${currentTenant.id}`
+          : 'player-setmio'
+        : currentView === 'coach'
+          ? `coach-${currentTenant.type}`
+          : currentView === 'hq'
+            ? 'hq'
+            : `admin-${currentTenant.type}`;
+  const showEntryNoticeStrip =
+    Boolean(demoToast?.isEntryNotice) &&
+    currentView !== 'public' &&
+    !(currentView === 'player' && isWhiteLabelPlayerPreview);
+
   return (
-    <div className="min-h-screen bg-background text-foreground dark:bg-slate-950 dark:text-slate-100 font-sans selection:bg-[#B7F229] selection:text-[#0B1A2D] antialiased transition-colors duration-200">
+    <div className="min-h-screen bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-slate-100 font-sans selection:bg-[#B7F229] selection:text-[#0B1A2D] antialiased">
+      {showEntryNoticeStrip && demoToast && (
+        <aside
+          data-demo-entry-notice="true"
+          aria-label="Aviso de demo"
+          className="relative z-50 w-full border-b bg-white text-[#0B1A2D] border-[#E5E7EB] dark:bg-[#0E2239] dark:text-white dark:border-[#1A314D] px-3 sm:px-6 py-1.5 min-h-[38px] flex items-center justify-between gap-2 text-xs animate-toast-enter"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {demoToast.type === 'success' ? (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
+            ) : demoToast.type === 'warning' ? (
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            ) : (
+              <Info className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
+            )}
+            <span className="font-bold truncate">{demoToast.title}</span>
+            {demoToast.description && (
+              <span className="hidden sm:inline text-[#64748B] dark:text-slate-300 truncate">
+                · {demoToast.description}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={clearDemoToast}
+            aria-label="Cerrar aviso de demo"
+            className="min-w-[32px] min-h-[32px] rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </aside>
+      )}
+      <div key={surfaceKey} className="min-h-screen animate-surface-enter">
       {/* Main view renderer: Corporate SaaS Landing OR Club View */}
       {currentView === 'public' && (isCorporateLanding ? (
         <CorporateLayout onOpenDemo={openCorporateDemos} onOpenAuth={openCorporateLogin} onOpenRegister={openCorporateRegister}>
@@ -1422,6 +1473,7 @@ export function App() {
       <SuperadminHQ />
     </AppErrorBoundary>
   )}
+      </div>
 
       {/* 3. Floating AI Agent (Draggable, session memory, hidden on admin, coach, hq & player app shells) */}
       {currentView !== 'admin' &&
@@ -1469,7 +1521,7 @@ export function App() {
       />
 
       {/* 8. Demo Action Notification Toast */}
-      {demoToast && (() => {
+      {demoToast && !demoToast.isEntryNotice && (() => {
         const isPlayerToast = currentView === 'player';
         const isPortalToast =
           currentView === 'player' ||
@@ -1493,44 +1545,38 @@ export function App() {
                   isPlayerToast ? 'md:bottom-6' : 'md:top-20 md:bottom-auto'
                 }`
               : 'bottom-[max(1rem,env(safe-area-inset-bottom))] sm:top-20 sm:bottom-auto'
-          } right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-3.5 sm:p-4 shadow-2xl flex items-start gap-3 animate-in fade-in ${
-            isPortalToast ? 'slide-in-from-bottom-3 md:slide-in-from-top-3' : 'slide-in-from-bottom-3 sm:slide-in-from-top-3'
-          } duration-150 ${
-            isWhiteLabelToast
-              ? 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'
-              : 'bg-[#0B1A2D] border border-[#1A314D]'
-          }`}
+          } right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 animate-toast-enter bg-white/95 backdrop-blur-md text-[#0B1A2D] border border-[#E5E7EB] shadow-[0_12px_30px_rgba(11,26,45,0.14)] dark:bg-[#0E2239]/95 dark:text-white dark:border-[#1A314D] dark:shadow-[0_14px_34px_rgba(3,9,20,0.55)]`}
         >
           {demoToast.type === 'success' ? (
             <CheckCircle2
               className={`w-5 h-5 shrink-0 mt-0.5 ${
                 isWhiteLabelToast
-                  ? 'text-[var(--club-emphasis-dark)]'
-                  : 'text-[#B7F229]'
+                  ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                  : 'text-[#0B1A2D] dark:text-[#B7F229]'
               }`}
             />
           ) : demoToast.type === 'warning' ? (
-            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
           ) : (
             <Info
               className={`w-5 h-5 shrink-0 mt-0.5 ${
                 isWhiteLabelToast
-                  ? 'text-[var(--club-emphasis-dark)]'
-                  : 'text-[#B7F229]'
+                  ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                  : 'text-[#0B1A2D] dark:text-[#B7F229]'
               }`}
             />
           )}
 
           <div className="flex-1 min-w-0 text-xs">
-            <div className="font-bold text-white">{demoToast.title}</div>
-            <div className="text-slate-300 text-xs mt-0.5 leading-relaxed">{demoToast.description}</div>
+            <div className="font-bold">{demoToast.title}</div>
+            <div className="text-[#475569] dark:text-slate-300 text-xs mt-0.5 leading-relaxed">{demoToast.description}</div>
           </div>
 
           <button
             type="button"
             onClick={clearDemoToast}
             aria-label="Cerrar notificación"
-            className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-full text-[#64748B] hover:text-[#0B1A2D] hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
