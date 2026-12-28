@@ -237,10 +237,14 @@ export const CorporatePrimaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug ${className}`}
+    className={`group inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/95 text-[#0B1A2D] font-bold text-sm px-5 sm:px-6 py-3 transition-[transform,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_22px_rgba(183,242,41,0.24)] cursor-pointer active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
-    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />}
+    {icon !== undefined ? (
+      icon
+    ) : (
+      <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-0.5 rtl:md:group-hover:-translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
+    )}
   </button>
 );
 
@@ -250,7 +254,7 @@ export const CorporateSecondaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/[0.24] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_9%,#0B1A2D)] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/65 dark:hover:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] text-[#0B1A2D] dark:text-white dark:shadow-[0_4px_14px_rgba(3,9,20,0.28)] font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/[0.24] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_9%,#0B1A2D)] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/65 dark:hover:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] text-[#0B1A2D] dark:text-white dark:shadow-[0_4px_14px_rgba(3,9,20,0.28)] font-semibold text-sm px-5 sm:px-6 py-3 transition-[transform,color,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] cursor-pointer active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
   >
     {icon}
     <span>{children}</span>
@@ -263,10 +267,14 @@ export const CorporateNavyButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:hover:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] dark:text-white dark:border dark:border-white/[0.24] dark:shadow-[0_6px_18px_rgba(3,9,20,0.34)] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug ${className}`}
+    className={`group inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0B1A2D] hover:bg-[#0B1A2D]/95 text-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:hover:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] dark:text-white dark:border dark:border-white/[0.24] dark:shadow-[0_6px_18px_rgba(3,9,20,0.34)] font-bold text-sm px-5 sm:px-6 py-3 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_22px_rgba(11,26,45,0.20)] cursor-pointer active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
-    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />}
+    {icon !== undefined ? (
+      icon
+    ) : (
+      <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-0.5 rtl:md:group-hover:-translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
+    )}
   </button>
 );
 
@@ -338,7 +346,7 @@ export const CorporateCtaBanner: React.FC<{
           <button
             type="button"
             onClick={onSecondary}
-            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/30 bg-white/[0.10] hover:bg-white/[0.16] hover:border-[#B7F229]/65 text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer whitespace-normal text-center leading-snug"
+            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/30 bg-white/[0.10] hover:bg-white/[0.16] hover:border-[#B7F229]/65 text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug"
           >
             {secondaryLabel}
           </button>
@@ -390,15 +398,15 @@ export const CorporateDirectAttentionBand: React.FC<{
         <a
           href="/contacto"
           onClick={handleGoContact}
-          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white/85 bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+          className="group inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white/85 bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug"
         >
           <span>{extras.requestAdvice}</span>
-          <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+          <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-0.5 rtl:md:group-hover:-translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
         </a>
         <a
           href="/contacto"
           onClick={handleGoContact}
-          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/[0.25] bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/[0.25] bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug"
         >
           <span>{extras.goToContact}</span>
         </a>

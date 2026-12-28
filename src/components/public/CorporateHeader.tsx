@@ -265,7 +265,8 @@ export function CorporateHeader({
 
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    if (!solutionsOpen && !langOpen) return;
+    const handlePointerOutside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (solutionsRef.current && !solutionsRef.current.contains(target)) {
         setSolutionsOpen(false);
@@ -274,9 +275,42 @@ export function CorporateHeader({
         setLangOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('pointerdown', handlePointerOutside);
+    return () => document.removeEventListener('pointerdown', handlePointerOutside);
+  }, [solutionsOpen, langOpen]);
+
+  useEffect(() => {
+    if (!solutionsOpen && !langOpen) return;
+    const startScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    const handleScrollClose = (event: Event) => {
+      const target = event.target;
+      if (target && target !== document && target !== window) {
+        if (
+          (solutionsRef.current && solutionsRef.current.contains(target as Node)) ||
+          (langRef.current && langRef.current.contains(target as Node))
+        ) {
+          return;
+        }
+      }
+      if (Math.abs((window.scrollY || 0) - startScrollY) > 8) {
+        setSolutionsOpen(false);
+        setLangOpen(false);
+      }
+    };
+    window.addEventListener('scroll', handleScrollClose, { passive: true });
+    return () => window.removeEventListener('scroll', handleScrollClose);
+  }, [solutionsOpen, langOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => window.removeEventListener('resize', handleResize);
+  }, [mobileOpen]);
 
   useEffect(() => {
     const previousBodyOverflow = document.body.style.overflow;
@@ -292,16 +326,17 @@ export function CorporateHeader({
   }, [mobileOpen]);
 
   useEffect(() => {
-    if (!mobileOpen && !langOpen) return;
+    if (!mobileOpen && !langOpen && !solutionsOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileOpen(false);
         setLangOpen(false);
+        setSolutionsOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileOpen, langOpen]);
+  }, [mobileOpen, langOpen, solutionsOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -492,7 +527,7 @@ export function CorporateHeader({
               </button>
 
               {solutionsOpen && (
-                <div className="absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)]">
+                <div className="animate-corporate-dropdown motion-reduce:animate-none absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)]">
                   <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.14] mb-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                       {common.nav.setmioProGroup}
@@ -639,7 +674,7 @@ export function CorporateHeader({
                 <div
                   role="listbox"
                   aria-label={common.selectLanguage}
-                  className="absolute end-0 top-12 md:top-11 z-50 w-60 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)] flex flex-col gap-0.5"
+                  className="animate-corporate-dropdown motion-reduce:animate-none absolute end-0 top-12 md:top-11 z-50 w-60 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)] flex flex-col gap-0.5"
                 >
                   {PUBLIC_LANGUAGES.map((lang) => {
                     const isSelected = language === lang.code;
@@ -797,7 +832,7 @@ export function CorporateHeader({
       {/* Full-Height Opaque Mobile Navigation Drawer */}
       {mobileOpen && (
         <div
-          className="fixed inset-x-0 top-16 bottom-0 z-[45] flex flex-col overflow-hidden bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white lg:hidden"
+          className="animate-corporate-drawer motion-reduce:animate-none fixed inset-x-0 top-16 bottom-0 z-[45] flex flex-col overflow-hidden bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={common.nav.mobileMenu}

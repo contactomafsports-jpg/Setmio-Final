@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Building2, Home, Smartphone, Tag } from 'lucide-react';
 import { CorporateHeader, CorporateFooter } from './CorporateHeader';
 import { CookieBanner } from './CookieBanner';
@@ -239,6 +239,16 @@ export function CorporateLayout({
   const hideDockForDemoCookies = isDemoRoute && cookieBannerOpen;
   const headerLogoEntrance = introStage === 'reload' ? 'reload' : 'none';
 
+  const routeKey = `${publicPage}:${cleanPath}`;
+  const initialRouteKeyRef = useRef<string>(routeKey);
+  const [hasRouteChanged, setHasRouteChanged] = useState(false);
+
+  useEffect(() => {
+    if (routeKey !== initialRouteKeyRef.current) {
+      setHasRouteChanged(true);
+    }
+  }, [routeKey]);
+
   return (
     <PublicLanguageProvider>
       <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
@@ -252,7 +262,18 @@ export function CorporateLayout({
             hideLogo={showSplash}
           />
         )}
-        <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
+        <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>
+          <div
+            key={hasRouteChanged ? routeKey : 'initial-route'}
+            className={
+              hasRouteChanged && !showSplash
+                ? 'animate-corporate-page-enter motion-reduce:animate-none'
+                : undefined
+            }
+          >
+            {children}
+          </div>
+        </main>
         {!isAuthRoute && (
           <CookieBanner compactDemoBar={isDemoRoute} onOpenChange={setCookieBannerOpen} />
         )}

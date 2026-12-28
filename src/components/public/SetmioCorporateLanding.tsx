@@ -99,10 +99,16 @@ const INICIO_BTN_SECONDARY_ON_DARK_BASE =
 const INICIO_BTN_SECONDARY_ON_DARK = `${INICIO_BTN_SECONDARY_ON_DARK_BASE} w-full sm:w-auto`;
 
 const INICIO_BTN_SECONDARY_ADAPTIVE =
-  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug';
+  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-[transform,color,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_BTN_CONTACT_OUTLINE =
-  'inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-[#B7F229] font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug';
+  'group inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-[#B7F229] font-semibold text-sm px-6 py-[14px] transition-[transform,color,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug';
+
+const INICIO_CARD_INTERACTIVE =
+  'transition-[transform,border-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-0.5 md:hover:border-[#0B1A2D]/25 dark:md:hover:border-[#B7F229]/40 md:hover:shadow-[0_12px_28px_rgba(11,26,45,0.08)] dark:md:hover:shadow-[0_16px_36px_rgba(3,9,20,0.52)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none';
+
+const INICIO_CARD_VIOLET_INTERACTIVE =
+  'transition-[transform,border-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-0.5 md:hover:border-[#8B5CF6]/45 dark:md:hover:border-[#8B5CF6]/65 md:hover:shadow-[0_12px_28px_rgba(139,92,246,0.12)] dark:md:hover:shadow-[0_16px_36px_rgba(3,9,20,0.52)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none';
 
 const INICIO_TEXT_LINK =
   'group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer';
@@ -220,14 +226,14 @@ const RevealBlock: React.FC<{
   }, [visible, reducedMotion]);
 
   const effectiveVisible = reducedMotion || visible;
-  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 45) : 0;
+  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 180) : 0;
 
   return (
     <div
       ref={ref}
       style={subtleDelayMs ? { transitionDelay: `${subtleDelayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
+      className={`transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
       } ${className}`}
     >
       {children}
@@ -275,16 +281,18 @@ const StaggeredPlayerList: React.FC<{
     <div ref={containerRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {points.map((point, idx) => {
         const Icon = PLAYER_ICONS[idx % PLAYER_ICONS.length];
-        const rowDelayMs = !reducedMotion && isVisible ? Math.min(idx, 2) * 20 : 0;
+        const rowDelayMs = !reducedMotion && isVisible ? Math.min(idx, 5) * 40 : 0;
         return (
           <div
             key={point.id}
             style={{ transitionDelay: `${rowDelayMs}ms` }}
-            className={`flex transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
+            className={`flex transition-[opacity,transform] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
             }`}
           >
-            <div className="w-full p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex items-start gap-3.5">
+            <div
+              className={`w-full p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex items-start gap-3.5 ${INICIO_CARD_VIOLET_INTERACTIVE}`}
+            >
               <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#8B5CF6] text-[#8B5CF6] dark:text-white border border-[#E5E7EB] dark:border-[#8B5CF6] flex items-center justify-center shrink-0">
                 <Icon className="w-4.5 h-4.5" />
               </div>
@@ -398,8 +406,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         if (reducedMotion) {
           mediaLayerRef.current.style.transform = '';
         } else {
-          const translateY = (progress * 28).toFixed(1);
-          const scale = (1 + progress * 0.03).toFixed(4);
+          const maxShift = window.innerWidth < 768 ? 16 : 26;
+          const translateY = (progress * maxShift).toFixed(1);
+          const scale = (1 + progress * 0.025).toFixed(4);
           mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
         }
       }
@@ -646,7 +655,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         {/* Foto póster precargada y vídeo opcional desde admin (zoom 1,06 -> 1,00 en 1300 ms al iniciar Hero) */}
         <div
           ref={mediaLayerRef}
-          className="absolute inset-0 -z-20 bg-[#0B1A2D] pointer-events-none overflow-hidden will-change-transform motion-reduce:transform-none"
+          className="absolute -inset-y-6 inset-x-0 -z-20 bg-[#0B1A2D] pointer-events-none overflow-hidden will-change-transform motion-reduce:transform-none"
         >
           {!heroImgFailed && (
             <img
@@ -713,13 +722,13 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     key={`${line}-${idx}`}
                     style={
                       shouldAnimateHero && !reducedMotion
-                        ? { transitionDelay: `${idx * 90}ms` }
+                        ? { transitionDelay: `${idx * 55}ms` }
                         : undefined
                     }
-                    className={`block transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                    className={`block transition-[opacity,transform] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
                       heroVisible || !shouldAnimateHero || reducedMotion
                         ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-[28px]'
+                        : 'opacity-0 translate-y-[18px]'
                     }`}
                   >
                     {line}
@@ -729,56 +738,34 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
               <p
                 style={
-                  shouldAnimateHero && !reducedMotion ? { transitionDelay: '220ms' } : undefined
+                  shouldAnimateHero && !reducedMotion ? { transitionDelay: '80ms' } : undefined
                 }
-                className={`text-base sm:text-lg lg:text-xl text-white/90 leading-relaxed max-w-xl font-normal transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                className={`text-base sm:text-lg lg:text-xl text-white/90 leading-relaxed max-w-xl font-normal transition-[opacity,transform] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
                   heroVisible || !shouldAnimateHero || reducedMotion
                     ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-[18px]'
+                    : 'opacity-0 translate-y-[12px]'
                 }`}
               >
                 {heroCopy.subtitle}
               </p>
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1">
-                <div
-                  style={
-                    shouldAnimateHero && !reducedMotion ? { transitionDelay: '340ms' } : undefined
-                  }
-                  className={`transition-[opacity,transform] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                    heroVisible || !shouldAnimateHero || reducedMotion
-                      ? 'opacity-100 translate-y-0'
-                      : 'opacity-0 translate-y-[16px]'
-                  }`}
+                <button
+                  type="button"
+                  onClick={handleOpenRegister}
+                  className={INICIO_BTN_PRIMARY}
                 >
-                  <button
-                    type="button"
-                    onClick={handleOpenRegister}
-                    className={INICIO_BTN_PRIMARY}
-                  >
-                    <span>{heroCopy.primaryCta}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-1 rtl:md:group-hover:-translate-x-1 motion-reduce:transform-none rtl:rotate-180" />
-                  </button>
-                </div>
+                  <span>{heroCopy.primaryCta}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-1 rtl:md:group-hover:-translate-x-1 motion-reduce:transform-none rtl:rotate-180" />
+                </button>
 
-                <div
-                  style={
-                    shouldAnimateHero && !reducedMotion ? { transitionDelay: '420ms' } : undefined
-                  }
-                  className={`transition-[opacity,transform] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                    heroVisible || !shouldAnimateHero || reducedMotion
-                      ? 'opacity-100 translate-y-0'
-                      : 'opacity-0 translate-y-[16px]'
-                  }`}
+                <button
+                  type="button"
+                  onClick={handleOpenDemo}
+                  className={INICIO_BTN_SECONDARY_ON_DARK}
                 >
-                  <button
-                    type="button"
-                    onClick={handleOpenDemo}
-                    className={INICIO_BTN_SECONDARY_ON_DARK}
-                  >
-                    <span>{heroCopy.secondaryCta}</span>
-                  </button>
-                </div>
+                  <span>{heroCopy.secondaryCta}</span>
+                </button>
               </div>
             </div>
 
@@ -798,12 +785,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   });
                 }}
                 style={
-                  shouldAnimateHero && !reducedMotion ? { transitionDelay: '650ms' } : undefined
+                  shouldAnimateHero && !reducedMotion ? { transitionDelay: '120ms' } : undefined
                 }
-                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
+                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-[opacity,transform,color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
                   heroVisible || !shouldAnimateHero || reducedMotion
                     ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-[12px]'
+                    : 'opacity-0 translate-y-[8px]'
                 }`}
                 aria-label={ex.scrollDownAria}
               >
@@ -840,7 +827,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   e.preventDefault();
                   navigate('/pro', 'pro');
                 }}
-                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.18] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_16px_38px_rgba(3,9,20,0.52)] cursor-pointer focus-visible:outline-none"
+                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.18] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,box-shadow,border-color] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-0.5 md:hover:shadow-xl md:hover:shadow-[#0B1A2D]/16 dark:md:hover:border-[#B7F229]/40 motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer focus-visible:outline-none"
               >
                 {!proImgFailed && (
                   <img
@@ -848,7 +835,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     alt={splitPro.imageAlt}
                     onError={() => setProImgFailed(true)}
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover object-[50%_58%]"
+                    className="absolute inset-0 w-full h-full object-cover object-[50%_58%] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none"
                   />
                 )}
                 <div
@@ -885,7 +872,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   e.preventDefault();
                   navigate('/para-jugadores', 'players_app');
                 }}
-                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.18] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_16px_38px_rgba(3,9,20,0.52)] cursor-pointer focus-visible:outline-none"
+                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.18] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,box-shadow,border-color] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-0.5 md:hover:shadow-xl md:hover:shadow-[#0B1A2D]/16 dark:md:hover:border-[#8B5CF6]/55 motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer focus-visible:outline-none"
               >
                 {!playerImgFailed && (
                   <img
@@ -893,7 +880,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     alt={splitPlayer.imageAlt}
                     onError={() => setPlayerImgFailed(true)}
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover object-[72%_20%]"
+                    className="absolute inset-0 w-full h-full object-cover object-[72%_20%] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none"
                   />
                 )}
                 <div
@@ -1175,7 +1162,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* 1. Marca blanca */}
             <RevealBlock className="flex">
-              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6">
+              <div
+                className={`w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6 ${INICIO_CARD_INTERACTIVE}`}
+              >
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {platformCopy.whiteLabel.title}
@@ -1221,8 +1210,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </RevealBlock>
 
             {/* 2. Web pública del club o profesional */}
-            <RevealBlock delayMs={80} className="flex">
-              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6">
+            <RevealBlock delayMs={55} className="flex">
+              <div
+                className={`w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6 ${INICIO_CARD_INTERACTIVE}`}
+              >
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {platformCopy.publicWeb.title}
@@ -1260,8 +1251,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </RevealBlock>
 
             {/* 3. Agente IA omnicanal (4 canales en 1 línea cada uno, WhatsApp destacado) */}
-            <RevealBlock delayMs={160} className="flex">
-              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-5">
+            <RevealBlock delayMs={110} className="flex">
+              <div
+                className={`w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-5 ${INICIO_CARD_INTERACTIVE}`}
+              >
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {platformCopy.aiAgentCard.title}
@@ -1311,8 +1304,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </RevealBlock>
 
             {/* 4. App para clientes y personal */}
-            <RevealBlock delayMs={240} className="flex">
-              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6">
+            <RevealBlock delayMs={165} className="flex">
+              <div
+                className={`w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6 ${INICIO_CARD_INTERACTIVE}`}
+              >
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {platformCopy.appCard.title}
@@ -1370,7 +1365,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               className={INICIO_BTN_PRIMARY}
             >
               <span>{platformCopy.featuresCtaLabel}</span>
-              <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+              <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-1 rtl:md:group-hover:-translate-x-1 motion-reduce:transform-none rtl:rotate-180" />
             </a>
           </div>
         </CorporateContainer>
@@ -1403,7 +1398,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 return (
                   <div
                     key={cap.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#8B5CF6_14%,color-mix(in_srgb,#FFFFFF_9%,#0B1A2D))] border border-[#8B5CF6]/20 dark:border-[#8B5CF6]/45 dark:shadow-[0_10px_28px_rgba(3,9,20,0.40)] flex items-start gap-3"
+                    className={`p-4 sm:p-5 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#8B5CF6_14%,color-mix(in_srgb,#FFFFFF_9%,#0B1A2D))] border border-[#8B5CF6]/20 dark:border-[#8B5CF6]/45 dark:shadow-[0_10px_28px_rgba(3,9,20,0.40)] flex items-start gap-3 ${INICIO_CARD_VIOLET_INTERACTIVE}`}
                   >
                     <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/[0.12] dark:bg-[#8B5CF6] text-[#8B5CF6] dark:text-white border border-[#8B5CF6]/25 dark:border-[#8B5CF6] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
@@ -1473,10 +1468,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               return (
                 <RevealBlock
                   key={role.id}
-                  delayMs={(idx % 4) * 70}
+                  delayMs={(idx % 4) * 55}
                   className="flex"
                 >
-                  <div className="w-full p-6 sm:p-7 rounded-[24px] flex flex-col justify-between gap-6 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] text-[#0B1A2D] dark:text-white">
+                  <div
+                    className={`w-full p-6 sm:p-7 rounded-[24px] flex flex-col justify-between gap-6 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] text-[#0B1A2D] dark:text-white ${INICIO_CARD_INTERACTIVE}`}
+                  >
                     <div className="space-y-4">
                       <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
                         <RoleIcon className="w-5 h-5" />
@@ -1702,12 +1699,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     className={`${INICIO_BTN_PRIMARY_BASE} w-full min-[769px]:w-[248px]`}
                   >
                     <span>{ctaSec.primaryLabel}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-1 rtl:md:group-hover:-translate-x-1 motion-reduce:transform-none rtl:rotate-180" />
                   </button>
                   <button
                     type="button"
                     onClick={handleOpenDemo}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug w-full min-[769px]:w-[248px]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug w-full min-[769px]:w-[248px]"
                   >
                     <span>{ctaSec.secondaryLabel}</span>
                   </button>
@@ -1752,7 +1749,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   className={INICIO_BTN_CONTACT_OUTLINE}
                 >
                   <span>{ex.requestAdvice}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                  <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-0.5 rtl:md:group-hover:-translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
                 </a>
                 <a
                   href="/contacto"
@@ -1760,7 +1757,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     e.preventDefault();
                     navigate('/contacto', 'contact');
                   }}
-                  className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/30 bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+                  className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/30 bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[1px] active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug"
                 >
                   <span>{ex.goToContact}</span>
                 </a>
@@ -1776,8 +1773,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       />
 
       {registerModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1A2D]/80 p-4 backdrop-blur-xs">
-          <div className="relative w-full max-w-lg bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.18] rounded-2xl p-6 sm:p-8 shadow-2xl dark:shadow-[0_24px_60px_rgba(3,9,20,0.72)] text-[#0B1A2D] dark:text-white max-h-[90vh] overflow-y-auto">
+        <div className="animate-backdrop-enter motion-reduce:animate-none fixed inset-0 z-50 flex items-center justify-center bg-[#0B1A2D]/80 p-4 backdrop-blur-xs">
+          <div className="animate-dialog-enter motion-reduce:animate-none relative w-full max-w-lg bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.18] rounded-2xl p-6 sm:p-8 shadow-2xl dark:shadow-[0_24px_60px_rgba(3,9,20,0.72)] text-[#0B1A2D] dark:text-white max-h-[90vh] overflow-y-auto">
             <button
               type="button"
               onClick={() => setRegisterModalOpen(false)}
