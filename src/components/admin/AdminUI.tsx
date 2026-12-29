@@ -2586,6 +2586,7 @@ export interface AdminFormSheetProps {
   onSubmitClick?: () => void;
   disabled?: boolean;
   maxWidthClass?: string;
+  hideCancel?: boolean;
 }
 
 export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
@@ -2603,6 +2604,7 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
   onSubmitClick,
   disabled = false,
   maxWidthClass = 'sm:max-w-2xl lg:max-w-3xl',
+  hideCancel = false,
 }) => {
   const { adminLanguage } = useApp();
   const resolvedCancelLabel = cancelLabel ?? adminT(adminLanguage, 'dialog.cancel');
@@ -2710,14 +2712,16 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
                 )}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={onCancelClick ?? onClose}
-                className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
-              >
-                {resolvedCancelLabel}
-              </button>
+            <div className={`grid gap-3 w-full ${hideCancel ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {!hideCancel && (
+                <button
+                  type="button"
+                  onClick={onCancelClick ?? onClose}
+                  className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+                >
+                  {resolvedCancelLabel}
+                </button>
+              )}
               <button
                 type={formId ? 'submit' : 'button'}
                 form={formId}

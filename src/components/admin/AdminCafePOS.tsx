@@ -37,7 +37,7 @@ import {
   Building2,
   History,
   ChevronDown,
-  Sliders,
+  SlidersHorizontal,
   Share2,
   Euro,
   Layers,
@@ -45,6 +45,7 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_BTN_ICON,
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CHIP_ACTIVE,
@@ -220,9 +221,19 @@ export interface NewCafeProductSheetProps {
   isOpen: boolean;
   onClose: () => void;
   localVenueId?: string;
+  initialCategory?: string | null;
+  availableCategories?: string[];
+  onCategoryCreated?: (name: string) => void;
 }
 
-export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen, onClose, localVenueId }) => {
+export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({
+  isOpen,
+  onClose,
+  localVenueId,
+  initialCategory,
+  availableCategories,
+  onCategoryCreated,
+}) => {
   const {
     currentTenant,
     cafeProducts,
@@ -254,28 +265,43 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     [editingCafeProductId, cafeProducts]
   );
 
-  const [categoryOptions, setCategoryOptions] = useState<string[]>(() => {
+  const buildMergedCategories = (extra?: string | null) => {
     const existingCats = cafeProducts
       .map((p) => p.category)
       .filter((c) => Boolean(c) && c !== 'Reserva Pista' && c !== 'Monedero');
-    return Array.from(new Set([...DEFAULT_CAFE_CATEGORIES, ...existingCats]));
-  });
+    const extras = extra && extra.trim() ? [extra.trim()] : [];
+    return Array.from(
+      new Set([...DEFAULT_CAFE_CATEGORIES, ...(availableCategories || []), ...existingCats, ...extras])
+    );
+  };
+
+  const [categoryOptions, setCategoryOptions] = useState<string[]>(() =>
+    buildMergedCategories(initialCategory)
+  );
   const [showInlineNewCategory, setShowInlineNewCategory] = useState(false);
   const [inlineCategoryName, setInlineCategoryName] = useState('');
 
-  const makeBlankForm = () => ({
-    name: '',
-    category: DEFAULT_CAFE_CATEGORIES[0],
-    price: 2.5,
-    stock: 50,
-    imageUrl: getSetmioProductPlaceholder(DEFAULT_CAFE_CATEGORIES[0]),
-    venueId: defaultVenueId,
-  });
+  const makeBlankForm = (preselectedCat?: string | null) => {
+    const resolvedCat =
+      preselectedCat && preselectedCat.trim() && preselectedCat !== 'all'
+        ? preselectedCat.trim()
+        : DEFAULT_CAFE_CATEGORIES[0];
+    return {
+      name: '',
+      category: resolvedCat,
+      price: 2.5,
+      stock: 50,
+      imageUrl: getSetmioProductPlaceholder(resolvedCat),
+      venueId: defaultVenueId,
+    };
+  };
 
-  const [productFormData, setProductFormData] = useState(makeBlankForm);
+  const [productFormData, setProductFormData] = useState(() => makeBlankForm(initialCategory));
 
   useEffect(() => {
     if (!isOpen) return;
+    const preCat = editingProduct ? editingProduct.category : initialCategory;
+    setCategoryOptions(buildMergedCategories(preCat));
     if (editingProduct) {
       setProductFormData({
         name: editingProduct.name,
@@ -286,12 +312,12 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         venueId: editingProduct.venueId || defaultVenueId,
       });
     } else {
-      setProductFormData(makeBlankForm());
+      setProductFormData(makeBlankForm(initialCategory));
     }
     setShowInlineNewCategory(false);
     setInlineCategoryName('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingProduct, defaultVenueId]);
+  }, [isOpen, editingProduct, defaultVenueId, initialCategory, availableCategories]);
 
   const handleClose = () => {
     setEditingCafeProductId(null);
@@ -304,6 +330,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     if (!categoryOptions.some((c) => c.toLowerCase() === clean.toLowerCase())) {
       setCategoryOptions((prev) => [...prev, clean]);
     }
+    onCategoryCreated?.(clean);
     setProductFormData((prev) => ({ ...prev, category: clean }));
     setShowInlineNewCategory(false);
     setInlineCategoryName('');
@@ -365,7 +392,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
       <form
         id="new-cafe-product-sheet-form"
         onSubmit={handleSubmit}
-        className="space-y-4"
+        className="space-y-4 pb-6"
       >
         <AdminFormSection title={pt('pos.form.sectionTitle')}>
         <div>
@@ -524,7 +551,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
                   onClick={() => setProductFormData({ ...productFormData, imageUrl: imgItem.url })}
                   className={`min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold border transition cursor-pointer ${
                     productFormData.imageUrl === imgItem.url
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] border-transparent shadow-xs'
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                   }`}
                 >
@@ -1749,17 +1776,31 @@ export const AdminCafePOS: React.FC<{
   const [newCategoryName, setNewCategoryName] = useState('');
   const [editingCategoryOld, setEditingCategoryOld] = useState<string | null>(null);
   const [editingCategoryNew, setEditingCategoryNew] = useState('');
-
-  // Estado para añadir producto ágil desde una categoría específica
-  const [addingProductToCat, setAddingProductToCat] = useState<string | null>(null);
-  const [catProductForm, setCatProductForm] = useState({
-    name: '',
-    price: 2.5,
-    stock: 50,
-    imageUrl: '',
-  });
+  const [newProductPreselectedCategory, setNewProductPreselectedCategory] = useState<string | null>(null);
 
   const categories = useMemo(() => ['all', ...customCategories], [customCategories]);
+
+  const getUniqueVisibleCategoryProducts = (catName: string): CafeProduct[] => {
+    const seen = new Set<string>();
+    const unique: CafeProduct[] = [];
+    for (const p of cafeProducts) {
+      if (p.category !== catName) continue;
+      const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
+      if (!matchVenue) continue;
+      const key = p.name.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(p);
+    }
+    return unique;
+  };
+
+  const closeCategoryModal = () => {
+    setIsCategoryModalOpen(false);
+    setEditingCategoryOld(null);
+    setEditingCategoryNew('');
+    setNewCategoryName('');
+  };
 
   const handleAddCategory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1791,31 +1832,6 @@ export const AdminCafePOS: React.FC<{
     setCustomCategories((prev) => prev.filter((c) => c !== catName));
     if (activeCategory === catName) setActiveCategory('all');
     triggerDemoToast(pt('pos.toast.catDeletedTitle'), pt('pos.toast.catDeletedDesc', { name: localizePosCategory(catName, adminLanguage) }), 'success');
-  };
-
-  // Añadir producto rápido dentro de una categoría en su modal
-  const handleAddProductToCategorySubmit = (e: React.FormEvent, catName: string) => {
-    e.preventDefault();
-    if (!catProductForm.name.trim()) {
-      triggerDemoToast(pt('pos.toast.error'), pt('pos.toast.nameRequired'), 'warning');
-      return;
-    }
-
-    addCafeProduct({
-      name: catProductForm.name.trim(),
-      category: catName,
-      price: Number(catProductForm.price) || 2.0,
-      stock: Number(catProductForm.stock) || 30,
-      active: true,
-      imageUrl: catProductForm.imageUrl || getSetmioProductPlaceholder(catName),
-      tenantId: currentTenant.id,
-      venueId: resolvedLocalPosVenueId,
-      venueName: formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId),
-    });
-
-    triggerDemoToast(pt('pos.toast.prodAddedTitle'), pt('pos.toast.prodAddedCatDesc', { name: catProductForm.name, cat: localizePosCategory(catName, adminLanguage) }), 'success');
-    setAddingProductToCat(null);
-    setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
   };
 
   const normalizedPosSearch = posProductSearch.trim().toLowerCase();
@@ -2332,16 +2348,22 @@ export const AdminCafePOS: React.FC<{
     }
   }, [defaultOpenNewProduct, isReception]);
 
-  const openNewProductModal = () => {
+  const openNewProductModal = (preselectedCategory?: string) => {
     if (isReception) return;
     saveScrollSnapshot('origin:pos_cafe');
     setEditingCafeProductId(null);
+    setNewProductPreselectedCategory(
+      typeof preselectedCategory === 'string' && preselectedCategory.trim()
+        ? preselectedCategory.trim()
+        : null
+    );
     setIsProductSheetOpen(true);
   };
 
   const openEditProductModal = (prod: CafeProduct) => {
     if (isReception) return;
     saveScrollSnapshot('origin:pos_cafe');
+    setNewProductPreselectedCategory(null);
     setEditingCafeProductId(prod.id);
     setIsProductSheetOpen(true);
   };
@@ -2349,6 +2371,7 @@ export const AdminCafePOS: React.FC<{
   const handleCloseProductSheet = () => {
     setIsProductSheetOpen(false);
     setEditingCafeProductId(null);
+    setNewProductPreselectedCategory(null);
     if (returnToDetailProductId) {
       const targetProd = cafeProducts.find((p) => p.id === returnToDetailProductId) || null;
       setReturnToDetailProductId(null);
@@ -2789,7 +2812,7 @@ export const AdminCafePOS: React.FC<{
               rightSlot={
                 <button
                   type="button"
-                  onClick={openNewProductModal}
+                  onClick={() => openNewProductModal()}
                   className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title={pt('pos.catalog.newProduct')}
                   aria-label={pt('pos.catalog.newProduct')}
@@ -3113,42 +3136,51 @@ export const AdminCafePOS: React.FC<{
             </div>
           </div>
 
-          {/* Buscador rápido */}
-          <div className="relative min-w-0">
-            <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={posProductSearch}
-              onChange={(e) => setPosProductSearch(e.target.value)}
-              placeholder={
-                posCatalogSource === 'tpv'
-                  ? pt('pos.search.phTpv')
-                  : pt('pos.search.phShop')
-              }
-              aria-label={pt('pos.search.aria')}
-              className="w-full min-h-[44px] h-[44px] pl-10 pr-9 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-            />
-            {posProductSearch && (
+          {/* Buscador rápido + botón fijo de categorías (en Productos TPV) */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={posProductSearch}
+                onChange={(e) => setPosProductSearch(e.target.value)}
+                placeholder={
+                  posCatalogSource === 'tpv'
+                    ? pt('pos.search.phTpv')
+                    : pt('pos.search.phShop')
+                }
+                aria-label={pt('pos.search.aria')}
+                className="w-full min-h-[48px] h-12 pl-10 pr-10 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+              {posProductSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPosProductSearch('')}
+                  aria-label={pt('pos.search.clear')}
+                  className="w-8 h-8 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-400 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {posCatalogSource === 'tpv' && !isReception && (
               <button
                 type="button"
-                onClick={() => setPosProductSearch('')}
-                aria-label={pt('pos.search.clear')}
-                className="w-7 h-7 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-400 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                onClick={() => setIsCategoryModalOpen(true)}
+                className={ADMIN_BTN_ICON}
+                title={pt('pos.categories.btnTitle')}
+                aria-label={pt('pos.categories.btnTitle')}
               >
-                <X className="w-3.5 h-3.5" />
+                <SlidersHorizontal className="w-5 h-5 stroke-[2.2]" />
               </button>
             )}
           </div>
 
           {/* Categories bar */}
           {posCatalogSource === 'tpv' ? (
-            <div className="flex items-center justify-between gap-2.5 pb-1">
-              <AdminHorizontalScroll
-                fadeSurface="page"
-                activeKey={activeCategory}
-                className="min-w-0 flex-1"
-                trackClassName="flex items-center gap-2"
-              >
+            <div className="-mx-4 sm:-mx-7 lg:mx-0 overflow-x-auto hide-scrollbar overscroll-x-contain pb-1">
+              <div className="flex items-center gap-2 w-max min-w-full px-4 sm:px-7 lg:px-0 py-0.5">
                 {categories.map((c) => {
                   const isActive = activeCategory === c;
                   return (
@@ -3165,21 +3197,7 @@ export const AdminCafePOS: React.FC<{
                     </button>
                   );
                 })}
-              </AdminHorizontalScroll>
-
-              {!isReception && (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsCategoryModalOpen(true)}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex items-center gap-1.5 text-sm font-bold transition cursor-pointer shrink-0"
-                    title={pt('pos.categories.btnTitle')}
-                  >
-                    <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span className="hidden sm:inline">{pt('pos.categories.btn')}</span>
-                  </button>
-                </div>
-              )}
+              </div>
             </div>
           ) : (
             <div className="space-y-2.5 pb-1">
@@ -4651,7 +4669,7 @@ export const AdminCafePOS: React.FC<{
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={openNewProductModal}
+              onClick={() => openNewProductModal()}
               className={ADMIN_BTN_PRIMARY}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -5118,44 +5136,23 @@ export const AdminCafePOS: React.FC<{
       </AdminTaskSheet>
 
       {/* ======================================================================
-          SHEET: GESTIÓN DE CATEGORÍAS (ALTA, EDICIÓN Y AÑADIR PRODUCTOS ÁGIL)
+          SHEET: GESTIÓN DE CATEGORÍAS DEL TPV (PLANTILLA GLOBAL 34A/34B)
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isCategoryModalOpen}
-        onClose={() => {
-          setIsCategoryModalOpen(false);
-          setEditingCategoryOld(null);
-          setNewCategoryName('');
-          setAddingProductToCat(null);
-        }}
+        onClose={closeCategoryModal}
         title={pt('pos.catModal.title')}
-        subtitle={pt('pos.catModal.subtitle')}
+        eyebrow={pt('pos.catModal.subtitle')}
         maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setIsCategoryModalOpen(false);
-                setEditingCategoryOld(null);
-                setNewCategoryName('');
-                setAddingProductToCat(null);
-              }}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              {pt('pos.detail.close')}
-            </button>
-          </div>
-        }
+        hideCancel
+        submitLabel={pt('pos.detail.close')}
+        onSubmitClick={closeCategoryModal}
       >
-        <div className="space-y-4">
-          <form onSubmit={handleAddCategory} className="p-3.5 rounded-[18px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] space-y-2">
-            <label className="block text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200">
-              {pt('pos.catModal.createLabel')}
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Tag className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400" />
+        <div className="space-y-4 pb-4">
+          <AdminFormSection title={pt('pos.catModal.createLabel')}>
+            <form onSubmit={handleAddCategory} className="flex items-center gap-2 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Tag className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none" />
                 <input
                   type="text"
                   value={newCategoryName}
@@ -5167,104 +5164,103 @@ export const AdminCafePOS: React.FC<{
               <button
                 type="submit"
                 disabled={!newCategoryName.trim()}
-                className="min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0"
+                className="min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>{pt('pos.catModal.addBtn')}</span>
               </button>
-            </div>
-          </form>
+            </form>
+          </AdminFormSection>
 
-          <div className="space-y-2.5">
-            <div className="text-[11.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+          <div className="space-y-3">
+            <div className="px-1 text-[11.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
               {pt('pos.catModal.activeCount', { count: customCategories.length })}
             </div>
 
             {customCategories.length === 0 ? (
-              <div className="text-center py-6 text-[13px] text-[#64748B] dark:text-slate-400">
-                {pt('pos.catModal.empty')}
-              </div>
+              <AdminFormSection>
+                <div className="text-center py-6 text-[13px] text-[#64748B] dark:text-slate-400">
+                  {pt('pos.catModal.empty')}
+                </div>
+              </AdminFormSection>
             ) : (
               customCategories.map((cat) => {
                 const isEditing = editingCategoryOld === cat;
-                const catProducts = cafeProducts.filter((p) => p.category === cat);
-                const isAddingProduct = addingProductToCat === cat;
+                const catProducts = getUniqueVisibleCategoryProducts(cat);
                 const displayCat = localizePosCategory(cat, adminLanguage);
 
                 return (
-                  <div
-                    key={cat}
-                    className="rounded-[20px] bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden transition"
-                  >
-                    <div className="flex items-center justify-between p-3 gap-2">
-                      {isEditing ? (
-                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={editingCategoryNew}
-                            onChange={(e) => setEditingCategoryNew(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleSaveEditCategory(cat);
-                              if (e.key === 'Escape') setEditingCategoryOld(null);
-                            }}
-                            autoFocus
-                            className={`${ADMIN_INPUT_CLASS} min-h-[40px] py-1.5`}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleSaveEditCategory(cat)}
-                            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:brightness-95 transition cursor-pointer shrink-0"
-                            title={pt('pos.catModal.saveName')}
-                          >
-                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingCategoryOld(null)}
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer shrink-0"
-                            title={pt('pos.catModal.cancel')}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
-                            <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                  <AdminFormSection key={cat}>
+                    {isEditing ? (
+                      <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="text"
+                          value={editingCategoryNew}
+                          onChange={(e) => setEditingCategoryNew(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSaveEditCategory(cat);
+                            if (e.key === 'Escape') setEditingCategoryOld(null);
+                          }}
+                          autoFocus
+                          className={`${ADMIN_INPUT_CLASS} flex-1 min-w-0 font-semibold`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveEditCategory(cat)}
+                          className="w-10 h-10 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:brightness-95 transition cursor-pointer shrink-0"
+                          title={pt('pos.catModal.saveName')}
+                          aria-label={pt('pos.catModal.saveName')}
+                        >
+                          <Check className="w-4 h-4 stroke-[2.5]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingCategoryOld(null)}
+                          className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white transition cursor-pointer shrink-0"
+                          title={pt('pos.catModal.cancel')}
+                          aria-label={pt('pos.catModal.cancel')}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229] shrink-0" />
+                            <h4 className="text-[15px] font-extrabold leading-snug text-[#0B1A2D] dark:text-white break-words min-w-0 flex-1">
                               {displayCat}
-                            </span>
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 font-bold tabular-nums shrink-0">
-                              {formatPosItemsCount(catProducts.length, adminLanguage)}
-                            </span>
+                            </h4>
                           </div>
+                          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold tabular-nums whitespace-nowrap shrink-0 mt-0.5">
+                            {formatPosItemsCount(catProducts.length, adminLanguage)}
+                          </span>
+                        </div>
 
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isAddingProduct) {
-                                  setAddingProductToCat(null);
-                                } else {
-                                  setAddingProductToCat(cat);
-                                  setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
-                                }
-                              }}
-                              className="min-h-[36px] px-3 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
-                              title={pt('pos.catModal.addProdTitle')}
-                            >
-                              <Plus className="w-3 h-3 stroke-[2.5]" />
-                              <span>{pt('pos.catModal.addProdBtn')}</span>
-                            </button>
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              closeCategoryModal();
+                              openNewProductModal(cat);
+                            }}
+                            className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 hover:bg-[#B7F229]/35 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                            title={pt('pos.catModal.addProdTitle')}
+                          >
+                            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                            <span>{pt('pos.catModal.addProdBtn')}</span>
+                          </button>
 
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={() => {
                                 setEditingCategoryOld(cat);
                                 setEditingCategoryNew(cat);
                               }}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                              className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white transition cursor-pointer"
                               title={pt('pos.catModal.editTitle')}
+                              aria-label={pt('pos.catModal.editTitle')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -5272,126 +5268,38 @@ export const AdminCafePOS: React.FC<{
                             <button
                               type="button"
                               onClick={() => handleDeleteCategory(cat)}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                              className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white transition cursor-pointer"
                               title={pt('pos.catModal.deleteTitle')}
+                              aria-label={pt('pos.catModal.deleteTitle')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                        </>
-                      )}
-                    </div>
-
-                    {isAddingProduct && (
-                      <form
-                        onSubmit={(e) => handleAddProductToCategorySubmit(e, cat)}
-                        className="p-3 bg-[#F5F7F8] dark:bg-[#0E2239] border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 animate-in fade-in duration-150"
-                      >
-                        <div className="font-bold text-[#0B1A2D] dark:text-white text-[12px] flex items-center justify-between">
-                          <span>{pt('pos.catModal.newProdFor', { cat: displayCat })}</span>
-                          <button
-                            type="button"
-                            onClick={() => setAddingProductToCat(null)}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <input
-                            type="text"
-                            required
-                            placeholder={pt('pos.catModal.prodNamePh')}
-                            value={catProductForm.name}
-                            onChange={(e) => setCatProductForm({ ...catProductForm, name: e.target.value })}
-                            className={ADMIN_INPUT_CLASS}
-                          />
-                          <div className="flex gap-2">
-                            <input
-                              type="number"
-                              step="0.10"
-                              required
-                              placeholder={pt('pos.catModal.pricePh')}
-                              value={catProductForm.price}
-                              onChange={(e) => setCatProductForm({ ...catProductForm, price: parseFloat(e.target.value) || 0 })}
-                              className={`${ADMIN_INPUT_CLASS} w-1/2 tabular-nums`}
-                            />
-                            <input
-                              type="number"
-                              placeholder={pt('pos.catModal.stockPh')}
-                              value={catProductForm.stock}
-                              onChange={(e) => setCatProductForm({ ...catProductForm, stock: parseInt(e.target.value) || 0 })}
-                              className={`${ADMIN_INPUT_CLASS} w-1/2 tabular-nums`}
-                            />
+                        {catProducts.length > 0 && (
+                          <div className="pt-3 border-t border-[#E5E7EB]/80 dark:border-[#1A314D] flex flex-wrap gap-1.5">
+                            {catProducts.map((p) => (
+                              <span
+                                key={p.id}
+                                title={`${p.name} (${fmtMoney(p.price)})`}
+                                className="inline-flex items-center gap-1.5 max-w-full min-w-0 px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB]/80 dark:border-[#1A314D] text-[11.5px] text-[#0B1A2D] dark:text-slate-200"
+                              >
+                                <span className="font-semibold truncate min-w-0">{p.name}</span>
+                                <span className="text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">{fmtMoney(p.price)}</span>
+                              </span>
+                            ))}
                           </div>
-                          <input
-                            type="url"
-                            placeholder={pt('pos.catModal.imgUrlPh')}
-                            value={catProductForm.imageUrl}
-                            onChange={(e) => setCatProductForm({ ...catProductForm, imageUrl: e.target.value })}
-                            className={ADMIN_INPUT_CLASS}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1">
-                          <AdminHorizontalScroll
-                            fadeSurface="card"
-                            activeKey={catProductForm.imageUrl}
-                            className="min-w-0 flex-1 mr-2"
-                            trackClassName="flex items-center gap-1.5"
-                          >
-                            {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => {
-                              const isSelected = catProductForm.imageUrl === p.url;
-                              return (
-                                <button
-                                  key={p.key}
-                                  type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() => setCatProductForm({ ...catProductForm, imageUrl: p.url })}
-                                  className={`text-[11px] px-2.5 py-1 rounded-full shrink-0 font-semibold cursor-pointer transition ${
-                                    isSelected
-                                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                                      : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
-                                  }`}
-                                >
-                                  {pt(p.key)}
-                                </button>
-                              );
-                            })}
-                          </AdminHorizontalScroll>
-
-                          <button
-                            type="submit"
-                            className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>{pt('pos.catModal.createProdBtn')}</span>
-                          </button>
-                        </div>
-                      </form>
-                    )}
-
-                    {catProducts.length > 0 && (
-                      <div className="px-3 pb-2.5 pt-1 border-t border-[#E5E7EB]/60 dark:border-[#1A314D] flex flex-wrap gap-1.5">
-                        {catProducts.map((p) => (
-                          <span
-                            key={p.id}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[11px] text-[#0B1A2D] dark:text-slate-300"
-                          >
-                            <span className="font-semibold">{p.name}</span>
-                            <span className="text-[#64748B] dark:text-slate-400 tabular-nums">({fmtMoney(p.price)})</span>
-                          </span>
-                        ))}
+                        )}
                       </div>
                     )}
-                  </div>
+                  </AdminFormSection>
                 );
               })
             )}
           </div>
         </div>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* TICKET TÉRMICO OCULTO EN PANTALLA, VISIBLE EN IMPRESIÓN (80MM / 58MM) */}
       <div className="hidden thermal-ticket-print">
@@ -5560,6 +5468,13 @@ export const AdminCafePOS: React.FC<{
         isOpen={isProductSheetOpen}
         onClose={handleCloseProductSheet}
         localVenueId={resolvedLocalPosVenueId}
+        initialCategory={newProductPreselectedCategory}
+        availableCategories={customCategories}
+        onCategoryCreated={(name) =>
+          setCustomCategories((prev) =>
+            prev.some((c) => c.toLowerCase() === name.toLowerCase()) ? prev : [...prev, name]
+          )
+        }
       />
 
       <AdminConfirmModal
