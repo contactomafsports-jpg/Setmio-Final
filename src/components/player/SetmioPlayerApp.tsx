@@ -1061,7 +1061,7 @@ export const SetmioPlayerApp: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors">
+    <div className="min-h-screen flex bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white">
       {/* DESKTOP SIDEBAR (matches AdminLayout structure) */}
       <aside
         className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen bg-white dark:bg-[#0E2239] border-r border-[#E5E7EB] dark:border-[#1A314D] transition-[width] duration-200 ${
@@ -1248,7 +1248,7 @@ export const SetmioPlayerApp: React.FC = () => {
 
         {/* CONTENT */}
         <main
-          className={`flex-1 min-w-0 w-full max-w-5xl mx-auto px-4 py-5 sm:px-7 sm:py-7 ${
+          className={`flex-1 min-w-0 w-full max-w-5xl mx-auto px-4 py-5 sm:px-7 sm:py-7 animate-demo-content-enter motion-reduce:animate-none ${
             showPlayerBars ? 'pb-28 md:pb-12' : 'pb-12'
           }`}
         >

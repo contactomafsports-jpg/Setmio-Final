@@ -97,7 +97,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
   ];
 
   return (
-    <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
+    <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white overflow-x-clip">
       {/* 1. COMPACT SINGLE-LINE BREADCRUMB, HERO & WRAPPED FILTERS */}
       <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
@@ -179,7 +179,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
           >
             {/* CLUB */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
-              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[border-color,box-shadow,background-color] duration-150 ease-out hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] active:border-[#0B1A2D]/55 dark:active:border-[#B7F229]/75 active:bg-slate-50/90 dark:active:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
@@ -224,7 +224,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('club', 'admin')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  data-demo-card-cta="true"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 active:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,filter,border-color] duration-150 motion-reduce:transition-none cursor-pointer"
                 >
                   <span>{copy.cards.club.cta}</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -234,7 +235,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
 
             {/* ACADEMIA / ESCUELA */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
-              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[border-color,box-shadow,background-color] duration-150 ease-out hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] active:border-[#0B1A2D]/55 dark:active:border-[#B7F229]/75 active:bg-slate-50/90 dark:active:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
@@ -279,7 +280,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('academy', 'admin')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  data-demo-card-cta="true"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 active:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,filter,border-color] duration-150 motion-reduce:transition-none cursor-pointer"
                 >
                   <span>{copy.cards.academy.cta}</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -289,7 +291,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
 
             {/* PROFESOR INDEPENDIENTE */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
-              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[border-color,box-shadow,background-color] duration-150 ease-out hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] active:border-[#0B1A2D]/55 dark:active:border-[#B7F229]/75 active:bg-slate-50/90 dark:active:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
@@ -334,7 +336,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('coach', 'coach')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  data-demo-card-cta="true"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 active:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,filter,border-color] duration-150 motion-reduce:transition-none cursor-pointer"
                 >
                   <span>{copy.cards.coach.cta}</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -344,7 +347,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
 
             {/* ATLETA PROFESIONAL */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
-              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[border-color,box-shadow,background-color] duration-150 ease-out hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] active:border-[#0B1A2D]/55 dark:active:border-[#B7F229]/75 active:bg-slate-50/90 dark:active:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
@@ -396,7 +399,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   <button
                     type="button"
                     onClick={() => handleLaunch('pro_athlete')}
-                    className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    data-demo-card-cta="true"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 active:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,filter,border-color] duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     <span>{copy.cards.proAthlete.cta}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -407,7 +411,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       e.preventDefault();
                       navigateToEntityWeb('martinsanchez');
                     }}
-                    className="w-full min-h-[40px] py-2 px-4 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                    data-demo-card-cta="true"
+                    className="w-full min-h-[40px] py-2 px-4 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.08] active:bg-slate-200/70 dark:active:bg-white/[0.12] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none"
                   >
                     <Globe className="w-3.5 h-3.5 shrink-0" />
                     <span>{viewPublicWebLabel}</span>
@@ -418,7 +423,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
 
             {/* ORGANIZADOR DE EVENTOS */}
             {(activeFilter === 'all' || activeFilter === 'business') && (
-              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[border-color,box-shadow,background-color] duration-150 ease-out hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] active:border-[#0B1A2D]/55 dark:active:border-[#B7F229]/75 active:bg-slate-50/90 dark:active:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
@@ -470,7 +475,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   <button
                     type="button"
                     onClick={() => handleLaunch('organizer')}
-                    className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    data-demo-card-cta="true"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 active:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,filter,border-color] duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     <span>{copy.cards.organizer.cta}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -481,7 +487,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       e.preventDefault();
                       navigateToEntityWeb('circuitogalegopadel');
                     }}
-                    className="w-full min-h-[40px] py-2 px-4 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                    data-demo-card-cta="true"
+                    className="w-full min-h-[40px] py-2 px-4 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.08] active:bg-slate-200/70 dark:active:bg-white/[0.12] text-[#0B1A2D] dark:text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none"
                   >
                     <Globe className="w-3.5 h-3.5 shrink-0" />
                     <span>{viewPublicWebLabel}</span>
@@ -492,7 +499,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
 
             {/* SETMIO PLAYER */}
             {(activeFilter === 'all' || activeFilter === 'player_hq') && (
-              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+              <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[border-color,box-shadow,background-color] duration-150 ease-out hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] active:border-[#0B1A2D]/55 dark:active:border-[#B7F229]/75 active:bg-slate-50/90 dark:active:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] motion-reduce:transition-none p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
@@ -538,7 +545,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('setmio_player')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  data-demo-card-cta="true"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 active:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,filter,border-color] duration-150 motion-reduce:transition-none cursor-pointer"
                 >
                   <span>{copy.cards.player.cta}</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />

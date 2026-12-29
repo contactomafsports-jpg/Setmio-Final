@@ -361,7 +361,7 @@ export const OrganizerPortal: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen overflow-x-clip bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200 font-sans antialiased ${
+      className={`min-h-screen overflow-x-clip bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 font-sans antialiased ${
         isFormView ? 'pb-12' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-10'
       }`}
     >
@@ -421,7 +421,7 @@ export const OrganizerPortal: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-demo-content-enter motion-reduce:animate-none">
         {isPrimaryPage && (
           <nav aria-label="Secciones de Organizador" className="hidden md:block">
             <div className={ADMIN_TABS_TRACK}>

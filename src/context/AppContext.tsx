@@ -2492,6 +2492,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setTheme = useCallback(
     (mode: ThemeMode) => {
+      activeThemeRef.current = mode;
       applyDomTheme(mode);
       if (isStandaloneSetmioPlayerView) {
         setPlayerTheme(mode);
@@ -2520,18 +2521,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleTheme = useCallback(() => {
     if (isStandaloneSetmioPlayerView) {
       const next: ThemeMode = resolveEffectiveTheme(playerTheme) === 'dark' ? 'light' : 'dark';
+      activeThemeRef.current = next;
       applyDomTheme(next);
       setPlayerTheme(next);
       return;
     }
     if (isCorporateLanding && !isInternalThemeView) {
       const next: ThemeMode = resolveEffectiveTheme(corporateTheme) === 'dark' ? 'light' : 'dark';
+      activeThemeRef.current = next;
       applyDomTheme(next);
       toggleCorporateTheme();
       return;
     }
     const currentMode = isInternalThemeView ? adminTheme : clubTheme;
     const next: ThemeMode = resolveEffectiveTheme(currentMode) === 'dark' ? 'light' : 'dark';
+    activeThemeRef.current = next;
     applyDomTheme(next);
     setAdminTheme(next);
     setClubTheme(next);
@@ -2700,6 +2704,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const route = readRoute();
+      const preservedTheme: ThemeMode = resolveEffectiveTheme(activeThemeRef.current);
+      if (route.isCorporate) {
+        setCorporateTheme(preservedTheme);
+        applyDomTheme(preservedTheme);
+        setDemoToast((prev) => (prev?.isEntryNotice ? null : prev));
+      } else if (
+        route.view === 'player' &&
+        !('isWhiteLabelPlayer' in route && route.isWhiteLabelPlayer)
+      ) {
+        setPlayerTheme(preservedTheme);
+        applyDomTheme(preservedTheme);
+      } else {
+        setAdminTheme(preservedTheme);
+        setClubTheme(preservedTheme);
+        applyDomTheme(preservedTheme);
+      }
       setIsCorporateLanding(route.isCorporate);
       setCurrentViewState(route.view);
       setPublicPageState(route.page);
@@ -2789,7 +2809,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [tenants, consumeScrollSnapshot]);
+  }, [
+    tenants,
+    consumeScrollSnapshot,
+    setCorporateTheme,
+    setAdminTheme,
+    setClubTheme,
+    setPlayerTheme,
+  ]);
 
   const initialRecoveryRef = useRef<RecoveryUrlInfo | null>(null);
   if (initialRecoveryRef.current === null) {
@@ -4307,6 +4334,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? corporateTheme
         : clubTheme;
       const preservedTheme: ThemeMode = resolveEffectiveTheme(currentActiveMode);
+      activeThemeRef.current = preservedTheme;
       if (demoId === 'setmio_player') {
         setPlayerTheme(preservedTheme);
       } else {

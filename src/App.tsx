@@ -1343,11 +1343,12 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-slate-100 font-sans selection:bg-[#B7F229] selection:text-[#0B1A2D] antialiased">
+      <div key={surfaceKey} className="min-h-screen animate-surface-enter motion-reduce:animate-none">
       {showEntryNoticeStrip && demoToast && (
         <aside
           data-demo-entry-notice="true"
           aria-label="Aviso de demo"
-          className="relative z-50 w-full border-b bg-white text-[#0B1A2D] border-[#E5E7EB] dark:bg-[#0E2239] dark:text-white dark:border-[#1A314D] px-3 sm:px-6 py-1.5 min-h-[38px] flex items-center justify-between gap-2 text-xs animate-toast-enter"
+          className="relative z-50 w-full border-b bg-white text-[#0B1A2D] border-[#E5E7EB] dark:bg-[#0E2239] dark:text-white dark:border-[#1A314D] px-3 sm:px-6 py-1.5 min-h-[38px] flex items-center justify-between gap-2 text-xs"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {demoToast.type === 'success' ? (
@@ -1374,7 +1375,6 @@ export function App() {
           </button>
         </aside>
       )}
-      <div key={surfaceKey} className="min-h-screen animate-surface-enter">
       {/* Main view renderer: Corporate SaaS Landing OR Club View */}
       {currentView === 'public' && (isCorporateLanding ? (
         <CorporateLayout onOpenDemo={openCorporateDemos} onOpenAuth={openCorporateLogin} onOpenRegister={openCorporateRegister}>
