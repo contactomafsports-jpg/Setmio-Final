@@ -176,6 +176,9 @@ export const ClubDashboard: React.FC = () => {
     [courts, bookings, scopedVenueKey, openMatches]
   );
 
+  const isMultiVenueActive =
+    Boolean(isMultiVenue) && venues.filter((v) => v.id !== 'all').length > 1;
+
   const activeVenueLabel = isConsolidatedView
     ? adminT(adminLanguage, 'venue.allVenues')
     : cleanVenueShortName(selectedVenue.shortName || selectedVenue.name, selectedVenueId);
@@ -459,7 +462,9 @@ export const ClubDashboard: React.FC = () => {
             {adminT(adminLanguage, 'dash.livePerformance')}
           </h2>
           <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap shrink-0">
-            {adminT(adminLanguage, 'dash.todayVenue', { venue: activeVenueLabel })}
+            {isMultiVenueActive
+              ? adminT(adminLanguage, 'dash.todayVenue', { venue: activeVenueLabel })
+              : adminT(adminLanguage, 'dialog.today')}
           </span>
         </div>
 
@@ -632,7 +637,7 @@ export const ClubDashboard: React.FC = () => {
                   {adminT(adminLanguage, 'dash.noOpenMatchesTitle')}
                 </h3>
                 <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                  {isConsolidatedView
+                  {isConsolidatedView || !isMultiVenueActive
                     ? adminT(adminLanguage, 'dash.noOpenMatchesAll')
                     : adminT(adminLanguage, 'dash.noOpenMatchesVenue', { venue: activeVenueLabel })}
                 </p>
@@ -651,7 +656,7 @@ export const ClubDashboard: React.FC = () => {
                   match={m}
                   courts={courts}
                   venues={venues}
-                  showVenue={isConsolidatedView && Boolean(isMultiVenue)}
+                  showVenue={isConsolidatedView && isMultiVenueActive}
                   onClick={() => {
                     saveScrollSnapshot(
                       'origin:dashboard_matches_x',
@@ -676,9 +681,13 @@ export const ClubDashboard: React.FC = () => {
               {adminT(adminLanguage, 'dash.upcomingTitle')}
             </h2>
             <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
-              {isShowingNextScheduled
-                ? adminT(adminLanguage, 'dash.upcomingFutureSub', { venue: activeVenueLabel })
-                : adminT(adminLanguage, 'dash.upcomingShowingSub', { venue: activeVenueLabel })}
+              {isMultiVenueActive
+                ? isShowingNextScheduled
+                  ? adminT(adminLanguage, 'dash.upcomingFutureSub', { venue: activeVenueLabel })
+                  : adminT(adminLanguage, 'dash.upcomingShowingSub', { venue: activeVenueLabel })
+                : isShowingNextScheduled
+                  ? 'Siguientes reservas programadas'
+                  : 'Próximas reservas del día'}
             </p>
           </div>
 
@@ -728,7 +737,7 @@ export const ClubDashboard: React.FC = () => {
                 booking={booking}
                 courts={courts}
                 venues={venues}
-                customers={customers}
+                showVenue={isConsolidatedView && isMultiVenueActive}
                 onClick={() => openBookingDetail(booking.id, 'dashboard')}
                 onMarkPaid={handleMarkBookingPaid}
               />

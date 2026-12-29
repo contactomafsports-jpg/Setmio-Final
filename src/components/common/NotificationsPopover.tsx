@@ -659,12 +659,12 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
 
   return (
     <>
-      <div className="relative" ref={dropdownRef}>
-        {/* Botón Campana con Badge siempre visible */}
+      <div className="relative shrink-0 overflow-visible" ref={dropdownRef}>
+        {/* Botón Campana con Badge siempre visible sin recorte al hacer scroll */}
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`relative ${
+          className={`relative overflow-visible ${
             useAdminChromeSize ? 'w-11 h-11' : isWlPlayer || isStandalonePlayer ? 'w-10 h-10' : 'w-8 h-8 sm:w-8.5 sm:h-8.5'
           } flex items-center justify-center shrink-0 rounded-full text-[#0B1A2D] dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer`}
           title={nt('notif.centerTitle')}
@@ -674,7 +674,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
           <Bell className={`${useModernChrome ? 'w-[18px] h-[18px]' : 'w-4 h-4'} shrink-0 text-[#0B1A2D] dark:text-slate-200`} />
           {visibleUnreadCount > 0 && (
             <span
-              className={`absolute -top-0.5 -right-0.5 min-w-[17px] h-4 px-1 rounded-full font-black text-[9px] flex items-center justify-center leading-none ring-2 ring-white dark:ring-[#0B1A2D] shadow-2xs pointer-events-none animate-in zoom-in-75 duration-150 ${
+              className={`absolute ${
+                useAdminChromeSize ? 'top-1 right-1 min-w-[18px] h-[18px] text-[10px]' : '-top-0.5 -right-0.5 min-w-[17px] h-4 text-[9px]'
+              } px-1 rounded-full font-black flex items-center justify-center leading-none tabular-nums ring-2 ${
+                useAdminChromeSize
+                  ? 'ring-[#F5F7F8] dark:ring-[#0B1A2D]'
+                  : 'ring-white dark:ring-[#0B1A2D]'
+              } shadow-2xs pointer-events-none ${
                 isWlPlayer
                   ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
                   : isStandalonePlayer

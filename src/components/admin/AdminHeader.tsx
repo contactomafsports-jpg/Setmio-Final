@@ -332,7 +332,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           ) : null}
         </div>
       ) : (
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="relative z-10 flex items-center gap-1 sm:gap-1.5 shrink-0 overflow-visible">
         {isProAthleteAdmin && (
           <button
             type="button"

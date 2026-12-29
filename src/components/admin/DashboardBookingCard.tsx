@@ -1,6 +1,6 @@
 import React from 'react';
 import { Building2, Check, Clock, Copy } from 'lucide-react';
-import { Booking, Court, CustomerItem } from '../../types/database';
+import { Booking, Court } from '../../types/database';
 import { ClubVenue, useApp } from '../../context/AppContext';
 import { getTodayIso } from '../../lib/format';
 import {
@@ -17,8 +17,8 @@ import {
   formatAdminWeekdayShort,
 } from '../../lib/adminI18n';
 import {
-  PlayerAvatar,
   extractTimeHmSafe,
+  getInitials,
   parseSafeDateParts,
 } from './modalShared';
 
@@ -26,7 +26,7 @@ interface DashboardBookingCardProps {
   booking: Booking;
   courts: Court[];
   venues: ClubVenue[];
-  customers: CustomerItem[];
+  showVenue?: boolean;
   onClick: () => void;
   onMarkPaid?: (booking: Booking) => void;
 }
@@ -59,11 +59,11 @@ export const DashboardBookingCard: React.FC<DashboardBookingCardProps> = ({
   booking,
   courts,
   venues,
-  customers,
+  showVenue = false,
   onClick,
   onMarkPaid,
 }) => {
-  const { adminLanguage, currentTenant, currentUser, triggerDemoToast } = useApp();
+  const { adminLanguage, currentTenant, triggerDemoToast } = useApp();
   const currency = currentTenant?.currency || 'EUR';
   const todayIso = getTodayIso();
 
@@ -79,12 +79,6 @@ export const DashboardBookingCard: React.FC<DashboardBookingCardProps> = ({
   const venueLabel = cleanVenueShortName(
     booking.venueShortName || booking.venueName || matchedVenue?.shortName || matchedVenue?.name,
     resolvedVenueId
-  );
-
-  const matchedCustomer = customers.find(
-    (c) =>
-      c.id === booking.creatorId ||
-      c.name.toLowerCase() === booking.creatorName.toLowerCase()
   );
 
   const bookingStatus = resolveBookingStatus(booking, Date.now(), adminLanguage);
@@ -121,7 +115,7 @@ export const DashboardBookingCard: React.FC<DashboardBookingCardProps> = ({
     }
     triggerDemoToast(
       `PIN copiado: ${accessPin}`,
-      `${courtDisplay}${venueLabel ? ` · ${venueLabel}` : ''}`,
+      `${courtDisplay}${showVenue && venueLabel ? ` · ${venueLabel}` : ''}`,
       'info'
     );
   };
@@ -178,32 +172,25 @@ export const DashboardBookingCard: React.FC<DashboardBookingCardProps> = ({
           )}
         </div>
 
-        {/* 2. Avatar global (foto o iniciales) + Nombre + Sede y Pista */}
+        {/* 2. Avatar circular idéntico a Partidas + Nombre + Pista y Sede (solo si Todas las sedes) */}
         <div className="flex items-center gap-3 min-w-0">
-          <PlayerAvatar
-            name={booking.creatorName}
-            avatar={
-              matchedCustomer?.avatarUrl ||
-              booking.participants?.find(
-                (p) => p.name.toLowerCase() === booking.creatorName.toLowerCase()
-              )?.avatar
-            }
-            customers={customers}
-            currentUser={currentUser}
-            size="md"
-            className="rounded-full"
-          />
+          <div
+            className="w-8 h-8 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-white font-bold text-[11px] flex items-center justify-center shadow-xs border border-white/20 shrink-0 select-none"
+            aria-hidden="true"
+          >
+            {getInitials(booking.creatorName)}
+          </div>
 
           <div className="min-w-0 flex-1 space-y-1">
             <h3
-              className="text-[16px] leading-[21px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition-colors"
+              className="text-[16.5px] leading-[22px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition-colors"
               title={booking.creatorName}
             >
               {booking.creatorName}
             </h3>
 
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#64748B] dark:text-slate-300 font-medium min-w-0">
-              {venueLabel && (
+              {showVenue && venueLabel && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
                   <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
                   <span>{venueLabel}</span>

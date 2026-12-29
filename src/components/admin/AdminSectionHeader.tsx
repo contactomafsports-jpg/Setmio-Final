@@ -173,7 +173,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   useEffect(() => {
     if (!isVenueSelectorOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
+    const handlePointerDownOutside = (event: PointerEvent) => {
       if (
         venueSelectorRef.current &&
         !venueSelectorRef.current.contains(event.target as Node)
@@ -181,8 +181,17 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         setIsVenueSelectorOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsVenueSelectorOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDownOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isVenueSelectorOpen]);
 
   const handleSelectVenue = (venueId: string) => {
@@ -209,7 +218,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const isDashboard = isPrincipal && adminTab === 'dashboard';
 
   const venueDropdownNode = isVenueSelectorOpen && hasMultipleVenues && (
-    <div className="absolute top-full left-0 mt-1.5 w-72 sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
+    <div
+      role="listbox"
+      aria-label={adminT(adminLanguage, 'venue.selectorTitle')}
+      className="absolute top-full left-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none"
+    >
       <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] px-2.5 py-1">
         {effectiveAllowAllVenues ? adminT(adminLanguage, 'venue.selectorTitle') : adminT(adminLanguage, 'venue.operatingVenue')}
       </div>
@@ -281,40 +294,32 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   );
 
   const venueButtonNode =
-    showVenueChip && (hasMultipleVenues || !effectiveConsolidated) ? (
-      <div className="relative inline-flex items-center gap-1.5 min-w-0" ref={venueSelectorRef}>
-        {hasMultipleVenues ? (
-          <button
-            type="button"
-            onClick={() => setIsVenueSelectorOpen((prev) => !prev)}
-            className="min-h-[38px] px-3 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer select-none tabular-nums max-w-full"
-            title={adminT(adminLanguage, 'venue.changeVenue')}
-            aria-expanded={isVenueSelectorOpen}
-          >
-            {effectiveConsolidated ? (
-              <Layers className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-            ) : (
-              <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
-            )}
-            <span className="truncate max-w-[165px] sm:max-w-[220px] whitespace-nowrap">
-              {effectiveConsolidated
-                ? adminT(adminLanguage, 'venue.allVenues')
-                : localizeVenueName(effectiveVenueObj?.shortName || effectiveVenueObj?.name, adminLanguage)}
-            </span>
-            <ChevronDown
-              className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
-                isVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
-              }`}
-            />
-          </button>
-        ) : (
-          <span className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5">
+    showVenueChip && hasMultipleVenues ? (
+      <div className="relative z-20 inline-flex items-center gap-1.5 min-w-0" ref={venueSelectorRef}>
+        <button
+          type="button"
+          onClick={() => setIsVenueSelectorOpen((prev) => !prev)}
+          className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer select-none tabular-nums max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]"
+          title={adminT(adminLanguage, 'venue.changeVenue')}
+          aria-haspopup="listbox"
+          aria-expanded={isVenueSelectorOpen}
+        >
+          {effectiveConsolidated ? (
+            <Layers className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+          ) : (
             <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
-            <span className="truncate max-w-[160px] sm:max-w-[200px]">
-              {localizeVenueName(effectiveVenueObj?.shortName || effectiveVenueObj?.name, adminLanguage)}
-            </span>
+          )}
+          <span className="truncate max-w-[165px] sm:max-w-[220px] whitespace-nowrap">
+            {effectiveConsolidated
+              ? adminT(adminLanguage, 'venue.allVenues')
+              : localizeVenueName(effectiveVenueObj?.shortName || effectiveVenueObj?.name, adminLanguage)}
           </span>
-        )}
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
+              isVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
+            }`}
+          />
+        </button>
 
         {venueDropdownNode}
       </div>
@@ -448,7 +453,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   return (
     <section
       ref={sectionRef}
-      className={isDashboard ? 'pt-0.5' : undefined}
+      className={`relative ${isVenueSelectorOpen ? 'z-30' : ''} ${isDashboard ? 'pt-0.5' : ''}`.trim()}
       data-purpose="header-section"
     >
       {isPrincipal ? (
@@ -471,10 +476,12 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           />
           {(venueButtonNode || contextRightNode) && (
             <div
-              className={`flex items-center justify-between gap-2.5 min-w-0 ${selectorRowMarginClass}`}
+              className={`flex items-center ${
+                venueButtonNode ? 'justify-between' : 'justify-start'
+              } gap-2.5 min-w-0 ${selectorRowMarginClass}`}
               style={selectorRowMarginStyle}
             >
-              <div className="min-w-0">{venueButtonNode}</div>
+              {venueButtonNode && <div className="min-w-0">{venueButtonNode}</div>}
               {contextRightNode && <div className="shrink-0">{contextRightNode}</div>}
             </div>
           )}
