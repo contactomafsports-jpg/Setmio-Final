@@ -2143,10 +2143,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  // Evalúa si el club cuenta con suscripción multi-sede (Plan Enterprise / Pro) o gestiona más de una sede
-  const isMultiVenue = isMultiVenueOverride !== null
-    ? isMultiVenueOverride
-    : (currentTenant.settings?.isMultiVenue ?? (currentTenant.planId === 'elite' || currentTenant.planId === 'pro'));
+  // Evalúa si el club cuenta con suscripción multi-sede (Plan Enterprise / Pro) o gestiona más de una sede.
+  // El interruptor de previsualización ("Una sede / Multisede") solo afecta a web pública y app jugador,
+  // para no ocultar el selector real en el panel admin cuando Configuración > Sedes tiene varias sedes activas.
+  const isVenuePreviewSurface =
+    !isCorporateLanding && (currentView === 'public' || currentView === 'player');
+  const tenantSupportsMultiVenue =
+    currentTenant.settings?.isMultiVenue ??
+    (currentTenant.planId === 'elite' || currentTenant.planId === 'pro');
+  const isMultiVenue =
+    isVenuePreviewSurface && isMultiVenueOverride !== null
+      ? isMultiVenueOverride
+      : tenantSupportsMultiVenue;
 
   const setIsMultiVenueMode = useCallback((val: boolean) => {
     setIsMultiVenueOverride(val);
