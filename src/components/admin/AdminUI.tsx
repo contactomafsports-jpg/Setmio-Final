@@ -2257,6 +2257,7 @@ export interface AdminTaskSheetProps {
   footer?: React.ReactNode;
   maxWidthClass?: string;
   zIndexClass?: string;
+  surface?: 'card' | 'canvas';
   shouldRestoreScrollOnClose?: () => boolean;
 }
 
@@ -2269,6 +2270,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
   footer,
   maxWidthClass = 'sm:max-w-lg',
   zIndexClass = 'z-[105]',
+  surface = 'card',
   shouldRestoreScrollOnClose,
 }) => {
   const savedScrollYRef = useRef<number | null>(null);
@@ -2334,12 +2336,20 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[90dvh] bg-white dark:bg-[#0E2239] border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        className={`w-full ${maxWidthClass} max-h-[90dvh] ${
+          surface === 'canvas'
+            ? 'bg-[#F5F7F8] dark:bg-[#0B1A2D]'
+            : 'bg-white dark:bg-[#0E2239]'
+        } border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
+        <div className="w-10 h-1.5 rounded-full bg-[#CBD5E1] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
 
-        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
+        <div
+          className={`px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0 ${
+            surface === 'canvas' ? 'bg-[#F5F7F8] dark:bg-[#0B1A2D]' : ''
+          }`}
+        >
           <div className="min-w-0 flex-1">
             <h2 className="text-[18px] leading-snug font-bold text-[#0B1A2D] dark:text-white break-words">
               {title}
@@ -2353,7 +2363,11 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+            className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ${
+              surface === 'canvas'
+                ? 'bg-white dark:bg-[#0E2239] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
+                : 'bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
+            } border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 flex items-center justify-center transition cursor-pointer shrink-0`}
             aria-label={adminT(adminLanguage, 'dialog.close')}
           >
             <X className="w-4 h-4" />
@@ -2365,7 +2379,13 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
         </div>
 
         {footer && (
-          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(11,26,45,0.08)] shrink-0">
+          <div
+            className={`px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] ${
+              surface === 'canvas'
+                ? 'bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95'
+                : 'bg-white/95 dark:bg-[#0E2239]/95'
+            } backdrop-blur-md shadow-[0_-8px_24px_rgba(11,26,45,0.08)] shrink-0`}
+          >
             {footer}
           </div>
         )}

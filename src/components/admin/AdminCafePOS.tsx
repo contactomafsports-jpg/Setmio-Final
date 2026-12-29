@@ -48,6 +48,7 @@ import {
   ADMIN_BTN_ICON,
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
@@ -56,6 +57,10 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
+  ADMIN_SEARCH_INPUT_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
   AdminFormSection,
   AdminFormSheet,
@@ -1535,16 +1540,36 @@ export const AdminCafePOS: React.FC<{
   }, [consultationVenueId]);
 
   // Modal: Asignar Reserva / Pago de Jugador
+  const showAssignVenueFilter = !isReception && hasMultipleVenues;
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [assignTab, setAssignTab] = useState<'bookings' | 'wallet'>('bookings');
+  const [assignVenueFilter, setAssignVenueFilter] = useState<string>('all');
   const [bookingSearch, setBookingSearch] = useState('');
   const [walletSearch, setWalletSearch] = useState('');
-  const [selectedWalletMember, setSelectedWalletMember] = useState<{ id: string; name: string; memberNum: string; balance: number } | null>(null);
+  const [selectedWalletMember, setSelectedWalletMember] = useState<{
+    id: string;
+    name: string;
+    memberNum: string;
+    balance: number;
+    venueId?: string;
+    venueName?: string;
+  } | null>(null);
   const [walletAmount, setWalletAmount] = useState<number>(20);
   const [customWalletInput, setCustomWalletInput] = useState<string>('');
 
+  useEffect(() => {
+    if (!assignModalOpen) return;
+    if (showAssignVenueFilter) {
+      setAssignVenueFilter(isAllPosVenues ? 'all' : consultationVenueId);
+    } else {
+      setAssignVenueFilter(concreteVenues[0]?.id || 'all');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignModalOpen, showAssignVenueFilter]);
+
   // Modal: Arqueo / Cierre de Caja (siempre sede local sin cambiar selector global)
   const [arqueoModalOpen, setArqueoModalOpen] = useState(false);
+  const [isCloseShiftConfirmOpen, setIsCloseShiftConfirmOpen] = useState(false);
   const [isQuickActionSheetOpen, setIsQuickActionSheetOpen] = useState(false);
   const [arqueoVenueFilter, setArqueoVenueFilter] = useState<string>(resolvedLocalPosVenueId);
   const [isArqueoVenueSelectorOpen, setIsArqueoVenueSelectorOpen] = useState(false);
@@ -1716,17 +1741,22 @@ export const AdminCafePOS: React.FC<{
   const walletMembers = useMemo(() => {
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     const scopedVenueId = posVenueFilter && posVenueFilter !== 'all' ? posVenueFilter : defaultVenueId;
-    const scopedCustomers =
-      isReception || (hasMultipleVenues && posVenueFilter !== 'all')
-        ? customers.filter((c) => (c.venueId || defaultVenueId) === scopedVenueId)
-        : customers;
-    return scopedCustomers.map((c) => ({
-      id: c.id,
-      name: c.name,
-      memberNum: c.memberNum || (c.isMember ? adminT(adminLanguage, 'pos.memberBadge') : adminT(adminLanguage, 'pos.casualBadge')),
-      balance: c.balance ?? 0,
-    }));
-  }, [customers, adminLanguage, isReception, hasMultipleVenues, posVenueFilter, concreteVenues]);
+    const scopedCustomers = isReception
+      ? customers.filter((c) => (c.venueId || defaultVenueId) === scopedVenueId)
+      : customers;
+    return scopedCustomers.map((c) => {
+      const resolvedVenueId = c.venueId || defaultVenueId;
+      const venueObj = concreteVenues.find((v) => v.id === resolvedVenueId) || venues.find((v) => v.id === resolvedVenueId);
+      return {
+        id: c.id,
+        name: c.name,
+        memberNum: c.memberNum || (c.isMember ? adminT(adminLanguage, 'pos.memberBadge') : adminT(adminLanguage, 'pos.casualBadge')),
+        balance: c.balance ?? 0,
+        venueId: resolvedVenueId,
+        venueName: formatVenueDisplayName(venueObj?.shortName || venueObj?.name, resolvedVenueId),
+      };
+    });
+  }, [customers, adminLanguage, isReception, posVenueFilter, concreteVenues, venues]);
 
   // 1. Detect and Preload pending charge from Booking Drawer / Agenda
   useEffect(() => {
@@ -2595,7 +2625,11 @@ export const AdminCafePOS: React.FC<{
     const todayIso = getTodayIso();
     const term = bookingSearch.toLowerCase().trim();
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
-    const targetVenueId = posVenueFilter && posVenueFilter !== 'all' ? posVenueFilter : defaultVenueId;
+    const targetVenueId = isReception
+      ? posVenueFilter && posVenueFilter !== 'all'
+        ? posVenueFilter
+        : defaultVenueId
+      : assignVenueFilter;
     return bookings
       .filter((b) => {
         if (b.status === 'canceled') return false;
@@ -2606,19 +2640,24 @@ export const AdminCafePOS: React.FC<{
           b.courtName.toLowerCase().includes(term) ||
           (b.participants || []).some((p) => p.name.toLowerCase().includes(term));
         if (!matchTerm) return false;
-        if (isReception || (hasMultipleVenues && posVenueFilter !== 'all')) {
+        if (isReception || (showAssignVenueFilter && assignVenueFilter !== 'all')) {
           const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || defaultVenueId;
           if (bVenue !== targetVenueId) return false;
         }
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [bookings, bookingSearch, isReception, hasMultipleVenues, posVenueFilter, courts, concreteVenues]);
+  }, [bookings, bookingSearch, isReception, showAssignVenueFilter, assignVenueFilter, posVenueFilter, courts, concreteVenues]);
 
-  const filteredMembers = walletMembers.filter((m) => {
+  const filteredMembers = useMemo(() => {
     const term = walletSearch.toLowerCase().trim();
-    return !term || m.name.toLowerCase().includes(term) || m.memberNum.toLowerCase().includes(term);
-  });
+    return walletMembers.filter((m) => {
+      if (showAssignVenueFilter && assignVenueFilter !== 'all' && m.venueId !== assignVenueFilter) {
+        return false;
+      }
+      return !term || m.name.toLowerCase().includes(term) || m.memberNum.toLowerCase().includes(term);
+    });
+  }, [walletMembers, walletSearch, showAssignVenueFilter, assignVenueFilter]);
 
   return (
     <div
@@ -4344,6 +4383,7 @@ export const AdminCafePOS: React.FC<{
         onClose={() => setArqueoModalOpen(false)}
         title={pt('pos.arqueo.title')}
         subtitle={formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}
+        surface="canvas"
         footer={
           <div className="space-y-2.5">
             <div className={`grid ${isReception ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5 w-full`}>
@@ -4351,7 +4391,7 @@ export const AdminCafePOS: React.FC<{
                 <button
                   type="button"
                   onClick={handleExportArqueoCSV}
-                  className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
+                  className={ADMIN_BTN_SECONDARY}
                 >
                   <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>{pt('pos.arqueo.export')}</span>
@@ -4361,7 +4401,7 @@ export const AdminCafePOS: React.FC<{
               <button
                 type="button"
                 onClick={handlePrintThermalArqueo}
-                className={`${ADMIN_BTN_SECONDARY} min-h-[44px] h-11`}
+                className={ADMIN_BTN_SECONDARY}
               >
                 <Receipt className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                 <span>{pt('pos.arqueo.viewTicket')}</span>
@@ -4371,27 +4411,8 @@ export const AdminCafePOS: React.FC<{
             <button
               type="button"
               disabled={isReception && (receptionShiftState === 'closed' || receptionShiftState === 'pending')}
-              onClick={() => {
-                if (isReception) {
-                  setIsReceptionShiftClosed(true);
-                  setReceptionShiftClosedAtHm(nowHm);
-                  setArqueoModalOpen(false);
-                  triggerDemoToast(
-                    pt('pos.arqueo.toastClosedTitle'),
-                    `Cierre registrado con ${arqueoTransactions.length} cobros · ${fmtMoney(arqueoSalesTotal)} · Efectivo esperado ${fmtMoney(arqueoExpectedDrawerCash)}.`,
-                    'success'
-                  );
-                  return;
-                }
-                setSessionSalesTotal(0);
-                setArqueoModalOpen(false);
-                triggerDemoToast(
-                  pt('pos.arqueo.toastClosedTitle'),
-                  pt('pos.arqueo.toastClosedDesc', { amount: fmtMoney(arqueoSalesTotal) }),
-                  'success'
-                );
-              }}
-              className={`w-full ${ADMIN_BTN_PRIMARY} min-h-[46px] h-[46px] disabled:opacity-50 disabled:cursor-not-allowed`}
+              onClick={() => setIsCloseShiftConfirmOpen(true)}
+              className={`w-full ${ADMIN_BTN_PRIMARY} disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               <Check className="w-4 h-4 stroke-[2.5]" />
               <span>
@@ -4405,50 +4426,53 @@ export const AdminCafePOS: React.FC<{
           </div>
         }
       >
-        <div className="space-y-4 pb-3">
+        <div className="space-y-4 pb-2">
           {/* Selector de Sede Operativa Única */}
           <div className="relative">
-            <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-[#071220] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D]">
+            <div className={`${ADMIN_CARD_CLASS} flex items-center justify-between gap-3 p-3 shadow-2xs`}>
               <button
                 type="button"
+                disabled={concreteVenues.length <= 1}
                 onClick={() => setIsArqueoVenueSelectorOpen(!isArqueoVenueSelectorOpen)}
-                className="flex items-center gap-2 cursor-pointer group select-none min-w-0 text-left"
-                title={pt('pos.arqueo.changeVenueTitle')}
+                className={`flex items-center gap-2.5 group select-none min-w-0 text-left ${
+                  concreteVenues.length > 1 ? 'cursor-pointer' : 'cursor-default'
+                }`}
+                title={concreteVenues.length > 1 ? pt('pos.arqueo.changeVenueTitle') : undefined}
               >
-                <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
-                  <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
+                <div className="w-10 h-10 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
+                  <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
+                    <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
                       {localizeVenueName(
                         venues.find((v) => v.id === arqueoVenueFilter)?.shortName ||
                           venues.find((v) => v.id === arqueoVenueFilter)?.name ||
-                          'Sede Narón',
+                          formatVenueDisplayName(undefined, arqueoVenueFilter),
                         adminLanguage
                       )}
                     </span>
                     {concreteVenues.length > 1 && (
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-transform ${
+                        className={`w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-transform shrink-0 ${
                           isArqueoVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
                         }`}
                       />
                     )}
                   </div>
-                  <span className="text-[10px] font-medium text-slate-400 block truncate">
+                  <span className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 block">
                     {pt('pos.arqueo.singleVenue')}
                   </span>
                 </div>
               </button>
 
               <div
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border select-none shrink-0 ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border select-none shrink-0 ${
                   isReception && receptionShiftState === 'pending'
-                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                    ? 'bg-amber-500/15 border-amber-500/35 text-amber-800 dark:text-amber-300'
                     : isReception && receptionShiftState === 'closed'
-                    ? 'bg-slate-200/70 dark:bg-[#132A45] border-slate-300/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
-                    : 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
+                    ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                    : 'bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
                 }`}
               >
                 {(!isReception || receptionShiftState === 'active') ? (
@@ -4463,7 +4487,7 @@ export const AdminCafePOS: React.FC<{
             </div>
 
             {isArqueoVenueSelectorOpen && concreteVenues.length > 1 && (
-              <div className="mt-2 p-2 bg-white dark:bg-[#071220] rounded-[20px] border border-slate-200 dark:border-[#1A314D] shadow-lg space-y-1">
+              <div className={`${ADMIN_CARD_CLASS} mt-2 p-2 shadow-lg space-y-1`}>
                 {concreteVenues.map((venue) => {
                   const isSelected = arqueoVenueFilter === venue.id;
                   return (
@@ -4474,17 +4498,17 @@ export const AdminCafePOS: React.FC<{
                         setArqueoVenueFilter(venue.id);
                         setIsArqueoVenueSelectorOpen(false);
                       }}
-                      className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
                         isSelected
-                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white'
-                          : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200'
                       }`}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{localizeVenueName(venue.name, adminLanguage)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Building2 className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#64748B] dark:text-slate-400'}`} />
+                        <span className="break-words">{localizeVenueName(venue.name, adminLanguage)}</span>
                       </div>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />}
                     </button>
                   );
                 })}
@@ -4492,15 +4516,14 @@ export const AdminCafePOS: React.FC<{
             )}
           </div>
 
-          <div className="p-5 rounded-[22px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-md space-y-3">
+          {/* Tarjeta resumen del turno */}
+          <div className="p-5 rounded-[20px] bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#1A314D] shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-slate-300 uppercase tracking-wider text-[10px]">
-                {isReception
-                  ? `Total del turno · ${arqueoTransactions.length} ${arqueoTransactions.length === 1 ? 'pago' : 'pagos'}`
-                  : pt('pos.arqueo.totalCollected')}
+              <span className="font-bold text-slate-300 uppercase tracking-wider text-[10.5px]">
+                {`Total del turno · ${arqueoTransactions.length} ${arqueoTransactions.length === 1 ? 'pago' : 'pagos'}`}
               </span>
               <span
-                className={`px-2.5 py-0.5 rounded-full font-black text-[10px] tracking-wider uppercase shadow-2xs ${
+                className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] tracking-wider uppercase ${
                   isReception && receptionShiftState === 'pending'
                     ? 'bg-amber-400 text-[#0B1A2D]'
                     : isReception && receptionShiftState === 'closed'
@@ -4511,8 +4534,8 @@ export const AdminCafePOS: React.FC<{
                 {isReception ? receptionShiftBadgeLabel : pt('pos.shift.active')}
               </span>
             </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="text-3xl sm:text-4xl font-black text-[#B7F229] tracking-tight tabular-nums">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div className="text-3xl sm:text-4xl font-extrabold text-[#B7F229] tracking-tight tabular-nums">
                 {fmtMoney(arqueoSalesTotal)}
               </div>
               <div className="text-right text-[11px] text-slate-300 space-y-0.5">
@@ -4520,106 +4543,102 @@ export const AdminCafePOS: React.FC<{
                 <div className="text-slate-300 tabular-nums">
                   {isReception
                     ? `Horario ${SHIFT_OPEN_HM}–${SHIFT_CLOSE_HM} · Corte ${nowHm}`
-                    : pt('pos.arqueo.opening')}
+                    : `Apertura ${SHIFT_OPEN_HM} · Corte ${nowHm}`}
                 </div>
               </div>
             </div>
-            {isReception && arqueoTransactions.length > 0 && (
-              <div className="text-[11px] text-slate-200 bg-white/10 rounded-[12px] px-3 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 tabular-nums">
-                <span>
-                  Mostrador ({arqueoMethodStats.counterCount}): <strong>{fmtMoney(arqueoMethodStats.counterTotal)}</strong>
-                </span>
-                <span>
-                  App / Online ({arqueoMethodStats.digitalCount}): <strong>{fmtMoney(arqueoMethodStats.digitalTotal)}</strong>
-                </span>
-              </div>
-            )}
-            <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
+            <div className="text-[11.5px] text-slate-200 bg-white/8 border border-white/10 rounded-[14px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums">
+              <span>
+                Mostrador ({arqueoMethodStats.counterCount}): <strong className="text-white">{fmtMoney(arqueoMethodStats.counterTotal)}</strong>
+              </span>
+              <span>
+                App / Online ({arqueoMethodStats.digitalCount}): <strong className="text-white">{fmtMoney(arqueoMethodStats.digitalTotal)}</strong>
+              </span>
+            </div>
+            <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11.5px] text-slate-300 gap-2">
               <div className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#B7F229]" />
+                <Building2 className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
                 <span>{formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#B7F229]" />
+                <User className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
                 <span className="break-words">{pt('pos.arqueo.responsible', { name: localizePosCashierFallback(currentUser?.name, adminLanguage) })}</span>
               </div>
             </div>
           </div>
 
           {/* Efectivo esperado en cajón (Fondo inicial + Efectivo cobrado) */}
-          {isReception && (
-            <div className="p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Banknote className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Efectivo esperado en caja</span>
-                </h4>
-                <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
-                  {arqueoMethodStats.cashCount} {arqueoMethodStats.cashCount === 1 ? 'cobro' : 'cobros'}
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-2.5 text-xs shadow-2xs`}>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 flex items-center gap-1.5">
+                <Banknote className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                <span>Efectivo esperado en caja</span>
+              </h4>
+              <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                {arqueoMethodStats.cashCount} {arqueoMethodStats.cashCount === 1 ? 'cobro' : 'cobros'}
+              </span>
+            </div>
+            <div className="space-y-1.5 pt-0.5 text-[13px]">
+              <div className="flex justify-between items-center text-[#64748B] dark:text-slate-300">
+                <span>Fondo inicial</span>
+                <span className="font-semibold text-[#0B1A2D] dark:text-slate-100 tabular-nums">{fmtMoney(arqueoOpeningFloat)}</span>
+              </div>
+              <div className="flex justify-between items-center text-[#64748B] dark:text-slate-300">
+                <span>+ Efectivo cobrado</span>
+                <span className="font-semibold text-[#0B1A2D] dark:text-slate-100 tabular-nums">{fmtMoney(arqueoCashTotal)}</span>
+              </div>
+              <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex justify-between items-center">
+                <span className="font-bold text-[#0B1A2D] dark:text-white">= Efectivo esperado</span>
+                <span className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                  {fmtMoney(arqueoExpectedDrawerCash)}
                 </span>
               </div>
-              <div className="space-y-1.5 pt-1">
-                <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
-                  <span>Fondo inicial</span>
-                  <span className="font-semibold tabular-nums">{fmtMoney(arqueoOpeningFloat)}</span>
-                </div>
-                <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
-                  <span>+ Efectivo cobrado</span>
-                  <span className="font-semibold tabular-nums">{fmtMoney(arqueoCashTotal)}</span>
-                </div>
-                <div className="pt-1.5 border-t border-slate-200/70 dark:border-[#1A314D] flex justify-between items-center">
-                  <span className="font-bold text-[#0B1A2D] dark:text-white">= Efectivo esperado</span>
-                  <span className="text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                    {fmtMoney(arqueoExpectedDrawerCash)}
-                  </span>
-                </div>
-              </div>
             </div>
-          )}
+          </div>
 
           {/* Desglose por Método de Pago */}
-          <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="space-y-2.5">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-0.5">
               {pt('pos.arqueo.byMethod')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  <CreditCard className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <div className={`${ADMIN_CARD_CLASS} p-3.5 sm:p-4 space-y-1.5 shadow-2xs`}>
+                <span className="flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                  <CreditCard className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>{pt('pos.pm.card')}</span>
                 </span>
-                <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                <div className="text-xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                   {fmtMoney(arqueoCardTotal)}
                 </div>
-                <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
                   {arqueoMethodStats.cardCount} {arqueoMethodStats.cardCount === 1 ? 'pago' : 'pagos'} ·{' '}
                   {arqueoSalesTotal > 0 ? Math.round((arqueoCardTotal / arqueoSalesTotal) * 100) : 0}%
                 </div>
               </div>
 
-              <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  <Banknote className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <div className={`${ADMIN_CARD_CLASS} p-3.5 sm:p-4 space-y-1.5 shadow-2xs`}>
+                <span className="flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                  <Banknote className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>{pt('pos.pm.cash')}</span>
                 </span>
-                <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                <div className="text-xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                   {fmtMoney(arqueoCashTotal)}
                 </div>
-                <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
                   {arqueoMethodStats.cashCount} {arqueoMethodStats.cashCount === 1 ? 'pago' : 'pagos'} ·{' '}
                   {arqueoSalesTotal > 0 ? Math.round((arqueoCashTotal / arqueoSalesTotal) * 100) : 0}%
                 </div>
               </div>
 
-              <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  <Wallet className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <div className={`${ADMIN_CARD_CLASS} p-3.5 sm:p-4 space-y-1.5 shadow-2xs`}>
+                <span className="flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                  <Wallet className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>{isReception ? 'App / Monedero / Otros' : pt('pos.pm.member_wallet')}</span>
                 </span>
-                <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                <div className="text-xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                   {fmtMoney(arqueoWalletTotal)}
                 </div>
-                <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
                   {arqueoMethodStats.walletCount} {arqueoMethodStats.walletCount === 1 ? 'pago' : 'pagos'} ·{' '}
                   {arqueoSalesTotal > 0 ? Math.round((arqueoWalletTotal / arqueoSalesTotal) * 100) : 0}%
                 </div>
@@ -4628,33 +4647,80 @@ export const AdminCafePOS: React.FC<{
           </div>
 
           {/* Métricas por Categoría */}
-          <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="space-y-2.5">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-0.5">
               {pt('pos.arqueo.byCategory')}
             </h4>
-            <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
-              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catDrinks')}</span>
-                <span className="font-bold tabular-nums">{fmtMoney(arqueoCategoryBreakdown.bebidasSnacks)}</span>
+            <div className={`${ADMIN_CARD_CLASS} p-4 divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-[13px] shadow-2xs`}>
+              <div className="flex justify-between items-center pb-2.5">
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{pt('pos.arqueo.catDrinks')}</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">{fmtMoney(arqueoCategoryBreakdown.bebidasSnacks)}</span>
               </div>
-              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catCafe')}</span>
-                <span className="font-bold tabular-nums">{fmtMoney(arqueoCategoryBreakdown.cafe)}</span>
+              <div className="flex justify-between items-center py-2.5">
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{pt('pos.arqueo.catCafe')}</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">{fmtMoney(arqueoCategoryBreakdown.cafe)}</span>
               </div>
-              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catBookings')}</span>
+              <div className="flex justify-between items-center py-2.5">
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{pt('pos.arqueo.catBookings')}</span>
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                   {fmtMoney(arqueoCategoryBreakdown.bookings)}
                 </span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">{pt('pos.arqueo.catTopups')}</span>
-                <span className="font-bold tabular-nums">{fmtMoney(arqueoCategoryBreakdown.topupsMaterial)}</span>
+              <div className="flex justify-between items-center pt-2.5">
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{pt('pos.arqueo.catTopups')}</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">{fmtMoney(arqueoCategoryBreakdown.topupsMaterial)}</span>
               </div>
             </div>
           </div>
         </div>
       </AdminTaskSheet>
+
+      <AdminConfirmModal
+        isOpen={isCloseShiftConfirmOpen}
+        onClose={() => setIsCloseShiftConfirmOpen(false)}
+        onConfirm={() => {
+          setIsCloseShiftConfirmOpen(false);
+          if (isReception) {
+            setIsReceptionShiftClosed(true);
+            setReceptionShiftClosedAtHm(nowHm);
+            setArqueoModalOpen(false);
+            triggerDemoToast(
+              pt('pos.arqueo.toastClosedTitle'),
+              `Cierre registrado con ${arqueoTransactions.length} cobros · ${fmtMoney(arqueoSalesTotal)} · Efectivo esperado ${fmtMoney(arqueoExpectedDrawerCash)}.`,
+              'success'
+            );
+            return;
+          }
+          setSessionSalesTotal(0);
+          setArqueoModalOpen(false);
+          triggerDemoToast(
+            pt('pos.arqueo.toastClosedTitle'),
+            pt('pos.arqueo.toastClosedDesc', { amount: fmtMoney(arqueoSalesTotal) }),
+            'success'
+          );
+        }}
+        title="Confirmar cierre de turno"
+        description={`Se cerrará el arqueo de ${formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}.`}
+        confirmLabel={pt('pos.arqueo.closeShift')}
+        cancelLabel="Cancelar"
+        tone="primary"
+        detailContent={
+          <div className="space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-slate-400">Pagos del turno</span>
+              <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">{arqueoTransactions.length}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-slate-400">Total recaudado</span>
+              <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">{fmtMoney(arqueoSalesTotal)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-slate-400">Efectivo esperado</span>
+              <span className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">{fmtMoney(arqueoExpectedDrawerCash)}</span>
+            </div>
+          </div>
+        }
+      />
 
       {/* ======================================================================
           4. SHEET: GESTIÓN DE CATÁLOGO DE PRODUCTOS (CRUD)
@@ -4931,16 +4997,15 @@ export const AdminCafePOS: React.FC<{
         isOpen={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
         title={pt('pos.assign.title')}
+        surface="canvas"
       >
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+          <div className={`${ADMIN_TABS_TRACK} w-full`}>
             <button
               type="button"
               onClick={() => setAssignTab('bookings')}
-              className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
-                assignTab === 'bookings'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`flex-1 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                assignTab === 'bookings' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
               }`}
             >
               {pt('pos.assign.tabBookings', { count: filteredBookings.length })}
@@ -4948,86 +5013,135 @@ export const AdminCafePOS: React.FC<{
             <button
               type="button"
               onClick={() => setAssignTab('wallet')}
-              className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
-                assignTab === 'wallet'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`flex-1 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                assignTab === 'wallet' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
               }`}
             >
               {pt('pos.assign.tabWallet')}
             </button>
           </div>
 
+          {showAssignVenueFilter && (
+            <div className="space-y-1.5">
+              <AdminHorizontalScroll className="flex items-center gap-2 pb-0.5">
+                <button
+                  type="button"
+                  aria-pressed={assignVenueFilter === 'all'}
+                  onClick={() => setAssignVenueFilter('all')}
+                  className={`${ADMIN_CHIP_BASE} ${
+                    assignVenueFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                  }`}
+                >
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{pt('pos.allVenues')}</span>
+                </button>
+                {concreteVenues.map((v) => {
+                  const isActive = assignVenueFilter === v.id;
+                  const label = formatVenueDisplayName(v.shortName || v.name, v.id);
+                  return (
+                    <button
+                      key={`assign-venue-${v.id}`}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setAssignVenueFilter(v.id);
+                        if (selectedWalletMember && selectedWalletMember.venueId !== v.id) {
+                          setSelectedWalletMember(null);
+                        }
+                      }}
+                      className={`${ADMIN_CHIP_BASE} ${
+                        isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                      }`}
+                    >
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </AdminHorizontalScroll>
+            </div>
+          )}
+
           {/* TAB 1: RESERVAS */}
           {assignTab === 'bookings' && (
             <div className="space-y-3 text-xs">
               <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B] dark:text-slate-400 pointer-events-none" />
                 <input
                   type="text"
                   value={bookingSearch}
                   onChange={(e) => setBookingSearch(e.target.value)}
                   placeholder={pt('pos.assign.searchBookingPh')}
-                  className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className={ADMIN_SEARCH_INPUT_CLASS}
                 />
+                {bookingSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setBookingSearch('')}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-80 overflow-y-auto pr-0.5">
                 {filteredBookings.length === 0 ? (
-                  <div className="p-8 text-center text-slate-400 text-xs">
+                  <div className={`${ADMIN_CARD_CLASS} p-8 text-center text-[#64748B] dark:text-slate-400 text-xs shadow-2xs`}>
                     {pt('pos.assign.emptyBookings')}
                   </div>
                 ) : (
                   filteredBookings.map((b) => {
                     const startH = b.startTime.split('T')[1]?.slice(0, 5) || '';
+                    const resolvedBVenueId = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId;
                     const bookingVenueLabel = formatVenueDisplayName(
                       b.venueShortName || b.venueName,
-                      b.venueId
+                      resolvedBVenueId
                     );
                     return (
                       <div
                         key={b.id}
-                        className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2.5"
+                        className={`${ADMIN_CARD_CLASS} p-3.5 space-y-2.5 shadow-2xs`}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-bold text-[#0B1A2D] dark:text-white text-xs">
+                              <span className="font-bold text-[#0B1A2D] dark:text-white text-[13px]">
                                 {localizeCourtName(b.courtName, adminLanguage)} ({startH})
                               </span>
-                              {isAllPosVenues && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap">
+                              {showAssignVenueFilter && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap">
                                   <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
                                   <span>{bookingVenueLabel}</span>
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500">{pt('pos.assign.holder', { name: b.creatorName })}</div>
+                            <div className="text-[11.5px] text-[#64748B] dark:text-slate-400">{pt('pos.assign.holder', { name: b.creatorName })}</div>
                           </div>
 
                           <button
                             type="button"
                             onClick={() => handleAssignFullBooking(b)}
-                            className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
+                            className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-xs cursor-pointer active:scale-95 transition whitespace-nowrap"
                           >
                             {pt('pos.assign.payFull', { amount: fmtMoney(b.totalPrice) })}
                           </button>
                         </div>
 
                         {b.participants && b.participants.length > 0 && (
-                          <div className="pt-2 border-t border-slate-200/60 dark:border-[#1A314D]">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                          <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block mb-1.5">
                               {pt('pos.assign.splitLabel')}
                             </span>
-                            <div className="grid grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                               {b.participants.map((p, idx) => (
                                 <button
                                   key={idx}
                                   type="button"
                                   onClick={() => handleAssignParticipant(b, p)}
-                                  className="min-h-[40px] px-3 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-left text-[11px] transition flex items-center justify-between cursor-pointer active:scale-95"
+                                  className="min-h-[40px] px-3 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-left text-[11.5px] transition flex items-center justify-between gap-2 cursor-pointer active:scale-95"
                                 >
-                                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate mr-2">
+                                  <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 truncate">
                                     {p.name}
                                   </span>
                                   <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0 tabular-nums">
@@ -5049,63 +5163,104 @@ export const AdminCafePOS: React.FC<{
           {/* TAB 2: RECARGA DE MONEDERO */}
           {assignTab === 'wallet' && (
             <div className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <div className="space-y-2.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   {pt('pos.assign.selectMember')}
                 </label>
-                <div className="relative mb-2.5">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B] dark:text-slate-400 pointer-events-none" />
                   <input
                     type="text"
                     value={walletSearch}
                     onChange={(e) => setWalletSearch(e.target.value)}
                     placeholder={pt('pos.assign.searchMemberPh')}
-                    className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className={ADMIN_SEARCH_INPUT_CLASS}
                   />
+                  {walletSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setWalletSearch('')}
+                      aria-label="Limpiar búsqueda"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
-                  {filteredMembers.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectedWalletMember(m)}
-                      className={`p-2.5 rounded-[16px] border text-left transition cursor-pointer ${
-                        selectedWalletMember?.id === m.id
-                          ? 'bg-[#B7F229]/15 border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{m.name}</div>
-                      <div className="text-[10px] text-slate-500 tabular-nums">
-                        {pt('pos.assign.memberBalance', { num: m.memberNum, balance: fmtMoney(m.balance) })}
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                {filteredMembers.length === 0 ? (
+                  <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-[#64748B] dark:text-slate-400 text-xs shadow-2xs`}>
+                    No hay socios disponibles con este filtro.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
+                    {filteredMembers.map((m) => {
+                      const isSelected = selectedWalletMember?.id === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setSelectedWalletMember(m)}
+                          className={`${ADMIN_CARD_CLASS} p-3 text-left transition cursor-pointer shadow-2xs space-y-1 ${
+                            isSelected
+                              ? 'border-[#0B1A2D] ring-1 ring-[#0B1A2D] dark:border-[#B7F229] dark:ring-[#B7F229] bg-[#B7F229]/12 dark:bg-[#B7F229]/10'
+                              : 'hover:border-[#64748B]'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-bold text-[#0B1A2D] dark:text-white text-[13px] break-words">
+                              {m.name}
+                            </span>
+                            {isSelected && (
+                              <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5 stroke-[2.5]" />
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                            {pt('pos.assign.memberBalance', { num: m.memberNum, balance: fmtMoney(m.balance) })}
+                          </div>
+                          {showAssignVenueFilter && m.venueName && (
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold">
+                              <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                              <span>{m.venueName}</span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {selectedWalletMember && (
-                <div className="p-4 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">
-                    {pt('pos.assign.amountFor', { name: selectedWalletMember.name })}
+                <div className={`${ADMIN_CARD_CLASS} p-4 space-y-3 shadow-2xs`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-[13.5px] text-[#0B1A2D] dark:text-white">
+                      {pt('pos.assign.amountFor', { name: selectedWalletMember.name })}
+                    </div>
+                    {showAssignVenueFilter && selectedWalletMember.venueName && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold">
+                        <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                        <span>{selectedWalletMember.venueName}</span>
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {[10, 20, 50].map((amt) => (
-                      <button
-                        key={amt}
-                        type="button"
-                        onClick={() => { setWalletAmount(amt); setCustomWalletInput(''); }}
-                        className={`min-h-[38px] px-4 py-1.5 rounded-full font-bold text-xs tabular-nums transition cursor-pointer ${
-                          walletAmount === amt && !customWalletInput
-                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                            : 'bg-white dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]'
-                        }`}
-                      >
-                        +{amt} €
-                      </button>
-                    ))}
+                    {[10, 20, 50].map((amt) => {
+                      const isActive = walletAmount === amt && !customWalletInput;
+                      return (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => { setWalletAmount(amt); setCustomWalletInput(''); }}
+                          className={`${ADMIN_CHIP_BASE} ${
+                            isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                          }`}
+                        >
+                          +{amt} €
+                        </button>
+                      );
+                    })}
 
                     {!isReception && (
                       <input
@@ -5113,16 +5268,16 @@ export const AdminCafePOS: React.FC<{
                         placeholder={pt('pos.assign.customAmountPh')}
                         value={customWalletInput}
                         onChange={(e) => setCustomWalletInput(e.target.value)}
-                        className="min-h-[40px] px-3.5 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className={`${ADMIN_INPUT_CLASS} min-h-[38px] w-36 text-xs tabular-nums`}
                       />
                     )}
                   </div>
 
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-1 flex justify-end">
                     <button
                       type="button"
                       onClick={handleAddWalletTopup}
-                      className={ADMIN_BTN_PRIMARY}
+                      className={`w-full sm:w-auto ${ADMIN_BTN_PRIMARY}`}
                     >
                       <Check className="w-4 h-4 stroke-[2.5]" />
                       <span>{pt('pos.assign.addTopupBtn')}</span>
