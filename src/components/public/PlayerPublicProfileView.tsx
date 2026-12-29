@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import type { CustomerItem } from '../../types/database';
 import { formatEuro, formatLevelEs } from '../../lib/format';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
 import {
@@ -23,7 +24,7 @@ interface PlayerProfileData {
   id: string;
   name: string;
   memberNum?: string;
-  avatarUrl: string;
+  avatarUrl?: string;
   level: number;
   levelHistory: { month: string; level: number }[];
   position: string;
@@ -197,11 +198,45 @@ const PLAYERS_DIRECTORY: Record<string, PlayerProfileData> = {
   },
 };
 
+const slugifyName = (value: string): string =>
+  (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const humanizeSlug = (slug: string): string =>
+  (slug || '')
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+
+const getInitials = (name: string): string => {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'JG';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+export interface PlayerProfileHint {
+  name?: string;
+  level?: number;
+  avatarUrl?: string;
+  position?: string;
+  hand?: string;
+  racket?: string;
+}
+
 interface PlayerPublicProfileViewProps {
   playerId?: string;
   embedded?: boolean;
   onBack?: () => void;
   onOpenNotifications?: () => void;
+  customers?: CustomerItem[];
+  playerHint?: PlayerProfileHint;
+  preferOnBack?: boolean;
 }
 
 export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = ({
@@ -209,19 +244,119 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
   embedded = false,
   onBack,
   onOpenNotifications,
+  customers: customersProp,
+  playerHint,
+  preferOnBack = false,
 }) => {
-  const { currentTenant, triggerDemoToast, currentUser } = useApp();
+  const { currentTenant, triggerDemoToast, currentUser, customers: ctxCustomers } = useApp();
+  const customers = customersProp || ctxCustomers || [];
 
   const [activePlayerId, setActivePlayerId] = useState<string>(() => {
     return playerId || 'user-player-carlos';
   });
 
-  const isSelf = activePlayerId === 'user-player-carlos' || activePlayerId === currentUser.id;
-  const player = PLAYERS_DIRECTORY[activePlayerId] || PLAYERS_DIRECTORY['user-player-carlos'];
+  useEffect(() => {
+    setActivePlayerId(playerId || 'user-player-carlos');
+  }, [playerId]);
+
+  const isSelf =
+    activePlayerId === 'user-player-carlos' ||
+    activePlayerId === currentUser.id ||
+    slugifyName(activePlayerId) === slugifyName(currentUser.name);
+
+  const player = useMemo<PlayerProfileData>(() => {
+    if (PLAYERS_DIRECTORY[activePlayerId]) {
+      return PLAYERS_DIRECTORY[activePlayerId];
+    }
+    const targetSlug = slugifyName(activePlayerId);
+    const dirBySlug = Object.values(PLAYERS_DIRECTORY).find(
+      (entry) => slugifyName(entry.name) === targetSlug || slugifyName(entry.id) === targetSlug
+    );
+    if (dirBySlug) return dirBySlug;
+
+    const matchedCustomer = customers.find(
+      (c) => c.id === activePlayerId || slugifyName(c.name) === targetSlug
+    );
+    if (matchedCustomer) {
+      const played = Math.max(0, matchedCustomer.matches || 0);
+      const won = Math.round(played * 0.6);
+      const winRate = played > 0 ? Math.round((won / played) * 100) : 0;
+      const lvl = Number.isFinite(matchedCustomer.level) ? matchedCustomer.level : 3.5;
+      return {
+        id: matchedCustomer.id,
+        name: matchedCustomer.name,
+        memberNum: matchedCustomer.memberNum || undefined,
+        avatarUrl: matchedCustomer.avatarUrl || undefined,
+        level: lvl,
+        levelHistory: [
+          { month: 'Jun', level: Math.max(1, Number((lvl - 0.15).toFixed(2))) },
+          { month: 'Jul', level: Math.max(1, Number((lvl - 0.1).toFixed(2))) },
+          { month: 'Ago', level: Math.max(1, Number((lvl - 0.05).toFixed(2))) },
+          { month: 'Sep', level: lvl },
+          { month: 'Oct', level: lvl },
+        ],
+        position:
+          matchedCustomer.position === 'drive'
+            ? 'Drive'
+            : matchedCustomer.position === 'reves'
+              ? 'Revés'
+              : matchedCustomer.position || 'Ambas',
+        hand:
+          matchedCustomer.hand === 'zurdo'
+            ? 'Zurdo'
+            : matchedCustomer.hand === 'diestro'
+              ? 'Diestro'
+              : matchedCustomer.hand || 'Diestro',
+        racket: 'Pala oficial del jugador',
+        balance: matchedCustomer.balance,
+        isMember: matchedCustomer.isMember,
+        matchesPlayed: played,
+        matchesWon: won,
+        winRate,
+        currentStreak: played > 0 ? '+2 Victorias' : 'Sin racha activa',
+        bestStreak: played > 0 ? '+4 Victorias' : '—',
+      };
+    }
+
+    if (playerHint?.name || (activePlayerId && activePlayerId !== 'user-player-carlos')) {
+      const displayName = playerHint?.name || humanizeSlug(activePlayerId);
+      const lvl =
+        typeof playerHint?.level === 'number' && Number.isFinite(playerHint.level)
+          ? playerHint.level
+          : 3.5;
+      return {
+        id: activePlayerId,
+        name: displayName,
+        avatarUrl: playerHint?.avatarUrl || undefined,
+        level: lvl,
+        levelHistory: [
+          { month: 'Jun', level: Math.max(1, Number((lvl - 0.15).toFixed(2))) },
+          { month: 'Jul', level: Math.max(1, Number((lvl - 0.1).toFixed(2))) },
+          { month: 'Ago', level: Math.max(1, Number((lvl - 0.05).toFixed(2))) },
+          { month: 'Sep', level: lvl },
+          { month: 'Oct', level: lvl },
+        ],
+        position: playerHint?.position || 'Drive / Revés',
+        hand: playerHint?.hand || 'Diestro',
+        racket: playerHint?.racket || 'Pala de competición',
+        matchesPlayed: 0,
+        matchesWon: 0,
+        winRate: 0,
+        currentStreak: 'Sin partidos registrados',
+        bestStreak: '—',
+      };
+    }
+
+    return PLAYERS_DIRECTORY['user-player-carlos'];
+  }, [activePlayerId, customers, playerHint]);
 
   const handleBack = () => {
     if (activePlayerId !== 'user-player-carlos' && !playerId) {
       setActivePlayerId('user-player-carlos');
+      return;
+    }
+    if (preferOnBack && onBack) {
+      onBack();
       return;
     }
     try {
@@ -294,11 +429,20 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
         <div className={`rounded-[20px] overflow-hidden bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-border)] ${embedded ? 'p-4 sm:p-5' : 'p-6 sm:p-8'}`}>
           <div className={`flex flex-col md:flex-row items-center md:items-start text-center md:text-left ${embedded ? 'gap-4 sm:gap-5' : 'gap-6 sm:gap-8'}`}>
             <div className="relative shrink-0">
-              <img
-                src={player.avatarUrl}
-                alt={player.name}
-                className={`rounded-2xl object-cover border-2 ${embedded ? 'w-20 h-20 sm:w-24 sm:h-24 border-white/25' : 'w-28 h-28 sm:w-32 sm:h-32 border-[var(--club-accent)]'}`}
-              />
+              {player.avatarUrl ? (
+                <img
+                  src={player.avatarUrl}
+                  alt={player.name}
+                  className={`rounded-full object-cover border-2 ${embedded ? 'w-20 h-20 sm:w-24 sm:h-24 border-white/25' : 'w-28 h-28 sm:w-32 sm:h-32 border-[var(--club-accent)]'}`}
+                />
+              ) : (
+                <div
+                  aria-label={player.name}
+                  className={`rounded-full border-2 flex items-center justify-center font-extrabold text-white bg-white/10 ${embedded ? 'w-20 h-20 sm:w-24 sm:h-24 text-xl border-white/25' : 'w-28 h-28 sm:w-32 sm:h-32 text-2xl border-[var(--club-accent)]'}`}
+                >
+                  {getInitials(player.name)}
+                </div>
+              )}
               {player.memberNum && isSelf && (
                 <span
                   className={`absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full font-bold text-[10px] tracking-wider uppercase tabular-nums ${

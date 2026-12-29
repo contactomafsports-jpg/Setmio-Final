@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  formatTournamentDateRangeEs,
+  getTournamentFeeScopeText,
+} from './WhiteLabelTournamentDetail';
+import {
   ArrowLeft,
   Award,
   Calendar,
@@ -2582,7 +2586,7 @@ export const TournamentRegisterFormView: React.FC<TournamentRegisterFormViewProp
       <PlayerFormHeader
         eyebrow="Inscripción"
         title={tournament.title}
-        subtitle={`${tournament.dates} · ${formatEuro(tournament.entryFee)} / jug.`}
+        subtitle={`${formatTournamentDateRangeEs(tournament.dates)} · ${formatEuro(tournament.entryFee)} ${getTournamentFeeScopeText(tournament.entryFeeScope)}`}
         onBack={onBack}
       />
 

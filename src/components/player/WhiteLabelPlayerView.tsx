@@ -49,15 +49,25 @@ import {
   SchoolGroupDetailView,
   SchoolSessionDetailView,
   TeamDetailView,
-  TournamentDetailView,
   TournamentRegisterFormView,
   WHITE_LABEL_SCHOOL_GROUP,
   WHITE_LABEL_SCHOOL_SESSIONS,
   type ClubTeamItem,
   type PaymentMethodChoice,
 } from './WhiteLabelDetailViews';
+import {
+  WhiteLabelTournamentDetail,
+  WhiteLabelTournamentMatchDetail,
+  formatTournamentDateRangeEs,
+  getFormatLabelEs,
+  getTournamentFeeScopeText,
+  getTournamentStatusMeta,
+  resolveTournamentBannerUrl,
+  type TournamentDetailTab,
+} from './WhiteLabelTournamentDetail';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
 import { playerT } from '../../lib/playerI18n';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   formatEuro,
   formatDateDdMmYyyy,
@@ -102,8 +112,18 @@ type WhiteLabelDetailRoute =
   | { kind: 'school-group'; id: string; origin: DetailOrigin }
   | { kind: 'school-session'; id: string; origin: DetailOrigin }
   | { kind: 'product'; id: string; origin: DetailOrigin }
-  | { kind: 'tournament'; id: string; origin: DetailOrigin }
+  | { kind: 'tournament'; id: string; origin: DetailOrigin; tab?: TournamentDetailTab }
+  | { kind: 'tournament-match'; id: string; matchId: string; origin: DetailOrigin }
   | { kind: 'tournament-register'; id: string; origin: DetailOrigin }
+  | {
+      kind: 'player-profile';
+      id: string;
+      origin: DetailOrigin;
+      tournamentId?: string;
+      matchId?: string;
+      playerName?: string;
+      playerLevel?: number;
+    }
   | { kind: 'team'; id: string; origin: DetailOrigin }
   | { kind: 'new-friend'; id: string; origin: DetailOrigin };
 
@@ -228,6 +248,20 @@ const parseJugadorLocation = (
       },
     };
   }
+  const tournamentMatchDetail = rel.match(
+    /^\/(?:jugador|app)\/torneos\/([^/]+)\/partidos\/([^/]+)$/
+  );
+  if (tournamentMatchDetail) {
+    return {
+      tab: 'tournaments',
+      detail: {
+        kind: 'tournament-match',
+        id: decodeURIComponent(tournamentMatchDetail[1]),
+        matchId: decodeURIComponent(tournamentMatchDetail[2]),
+        origin: fromOrigin || 'torneos',
+      },
+    };
+  }
   const tournamentRegMatch = rel.match(/^\/(?:jugador|app)\/torneos\/([^/]+)\/inscripcion$/);
   if (tournamentRegMatch) {
     return {
@@ -241,12 +275,35 @@ const parseJugadorLocation = (
   }
   const tournamentMatch = rel.match(/^\/(?:jugador|app)\/torneos\/([^/]+)$/);
   if (tournamentMatch) {
+    const rawTab = params.get('tab');
+    const validTabs: TournamentDetailTab[] = ['resumen', 'inscripciones', 'cuadros', 'partidos'];
+    const parsedTab = validTabs.includes(rawTab as TournamentDetailTab)
+      ? (rawTab as TournamentDetailTab)
+      : undefined;
     return {
       tab: 'tournaments',
       detail: {
         kind: 'tournament',
         id: decodeURIComponent(tournamentMatch[1]),
         origin: fromOrigin || 'torneos',
+        tab: parsedTab,
+      },
+    };
+  }
+  const publicProfileMatch = rel.match(/^\/(?:jugador|app)\/perfil\/([^/]+)$/);
+  if (publicProfileMatch && publicProfileMatch[1] !== 'notificaciones') {
+    const rawLevel = params.get('nivel');
+    const parsedLevel = rawLevel ? Number(rawLevel) : undefined;
+    return {
+      tab: params.get('torneo') ? 'tournaments' : 'profile',
+      detail: {
+        kind: 'player-profile',
+        id: decodeURIComponent(publicProfileMatch[1]),
+        origin: fromOrigin || 'torneos',
+        tournamentId: params.get('torneo') || undefined,
+        matchId: params.get('partido') || undefined,
+        playerName: params.get('nombre') || undefined,
+        playerLevel: Number.isFinite(parsedLevel) ? parsedLevel : undefined,
       },
     };
   }
@@ -437,7 +494,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [myBookingsFilter, setMyBookingsFilter] = useState<'upcoming' | 'past'>('upcoming');
-  const [tournamentFilter, setTournamentFilter] = useState<'inscribed' | 'in_progress' | 'upcoming'>('inscribed');
+  const [tournamentFilter, setTournamentFilter] = useState<
+    'all' | 'inscribed' | 'in_progress' | 'upcoming' | 'completed'
+  >('all');
   const [enrolledTournamentIds, setEnrolledTournamentIds] = useState<string[]>([]);
   const [confirmedTeamIds, setConfirmedTeamIds] = useState<string[]>(['team-2']);
   const [matchLevelFilter, setMatchLevelFilter] = useState<'all' | 'iniciacion' | 'intermedio' | 'avanzado'>('all');
@@ -598,10 +657,24 @@ export const WhiteLabelPlayerView: React.FC = () => {
         return `${base}/escuela/sesion/${enc}${q}`;
       case 'product':
         return `${base}/tienda/${enc}${q}`;
-      case 'tournament':
-        return `${base}/torneos/${enc}${q}`;
+      case 'tournament': {
+        const tabParam = route.tab ? `&tab=${encodeURIComponent(route.tab)}` : '';
+        return `${base}/torneos/${enc}${q}${tabParam}`;
+      }
+      case 'tournament-match':
+        return `${base}/torneos/${enc}/partidos/${encodeURIComponent(route.matchId)}${q}`;
       case 'tournament-register':
         return `${base}/torneos/${enc}/inscripcion${q}`;
+      case 'player-profile': {
+        const sp = new URLSearchParams({ from: route.origin });
+        if (route.tournamentId) sp.set('torneo', route.tournamentId);
+        if (route.matchId) sp.set('partido', route.matchId);
+        if (route.playerName) sp.set('nombre', route.playerName);
+        if (typeof route.playerLevel === 'number' && Number.isFinite(route.playerLevel)) {
+          sp.set('nivel', String(route.playerLevel));
+        }
+        return `${base}/perfil/${enc}?${sp.toString()}`;
+      }
       case 'team':
         return `${base}/equipos/${enc}${q}`;
       case 'new-friend':
@@ -653,6 +726,35 @@ export const WhiteLabelPlayerView: React.FC = () => {
     if (!detailRoute) {
       navigateTab(activeTab);
       return;
+    }
+    if (detailRoute.kind === 'tournament-match') {
+      openDetail({
+        kind: 'tournament',
+        id: detailRoute.id,
+        origin: detailRoute.origin,
+        tab: 'partidos',
+      });
+      return;
+    }
+    if (detailRoute.kind === 'player-profile') {
+      if (detailRoute.tournamentId && detailRoute.matchId) {
+        openDetail({
+          kind: 'tournament-match',
+          id: detailRoute.tournamentId,
+          matchId: detailRoute.matchId,
+          origin: detailRoute.origin,
+        });
+        return;
+      }
+      if (detailRoute.tournamentId) {
+        openDetail({
+          kind: 'tournament',
+          id: detailRoute.tournamentId,
+          origin: detailRoute.origin,
+          tab: 'inscripciones',
+        });
+        return;
+      }
     }
     const origin = detailRoute.origin;
     if (origin === 'grupo') {
@@ -893,6 +995,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
       (tr.status === 'registration_open' || tr.status === 'upcoming') &&
       !enrolledTournaments.some((e) => e.id === tr.id)
   );
+  const completedTournaments = tournaments.filter((tr) => tr.status === 'completed');
 
   const myTeams: ClubTeamItem[] = useMemo(
     () => [
@@ -1536,23 +1639,105 @@ export const WhiteLabelPlayerView: React.FC = () => {
             ? enrolledTournaments.some((e) => e.id === foundTournament.id)
             : false;
           return (
-            <TournamentDetailView
+            <WhiteLabelTournamentDetail
               tournament={foundTournament}
               isEnrolled={isEnrolled}
+              customers={customers}
+              venues={venues}
+              tenant={currentTenant}
+              initialTab={detailRoute.tab || 'resumen'}
+              onTabChange={(nextTab) => {
+                const updated: WhiteLabelDetailRoute = {
+                  kind: 'tournament',
+                  id: detailRoute.id,
+                  origin: detailRoute.origin,
+                  tab: nextTab,
+                };
+                setDetailRoute(updated);
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState(
+                    { wlDetail: true, wlOrigin: detailRoute.origin },
+                    '',
+                    getDetailPath(updated)
+                  );
+                }
+              }}
               onBack={navigateBackFromDetail}
               onOpenRegister={(id) =>
-                openDetail({ kind: 'tournament-register', id, origin: 'torneos' })
+                openDetail({ kind: 'tournament-register', id, origin: detailRoute.origin })
               }
-              onShare={(tr) =>
+              onOpenMatch={(tournamentId, matchId) =>
+                openDetail({
+                  kind: 'tournament-match',
+                  id: tournamentId,
+                  matchId,
+                  origin: detailRoute.origin,
+                })
+              }
+              onOpenPlayer={(playerSlug, playerName, opts) =>
+                openDetail({
+                  kind: 'player-profile',
+                  id: playerSlug,
+                  origin: detailRoute.origin,
+                  tournamentId: detailRoute.id,
+                  matchId: opts?.matchId,
+                  playerName,
+                  playerLevel: opts?.playerLevel,
+                })
+              }
+              onShare={(tr) => {
+                const shareText = `${tr.title} (${formatTournamentDateRangeEs(tr.dates)})`;
+                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                  navigator.clipboard.writeText(shareText).catch(() => {});
+                }
                 triggerDemoToast(
                   'Enlace copiado',
                   `Puedes compartir ${tr.title} con tu pareja.`,
                   'success'
-                )
+                );
+              }}
+            />
+          );
+        })()}
+
+        {detailRoute?.kind === 'tournament-match' && (() => {
+          const foundTournament = tournaments.find((tr) => tr.id === detailRoute.id) || null;
+          const foundMatch =
+            foundTournament?.brackets?.find((m) => m.id === detailRoute.matchId) || null;
+          return (
+            <WhiteLabelTournamentMatchDetail
+              tournament={foundTournament}
+              match={foundMatch}
+              customers={customers}
+              onBack={navigateBackFromDetail}
+              onOpenPlayer={(playerSlug, playerName, opts) =>
+                openDetail({
+                  kind: 'player-profile',
+                  id: playerSlug,
+                  origin: detailRoute.origin,
+                  tournamentId: detailRoute.id,
+                  matchId: opts?.matchId || detailRoute.matchId,
+                  playerName,
+                  playerLevel: opts?.playerLevel,
+                })
               }
             />
           );
         })()}
+
+        {detailRoute?.kind === 'player-profile' && (
+          <PlayerPublicProfileView
+            playerId={detailRoute.id}
+            embedded
+            preferOnBack
+            customers={customers}
+            playerHint={{
+              name: detailRoute.playerName,
+              level: detailRoute.playerLevel,
+            }}
+            onBack={navigateBackFromDetail}
+          />
+        )}
 
         {detailRoute?.kind === 'tournament-register' && (() => {
           const foundTournament = tournaments.find((tr) => tr.id === detailRoute.id) || null;
@@ -2655,105 +2840,201 @@ export const WhiteLabelPlayerView: React.FC = () => {
           </div>
         )}
 
-        {/* COMPETICIONES */}
-        {!detailRoute && activeTab === 'tournaments' && (
-          <div className="space-y-4 animate-in fade-in duration-150">
-            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div className="space-y-0.5">
-                <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
-                  {pt('tournaments.title')}
-                </h1>
-                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                  {pt('tournaments.subtitle')}
-                </p>
-              </div>
-
-              <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full flex items-center gap-1 self-start sm:self-auto">
-                {[
-                  { id: 'inscribed' as const, label: `Inscrito (${enrolledTournaments.length})` },
-                  { id: 'in_progress' as const, label: `En juego (${inProgressTournaments.length})` },
-                  { id: 'upcoming' as const, label: `Próximas (${upcomingTournaments.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setTournamentFilter(sub.id)}
-                    className={`min-h-[34px] px-3 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
-                      tournamentFilter === sub.id
-                        ? activeTabChipClass
-                        : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </div>
-            </header>
-
-            <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-              {(tournamentFilter === 'inscribed'
+        {/* COMPETICIONES — Admin card anatomy adapted to white-label player */}
+        {!detailRoute && activeTab === 'tournaments' && (() => {
+          const displayedTournaments =
+            tournamentFilter === 'all'
+              ? tournaments
+              : tournamentFilter === 'inscribed'
                 ? enrolledTournaments
                 : tournamentFilter === 'in_progress'
-                ? inProgressTournaments
-                : upcomingTournaments
-              ).map((tr) => (
-                <div
-                  key={tr.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' })}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' });
-                    }
-                  }}
-                  className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
-                >
-                  <div className="space-y-0.5 min-w-0">
-                    <div className={`text-[11px] font-bold ${emphasisTextClass}`}>
-                      {tournamentFilter === 'inscribed'
-                        ? 'Pareja confirmada'
-                        : tournamentFilter === 'in_progress'
-                        ? 'En juego'
-                        : 'Inscripción abierta'}
-                    </div>
-                    <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
-                      {tr.title}
-                    </h3>
-                    <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {tr.dates}
-                      {tournamentFilter === 'upcoming' ? ` · ${formatMoney(tr.entryFee)}\u00A0/\u00A0jug.` : ''}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                    {tournamentFilter === 'upcoming' ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDetail({
-                            kind: 'tournament-register',
-                            id: tr.id,
-                            origin: 'torneos',
-                          });
-                        }}
-                        className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${primaryBtnClass}`}
-                      >
-                        Inscribirme
-                      </button>
-                    ) : (
-                      <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300 shrink-0 tabular-nums">
-                        Ver detalle
-                      </span>
-                    )}
-                    <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
-                  </div>
+                  ? inProgressTournaments
+                  : tournamentFilter === 'completed'
+                    ? completedTournaments
+                    : upcomingTournaments;
+
+          const filterTabs = [
+            { id: 'all' as const, label: `Todas (${tournaments.length})` },
+            { id: 'inscribed' as const, label: `Inscrito (${enrolledTournaments.length})` },
+            { id: 'in_progress' as const, label: `En juego (${inProgressTournaments.length})` },
+            { id: 'upcoming' as const, label: `Próximas (${upcomingTournaments.length})` },
+            ...(completedTournaments.length > 0
+              ? [{ id: 'completed' as const, label: `Finalizadas (${completedTournaments.length})` }]
+              : []),
+          ];
+
+          return (
+            <div className="space-y-4 animate-in fade-in duration-150">
+              <header className="flex flex-col gap-3">
+                <div className="space-y-0.5">
+                  <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                    {pt('tournaments.title')}
+                  </h1>
+                  <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                    {pt('tournaments.subtitle')}
+                  </p>
                 </div>
-              ))}
+
+                <PlayerHorizontalScroll
+                  surfaceClass="page"
+                  trackClassName="flex items-center gap-2 pr-6"
+                  ariaLabel="Filtrar competiciones"
+                >
+                  {filterTabs.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setTournamentFilter(sub.id)}
+                      className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                        tournamentFilter === sub.id
+                          ? activeTabChipClass
+                          : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </PlayerHorizontalScroll>
+              </header>
+
+              {displayedTournaments.length === 0 ? (
+                <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-10 text-center space-y-2">
+                  <Trophy className="w-7 h-7 text-[#64748B] dark:text-slate-400 mx-auto" />
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    No hay competiciones en este filtro
+                  </div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Cambia de pestaña para ver el resto del calendario del club.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {displayedTournaments.map((tr) => {
+                    const isEnrolled = enrolledTournaments.some((e) => e.id === tr.id);
+                    const statusMeta = getTournamentStatusMeta(tr.status);
+                    const bannerSrc = resolveTournamentBannerUrl(tr.bannerUrl);
+                    const totalEntries = tr.registeredPairs?.length || 0;
+                    const maxEntries = tr.categories.reduce((acc, c) => acc + c.maxTeams, 0);
+                    const unitWord =
+                      tr.format === 'teams'
+                        ? 'equipos'
+                        : tr.format === 'americano' || tr.format === 'mexicano'
+                          ? 'jugadores'
+                          : 'parejas';
+                    const canRegister = !isEnrolled && tr.status === 'registration_open';
+                    const venueLabel = cleanVenueShortName(
+                      tr.venueName || currentTenant.name,
+                      tr.venueId
+                    );
+                    const priceLabel =
+                      tr.entryFee > 0
+                        ? `${formatMoney(tr.entryFee)} ${getTournamentFeeScopeText(tr.entryFeeScope)}`
+                        : 'Gratuita';
+
+                    return (
+                      <article
+                        key={tr.id}
+                        className="group rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col shadow-2xs hover:border-[#0B1A2D]/30 dark:hover:border-[var(--club-emphasis-dark)]/50 transition"
+                      >
+                        <div
+                          onClick={() =>
+                            openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' })
+                          }
+                          className="relative h-40 sm:h-44 overflow-hidden bg-[var(--club-brand-dark)] cursor-pointer"
+                        >
+                          <img
+                            src={bannerSrc}
+                            alt={tr.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-[#0B1A2D]/20 to-transparent" />
+                          <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shadow-xs ${statusMeta.badgeClass}`}
+                            >
+                              {isEnrolled ? 'Inscrito' : statusMeta.label}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                              <span className="truncate">{venueLabel}</span>
+                              <span className="whitespace-nowrap shrink-0 tabular-nums">
+                                {tr.categories.length}{' '}
+                                {tr.categories.length === 1 ? 'categoría' : 'categorías'}
+                              </span>
+                            </div>
+
+                            <h2
+                              onClick={() =>
+                                openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' })
+                              }
+                              className="text-[17px] sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-tight leading-snug hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition cursor-pointer"
+                            >
+                              {tr.title}
+                            </h2>
+
+                            <p className="text-xs text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                              {tr.description}
+                            </p>
+                          </div>
+
+                          <div className="space-y-3.5">
+                            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#64748B] dark:text-slate-300">
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-slate-100 whitespace-nowrap tabular-nums">
+                                <Calendar className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
+                                <span>{formatTournamentDateRangeEs(tr.dates)}</span>
+                              </span>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap">
+                                {getFormatLabelEs(tr.format)}
+                              </span>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="tabular-nums font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] whitespace-nowrap">
+                                {totalEntries}/{maxEntries} {unitWord} ({priceLabel})
+                              </span>
+                            </div>
+
+                            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
+                              {canRegister && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openDetail({
+                                      kind: 'tournament-register',
+                                      id: tr.id,
+                                      origin: 'torneos',
+                                    })
+                                  }
+                                  className="min-h-[42px] px-4 rounded-full bg-white dark:bg-[#071220] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                                >
+                                  Inscribirme
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openDetail({ kind: 'tournament', id: tr.id, origin: 'torneos' })
+                                }
+                                className={`flex-1 min-h-[42px] px-4 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${primaryBtnClass}`}
+                              >
+                                <span>Ver detalle</span>
+                                <ArrowRight className="w-4 h-4 shrink-0" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* EQUIPOS */}
         {!detailRoute && activeTab === 'teams' && (
