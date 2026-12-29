@@ -52,7 +52,7 @@ const SEGMENT_ICONS: Record<SetmioProSegmentId, React.ComponentType<{ className?
 type L3Tab = 'capabilities' | 'workflow' | 'deployment';
 
 const SOLUCIONES_BTN_PRIMARY =
-  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow,background-color] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.16)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 whitespace-normal text-center leading-snug';
 
 const SOLUCIONES_BTN_SECONDARY_ADAPTIVE =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
@@ -112,14 +112,14 @@ const SolutionReveal: React.FC<{
   }, [reducedMotion, visible]);
 
   const show = reducedMotion || visible;
-  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 45) : 0;
+  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 60) : 0;
 
   return (
     <div
       ref={ref}
       style={subtleDelayMs ? { transitionDelay: `${subtleDelayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
+      className={`transition-[opacity,transform] duration-[480ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
       } ${className}`}
     >
       {children}
@@ -321,7 +321,7 @@ const OtherProfilesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectRole(seg.id);
                 }}
-                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-start p-5 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-start p-5 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
@@ -660,7 +660,7 @@ export function SolucionesPage({
                     return (
                       <article
                         key={cap.title}
-                        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
+                        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
                       >
                         <div className="space-y-4 min-w-0">
                           <CapabilityMediaBanner
@@ -722,7 +722,7 @@ export function SolucionesPage({
                     {localizedDeployment.map((item) => (
                       <div
                         key={item.label}
-                        className="p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
+                        className="p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
                       >
                         <div className="space-y-2">
                           <div className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
@@ -902,7 +902,7 @@ export function SolucionesPage({
               const highlights = (segCopy?.highlights ?? seg.highlights).slice(0, 3);
               return (
                 <SolutionReveal key={seg.id} delayMs={(idx % 2) * 60} className="flex">
-                  <article className="w-full rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
+                  <article className="w-full rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
                     <a
                       href={seg.path}
                       onClick={(e) => {

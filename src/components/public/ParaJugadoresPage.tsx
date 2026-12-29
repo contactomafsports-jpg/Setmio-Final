@@ -80,13 +80,14 @@ const PlayerFirstSectionReveal: React.FC<{
   }, [visible, reducedMotion]);
 
   const show = reducedMotion || visible;
+  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 165) : 0;
 
   return (
     <div
       ref={ref}
-      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      style={subtleDelayMs ? { transitionDelay: `${subtleDelayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[520ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
       } ${className}`}
     >
       {children}
@@ -154,12 +155,11 @@ export function ParaJugadoresPage({
       const progress = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
 
       if (mediaLayerRef.current) {
-        if (reducedMotion) {
+        if (reducedMotion || window.innerWidth < 768) {
           mediaLayerRef.current.style.transform = '';
         } else {
-          const translateY = (progress * 24).toFixed(1);
-          const scale = (1 + progress * 0.025).toFixed(4);
-          mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+          const translateY = (progress * 18).toFixed(1);
+          mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0)`;
         }
       }
 
@@ -186,9 +186,11 @@ export function ParaJugadoresPage({
 
     applyHeroScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
   }, [reducedMotion]);
 
@@ -297,9 +299,7 @@ export function ParaJugadoresPage({
               decoding="sync"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
-              className={`w-full h-full object-cover object-[50%_20%] sm:object-[52%_24%] ${
-                heroEntered && !reducedMotion ? 'animate-hero-media-settle' : ''
-              }`}
+              className="w-full h-full object-cover object-[50%_20%] sm:object-[52%_24%]"
             />
           )}
         </div>
@@ -355,10 +355,7 @@ export function ParaJugadoresPage({
         <div className="relative z-10 w-full pt-8 pb-[calc(clamp(5.25rem,11svh,6.5rem)+env(safe-area-inset-bottom))] lg:pb-10">
           <CorporateContainer>
             <div className="max-w-2xl space-y-4 sm:space-y-5 text-start">
-              <div
-                style={reducedMotion ? undefined : { transitionDelay: '0ms' }}
-                className={revealClass(heroEntered)}
-              >
+              <div>
                 <CorporateEyebrow accent="violet" className="!text-white/95">
                   {p.eyebrow}
                 </CorporateEyebrow>
@@ -366,41 +363,21 @@ export function ParaJugadoresPage({
 
               <h1 className="text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
                 {playerHeadlineLines.map((line, idx) => (
-                  <span
-                    key={`${line}-${idx}`}
-                    style={
-                      reducedMotion ? undefined : { transitionDelay: `${70 + idx * 80}ms` }
-                    }
-                    className={`block transition-[opacity,transform] duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                      heroEntered || reducedMotion
-                        ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-[20px]'
-                    }`}
-                  >
+                  <span key={`${line}-${idx}`} className="block">
                     {line}
                   </span>
                 ))}
               </h1>
 
-              <p
-                style={reducedMotion ? undefined : { transitionDelay: '220ms' }}
-                className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl ${revealClass(
-                  heroEntered
-                )}`}
-              >
+              <p className="text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl">
                 {p.subtitle}
               </p>
 
-              <div
-                style={reducedMotion ? undefined : { transitionDelay: '300ms' }}
-                className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1 ${revealClass(
-                  heroEntered
-                )}`}
-              >
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleOpenPlayerPortal}
-                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#8B5CF6] bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-semibold text-sm px-6 py-3 shadow-lg shadow-[#8B5CF6]/25 transition-[transform,background-color,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#8B5CF6] bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-semibold text-sm px-6 py-3 shadow-lg shadow-[#8B5CF6]/25 transition-[transform,background-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_24px_rgba(139,92,246,0.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 whitespace-nowrap"
                 >
                   <Smartphone className="w-4 h-4 shrink-0" />
                   <span>{p.primaryCta}</span>
@@ -409,7 +386,7 @@ export function ParaJugadoresPage({
                 <button
                   type="button"
                   onClick={onOpenDemo}
-                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-3 transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-3 transition-[transform,background-color,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_8px_20px_rgba(3,9,20,0.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 whitespace-nowrap"
                 >
                   <span>{p.secondaryCta}</span>
                 </button>
@@ -431,23 +408,14 @@ export function ParaJugadoresPage({
                     block: 'start',
                   });
                 }}
-                style={reducedMotion ? undefined : { transitionDelay: '380ms' }}
-                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-white focus-visible:text-white transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
-                  heroEntered || reducedMotion
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-[12px]'
-                }`}
+                className="group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-white focus-visible:text-white transition-colors duration-[180ms] ease-out motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
                 aria-label={ex.scrollDownAria}
               >
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
                   {ex.scrollDownLabel}
                 </span>
-                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#8B5CF6]/30 group-focus-visible:bg-[#8B5CF6]/30 group-hover:border-[#8B5CF6] group-focus-visible:border-[#8B5CF6] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
-                  <ArrowDown
-                    className={`w-4 h-4 ${
-                      heroEntered && !reducedMotion ? 'animate-hero-scroll-arrow' : ''
-                    } motion-reduce:animate-none`}
-                  />
+                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-[180ms] ease-out md:group-hover:-translate-y-[2px] group-hover:bg-[#8B5CF6]/30 group-focus-visible:bg-[#8B5CF6]/30 group-hover:border-[#8B5CF6] group-focus-visible:border-[#8B5CF6] motion-reduce:transition-none motion-reduce:transform-none">
+                  <ArrowDown className="w-4 h-4" />
                 </span>
               </button>
             </div>
@@ -476,11 +444,11 @@ export function ParaJugadoresPage({
               return (
                 <PlayerFirstSectionReveal
                   key={pillar.number}
-                  delayMs={idx * 70}
+                  delayMs={idx * 55}
                   reducedMotion={reducedMotion}
                   className="flex"
                 >
-                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0">
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0">
                     <div className="flex items-center justify-between gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" />
@@ -536,7 +504,7 @@ export function ParaJugadoresPage({
                     e.preventDefault();
                     navigate('/registro/paso-1?track=player', 'register_step_1');
                   }}
-                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#8B5CF6] bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-semibold text-sm px-6 py-2.5 shadow-sm shadow-[#8B5CF6]/20 transition-[transform,background-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#8B5CF6] bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-semibold text-sm px-6 py-2.5 shadow-sm shadow-[#8B5CF6]/20 transition-[transform,background-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_22px_rgba(139,92,246,0.22)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 whitespace-nowrap"
                 >
                   <span>{p.closingPrimaryCta}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />

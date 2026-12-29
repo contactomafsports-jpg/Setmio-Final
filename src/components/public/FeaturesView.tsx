@@ -89,14 +89,14 @@ export const FeaturesRevealBlock: React.FC<{
   }, [visible, reducedMotion]);
 
   const show = reducedMotion || visible;
-  const clampedDelay = !reducedMotion && delayMs ? Math.min(delayMs, 45) : 0;
+  const clampedDelay = !reducedMotion && delayMs ? Math.min(delayMs, 60) : 0;
 
   return (
     <div
       ref={ref}
       style={clampedDelay ? { transitionDelay: `${clampedDelay}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
+      className={`transition-[opacity,transform] duration-[480ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
       } ${className}`}
     >
       {children}
@@ -105,7 +105,7 @@ export const FeaturesRevealBlock: React.FC<{
 };
 
 const FEATURES_BTN_PRIMARY_BASE =
-  'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug';
+  'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.16)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug';
 
 const FEATURES_BTN_SECONDARY_ON_DARK =
   'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
@@ -129,7 +129,7 @@ export const FeaturesSecondaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] dark:shadow-[0_6px_16px_rgba(3,9,20,0.32)] transition-[transform,color,background-color,border-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] dark:shadow-[0_6px_16px_rgba(3,9,20,0.32)] transition-[transform,color,background-color,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_8px_20px_rgba(11,26,45,0.08)] dark:md:hover:shadow-[0_8px_20px_rgba(3,9,20,0.36)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
   >
     {icon}
     <span>{children}</span>
@@ -348,7 +348,7 @@ export const RelatedModulesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectModule(mod.id);
                 }}
-                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-start p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-start p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:-translate-y-[2px] md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] transition-[transform,border-color,box-shadow] duration-[180ms] ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
@@ -920,7 +920,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       e.preventDefault();
                       handleOpenOnboardingClick();
                     }}
-                    className="inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-3 transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.22)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug"
+                    className="inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-3 transition-[transform,box-shadow,background-color] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.16)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 whitespace-nowrap text-center leading-snug"
                   >
                     <span>{common.nav.register}</span>
                     <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
@@ -1173,11 +1173,11 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               return (
                 <FeaturesRevealBlock
                   key={mod.id}
-                  delayMs={(idx % 2) * 70}
+                  delayMs={(idx % 2) * 55}
                   reducedMotion={reducedMotion}
                   className="flex"
                 >
-                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0 text-start">
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:-translate-y-[2px] md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] transition-[transform,border-color,box-shadow] duration-[180ms] ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0 text-start">
                     <div className="space-y-4 min-w-0">
                       <div className="flex items-center justify-between gap-3">
                         <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] text-[#B7F229] flex items-center justify-center shrink-0">

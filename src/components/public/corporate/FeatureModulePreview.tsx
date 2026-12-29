@@ -26,7 +26,7 @@ const SingleFadeIn: React.FC<{
   reducedMotion: boolean;
   delayMs?: number;
   className?: string;
-}> = ({ children, reducedMotion, delayMs = 240, className = '' }) => {
+}> = ({ children, reducedMotion, delayMs = 55, className = '' }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState<boolean>(() => {
     if (reducedMotion || typeof window === 'undefined') return true;
@@ -57,12 +57,13 @@ const SingleFadeIn: React.FC<{
   }, [visible, reducedMotion]);
 
   const show = reducedMotion || visible;
+  const clampedDelay = !reducedMotion && delayMs ? Math.min(delayMs, 180) : 0;
 
   return (
     <div
       ref={ref}
-      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+      style={clampedDelay ? { transitionDelay: `${clampedDelay}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[480ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
         show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
       } ${className}`}
     >
@@ -116,7 +117,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                   </div>
                 </div>
 
-                <SingleFadeIn reducedMotion={reducedMotion} delayMs={260}>
+                <SingleFadeIn reducedMotion={reducedMotion} delayMs={55}>
                   <div className="flex items-start gap-2.5">
                     <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] inline-flex items-center justify-center shrink-0 mt-0.5">
                       <Bot className="w-3.5 h-3.5" />
@@ -189,7 +190,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               {p.gridCourts.map((row, idx) => (
-                <SingleFadeIn key={row.court} reducedMotion={reducedMotion} delayMs={idx * 70}>
+                <SingleFadeIn key={row.court} reducedMotion={reducedMotion} delayMs={idx * 50}>
                   <div className="p-3.5 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] space-y-2.5 h-full text-start">
                     <div className="font-bold text-[#0B1A2D] dark:text-white">{row.court}</div>
                     <div className="space-y-2">
@@ -230,7 +231,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               {p.schoolStudents.map((st, idx) => (
-                <SingleFadeIn key={st.name} reducedMotion={reducedMotion} delayMs={idx * 70}>
+                <SingleFadeIn key={st.name} reducedMotion={reducedMotion} delayMs={idx * 50}>
                   <div className="p-3.5 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] space-y-2 h-full text-start">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[#0B1A2D] dark:text-white">{st.name}</span>
@@ -261,7 +262,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               {p.tournMatches.map((match, idx) => (
-                <SingleFadeIn key={match.court} reducedMotion={reducedMotion} delayMs={idx * 90}>
+                <SingleFadeIn key={match.court} reducedMotion={reducedMotion} delayMs={idx * 50}>
                   <div className="p-4 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] space-y-2.5 text-start">
                     <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-300">
                       <span className="font-semibold">{match.court}</span>
@@ -294,7 +295,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               {p.teamPairs.map((pair, idx) => (
-                <SingleFadeIn key={pair.label} reducedMotion={reducedMotion} delayMs={idx * 70}>
+                <SingleFadeIn key={pair.label} reducedMotion={reducedMotion} delayMs={idx * 50}>
                   <div className="p-3.5 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] space-y-1.5 h-full text-start">
                     <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {pair.label}
@@ -323,7 +324,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               {p.payRows.map((row, idx) => (
-                <SingleFadeIn key={row.player} reducedMotion={reducedMotion} delayMs={idx * 65}>
+                <SingleFadeIn key={row.player} reducedMotion={reducedMotion} delayMs={idx * 50}>
                   <div className="p-3.5 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] space-y-2 h-full text-start">
                     <div className="font-bold text-[#0B1A2D] dark:text-white">{row.player}</div>
                     <div className="text-slate-600 dark:text-slate-200 font-mono">{row.method}</div>
@@ -355,7 +356,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                 {p.posBadge}
               </span>
             </div>
-            <SingleFadeIn reducedMotion={reducedMotion} delayMs={150}>
+            <SingleFadeIn reducedMotion={reducedMotion} delayMs={55}>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs text-start">
                 <div className="md:col-span-8 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] divide-y divide-slate-100 dark:divide-white/[0.12]">
                   {p.posLines.map((line) => (
@@ -392,7 +393,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                 {p.wlBadge}
               </span>
             </div>
-            <SingleFadeIn reducedMotion={reducedMotion} delayMs={150}>
+            <SingleFadeIn reducedMotion={reducedMotion} delayMs={55}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-start">
                 <div className="p-4 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.22] space-y-2">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">{p.wlCard1Title}</div>

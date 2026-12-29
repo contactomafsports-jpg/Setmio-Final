@@ -38,7 +38,7 @@ interface ProOverviewPageProps {
 }
 
 const PRO_BTN_PRIMARY =
-  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-[13px] transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.22)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
+  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-[13px] transition-[transform,box-shadow,background-color] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.16)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.985] motion-reduce:active:scale-100 whitespace-nowrap text-center leading-snug';
 
 const PRO_BTN_SECONDARY_ON_DARK =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[13px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
@@ -109,13 +109,14 @@ const ProPlatformReveal: React.FC<{
   }, [visible, reducedMotion]);
 
   const show = reducedMotion || visible;
+  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 60) : 0;
 
   return (
     <div
       ref={ref}
-      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      style={subtleDelayMs ? { transitionDelay: `${subtleDelayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[520ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
       } ${className}`}
     >
       {children}
@@ -187,12 +188,11 @@ export function ProOverviewPage({
       const progress = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
 
       if (mediaLayerRef.current) {
-        if (reducedMotion) {
+        if (reducedMotion || window.innerWidth < 768) {
           mediaLayerRef.current.style.transform = '';
         } else {
-          const translateY = (progress * 24).toFixed(1);
-          const scale = (1 + progress * 0.025).toFixed(4);
-          mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+          const translateY = (progress * 18).toFixed(1);
+          mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0)`;
         }
       }
 
@@ -219,9 +219,11 @@ export function ProOverviewPage({
 
     applyHeroScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
   }, [reducedMotion]);
 
@@ -277,9 +279,7 @@ export function ProOverviewPage({
               decoding="sync"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
-              className={`w-full h-full object-cover object-[50%_62%] sm:object-[50%_58%] ${
-                heroEntered && !reducedMotion ? 'animate-hero-media-settle' : ''
-              }`}
+              className="w-full h-full object-cover object-[50%_62%] sm:object-[50%_58%]"
             />
           )}
         </div>
@@ -328,10 +328,7 @@ export function ProOverviewPage({
         <div className="relative z-10 w-full pt-8 pb-[calc(clamp(5.25rem,11svh,6.5rem)+env(safe-area-inset-bottom))] lg:pb-10">
           <CorporateContainer>
             <div className="max-w-2xl space-y-4 sm:space-y-5 text-start">
-              <div
-                style={reducedMotion ? undefined : { transitionDelay: '0ms' }}
-                className={revealClass(heroEntered)}
-              >
+              <div>
                 <CorporateEyebrow accent="lime" className="!text-white/95">
                   {copy.heroEyebrow}
                 </CorporateEyebrow>
@@ -339,37 +336,17 @@ export function ProOverviewPage({
 
               <h1 className="text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
                 {heroTitleLines.map((line, idx) => (
-                  <span
-                    key={`${line}-${idx}`}
-                    style={
-                      reducedMotion ? undefined : { transitionDelay: `${70 + idx * 75}ms` }
-                    }
-                    className={`block transition-[opacity,transform] duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                      heroEntered || reducedMotion
-                        ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-[20px]'
-                    }`}
-                  >
+                  <span key={`${line}-${idx}`} className="block">
                     {line}
                   </span>
                 ))}
               </h1>
 
-              <p
-                style={reducedMotion ? undefined : { transitionDelay: '260ms' }}
-                className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl ${revealClass(
-                  heroEntered
-                )}`}
-              >
+              <p className="text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl">
                 {copy.heroSubtitle}
               </p>
 
-              <div
-                style={reducedMotion ? undefined : { transitionDelay: '330ms' }}
-                className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1 ${revealClass(
-                  heroEntered
-                )}`}
-              >
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <a
                   href="/registro"
                   onClick={(e) => navigate('/registro', 'register_step_1', e)}
@@ -404,23 +381,14 @@ export function ProOverviewPage({
                     block: 'start',
                   });
                 }}
-                style={reducedMotion ? undefined : { transitionDelay: '410ms' }}
-                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
-                  heroEntered || reducedMotion
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-[12px]'
-                }`}
+                className="group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-[180ms] ease-out motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
                 aria-label={ex.scrollDownAria}
               >
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
                   {ex.scrollDownLabel}
                 </span>
-                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
-                  <ArrowDown
-                    className={`w-4 h-4 ${
-                      heroEntered && !reducedMotion ? 'animate-hero-scroll-arrow' : ''
-                    } motion-reduce:animate-none`}
-                  />
+                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-[180ms] ease-out md:group-hover:-translate-y-[2px] group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] motion-reduce:transition-none motion-reduce:transform-none">
+                  <ArrowDown className="w-4 h-4" />
                 </span>
               </button>
             </div>
@@ -651,7 +619,7 @@ export function ProOverviewPage({
               <a
                 href="/soluciones"
                 onClick={(e) => navigate('/soluciones', 'solutions', e)}
-                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
+                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] transition-[transform,border-color,box-shadow] duration-[180ms] ease-out motion-reduce:transform-none motion-reduce:transition-none active:scale-[0.99] motion-reduce:active:scale-100 flex flex-col justify-between gap-6 text-start"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-3">
@@ -680,11 +648,11 @@ export function ProOverviewPage({
             </FeaturesRevealBlock>
 
             {/* Exit 2: 9 módulos -> /funcionalidades */}
-            <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion} className="flex">
+            <FeaturesRevealBlock delayMs={55} reducedMotion={reducedMotion} className="flex">
               <a
                 href="/funcionalidades"
                 onClick={(e) => navigate('/funcionalidades', 'features', e)}
-                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
+                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] transition-[transform,border-color,box-shadow] duration-[180ms] ease-out motion-reduce:transform-none motion-reduce:transition-none active:scale-[0.99] motion-reduce:active:scale-100 flex flex-col justify-between gap-6 text-start"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-3">
@@ -713,11 +681,11 @@ export function ProOverviewPage({
             </FeaturesRevealBlock>
 
             {/* Exit 3: Precios Setmio Pro -> /precios?producto=pro */}
-            <FeaturesRevealBlock delayMs={120} reducedMotion={reducedMotion} className="flex">
+            <FeaturesRevealBlock delayMs={110} reducedMotion={reducedMotion} className="flex">
               <a
                 href="/precios?producto=pro"
                 onClick={(e) => navigate('/precios?producto=pro', 'pricing', e)}
-                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#0B1A2D] dark:border-[#B7F229]/55 dark:shadow-[0_18px_42px_rgba(3,9,20,0.52)] text-white md:hover:border-[#B7F229] md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/15 transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
+                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#0B1A2D] dark:border-[#B7F229]/55 dark:shadow-[0_18px_42px_rgba(3,9,20,0.52)] text-white md:hover:border-[#B7F229] md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/15 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out motion-reduce:transform-none motion-reduce:transition-none active:scale-[0.99] motion-reduce:active:scale-100 flex flex-col justify-between gap-6 text-start"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-3">

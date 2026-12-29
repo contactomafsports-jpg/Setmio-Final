@@ -224,6 +224,7 @@ export function CorporateHeader({
   const [heroHeaderStage, setHeroHeaderStage] = useState<HeroHeaderStage>('top');
 
   const solutionsRef = useRef<HTMLDivElement>(null);
+  const solutionsButtonRef = useRef<HTMLButtonElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
 
   const common = getCorporateCommon(language);
@@ -292,13 +293,13 @@ export function CorporateHeader({
           return;
         }
       }
-      if (Math.abs((window.scrollY || 0) - startScrollY) > 8) {
+      if (Math.abs((window.scrollY || 0) - startScrollY) > 4) {
         setSolutionsOpen(false);
         setLangOpen(false);
       }
     };
-    window.addEventListener('scroll', handleScrollClose, { passive: true });
-    return () => window.removeEventListener('scroll', handleScrollClose);
+    window.addEventListener('scroll', handleScrollClose, { passive: true, capture: true });
+    return () => window.removeEventListener('scroll', handleScrollClose, { capture: true });
   }, [solutionsOpen, langOpen]);
 
   useEffect(() => {
@@ -329,9 +330,15 @@ export function CorporateHeader({
     if (!mobileOpen && !langOpen && !solutionsOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        const wasSolutionsOpen = solutionsOpen;
         setMobileOpen(false);
         setLangOpen(false);
         setSolutionsOpen(false);
+        if (wasSolutionsOpen) {
+          window.requestAnimationFrame(() => {
+            solutionsButtonRef.current?.focus();
+          });
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -510,12 +517,14 @@ export function CorporateHeader({
             {/* Solutions Dropdown (L1 + L2) */}
             <div ref={solutionsRef} className="relative">
               <button
+                ref={solutionsButtonRef}
                 type="button"
                 onClick={() => {
                   setLangOpen(false);
                   setSolutionsOpen((v) => !v);
                 }}
                 aria-expanded={solutionsOpen}
+                aria-controls="corporate-solutions-menu"
                 className={`inline-flex items-center gap-1 cursor-pointer ${navLinkClass(isSolutionsActive)}`}
               >
                 <span>{common.nav.solutions}</span>
@@ -527,7 +536,10 @@ export function CorporateHeader({
               </button>
 
               {solutionsOpen && (
-                <div className="animate-corporate-dropdown motion-reduce:animate-none absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)]">
+                <div
+                  id="corporate-solutions-menu"
+                  className="animate-corporate-dropdown motion-reduce:animate-none absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)]"
+                >
                   <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.14] mb-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                       {common.nav.setmioProGroup}

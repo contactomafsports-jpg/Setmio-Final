@@ -588,7 +588,7 @@ export function ModulosDomoticaPage({
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-slate-200/90 dark:border-white/[0.15] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/55 p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none min-w-0 text-start"
+                    className="rounded-2xl border border-slate-200/90 dark:border-white/[0.15] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/55 p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_14px_32px_rgba(3,9,20,0.48)] motion-reduce:transform-none motion-reduce:transition-none min-w-0 text-start"
                   >
                     <div className="space-y-4 min-w-0">
                       <div className="flex items-center justify-between gap-3">

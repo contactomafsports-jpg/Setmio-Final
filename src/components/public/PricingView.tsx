@@ -788,12 +788,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 return (
                   <FeaturesRevealBlock
                     key={tier.id}
-                    delayMs={idx * 70}
+                    delayMs={idx * 55}
                     reducedMotion={reducedMotion}
                     className="flex"
                   >
                     <article
-                      className={`w-full rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none min-w-0 ${
+                      className={`w-full rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,border-color,box-shadow] duration-[180ms] ease-out md:hover:-translate-y-[2px] motion-reduce:transform-none motion-reduce:transition-none min-w-0 ${
                         tier.featured
                           ? 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] text-[#0B1A2D] dark:text-white border-2 border-[#B7F229] shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_20px_50px_rgba(3,9,20,0.56)]'
                           : 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/55 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)]'
