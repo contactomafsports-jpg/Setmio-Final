@@ -36,9 +36,40 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Star,
+  Copy,
+  CreditCard,
+  Clock,
+  Lock,
+  Sparkles,
+  Truck,
+  Palette,
+  ShieldCheck,
+  Globe,
+  MapPin,
+  Ticket,
+  GraduationCap,
+  Bot,
+  MessageCircle,
+  Zap,
+  CalendarDays,
 } from 'lucide-react';
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  SETTINGS_BTN_DANGER,
+  SETTINGS_BTN_PRIMARY,
+  SETTINGS_BTN_SECONDARY,
+  SETTINGS_CARD_CLASS,
+  SETTINGS_ICON_BTN_DANGER,
+  SettingsCardHeader,
+  SettingsIconBox,
+  SettingsRadioCard,
+  SettingsRow,
+  SettingsSaveBar,
+  SettingsStatusBadge,
+  SettingsSwitch,
+  SettingsUnitInput,
+} from './SettingsUI';
 import {
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
@@ -561,11 +592,13 @@ export const AdminSettings: React.FC = () => {
     ]
   );
   const [showAddCouponModal, setShowAddCouponModal] = useState(false);
+  const [editingCouponId, setEditingCouponId] = useState<string | null>(null);
   const [newCouponForm, setNewCouponForm] = useState({
     code: '',
     discountType: 'percent' as 'percent' | 'fixed',
     discountValue: 10,
     scope: 'global' as 'global' | 'shop' | 'courts',
+    expiresAt: '',
   });
 
   const [vouchers, setVouchers] = useState<ClassVoucher[]>(
@@ -576,6 +609,7 @@ export const AdminSettings: React.FC = () => {
     ]
   );
   const [showAddVoucherModal, setShowAddVoucherModal] = useState(false);
+  const [editingVoucherId, setEditingVoucherId] = useState<string | null>(null);
   const [newVoucherForm, setNewVoucherForm] = useState({
     title: '',
     classesCount: 5,
@@ -644,6 +678,135 @@ export const AdminSettings: React.FC = () => {
       trackingSms: true,
     },
   });
+
+  // Dirty-state baselines for Save bars
+  const paymentsSnapshot = JSON.stringify({
+    paymentMethods,
+    policies,
+    globalPaymentOption,
+    categoryPaymentRules,
+    discountRules,
+  });
+  const [savedPaymentsSnapshot, setSavedPaymentsSnapshot] = useState(paymentsSnapshot);
+  const [savedPaymentsData, setSavedPaymentsData] = useState({
+    paymentMethods,
+    policies,
+    globalPaymentOption,
+    categoryPaymentRules,
+    discountRules,
+  });
+  const isPaymentsDirty = paymentsSnapshot !== savedPaymentsSnapshot;
+
+  const aiSnapshot = JSON.stringify({
+    aiProvider,
+    aiApiKey,
+    aiModel,
+    channelWeb,
+    channelWhatsApp,
+    channelInstagram,
+    channelFacebook,
+    aiTone,
+    aiWelcomeMessage,
+    aiSystemPrompt,
+    aiMultiLanguage,
+  });
+  const [savedAiSnapshot, setSavedAiSnapshot] = useState(aiSnapshot);
+  const [savedAiData, setSavedAiData] = useState({
+    aiProvider,
+    aiApiKey,
+    aiModel,
+    channelWeb,
+    channelWhatsApp,
+    channelInstagram,
+    channelFacebook,
+    aiTone,
+    aiWelcomeMessage,
+    aiSystemPrompt,
+    aiMultiLanguage,
+  });
+  const isAiDirty = aiSnapshot !== savedAiSnapshot;
+
+  const shippingSnapshot = JSON.stringify(shippingConfig);
+  const [savedShippingSnapshot, setSavedShippingSnapshot] = useState(shippingSnapshot);
+  const [savedShippingData, setSavedShippingData] = useState(shippingConfig);
+  const isShippingDirty = shippingSnapshot !== savedShippingSnapshot;
+
+  const venueOverrideBaseline = configVenue && effectiveConfigVenue
+    ? JSON.stringify({
+        inheritClubSettings: effectiveConfigVenue.isInherited,
+        bookingAdvanceDays: effectiveConfigVenue.bookingAdvanceDays,
+        cancellationWindowHours: effectiveConfigVenue.cancellationWindowHours,
+        splitPaymentAllowed: effectiveConfigVenue.splitPaymentAllowed,
+        playerMatchCreationAllowed: effectiveConfigVenue.playerMatchCreationAllowed,
+        globalPaymentOption: effectiveConfigVenue.globalPaymentOption,
+        contactPhone: effectiveConfigVenue.contactPhone,
+        contactEmail: effectiveConfigVenue.contactEmail,
+      })
+    : '';
+  const isVenueOverrideDirty = JSON.stringify(venueOverrideDraft) !== venueOverrideBaseline;
+
+  const isIdentityDirty =
+    JSON.stringify(identityDraft) !==
+    JSON.stringify({
+      clubName,
+      country,
+      taxId,
+      address,
+      contactPhone,
+      contactEmail,
+      currency,
+      defaultVat,
+    });
+  const isAppearanceDirty = appearanceDraft !== theme;
+  const isPoliciesDirty =
+    JSON.stringify(policiesDraft) !==
+    JSON.stringify({
+      bookingAdvanceDays,
+      cancellationHours,
+      splitPayment,
+      allowPlayerCustomDurations,
+    });
+  const isScheduleDirty = JSON.stringify(scheduleDraft) !== JSON.stringify(weeklySchedule);
+
+  const handleDiscardPayments = () => {
+    setPaymentMethods(savedPaymentsData.paymentMethods);
+    setPolicies(savedPaymentsData.policies);
+    setGlobalPaymentOption(savedPaymentsData.globalPaymentOption);
+    setCategoryPaymentRules(savedPaymentsData.categoryPaymentRules);
+    setDiscountRules(savedPaymentsData.discountRules);
+  };
+
+  const handleDiscardAi = () => {
+    setAiProvider(savedAiData.aiProvider);
+    setAiApiKey(savedAiData.aiApiKey);
+    setAiModel(savedAiData.aiModel);
+    setChannelWeb(savedAiData.channelWeb);
+    setChannelWhatsApp(savedAiData.channelWhatsApp);
+    setChannelInstagram(savedAiData.channelInstagram);
+    setChannelFacebook(savedAiData.channelFacebook);
+    setAiTone(savedAiData.aiTone);
+    setAiWelcomeMessage(savedAiData.aiWelcomeMessage);
+    setAiSystemPrompt(savedAiData.aiSystemPrompt);
+    setAiMultiLanguage(savedAiData.aiMultiLanguage);
+  };
+
+  const handleDiscardShipping = () => {
+    setShippingConfig(savedShippingData);
+  };
+
+  const handleDiscardVenueOverride = () => {
+    if (!effectiveConfigVenue) return;
+    setVenueOverrideDraft({
+      inheritClubSettings: effectiveConfigVenue.isInherited,
+      bookingAdvanceDays: effectiveConfigVenue.bookingAdvanceDays,
+      cancellationWindowHours: effectiveConfigVenue.cancellationWindowHours,
+      splitPaymentAllowed: effectiveConfigVenue.splitPaymentAllowed,
+      playerMatchCreationAllowed: effectiveConfigVenue.playerMatchCreationAllowed,
+      globalPaymentOption: effectiveConfigVenue.globalPaymentOption,
+      contactPhone: effectiveConfigVenue.contactPhone,
+      contactEmail: effectiveConfigVenue.contactEmail,
+    });
+  };
 
   // Handlers for per-section saves in General tab
   const handleSaveIdentitySection = (e: React.FormEvent) => {
@@ -866,6 +1029,15 @@ export const AdminSettings: React.FC = () => {
         discountRules,
       },
     });
+    const nextData = {
+      paymentMethods,
+      policies,
+      globalPaymentOption,
+      categoryPaymentRules,
+      discountRules,
+    };
+    setSavedPaymentsData(nextData);
+    setSavedPaymentsSnapshot(JSON.stringify(nextData));
     triggerDemoToast(
       tt('set.pay.toastSavedTitle'),
       tt('set.pay.toastSavedDesc'),
@@ -873,16 +1045,76 @@ export const AdminSettings: React.FC = () => {
     );
   };
 
+  const handleOpenNewCoupon = () => {
+    setEditingCouponId(null);
+    setNewCouponForm({
+      code: '',
+      discountType: 'percent',
+      discountValue: 10,
+      scope: 'global',
+      expiresAt: '',
+    });
+    setShowAddCouponModal(true);
+  };
+
+  const handleOpenEditCoupon = (cp: DiscountCoupon) => {
+    setEditingCouponId(cp.id);
+    setNewCouponForm({
+      code: cp.code,
+      discountType: cp.discountType,
+      discountValue: cp.discountValue,
+      scope: cp.scope,
+      expiresAt: cp.expiresAt || '',
+    });
+    setShowAddCouponModal(true);
+  };
+
+  const handleCopyCouponCode = async (code: string) => {
+    try {
+      await navigator.clipboard?.writeText(code);
+    } catch {
+      // Fallback ignored in restricted contexts
+    }
+    triggerDemoToast('Código copiado', `${code} listo para compartir.`, 'success');
+  };
+
   const handleCreateCoupon = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCouponForm.code.trim()) return;
+    const cleanCode = newCouponForm.code.trim().toUpperCase();
+    if (editingCouponId) {
+      const updated = coupons.map((c) =>
+        c.id === editingCouponId
+          ? {
+              ...c,
+              code: cleanCode,
+              discountType: newCouponForm.discountType,
+              discountValue: Number(newCouponForm.discountValue) || 10,
+              scope: newCouponForm.scope,
+              expiresAt: newCouponForm.expiresAt || undefined,
+            }
+          : c
+      );
+      setCoupons(updated);
+      updateCurrentTenant({
+        settings: {
+          ...currentTenant.settings,
+          coupons: updated,
+        },
+      });
+      setEditingCouponId(null);
+      setShowAddCouponModal(false);
+      triggerDemoToast('Cupón actualizado', `${cleanCode} se ha actualizado correctamente.`, 'success');
+      return;
+    }
     const item: DiscountCoupon = {
       id: `cp-${Date.now()}`,
-      code: newCouponForm.code.trim().toUpperCase(),
+      code: cleanCode,
       discountType: newCouponForm.discountType,
       discountValue: Number(newCouponForm.discountValue) || 10,
       scope: newCouponForm.scope,
       active: true,
+      expiresAt: newCouponForm.expiresAt || undefined,
     };
     const updated = [item, ...coupons];
     setCoupons(updated);
@@ -892,14 +1124,55 @@ export const AdminSettings: React.FC = () => {
         coupons: updated,
       },
     });
-    setNewCouponForm({ code: '', discountType: 'percent', discountValue: 10, scope: 'global' });
+    setNewCouponForm({ code: '', discountType: 'percent', discountValue: 10, scope: 'global', expiresAt: '' });
     setShowAddCouponModal(false);
     triggerDemoToast(tt('set.promos.toastCouponCreated'), tt('set.promos.toastCouponCreatedDesc', { code: item.code }), 'success');
+  };
+
+  const handleOpenNewVoucher = () => {
+    setEditingVoucherId(null);
+    setNewVoucherForm({ title: '', classesCount: 5, price: 110, validityDays: 60 });
+    setShowAddVoucherModal(true);
+  };
+
+  const handleOpenEditVoucher = (v: ClassVoucher) => {
+    setEditingVoucherId(v.id);
+    setNewVoucherForm({
+      title: v.title,
+      classesCount: v.classesCount,
+      price: v.price,
+      validityDays: v.validityDays,
+    });
+    setShowAddVoucherModal(true);
   };
 
   const handleCreateVoucher = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newVoucherForm.title.trim()) return;
+    if (editingVoucherId) {
+      const updated = vouchers.map((v) =>
+        v.id === editingVoucherId
+          ? {
+              ...v,
+              title: newVoucherForm.title.trim(),
+              classesCount: Number(newVoucherForm.classesCount) || 5,
+              price: Number(newVoucherForm.price) || 100,
+              validityDays: Number(newVoucherForm.validityDays) || 60,
+            }
+          : v
+      );
+      setVouchers(updated);
+      updateCurrentTenant({
+        settings: {
+          ...currentTenant.settings,
+          classVouchers: updated,
+        },
+      });
+      setEditingVoucherId(null);
+      setShowAddVoucherModal(false);
+      triggerDemoToast('Bono actualizado', `${newVoucherForm.title.trim()} se ha guardado correctamente.`, 'success');
+      return;
+    }
     const item: ClassVoucher = {
       id: `v-${Date.now()}`,
       title: newVoucherForm.title.trim(),
@@ -1027,6 +1300,21 @@ export const AdminSettings: React.FC = () => {
 
   const handleSaveAIConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    const nextAi = {
+      aiProvider,
+      aiApiKey,
+      aiModel,
+      channelWeb,
+      channelWhatsApp,
+      channelInstagram,
+      channelFacebook,
+      aiTone,
+      aiWelcomeMessage,
+      aiSystemPrompt,
+      aiMultiLanguage,
+    };
+    setSavedAiData(nextAi);
+    setSavedAiSnapshot(JSON.stringify(nextAi));
     triggerDemoToast(
       tt('set.ai.toastSavedTitle'),
       tt('set.ai.toastSavedDesc', { provider: aiProvider.toUpperCase() }),
@@ -1036,6 +1324,8 @@ export const AdminSettings: React.FC = () => {
 
   const handleSaveShippingConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    setSavedShippingData(shippingConfig);
+    setSavedShippingSnapshot(JSON.stringify(shippingConfig));
     triggerDemoToast(
       tt('set.ship.toastSavedTitle'),
       tt('set.ship.toastSavedDesc'),
@@ -1164,7 +1454,7 @@ export const AdminSettings: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto pb-28 sm:pb-20 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+    <div className="max-w-7xl mx-auto pb-36 sm:pb-24 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
       {/* =====================================================================
           1. CABECERA LIMPIA Y SELECTOR DE SEDE UNIFICADO
           ===================================================================== */}
@@ -1212,30 +1502,33 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA: IDIOMAS DEL CLUB
           ===================================================================== */}
       {activeSection === 'languages' && (
-        <div className="space-y-6 pb-8">
-          <section className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {adminT(adminLanguage, 'settings.lang.title')}
-              </h2>
-              <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-2xl leading-relaxed">
-                {adminT(adminLanguage, 'settings.lang.subtitle')}
-              </p>
-              <p className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums pt-1">
-                {adminT(adminLanguage, 'settings.lang.summary', {
-                  active: formatAdminNumber(adminLanguage, activeClubLangCodes.length),
-                  total: formatAdminNumber(adminLanguage, ADMIN_CATALOG_LANGUAGES.length),
-                  primary: adminT(
-                    adminLanguage,
-                    `settings.lang.name.${primaryClubLangCode}`,
-                    undefined,
-                    primaryClubLangItem.nativeName
-                  ),
-                })}
-              </p>
+        <div className="space-y-4">
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<Globe className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.lang.title')}
+              description={adminT(adminLanguage, 'settings.lang.subtitle')}
+              badge={
+                <SettingsStatusBadge tone="primary">
+                  {formatAdminNumber(adminLanguage, activeClubLangCodes.length)}/{formatAdminNumber(adminLanguage, ADMIN_CATALOG_LANGUAGES.length)}
+                </SettingsStatusBadge>
+              }
+            />
+
+            <div className="px-3.5 py-2.5 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-slate-200 tabular-nums">
+              {adminT(adminLanguage, 'settings.lang.summary', {
+                active: formatAdminNumber(adminLanguage, activeClubLangCodes.length),
+                total: formatAdminNumber(adminLanguage, ADMIN_CATALOG_LANGUAGES.length),
+                primary: adminT(
+                  adminLanguage,
+                  `settings.lang.name.${primaryClubLangCode}`,
+                  undefined,
+                  primaryClubLangItem.nativeName
+                ),
+              })}
             </div>
 
-            <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] border-t border-b border-slate-200/80 dark:border-[#1A314D]">
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
               {ADMIN_CATALOG_LANGUAGES.map((langItem) => {
                 const isEnabled = activeClubLangCodes.includes(langItem.code);
                 const isPrimary = primaryClubLangCode === langItem.code;
@@ -1247,97 +1540,71 @@ export const AdminSettings: React.FC = () => {
                 );
 
                 return (
-                  <div
+                  <SettingsRow
                     key={langItem.code}
-                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="pt-0.5 shrink-0">
-                        <OfficialFlag code={langItem.code} className="w-6 h-4" />
-                      </div>
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                            {langItem.nativeName}
+                    icon={<OfficialFlag code={langItem.code} className="w-6 h-4 rounded-[3px] shadow-2xs" />}
+                    title={
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span>{langItem.nativeName}</span>
+                        {localizedName !== langItem.nativeName && (
+                          <span className="text-xs font-normal text-[#64748B] dark:text-slate-400">
+                            ({localizedName})
                           </span>
-                          {localizedName !== langItem.nativeName && (
-                            <span className="text-xs text-[#64748B] dark:text-slate-400">
-                              ({localizedName})
-                            </span>
-                          )}
-                          <span className="font-mono text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">
-                            {langItem.code}
-                          </span>
-                          {isPrimary ? (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
-                              {adminT(adminLanguage, 'settings.lang.primaryBadge')}
-                            </span>
-                          ) : isEnabled ? (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
-                              {adminT(adminLanguage, 'settings.lang.activeBadge')}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-[#64748B] dark:bg-[#071220] dark:text-slate-400">
-                              {adminT(adminLanguage, 'settings.lang.inactiveBadge')}
-                            </span>
-                          )}
-                        </div>
-                        {!langItem.translated && (
-                          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                            {adminT(adminLanguage, 'settings.lang.pendingBadge')}
-                          </p>
                         )}
-                        {isPrimary && (
-                          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                            {adminT(adminLanguage, 'settings.lang.primaryProtected')}
-                          </p>
+                        <span className="font-mono text-[10px] font-semibold uppercase text-[#64748B] dark:text-slate-400">
+                          {langItem.code}
+                        </span>
+                        {isPrimary ? (
+                          <SettingsStatusBadge tone="primary">
+                            {adminT(adminLanguage, 'settings.lang.primaryBadge')}
+                          </SettingsStatusBadge>
+                        ) : isEnabled ? (
+                          <SettingsStatusBadge tone="active">
+                            {adminT(adminLanguage, 'settings.lang.activeBadge')}
+                          </SettingsStatusBadge>
+                        ) : (
+                          <SettingsStatusBadge tone="neutral">
+                            {adminT(adminLanguage, 'settings.lang.inactiveBadge')}
+                          </SettingsStatusBadge>
                         )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 pl-9 sm:pl-0">
-                      {isEnabled && !isPrimary && (
-                        <button
-                          type="button"
-                          onClick={() => handleSetPrimaryClubLanguage(langItem.code)}
-                          className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-                        >
-                          <Star className="w-3.5 h-3.5" />
-                          <span>{adminT(adminLanguage, 'settings.lang.setPrimary')}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isEnabled}
-                        aria-label={`${isEnabled ? adminT(adminLanguage, 'settings.lang.deactivate') : adminT(adminLanguage, 'settings.lang.activate')} ${langItem.nativeName}`}
-                        disabled={isPrimary}
-                        onClick={() => handleToggleClubLanguage(langItem.code)}
-                        className={`w-10 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
-                          isPrimary ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-                        } ${
-                          isEnabled
-                            ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
-                            : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
-                        }`}
-                      >
-                        <span
-                          className={`block w-4.5 h-4.5 rounded-full transition-transform ${
-                            isEnabled
-                              ? 'translate-x-4 bg-[#B7F229]'
-                              : 'translate-x-0 bg-white dark:bg-[#64748B]'
-                          }`}
+                      </span>
+                    }
+                    description={
+                      isPrimary
+                        ? adminT(adminLanguage, 'settings.lang.primaryProtected')
+                        : !langItem.translated
+                        ? adminT(adminLanguage, 'settings.lang.pendingBadge')
+                        : undefined
+                    }
+                    control={
+                      <div className="flex items-center gap-2">
+                        {isEnabled && !isPrimary && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimaryClubLanguage(langItem.code)}
+                            title={adminT(adminLanguage, 'settings.lang.setPrimary')}
+                            aria-label={`${adminT(adminLanguage, 'settings.lang.setPrimary')}: ${langItem.nativeName}`}
+                            className="min-h-[34px] px-2.5 sm:px-3 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[11px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                          >
+                            <Star className="w-3.5 h-3.5 shrink-0" />
+                            <span className="hidden sm:inline">{adminT(adminLanguage, 'settings.lang.setPrimary')}</span>
+                          </button>
+                        )}
+                        <SettingsSwitch
+                          checked={isEnabled}
+                          disabled={isPrimary}
+                          ariaLabel={`${isEnabled ? adminT(adminLanguage, 'settings.lang.deactivate') : adminT(adminLanguage, 'settings.lang.activate')} ${langItem.nativeName}`}
+                          onChange={() => handleToggleClubLanguage(langItem.code)}
                         />
-                      </button>
-                    </div>
-                  </div>
+                      </div>
+                    }
+                  />
                 );
               })}
             </div>
 
             {ADMIN_CATALOG_LANGUAGES.some((l) => !l.translated) && (
-              <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
+              <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed pt-1">
                 {adminT(adminLanguage, 'settings.lang.pendingNote')}
               </p>
             )}
@@ -1349,103 +1616,113 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA 2: SEDES Y HERENCIA DE CONFIGURACIÓN
           ===================================================================== */}
       {activeSection === 'venues' && (
-        <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] space-y-8">
-          <section className="pb-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.venues.title', { count: activeVenuesList.length })}
-                </h2>
-                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                  {adminT(adminLanguage, 'settings.venues.subtitle')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleOpenNewVenue}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0 self-start sm:self-auto"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>{adminT(adminLanguage, 'settings.venues.add')}</span>
-              </button>
-            </div>
+        <div className="space-y-4">
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<MapPin className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.venues.title', { count: activeVenuesList.length })}
+              description={adminT(adminLanguage, 'settings.venues.subtitle')}
+              action={
+                <button
+                  type="button"
+                  onClick={handleOpenNewVenue}
+                  className={SETTINGS_BTN_PRIMARY}
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  <span className="hidden sm:inline">{adminT(adminLanguage, 'settings.venues.add')}</span>
+                  <span className="sm:hidden">Añadir</span>
+                </button>
+              }
+            />
 
-            <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] border-t border-b border-slate-200/80 dark:border-[#1A314D]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {activeVenuesList.map((v) => {
                 const eff = getEffectiveVenueSettings(v.id);
                 const isSelectedForConfig = configVenue?.id === v.id;
                 return (
                   <div
                     key={v.id}
-                    className={`py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 transition ${
-                      isSelectedForConfig ? 'bg-[#F5F7F8]/80 dark:bg-[#0E2239]/55 px-3 -mx-3 rounded-2xl' : ''
+                    className={`rounded-[16px] border p-4 flex flex-col justify-between gap-4 transition ${
+                      isSelectedForConfig
+                        ? 'border-[#0B1A2D] bg-[#0B1A2D]/[0.025] dark:border-[#B7F229]/65 dark:bg-[#071220]'
+                        : 'border-[#E5E7EB] dark:border-[#1A314D] bg-[#F8FAFC]/60 dark:bg-[#071220]/50'
                     }`}
                   >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                          {localizeVenueName(v.shortName || v.name, adminLanguage)}
-                        </span>
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <SettingsIconBox tone={isSelectedForConfig ? 'navy' : 'default'}>
+                            <Building2 className="w-4 h-4" />
+                          </SettingsIconBox>
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
+                              {localizeVenueName(v.shortName || v.name, adminLanguage)}
+                            </h3>
+                            <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
+                              {v.city} · {v.address}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {v.isMain && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
+                          <SettingsStatusBadge tone="primary">
                             {adminT(adminLanguage, 'common.primary')}
-                          </span>
+                          </SettingsStatusBadge>
                         )}
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            eff.isInherited
-                              ? 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
-                              : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                          }`}
-                        >
+                        {isSelectedForConfig && (
+                          <SettingsStatusBadge tone="custom">Actual</SettingsStatusBadge>
+                        )}
+                        <SettingsStatusBadge tone={eff.isInherited ? 'neutral' : 'active'}>
                           {eff.isInherited
                             ? adminT(adminLanguage, 'settings.venues.inherited')
                             : adminT(adminLanguage, 'settings.venues.custom')}
-                        </span>
+                        </SettingsStatusBadge>
                       </div>
-                      <p className="text-xs text-[#64748B] dark:text-slate-400">
-                        {v.city} · {v.address} ·{' '}
-                        <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">
-                          {adminT(adminLanguage, 'settings.venues.courtsDetail', {
-                            total: formatAdminNumber(adminLanguage, v.courtsCount),
-                            indoor: formatAdminNumber(adminLanguage, v.indoorCourts),
-                            outdoor: formatAdminNumber(adminLanguage, v.outdoorCourts),
-                          })}
-                        </span>
+
+                      <p className="text-xs font-medium text-[#64748B] dark:text-slate-300 tabular-nums">
+                        {adminT(adminLanguage, 'settings.venues.courtsDetail', {
+                          total: formatAdminNumber(adminLanguage, v.courtsCount),
+                          indoor: formatAdminNumber(adminLanguage, v.indoorCourts),
+                          outdoor: formatAdminNumber(adminLanguage, v.outdoorCourts),
+                        })}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditVenue(v)}
-                        className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>{adminT(adminLanguage, 'common.edit')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedConfigVenueId(v.id)}
-                        className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
-                          isSelectedForConfig
-                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                            : 'border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200'
-                        }`}
-                      >
-                        <SlidersHorizontal className="w-3.5 h-3.5" />
-                        <span>{adminT(adminLanguage, 'common.configure')}</span>
-                      </button>
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedConfigVenueId(v.id)}
+                          className={`min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap ${
+                            isSelectedForConfig
+                              ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229] dark:border dark:border-[#B7F229]/45'
+                              : 'border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45]'
+                          }`}
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5" />
+                          <span>{adminT(adminLanguage, 'common.configure')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditVenue(v)}
+                          className={SETTINGS_BTN_SECONDARY}
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>{adminT(adminLanguage, 'common.edit')}</span>
+                        </button>
+                      </div>
 
                       {!v.isMain && (
                         <button
                           type="button"
                           onClick={() => setVenueToArchive(v)}
-                          className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
+                          aria-label={`${adminT(adminLanguage, 'common.archive')} ${v.shortName || v.name}`}
+                          title={adminT(adminLanguage, 'common.archive')}
+                          className={SETTINGS_ICON_BTN_DANGER}
                         >
                           <Archive className="w-3.5 h-3.5" />
-                          <span>{adminT(adminLanguage, 'common.archive')}</span>
                         </button>
                       )}
                     </div>
@@ -1453,287 +1730,249 @@ export const AdminSettings: React.FC = () => {
                 );
               })}
             </div>
+          </section>
 
-            {archivedVenuesList.length > 0 && (
-              <div className="pt-3 space-y-2.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  {adminT(adminLanguage, 'settings.venues.archivedTitle', { count: archivedVenuesList.length })}
-                </h3>
-                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-                  {archivedVenuesList.map((v) => (
-                    <div
-                      key={v.id}
-                      className="py-3 flex items-center justify-between gap-3 text-xs opacity-80"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-bold text-[#0B1A2D] dark:text-white">
-                          {localizeVenueName(v.shortName || v.name, adminLanguage)}
-                        </span>
-                        <span className="text-[#64748B] dark:text-slate-400 ml-2">{v.city}</span>
-                      </div>
+          {archivedVenuesList.length > 0 && (
+            <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-3`}>
+              <SettingsCardHeader
+                icon={<Archive className="w-4 h-4" />}
+                title={adminT(adminLanguage, 'settings.venues.archivedTitle', { count: archivedVenuesList.length })}
+              />
+              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
+                {archivedVenuesList.map((v) => (
+                  <SettingsRow
+                    key={v.id}
+                    title={localizeVenueName(v.shortName || v.name, adminLanguage)}
+                    description={v.city}
+                    control={
                       <button
                         type="button"
                         onClick={() => restoreVenue(v.id)}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 cursor-pointer"
+                        className={SETTINGS_BTN_SECONDARY}
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>{adminT(adminLanguage, 'common.restore')}</span>
                       </button>
-                    </div>
-                  ))}
-                </div>
+                    }
+                  />
+                ))}
               </div>
-            )}
-          </section>
+            </section>
+          )}
 
           {/* Herencia club vs sede seleccionada */}
           {configVenue && effectiveConfigVenue && (
-            <section className="pt-4 pb-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                      {adminT(adminLanguage, 'settings.venues.inheritanceTitle', { name: configVenue.shortName || configVenue.name })}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                    {venueOverrideDraft.inheritClubSettings
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateVenueSettingsOverride(configVenue.id, {
+                  ...venueOverrideDraft,
+                  inheritClubSettings: venueOverrideDraft.inheritClubSettings,
+                });
+              }}
+              className="space-y-4"
+            >
+              <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+                <SettingsCardHeader
+                  icon={<SlidersHorizontal className="w-4 h-4" />}
+                  title={adminT(adminLanguage, 'settings.venues.inheritanceTitle', { name: configVenue.shortName || configVenue.name })}
+                  description={
+                    venueOverrideDraft.inheritClubSettings
                       ? adminT(adminLanguage, 'settings.venues.inheritanceDescOn')
-                      : adminT(adminLanguage, 'settings.venues.inheritanceDescOff')}
-                  </p>
+                      : adminT(adminLanguage, 'settings.venues.inheritanceDescOff')
+                  }
+                  action={
+                    !venueOverrideDraft.inheritClubSettings ? (
+                      <button
+                        type="button"
+                        onClick={() => resetVenueSettingsOverride(configVenue.id)}
+                        className={SETTINGS_BTN_SECONDARY}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{adminT(adminLanguage, 'settings.venues.resetInheritance')}</span>
+                      </button>
+                    ) : undefined
+                  }
+                />
+
+                <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <SettingsRadioCard
+                    selected={Boolean(venueOverrideDraft.inheritClubSettings)}
+                    onSelect={() => {
+                      setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: true }));
+                      updateVenueSettingsOverride(configVenue.id, { inheritClubSettings: true });
+                    }}
+                    title={adminT(adminLanguage, 'settings.venues.inherited')}
+                    description={adminT(adminLanguage, 'settings.venues.inheritRuleDesc', {
+                      days: currentTenant.settings?.bookingAdvanceDays ?? 14,
+                      hours: currentTenant.settings?.cancellationWindowHours ?? 12,
+                    })}
+                  />
+                  <SettingsRadioCard
+                    selected={!venueOverrideDraft.inheritClubSettings}
+                    onSelect={() =>
+                      setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: false }))
+                    }
+                    title={adminT(adminLanguage, 'settings.venues.custom')}
+                    description={adminT(adminLanguage, 'settings.venues.customRuleDesc', { name: configVenue.shortName })}
+                  />
                 </div>
 
                 {!venueOverrideDraft.inheritClubSettings && (
-                  <button
-                    type="button"
-                    onClick={() => resetVenueSettingsOverride(configVenue.id)}
-                    className="min-h-[40px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{adminT(adminLanguage, 'settings.venues.resetInheritance')}</span>
-                  </button>
+                  <div className="space-y-4 pt-4 border-t border-slate-200/70 dark:border-[#1A314D]">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                      <div>
+                        <label className={LABEL_CLASS}>{tt('set.venues.advanceDays')}</label>
+                        <SettingsUnitInput
+                          unit="días"
+                          type="number"
+                          min={1}
+                          max={90}
+                          value={venueOverrideDraft.bookingAdvanceDays ?? 14}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({
+                              ...prev,
+                              bookingAdvanceDays: parseInt(e.target.value, 10) || 14,
+                            }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>{tt('set.venues.cancelHours')}</label>
+                        <SettingsUnitInput
+                          unit="h"
+                          type="number"
+                          min={0}
+                          max={72}
+                          value={venueOverrideDraft.cancellationWindowHours ?? 12}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({
+                              ...prev,
+                              cancellationWindowHours: parseInt(e.target.value, 10) || 12,
+                            }))
+                          }
+                        />
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <label className={LABEL_CLASS}>{tt('set.venues.paymentOpt')}</label>
+                        <select
+                          value={venueOverrideDraft.globalPaymentOption || 'both'}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({
+                              ...prev,
+                              globalPaymentOption: e.target.value as VenueSettingsOverride['globalPaymentOption'],
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        >
+                          <option value="both">{tt('set.venues.payBoth')}</option>
+                          <option value="online_only">{tt('set.venues.payOnline')}</option>
+                          <option value="counter_only">{tt('set.venues.payCounter')}</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className={LABEL_CLASS}>{tt('set.venues.phone')}</label>
+                        <input
+                          type="tel"
+                          value={venueOverrideDraft.contactPhone || ''}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({ ...prev, contactPhone: e.target.value }))
+                          }
+                          className={`${INPUT_CLASS} tabular-nums`}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>{tt('set.venues.email')}</label>
+                        <input
+                          type="email"
+                          value={venueOverrideDraft.contactEmail || ''}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({ ...prev, contactEmail: e.target.value }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
+                      <SettingsRow
+                        title={tt('set.venues.splitPay')}
+                        control={
+                          <SettingsSwitch
+                            checked={venueOverrideDraft.splitPaymentAllowed ?? true}
+                            ariaLabel={tt('set.venues.splitPay')}
+                            onChange={() =>
+                              setVenueOverrideDraft((prev) => ({
+                                ...prev,
+                                splitPaymentAllowed: !(prev.splitPaymentAllowed ?? true),
+                              }))
+                            }
+                          />
+                        }
+                      />
+                      <SettingsRow
+                        title={tt('set.venues.openMatches')}
+                        control={
+                          <SettingsSwitch
+                            checked={venueOverrideDraft.playerMatchCreationAllowed ?? true}
+                            ariaLabel={tt('set.venues.openMatches')}
+                            onChange={() =>
+                              setVenueOverrideDraft((prev) => ({
+                                ...prev,
+                                playerMatchCreationAllowed: !(prev.playerMatchCreationAllowed ?? true),
+                              }))
+                            }
+                          />
+                        }
+                      />
+                    </div>
+                  </div>
                 )}
-              </div>
-
-              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: true }));
-                    updateVenueSettingsOverride(configVenue.id, { inheritClubSettings: true });
-                  }}
-                  className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      {adminT(adminLanguage, 'settings.venues.inherited')}
-                    </div>
-                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
-                      {adminT(adminLanguage, 'settings.venues.inheritRuleDesc', {
-                        days: currentTenant.settings?.bookingAdvanceDays ?? 14,
-                        hours: currentTenant.settings?.cancellationWindowHours ?? 12,
-                      })}
-                    </p>
-                  </div>
-                  <span
-                    className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
-                      venueOverrideDraft.inheritClubSettings
-                        ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'border-slate-300 dark:border-slate-600'
-                    }`}
-                  >
-                    {venueOverrideDraft.inheritClubSettings && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: false }))
-                  }
-                  className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      {adminT(adminLanguage, 'settings.venues.custom')}
-                    </div>
-                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
-                      {adminT(adminLanguage, 'settings.venues.customRuleDesc', { name: configVenue.shortName })}
-                    </p>
-                  </div>
-                  <span
-                    className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
-                      !venueOverrideDraft.inheritClubSettings
-                        ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'border-slate-300 dark:border-slate-600'
-                    }`}
-                  >
-                    {!venueOverrideDraft.inheritClubSettings && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </span>
-                </button>
-              </div>
+              </section>
 
               {!venueOverrideDraft.inheritClubSettings && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    updateVenueSettingsOverride(configVenue.id, {
-                      ...venueOverrideDraft,
-                      inheritClubSettings: false,
-                    });
-                  }}
-                  className="space-y-5 pt-2"
-                >
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-4">
-                    <div>
-                      <label className={LABEL_CLASS}>{tt('set.venues.advanceDays')}</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={90}
-                        value={venueOverrideDraft.bookingAdvanceDays ?? 14}
-                        onChange={(e) =>
-                          setVenueOverrideDraft((prev) => ({
-                            ...prev,
-                            bookingAdvanceDays: parseInt(e.target.value, 10) || 14,
-                          }))
-                        }
-                        className={`${INPUT_CLASS} tabular-nums`}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>{tt('set.venues.cancelHours')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={72}
-                        value={venueOverrideDraft.cancellationWindowHours ?? 12}
-                        onChange={(e) =>
-                          setVenueOverrideDraft((prev) => ({
-                            ...prev,
-                            cancellationWindowHours: parseInt(e.target.value, 10) || 12,
-                          }))
-                        }
-                        className={`${INPUT_CLASS} tabular-nums`}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>{tt('set.venues.paymentOpt')}</label>
-                      <select
-                        value={venueOverrideDraft.globalPaymentOption || 'both'}
-                        onChange={(e) =>
-                          setVenueOverrideDraft((prev) => ({
-                            ...prev,
-                            globalPaymentOption: e.target.value as VenueSettingsOverride['globalPaymentOption'],
-                          }))
-                        }
-                        className={INPUT_CLASS}
-                      >
-                        <option value="both">{tt('set.venues.payBoth')}</option>
-                        <option value="online_only">{tt('set.venues.payOnline')}</option>
-                        <option value="counter_only">{tt('set.venues.payCounter')}</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>{tt('set.venues.phone')}</label>
-                      <input
-                        type="tel"
-                        value={venueOverrideDraft.contactPhone || ''}
-                        onChange={(e) =>
-                          setVenueOverrideDraft((prev) => ({ ...prev, contactPhone: e.target.value }))
-                        }
-                        className={`${INPUT_CLASS} tabular-nums`}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>{tt('set.venues.email')}</label>
-                      <input
-                        type="email"
-                        value={venueOverrideDraft.contactEmail || ''}
-                        onChange={(e) =>
-                          setVenueOverrideDraft((prev) => ({ ...prev, contactEmail: e.target.value }))
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div className="flex flex-col justify-end gap-2">
-                      <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-                        <AdminCheckbox
-                          size="sm"
-                          checked={venueOverrideDraft.splitPaymentAllowed ?? true}
-                          onChange={(e) =>
-                            setVenueOverrideDraft((prev) => ({
-                              ...prev,
-                              splitPaymentAllowed: e.target.checked,
-                            }))
-                          }
-                        />
-                        <span>{tt('set.venues.splitPay')}</span>
-                      </label>
-                      <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-                        <AdminCheckbox
-                          size="sm"
-                          checked={venueOverrideDraft.playerMatchCreationAllowed ?? true}
-                          onChange={(e) =>
-                            setVenueOverrideDraft((prev) => ({
-                              ...prev,
-                              playerMatchCreationAllowed: e.target.checked,
-                            }))
-                          }
-                        />
-                        <span>{tt('set.venues.openMatches')}</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Save className="w-4 h-4" />
-                      <span>{adminT(adminLanguage, 'settings.venues.saveBtn')}</span>
-                    </button>
-                  </div>
-                </form>
+                <SettingsSaveBar
+                  dirty={isVenueOverrideDirty}
+                  label={adminT(adminLanguage, 'settings.venues.saveBtn')}
+                  onDiscard={handleDiscardVenueOverride}
+                />
               )}
-            </section>
+            </form>
           )}
         </div>
       )}
 
       {/* =====================================================================
-          PESTAÑA 1: GENERAL (LECTURA POR DEFECTO CON EDITAR POR SECCIÓN)
+          PESTAÑA 1: GENERAL (TARJETAS GLOBALES CON EDITAR POR SECCIÓN)
           ===================================================================== */}
       {activeSection === 'general' && (
-        <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
+        <div className="space-y-4">
           {/* Sección 1: Datos Generales y Fiscales del Club */}
-          <section className="pb-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.general.identityTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {adminT(adminLanguage, 'settings.general.identityDesc')}
-                </p>
-              </div>
-              {editingGeneralSection !== 'identity' && (
-                <button
-                  type="button"
-                  onClick={() => openGeneralEdit('identity')}
-                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>{adminT(adminLanguage, 'common.edit')}</span>
-                </button>
-              )}
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<Building2 className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.general.identityTitle')}
+              description={adminT(adminLanguage, 'settings.general.identityDesc')}
+              action={
+                editingGeneralSection !== 'identity' ? (
+                  <button
+                    type="button"
+                    onClick={() => openGeneralEdit('identity')}
+                    className={SETTINGS_BTN_SECONDARY}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{adminT(adminLanguage, 'common.edit')}</span>
+                  </button>
+                ) : undefined
+              }
+            />
 
             {editingGeneralSection === 'identity' ? (
-              <form onSubmit={handleSaveIdentitySection} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <form onSubmit={handleSaveIdentitySection} className="space-y-5 pt-4 border-t border-slate-200/70 dark:border-[#1A314D]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="club-name" className={LABEL_CLASS}>
                       {adminT(adminLanguage, 'settings.general.clubName')}
@@ -1797,6 +2036,21 @@ export const AdminSettings: React.FC = () => {
                     />
                   </div>
 
+                  <div>
+                    <label htmlFor="club-phone" className={LABEL_CLASS}>
+                      {adminT(adminLanguage, 'settings.general.phone')}
+                    </label>
+                    <input
+                      id="club-phone"
+                      type="tel"
+                      value={identityDraft.contactPhone}
+                      onChange={(e) =>
+                        setIdentityDraft((prev) => ({ ...prev, contactPhone: e.target.value }))
+                      }
+                      className={`${INPUT_CLASS} tabular-nums`}
+                    />
+                  </div>
+
                   <div className="sm:col-span-2">
                     <label htmlFor="club-address" className={LABEL_CLASS}>
                       {adminT(adminLanguage, 'settings.general.address')}
@@ -1813,22 +2067,7 @@ export const AdminSettings: React.FC = () => {
                     />
                   </div>
 
-                  <div>
-                    <label htmlFor="club-phone" className={LABEL_CLASS}>
-                      {adminT(adminLanguage, 'settings.general.phone')}
-                    </label>
-                    <input
-                      id="club-phone"
-                      type="tel"
-                      value={identityDraft.contactPhone}
-                      onChange={(e) =>
-                        setIdentityDraft((prev) => ({ ...prev, contactPhone: e.target.value }))
-                      }
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-
-                  <div>
+                  <div className="sm:col-span-2">
                     <label htmlFor="club-email" className={LABEL_CLASS}>
                       {adminT(adminLanguage, 'settings.general.email')}
                     </label>
@@ -1893,17 +2132,18 @@ export const AdminSettings: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
                   <button
                     type="button"
                     onClick={cancelGeneralEdit}
-                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
+                    className={SETTINGS_BTN_SECONDARY}
                   >
                     {adminT(adminLanguage, 'common.cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
+                    disabled={!isIdentityDirty}
+                    className={SETTINGS_BTN_PRIMARY}
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{adminT(adminLanguage, 'common.save')}</span>
@@ -1911,7 +2151,7 @@ export const AdminSettings: React.FC = () => {
                 </div>
               </form>
             ) : (
-              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 divide-y divide-slate-200/70 dark:divide-[#1A314D] sm:divide-y-0 border-t border-slate-200/70 dark:border-[#1A314D] pt-1 text-xs">
                 {[
                   { label: adminT(adminLanguage, 'settings.general.clubName'), value: clubName },
                   { label: adminT(adminLanguage, 'settings.general.country'), value: adminT(adminLanguage, `settings.country.${country || 'España'}`, undefined, country || 'España') },
@@ -1922,8 +2162,8 @@ export const AdminSettings: React.FC = () => {
                     value: taxId || '—',
                     mono: true,
                   },
-                  { label: adminT(adminLanguage, 'settings.general.address'), value: address || adminT(adminLanguage, 'common.unspecified') },
                   { label: adminT(adminLanguage, 'settings.general.phone'), value: contactPhone || adminT(adminLanguage, 'common.unspecified'), tabular: true },
+                  { label: adminT(adminLanguage, 'settings.general.address'), value: address || adminT(adminLanguage, 'common.unspecified') },
                   { label: adminT(adminLanguage, 'settings.general.email'), value: contactEmail || adminT(adminLanguage, 'common.unspecified') },
                   { label: adminT(adminLanguage, 'settings.general.currency'), value: adminT(adminLanguage, `settings.currency.${currency}`, undefined, CURRENCY_LABELS[currency] || currency) },
                   {
@@ -1951,11 +2191,11 @@ export const AdminSettings: React.FC = () => {
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6"
+                    className="py-2.5 sm:py-3 sm:border-b sm:border-slate-200/70 sm:dark:border-[#1A314D] flex items-center justify-between gap-4"
                   >
-                    <dt className="text-slate-500 dark:text-slate-400 shrink-0">{row.label}</dt>
+                    <dt className="text-[#64748B] dark:text-slate-400 shrink-0">{row.label}</dt>
                     <dd
-                      className={`font-semibold text-[#0B1A2D] dark:text-white sm:text-right break-words ${
+                      className={`font-semibold text-[#0B1A2D] dark:text-white text-right break-words min-w-0 ${
                         row.mono ? 'tabular-nums uppercase' : row.tabular ? 'tabular-nums' : ''
                       }`}
                     >
@@ -1967,78 +2207,47 @@ export const AdminSettings: React.FC = () => {
             )}
           </section>
 
-          {/* Sección 2: Modo Visual */}
-          <section className="py-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.general.appearanceTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {adminT(adminLanguage, 'settings.general.appearanceDesc')}
-                </p>
-              </div>
-              {editingGeneralSection !== 'appearance' && (
-                <button
-                  type="button"
-                  onClick={() => openGeneralEdit('appearance')}
-                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>{adminT(adminLanguage, 'common.edit')}</span>
-                </button>
-              )}
-            </div>
-
-            {editingGeneralSection === 'appearance' ? (
-              <form onSubmit={handleSaveAppearanceSection} className="space-y-5">
-                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-                  {localizedAppearanceOptions.map(({ id, label, desc, Icon }) => {
-                    const selected = appearanceDraft === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setAppearanceDraft(id)}
-                        className="w-full py-3.5 text-left flex items-center justify-between gap-3 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Icon
-                            className={`w-4 h-4 shrink-0 ${
-                              selected ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-slate-400'
-                            }`}
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{label}</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">{desc}</div>
-                          </div>
-                        </div>
-                        <span
-                          className={`w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
-                            selected
-                              ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                              : 'border-slate-300 dark:border-slate-600'
-                          }`}
-                        >
-                          {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap justify-end gap-2">
+          {/* Sección 2: Apariencia */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<Palette className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.general.appearanceTitle')}
+              description={adminT(adminLanguage, 'settings.general.appearanceDesc')}
+              action={
+                editingGeneralSection !== 'appearance' ? (
                   <button
                     type="button"
-                    onClick={cancelGeneralEdit}
-                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
+                    onClick={() => openGeneralEdit('appearance')}
+                    className={SETTINGS_BTN_SECONDARY}
                   >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{adminT(adminLanguage, 'common.edit')}</span>
+                  </button>
+                ) : undefined
+              }
+            />
+
+            {editingGeneralSection === 'appearance' ? (
+              <form onSubmit={handleSaveAppearanceSection} className="space-y-4 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
+                <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {localizedAppearanceOptions.map(({ id, label, desc, Icon }) => (
+                    <SettingsRadioCard
+                      key={id}
+                      selected={appearanceDraft === id}
+                      onSelect={() => setAppearanceDraft(id)}
+                      title={label}
+                      description={desc}
+                      trailing={
+                        <Icon className="w-4 h-4 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                      }
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
+                  <button type="button" onClick={cancelGeneralEdit} className={SETTINGS_BTN_SECONDARY}>
                     {adminT(adminLanguage, 'common.cancel')}
                   </button>
-                  <button
-                    type="submit"
-                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
-                  >
+                  <button type="submit" disabled={!isAppearanceDirty} className={SETTINGS_BTN_PRIMARY}>
                     <Save className="w-3.5 h-3.5" />
                     <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
@@ -2050,54 +2259,54 @@ export const AdminSettings: React.FC = () => {
                   localizedAppearanceOptions.find((opt) => opt.id === theme) || localizedAppearanceOptions[0];
                 const ActiveIcon = activeOpt.Icon;
                 return (
-                  <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
-                    <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6">
-                      <dt className="text-slate-500 dark:text-slate-400">{adminT(adminLanguage, 'settings.general.activeTheme')}</dt>
-                      <dd className="font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-2">
-                        <ActiveIcon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                        <span>
-                          {activeOpt.label} {'·'} {activeOpt.desc}
-                        </span>
-                      </dd>
-                    </div>
-                  </dl>
+                  <div className="border-t border-slate-200/70 dark:border-[#1A314D] pt-1">
+                    <SettingsRow
+                      title={adminT(adminLanguage, 'settings.general.activeTheme')}
+                      description={activeOpt.desc}
+                      control={
+                        <SettingsStatusBadge tone="primary">
+                          <ActiveIcon className="w-3 h-3" />
+                          <span>{activeOpt.label}</span>
+                        </SettingsStatusBadge>
+                      }
+                      className="pb-0"
+                    />
+                  </div>
                 );
               })()
             )}
           </section>
 
           {/* Sección 3: Políticas de Reserva */}
-          <section className="py-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.general.policiesTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {adminT(adminLanguage, 'settings.general.policiesDesc')}
-                </p>
-              </div>
-              {editingGeneralSection !== 'policies' && (
-                <button
-                  type="button"
-                  onClick={() => openGeneralEdit('policies')}
-                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>{adminT(adminLanguage, 'common.edit')}</span>
-                </button>
-              )}
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<ShieldCheck className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.general.policiesTitle')}
+              description={adminT(adminLanguage, 'settings.general.policiesDesc')}
+              action={
+                editingGeneralSection !== 'policies' ? (
+                  <button
+                    type="button"
+                    onClick={() => openGeneralEdit('policies')}
+                    className={SETTINGS_BTN_SECONDARY}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{adminT(adminLanguage, 'common.edit')}</span>
+                  </button>
+                ) : undefined
+              }
+            />
 
             {editingGeneralSection === 'policies' ? (
-              <form onSubmit={handleSavePoliciesSection} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
+              <form onSubmit={handleSavePoliciesSection} className="space-y-4 pt-4 border-t border-slate-200/70 dark:border-[#1A314D]">
+                <div className="grid grid-cols-2 gap-3.5">
                   <div>
                     <label htmlFor="advance-days" className={LABEL_CLASS}>
                       {tt('set.gen.advanceDays')}
                     </label>
-                    <input
+                    <SettingsUnitInput
                       id="advance-days"
+                      unit="días"
                       type="number"
                       min={1}
                       max={90}
@@ -2108,7 +2317,6 @@ export const AdminSettings: React.FC = () => {
                           bookingAdvanceDays: parseInt(e.target.value, 10) || 7,
                         }))
                       }
-                      className={`${INPUT_CLASS} tabular-nums`}
                     />
                     <p className={SUBTEXT_CLASS}>{tt('set.gen.advanceDaysSub')}</p>
                   </div>
@@ -2117,8 +2325,9 @@ export const AdminSettings: React.FC = () => {
                     <label htmlFor="cancel-hours" className={LABEL_CLASS}>
                       {tt('set.gen.cancelHours')}
                     </label>
-                    <input
+                    <SettingsUnitInput
                       id="cancel-hours"
+                      unit="h"
                       type="number"
                       min={0}
                       max={72}
@@ -2129,109 +2338,87 @@ export const AdminSettings: React.FC = () => {
                           cancellationHours: parseInt(e.target.value, 10) || 12,
                         }))
                       }
-                      className={`${INPUT_CLASS} tabular-nums`}
                     />
                     <p className={SUBTEXT_CLASS}>{tt('set.gen.cancelHoursSub')}</p>
                   </div>
+                </div>
 
-                  <div>
-                    <span className={LABEL_CLASS}>{tt('set.gen.splitPayment')}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPoliciesDraft((prev) => ({
-                          ...prev,
-                          splitPayment: !prev.splitPayment,
-                        }))
-                      }
-                      className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] border text-xs font-bold transition text-left flex items-center justify-between cursor-pointer ${
-                        policiesDraft.splitPayment
-                          ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white'
-                          : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      <span>
-                        {policiesDraft.splitPayment
-                          ? tt('set.gen.splitOn')
-                          : tt('set.gen.splitOff')}
-                      </span>
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          policiesDraft.splitPayment
-                            ? 'bg-[#B7F229] ring-2 ring-[#0B1A2D]/20'
-                            : 'bg-slate-300 dark:bg-slate-700'
-                        }`}
+                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
+                  <SettingsRow
+                    title={tt('set.gen.splitPayment')}
+                    description={adminT(adminLanguage, 'settings.general.splitPaymentSub')}
+                    control={
+                      <SettingsSwitch
+                        checked={policiesDraft.splitPayment}
+                        ariaLabel={tt('set.gen.splitPayment')}
+                        onChange={() =>
+                          setPoliciesDraft((prev) => ({
+                            ...prev,
+                            splitPayment: !prev.splitPayment,
+                          }))
+                        }
                       />
-                    </button>
-                    <p className={SUBTEXT_CLASS}>{adminT(adminLanguage, 'settings.general.splitPaymentSub')}</p>
-                  </div>
-                </div>
+                    }
+                  />
 
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200/70 dark:border-[#1A314D]">
-                  <div>
-                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                      {adminT(adminLanguage, 'settings.general.durations')}
+                  <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[13px] font-semibold text-[#0B1A2D] dark:text-white">
+                        {adminT(adminLanguage, 'settings.general.durations')}
+                      </div>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                        {adminT(adminLanguage, 'settings.general.durationsDesc')}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {adminT(adminLanguage, 'settings.general.durationsDesc')}
-                    </p>
-                  </div>
-
-                  <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] self-start sm:self-auto shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPoliciesDraft((prev) => ({
-                          ...prev,
-                          allowPlayerCustomDurations: false,
-                        }))
-                      }
-                      className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                        !policiesDraft.allowPlayerCustomDurations
-                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                      }`}
-                    >
-                      {adminT(adminLanguage, 'settings.general.duration90')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPoliciesDraft((prev) => ({
-                          ...prev,
-                          allowPlayerCustomDurations: true,
-                        }))
-                      }
-                      className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                        policiesDraft.allowPlayerCustomDurations
-                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                      }`}
-                    >
-                      {adminT(adminLanguage, 'settings.general.durationAll')}
-                    </button>
+                    <div className="inline-flex p-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] self-start sm:self-auto shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPoliciesDraft((prev) => ({
+                            ...prev,
+                            allowPlayerCustomDurations: false,
+                          }))
+                        }
+                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                          !policiesDraft.allowPlayerCustomDurations
+                            ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229]'
+                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                        }`}
+                      >
+                        {adminT(adminLanguage, 'settings.general.duration90')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPoliciesDraft((prev) => ({
+                            ...prev,
+                            allowPlayerCustomDurations: true,
+                          }))
+                        }
+                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                          policiesDraft.allowPlayerCustomDurations
+                            ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229]'
+                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                        }`}
+                      >
+                        {adminT(adminLanguage, 'settings.general.durationAll')}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={cancelGeneralEdit}
-                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
-                  >
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
+                  <button type="button" onClick={cancelGeneralEdit} className={SETTINGS_BTN_SECONDARY}>
                     {adminT(adminLanguage, 'common.cancel')}
                   </button>
-                  <button
-                    type="submit"
-                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
-                  >
+                  <button type="submit" disabled={!isPoliciesDirty} className={SETTINGS_BTN_PRIMARY}>
                     <Save className="w-3.5 h-3.5" />
                     <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
                 </div>
               </form>
             ) : (
-              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 divide-y divide-slate-200/70 dark:divide-[#1A314D] sm:divide-y-0 border-t border-slate-200/70 dark:border-[#1A314D] pt-1 text-xs">
                 {[
                   {
                     label: adminT(adminLanguage, 'settings.general.advanceDays'),
@@ -2245,6 +2432,7 @@ export const AdminSettings: React.FC = () => {
                   },
                   {
                     label: adminT(adminLanguage, 'settings.general.splitPayment'),
+                    badge: splitPayment ? 'active' as const : 'neutral' as const,
                     value: splitPayment
                       ? adminT(adminLanguage, 'settings.general.splitPaymentOn')
                       : adminT(adminLanguage, 'settings.general.splitPaymentOff'),
@@ -2258,15 +2446,15 @@ export const AdminSettings: React.FC = () => {
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6"
+                    className="py-2.5 sm:py-3 sm:border-b sm:border-slate-200/70 sm:dark:border-[#1A314D] flex items-center justify-between gap-4"
                   >
-                    <dt className="text-slate-500 dark:text-slate-400">{row.label}</dt>
-                    <dd
-                      className={`font-semibold text-[#0B1A2D] dark:text-white sm:text-right ${
-                        row.tabular ? 'tabular-nums' : ''
-                      }`}
-                    >
-                      {row.value}
+                    <dt className="text-[#64748B] dark:text-slate-400">{row.label}</dt>
+                    <dd className={`font-semibold text-[#0B1A2D] dark:text-white text-right ${row.tabular ? 'tabular-nums' : ''}`}>
+                      {row.badge ? (
+                        <SettingsStatusBadge tone={row.badge}>{row.value}</SettingsStatusBadge>
+                      ) : (
+                        row.value
+                      )}
                     </dd>
                   </div>
                 ))}
@@ -2274,32 +2462,29 @@ export const AdminSettings: React.FC = () => {
             )}
           </section>
 
-          {/* Sección 4: Horarios Semanales */}
-          <section className="py-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.general.scheduleTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {adminT(adminLanguage, 'settings.general.scheduleDesc')}
-                </p>
-              </div>
-              {editingGeneralSection !== 'schedule' && (
-                <button
-                  type="button"
-                  onClick={() => openGeneralEdit('schedule')}
-                  className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>{adminT(adminLanguage, 'common.edit')}</span>
-                </button>
-              )}
-            </div>
+          {/* Sección 4: Horarios Semanales (resumidos en lectura) */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<Clock className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.general.scheduleTitle')}
+              description={adminT(adminLanguage, 'settings.general.scheduleDesc')}
+              action={
+                editingGeneralSection !== 'schedule' ? (
+                  <button
+                    type="button"
+                    onClick={() => openGeneralEdit('schedule')}
+                    className={SETTINGS_BTN_SECONDARY}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{adminT(adminLanguage, 'common.edit')}</span>
+                  </button>
+                ) : undefined
+              }
+            />
 
             {editingGeneralSection === 'schedule' ? (
-              <form onSubmit={handleSaveScheduleSection} className="space-y-4">
-                <div className="flex justify-start sm:justify-end">
+              <form onSubmit={handleSaveScheduleSection} className="space-y-4 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
+                <div className="flex justify-end">
                   <button
                     type="button"
                     onClick={() => {
@@ -2316,43 +2501,37 @@ export const AdminSettings: React.FC = () => {
                         'info'
                       );
                     }}
-                    className="min-h-[38px] px-4 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer whitespace-nowrap"
+                    className={SETTINGS_BTN_SECONDARY}
                   >
                     {adminT(adminLanguage, 'settings.general.copyMonday')}
                   </button>
                 </div>
 
-                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
                   {scheduleDraft.map((item, idx) => (
                     <div
                       key={item.day}
-                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <div className="flex items-center justify-between sm:justify-start gap-4 sm:w-44">
-                        <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                      <div className="flex items-center justify-between sm:justify-start gap-3 sm:w-44">
+                        <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-white">
                           {adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => {
+                        <SettingsSwitch
+                          checked={item.isOpen}
+                          ariaLabel={`${adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)} ${item.isOpen ? adminT(adminLanguage, 'settings.general.open') : adminT(adminLanguage, 'settings.general.closed')}`}
+                          onChange={() => {
                             const updated = [...scheduleDraft];
                             updated[idx] = { ...updated[idx], isOpen: !updated[idx].isOpen };
                             setScheduleDraft(updated);
                           }}
-                          className={`min-h-[34px] text-[11px] font-bold px-3 py-1 rounded-full border transition cursor-pointer ${
-                            item.isOpen
-                              ? 'border-[#0B1A2D]/20 dark:border-[#B7F229]/40 text-[#0B1A2D] dark:text-[#B7F229]'
-                              : 'border-slate-200 dark:border-[#1A314D] text-slate-400'
-                          }`}
-                        >
-                          {item.isOpen ? adminT(adminLanguage, 'settings.general.open') : adminT(adminLanguage, 'settings.general.closed')}
-                        </button>
+                        />
                       </div>
 
                       {item.isOpen ? (
-                        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-400 shrink-0">{adminT(adminLanguage, 'settings.general.from')}</span>
+                        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#64748B] shrink-0">{adminT(adminLanguage, 'settings.general.from')}</span>
                             <input
                               type="time"
                               aria-label={`${adminT(adminLanguage, 'settings.general.open')} ${adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}`}
@@ -2362,11 +2541,11 @@ export const AdminSettings: React.FC = () => {
                                 updated[idx] = { ...updated[idx], openTime: e.target.value };
                                 setScheduleDraft(updated);
                               }}
-                              className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                              className="w-full sm:w-28 min-h-[38px] px-2.5 rounded-[12px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white"
                             />
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-400 shrink-0">{adminT(adminLanguage, 'settings.general.to')}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#64748B] shrink-0">{adminT(adminLanguage, 'settings.general.to')}</span>
                             <input
                               type="time"
                               aria-label={`${adminT(adminLanguage, 'settings.general.closed')} ${adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}`}
@@ -2376,54 +2555,40 @@ export const AdminSettings: React.FC = () => {
                                 updated[idx] = { ...updated[idx], closeTime: e.target.value };
                                 setScheduleDraft(updated);
                               }}
-                              className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                              className="w-full sm:w-28 min-h-[38px] px-2.5 rounded-[12px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white"
                             />
                           </div>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">{adminT(adminLanguage, 'settings.general.noActivity')}</span>
+                        <SettingsStatusBadge tone="neutral">{adminT(adminLanguage, 'settings.general.noActivity')}</SettingsStatusBadge>
                       )}
                     </div>
                   ))}
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={cancelGeneralEdit}
-                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
-                  >
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
+                  <button type="button" onClick={cancelGeneralEdit} className={SETTINGS_BTN_SECONDARY}>
                     {adminT(adminLanguage, 'common.cancel')}
                   </button>
-                  <button
-                    type="submit"
-                    className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
-                  >
+                  <button type="submit" disabled={!isScheduleDirty} className={SETTINGS_BTN_PRIMARY}>
                     <Save className="w-3.5 h-3.5" />
                     <span>{adminT(adminLanguage, 'common.save')}</span>
                   </button>
                 </div>
               </form>
             ) : (
-              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
-                {weeklySchedule.map((item) => (
-                  <div
-                    key={item.day}
-                    className="py-3 flex items-center justify-between gap-4"
-                  >
-                    <dt className="text-slate-500 dark:text-slate-400 font-medium">
-                      {adminT(adminLanguage, `settings.day.${item.day}`, undefined, item.day)}
-                    </dt>
+              <dl className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D] text-xs">
+                {buildOpeningHours(weeklySchedule).map((group) => (
+                  <div key={group.days} className="py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#64748B] dark:text-slate-400 font-medium">{group.days}</dt>
                     <dd
                       className={`tabular-nums font-semibold ${
-                        item.isOpen
-                          ? 'text-[#0B1A2D] dark:text-white'
-                          : 'text-slate-400 dark:text-slate-500'
+                        group.hours === 'Cerrado'
+                          ? 'text-[#64748B] dark:text-slate-500'
+                          : 'text-[#0B1A2D] dark:text-white'
                       }`}
                     >
-                      {item.isOpen
-                        ? `${formatAdminTime(adminLanguage, item.openTime)} – ${formatAdminTime(adminLanguage, item.closeTime)}`
-                        : adminT(adminLanguage, 'settings.general.closed')}
+                      {group.hours}
                     </dd>
                   </div>
                 ))}
@@ -2432,100 +2597,99 @@ export const AdminSettings: React.FC = () => {
           </section>
 
           {/* Sección 5: Bloqueos de Pistas */}
-          <section className="py-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.general.lockoutsTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {adminT(adminLanguage, 'settings.general.lockoutsDesc')}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsLockoutModalOpen(true)}
-                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{adminT(adminLanguage, 'settings.general.newLockout')}</span>
-              </button>
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<Lock className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.general.lockoutsTitle')}
+              description={adminT(adminLanguage, 'settings.general.lockoutsDesc')}
+              action={
+                <button
+                  type="button"
+                  onClick={() => setIsLockoutModalOpen(true)}
+                  className={SETTINGS_BTN_PRIMARY}
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  <span className="hidden sm:inline">{adminT(adminLanguage, 'settings.general.newLockout')}</span>
+                  <span className="sm:hidden">Bloquear</span>
+                </button>
+              }
+            />
 
             {courtBlocks.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4">
+              <p className="text-xs text-[#64748B] dark:text-slate-400 py-4 border-t border-slate-200/70 dark:border-[#1A314D]">
                 {adminT(adminLanguage, 'settings.general.noLockouts')}
               </p>
             ) : (
-              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
                 {courtBlocks.map((blk) => (
-                  <div
+                  <SettingsRow
                     key={blk.id}
-                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#0B1A2D] dark:text-white font-semibold">
+                    title={
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span>{localizeCourtName(blk.courtName, adminLanguage)}</span>
-                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
-                          {' '}·{' '}
+                        <SettingsStatusBadge tone="warning">
+                          <CalendarDays className="w-3 h-3" />
+                          <span className="tabular-nums">
+                            {formatAdminDate(adminLanguage, blk.startDate)}
+                            {blk.startDate !== blk.endDate && ` - ${formatAdminDate(adminLanguage, blk.endDate)}`}
+                          </span>
+                        </SettingsStatusBadge>
+                      </span>
+                    }
+                    description={
+                      <span>
+                        <span className="tabular-nums font-medium">
+                          {formatAdminTime(adminLanguage, blk.startTime)} – {formatAdminTime(adminLanguage, blk.endTime)}
                         </span>
-                        <span className="tabular-nums text-slate-600 dark:text-slate-300">
-                          {formatAdminDate(adminLanguage, blk.startDate)}
-                          {blk.startDate !== blk.endDate && ` - ${formatAdminDate(adminLanguage, blk.endDate)}`} ({formatAdminTime(adminLanguage, blk.startTime)} – {formatAdminTime(adminLanguage, blk.endTime)})
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {' · '}
                         {blk.reason}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveCourtBlock(blk.id)}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5 shrink-0"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>{adminT(adminLanguage, 'settings.general.unlock')}</span>
-                    </button>
-                  </div>
+                      </span>
+                    }
+                    control={
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCourtBlock(blk.id)}
+                        title={adminT(adminLanguage, 'settings.general.unlock')}
+                        aria-label={`${adminT(adminLanguage, 'settings.general.unlock')} ${blk.courtName}`}
+                        className={SETTINGS_ICON_BTN_DANGER}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    }
+                  />
                 ))}
               </div>
             )}
           </section>
 
           {/* Sección 6: Pasarelas Activas */}
-          <section className="py-8 space-y-4">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {adminT(adminLanguage, 'settings.general.gatewaysTitle')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {adminT(adminLanguage, 'settings.general.gatewaysDesc')}
-              </p>
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<CreditCard className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.general.gatewaysTitle')}
+              description={adminT(adminLanguage, 'settings.general.gatewaysDesc')}
+            />
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D] text-xs">
-              {activeFiscal.gateways.map((gw) => ({
-                name: gw.name,
-                detail: gw.detailKey
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
+              {activeFiscal.gateways.map((gw) => {
+                const detail = gw.detailKey
                   ? adminT(adminLanguage, gw.detailKey, undefined, gw.detailFallback)
-                  : gw.detailFallback,
-                state: adminT(adminLanguage, gw.stateKey),
-              })).map((gw) => (
-                <div key={gw.name} className="py-3 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="font-bold text-[#0B1A2D] dark:text-white">{gw.name}</span>
-                    <span className="text-slate-400 mx-2" aria-hidden="true">
-                      {' '}·{' '}
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400">{gw.detail}</span>
-                  </div>
-                  <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                    {gw.state}
-                  </span>
-                </div>
-              ))}
+                  : gw.detailFallback;
+                const stateLabel = adminT(adminLanguage, gw.stateKey);
+                const isOk = /activ|conectad|ready|verific|online/i.test(stateLabel);
+                return (
+                  <SettingsRow
+                    key={gw.name}
+                    title={gw.name}
+                    description={detail}
+                    control={
+                      <SettingsStatusBadge tone={isOk ? 'active' : 'neutral'}>
+                        {stateLabel}
+                      </SettingsStatusBadge>
+                    }
+                  />
+                );
+              })}
             </div>
           </section>
         </div>
@@ -2535,19 +2699,16 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA 2: PAGOS Y POLÍTICAS
           ===================================================================== */}
       {activeSection === 'payments' && (
-        <form onSubmit={handleSavePaymentsAndPolicies} className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
+        <form onSubmit={handleSavePaymentsAndPolicies} className="space-y-4">
           {/* Política Global de Cobro */}
-          <section className="pb-8 space-y-5">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {tt('set.pay.title')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {tt('set.pay.subtitle')}
-              </p>
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<CreditCard className="w-4 h-4" />}
+              title={tt('set.pay.title')}
+              description={tt('set.pay.subtitle')}
+            />
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+            <div role="radiogroup" className="grid grid-cols-1 gap-2.5">
               {[
                 {
                   id: 'both' as const,
@@ -2564,69 +2725,53 @@ export const AdminSettings: React.FC = () => {
                   title: tt('set.pay.optCounterTitle'),
                   desc: tt('set.pay.optCounterDesc'),
                 },
-              ].map((opt) => {
-                const selected = globalPaymentOption === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setGlobalPaymentOption(opt.id)}
-                    className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{opt.title}</div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                        {opt.desc}
-                      </p>
-                    </div>
-                    <span
-                      className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
-                        selected
-                          ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                          : 'border-slate-300 dark:border-slate-600'
-                      }`}
-                    >
-                      {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                    </span>
-                  </button>
-                );
-              })}
+              ].map((opt) => (
+                <SettingsRadioCard
+                  key={opt.id}
+                  selected={globalPaymentOption === opt.id}
+                  onSelect={() => setGlobalPaymentOption(opt.id)}
+                  title={opt.title}
+                  description={opt.desc}
+                />
+              ))}
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                  {tt('set.pay.reqNonMembers')}
+            <div className="border-t border-slate-200/70 dark:border-[#1A314D] pt-1">
+              <label className="py-3 flex items-center justify-between gap-3 cursor-pointer">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <AdminCheckbox
+                    size="sm"
+                    checked={categoryPaymentRules.requireOnlineForNonMembers}
+                    onChange={(e) =>
+                      setCategoryPaymentRules({
+                        ...categoryPaymentRules,
+                        requireOnlineForNonMembers: e.target.checked,
+                      })
+                    }
+                    className="mt-0.5 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-[#0B1A2D] dark:text-white leading-snug">
+                      {tt('set.pay.reqNonMembers')}
+                    </div>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
+                      {tt('set.pay.reqNonMembersDesc')}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  {tt('set.pay.reqNonMembersDesc')}
-                </p>
-              </div>
-              <AdminCheckbox
-                size="sm"
-                checked={categoryPaymentRules.requireOnlineForNonMembers}
-                onChange={(e) =>
-                  setCategoryPaymentRules({
-                    ...categoryPaymentRules,
-                    requireOnlineForNonMembers: e.target.checked,
-                  })
-                }
-              />
+              </label>
             </div>
           </section>
 
           {/* Métodos de Pago Activos */}
-          <section className="py-8 space-y-5">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {tt('set.pay.methodsTitle')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {tt('set.pay.methodsSubtitle')}
-              </p>
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<Zap className="w-4 h-4" />}
+              title={tt('set.pay.methodsTitle')}
+              description={tt('set.pay.methodsSubtitle')}
+            />
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
               {[
                 {
                   key: 'cash' as const,
@@ -2665,28 +2810,30 @@ export const AdminSettings: React.FC = () => {
                   checked: paymentMethods.stripeTerminal,
                 },
               ].map((m) => (
-                <div key={m.key} className="py-3.5 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{m.title}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{m.desc}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePaymentMethod(m.key, !m.checked)}
-                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer shrink-0 ${
-                      m.checked
-                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'border-slate-200 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    {m.checked ? tt('set.pay.active') : tt('set.pay.inactive')}
-                  </button>
-                </div>
+                <SettingsRow
+                  key={m.key}
+                  title={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>{m.title}</span>
+                      <SettingsStatusBadge tone={m.checked ? 'active' : 'neutral'}>
+                        {m.checked ? tt('set.pay.active') : tt('set.pay.inactive')}
+                      </SettingsStatusBadge>
+                    </span>
+                  }
+                  description={m.desc}
+                  control={
+                    <SettingsSwitch
+                      checked={m.checked}
+                      ariaLabel={m.title}
+                      onChange={() => handleTogglePaymentMethod(m.key, !m.checked)}
+                    />
+                  }
+                />
               ))}
             </div>
 
             {paymentMethods.stripeTerminal && (
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div className="pt-4 border-t border-slate-200/70 dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS}>{tt('set.pay.pairingCode')}</label>
                   <input
@@ -2705,7 +2852,7 @@ export const AdminSettings: React.FC = () => {
                   type="button"
                   onClick={handlePairTerminal}
                   disabled={isPairingTerminal}
-                  className="min-h-[44px] px-4 py-2.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  className={`${SETTINGS_BTN_SECONDARY} min-h-[44px] w-full`}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isPairingTerminal ? 'animate-spin' : ''}`} />
                   <span>{isPairingTerminal ? tt('set.pay.syncing') : tt('set.pay.pairReader')}</span>
@@ -2715,18 +2862,15 @@ export const AdminSettings: React.FC = () => {
           </section>
 
           {/* Políticas de Cancelación y Descuentos */}
-          <section className="py-8 space-y-6">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {tt('set.pay.cancelTitle')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {tt('set.pay.cancelSubtitle')}
-              </p>
-            </div>
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<ShieldCheck className="w-4 h-4" />}
+              title={tt('set.pay.cancelTitle')}
+              description={tt('set.pay.cancelSubtitle')}
+            />
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="sm:col-span-1">
                 <label className={LABEL_CLASS}>{tt('set.pay.refundPolicy')}</label>
                 <select
                   value={policies.cancellationRefundType}
@@ -2741,43 +2885,48 @@ export const AdminSettings: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label className={LABEL_CLASS}>{tt('set.pay.minAdvance')}</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={72}
-                  value={policies.cancellationWindowHours}
-                  onChange={(e) =>
-                    setPolicies({
-                      ...policies,
-                      cancellationWindowHours: parseInt(e.target.value, 10) || 12,
-                    })
-                  }
-                  className={`${INPUT_CLASS} tabular-nums`}
-                />
-              </div>
+              <div className="grid grid-cols-2 sm:contents gap-3.5">
+                <div>
+                  <label className={LABEL_CLASS}>{tt('set.pay.minAdvance')}</label>
+                  <SettingsUnitInput
+                    unit="h"
+                    type="number"
+                    min={1}
+                    max={72}
+                    value={policies.cancellationWindowHours}
+                    onChange={(e) =>
+                      setPolicies({
+                        ...policies,
+                        cancellationWindowHours: parseInt(e.target.value, 10) || 12,
+                      })
+                    }
+                  />
+                </div>
 
-              <div>
-                <label className={LABEL_CLASS}>{tt('set.pay.penalty')}</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={policies.cancellationPenaltyPercent}
-                  onChange={(e) =>
-                    setPolicies({
-                      ...policies,
-                      cancellationPenaltyPercent: parseInt(e.target.value, 10) || 0,
-                    })
-                  }
-                  className={`${INPUT_CLASS} tabular-nums`}
-                />
+                <div>
+                  <label className={LABEL_CLASS}>{tt('set.pay.penalty')}</label>
+                  <SettingsUnitInput
+                    unit="%"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={policies.cancellationPenaltyPercent}
+                    onChange={(e) =>
+                      setPolicies({
+                        ...policies,
+                        cancellationPenaltyPercent: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
+                  />
+                </div>
               </div>
+            </div>
 
+            <div className="pt-4 border-t border-slate-200/70 dark:border-[#1A314D] grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className={LABEL_CLASS}>{tt('set.pay.discCourts')}</label>
-                <input
+                <SettingsUnitInput
+                  unit="%"
                   type="number"
                   min={0}
                   max={100}
@@ -2788,13 +2937,13 @@ export const AdminSettings: React.FC = () => {
                       memberCourtDiscountPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
               <div>
                 <label className={LABEL_CLASS}>{tt('set.pay.discMatches')}</label>
-                <input
+                <SettingsUnitInput
+                  unit="%"
                   type="number"
                   min={0}
                   max={100}
@@ -2805,13 +2954,13 @@ export const AdminSettings: React.FC = () => {
                       memberMatchDiscountPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
-              <div>
+              <div className="col-span-2 sm:col-span-1">
                 <label className={LABEL_CLASS}>{tt('set.pay.discShop')}</label>
-                <input
+                <SettingsUnitInput
+                  unit="%"
                   type="number"
                   min={0}
                   max={100}
@@ -2822,21 +2971,16 @@ export const AdminSettings: React.FC = () => {
                       memberShopDiscountPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
           </section>
 
-          <div className="pt-6 pb-2 mb-8 flex justify-end">
-            <button
-              type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-            >
-              <Save className="w-4 h-4" />
-              <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
-            </button>
-          </div>
+          <SettingsSaveBar
+            dirty={isPaymentsDirty}
+            label={adminT(adminLanguage, 'common.saveChanges')}
+            onDiscard={handleDiscardPayments}
+          />
         </form>
       )}
 
@@ -2844,266 +2988,207 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA 3: CUPONES Y BONOS
           ===================================================================== */}
       {activeSection === 'promos' && (
-        <div className="space-y-8 pb-4 mb-8">
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.promos.couponsTitle')}
-                </h2>
-                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                  {tt('set.promos.couponsDesc')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddCouponModal(true)}
-                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>{adminT(adminLanguage, 'settings.promos.newCoupon')}</span>
-              </button>
-            </div>
+        <div className="space-y-4">
+          {/* Cupones de descuento */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<Ticket className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.promos.couponsTitle')}
+              description={tt('set.promos.couponsDesc')}
+              action={
+                <button
+                  type="button"
+                  onClick={handleOpenNewCoupon}
+                  className={SETTINGS_BTN_PRIMARY}
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  <span className="hidden sm:inline">{adminT(adminLanguage, 'settings.promos.newCoupon')}</span>
+                  <span className="sm:hidden">Nuevo</span>
+                </button>
+              }
+            />
 
             {coupons.length === 0 ? (
-              <p className="py-6 border-t border-b border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
+              <p className="py-6 border-t border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
                 {tt('set.promos.couponsEmpty')}
               </p>
             ) : (
-              <>
-                {/* Vista móvil en filas limpias con divisiones de línea */}
-                <div className="md:hidden divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-                  {coupons.map((cp) => {
-                    const scopeLabel =
-                      cp.scope === 'global'
-                        ? tt('set.promos.scopeGlobal')
-                        : cp.scope === 'courts'
-                        ? tt('set.promos.scopeCourts')
-                        : tt('set.promos.scopeShop');
-                    return (
-                      <div key={cp.id} className="py-4 space-y-3 text-xs">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                                {cp.code}
-                              </span>
-                              <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                                  cp.active
-                                    ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
-                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
-                                }`}
-                              >
-                                {cp.active ? tt('set.promos.active') : tt('set.promos.paused')}
-                              </span>
-                            </div>
-                            <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
-                              {tt('set.promos.scopeLabel')} <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{scopeLabel}</span>
-                            </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {coupons.map((cp) => {
+                  const scopeLabel =
+                    cp.scope === 'global'
+                      ? tt('set.promos.scopeGlobal')
+                      : cp.scope === 'courts'
+                      ? tt('set.promos.scopeCourts')
+                      : tt('set.promos.scopeShop');
+                  return (
+                    <div
+                      key={cp.id}
+                      className="rounded-[16px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F8FAFC]/60 dark:bg-[#071220]/50 p-4 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCouponCode(cp.code)}
+                              title="Copiar código"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 font-mono text-xs font-bold text-[#0B1A2D] dark:text-white tracking-tight transition cursor-pointer"
+                            >
+                              <span>{cp.code}</span>
+                              <Copy className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
+                            </button>
+                            <SettingsStatusBadge tone={cp.active ? 'active' : 'neutral'}>
+                              {cp.active ? tt('set.promos.active') : tt('set.promos.paused')}
+                            </SettingsStatusBadge>
                           </div>
-                          <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+
+                          <span className="text-sm font-bold tabular-nums text-[#0B1A2D] dark:text-slate-100 shrink-0">
                             {cp.discountType === 'percent'
                               ? `-${formatAdminPercent(adminLanguage, cp.discountValue)}`
                               : `-${formatAdminCurrency(adminLanguage, cp.discountValue, currency)}`}
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B] dark:text-slate-400">
+                          <span>
+                            {tt('set.promos.scopeLabel')}{" "}
+                            <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{scopeLabel}</span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {cp.expiresAt
+                              ? `Caduca: ${formatAdminDate(adminLanguage, cp.expiresAt)}`
+                              : 'Sin caducidad'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditCoupon(cp)}
+                            className={SETTINGS_BTN_SECONDARY}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>{adminT(adminLanguage, 'common.edit')}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleToggleCoupon(cp.id)}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                              cp.active
-                                ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
-                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
-                            }`}
+                            className={SETTINGS_BTN_SECONDARY}
                           >
-                            {cp.active ? tt('set.promos.pause') : tt('set.promos.activate')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
-                            }
-                            aria-label={tt('set.promos.deleteCouponAria', { code: cp.code })}
-                            title={tt('set.promos.deleteCoupon')}
-                            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
+                            <span>{cp.active ? tt('set.promos.pause') : tt('set.promos.activate')}</span>
                           </button>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
 
-                {/* Vista tablet/escritorio en tabla limpia con divisiones de línea */}
-                <div className="hidden md:block border-t border-b border-slate-200/70 dark:border-[#1A314D] overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200/70 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                        <th className="py-3 pr-4">{tt('set.promos.tblCode')}</th>
-                        <th className="py-3 px-4">{tt('set.promos.tblDiscount')}</th>
-                        <th className="py-3 px-4">{tt('set.promos.tblScope')}</th>
-                        <th className="py-3 px-4">{tt('set.promos.tblStatus')}</th>
-                        <th className="py-3 pl-4 text-right">{tt('set.promos.tblActions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200/70 dark:divide-[#1A314D]">
-                      {coupons.map((cp) => {
-                        const scopeLabel =
-                          cp.scope === 'global'
-                            ? tt('set.promos.scopeGlobal')
-                            : cp.scope === 'courts'
-                            ? tt('set.promos.scopeCourts')
-                            : tt('set.promos.scopeShop');
-                        return (
-                          <tr key={cp.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 transition-colors">
-                            <td className="py-3.5 pr-4 font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                              {cp.code}
-                            </td>
-                            <td className="py-3.5 px-4 font-extrabold tabular-nums text-sm text-[#0B1A2D] dark:text-[#B7F229]">
-                              {cp.discountType === 'percent'
-                                ? `-${formatAdminPercent(adminLanguage, cp.discountValue)}`
-                                : `-${formatAdminCurrency(adminLanguage, cp.discountValue, currency)}`}
-                            </td>
-                            <td className="py-3.5 px-4 text-[#64748B] dark:text-slate-300 font-semibold">
-                              {scopeLabel}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                                  cp.active
-                                    ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
-                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
-                                }`}
-                              >
-                                {cp.active ? tt('set.promos.active') : tt('set.promos.paused')}
-                              </span>
-                            </td>
-                            <td className="py-3.5 pl-4">
-                              <div className="flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleCoupon(cp.id)}
-                                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                                    cp.active
-                                      ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
-                                      : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
-                                  }`}
-                                >
-                                  {cp.active ? tt('set.promos.pause') : tt('set.promos.activate')}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
-                                  }
-                                  aria-label={tt('set.promos.deleteCouponAria', { code: cp.code })}
-                                  title={tt('set.promos.deleteCoupon')}
-                                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
+                          }
+                          aria-label={tt('set.promos.deleteCouponAria', { code: cp.code })}
+                          title={tt('set.promos.deleteCoupon')}
+                          className={SETTINGS_ICON_BTN_DANGER}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </section>
 
-          <section className="pt-6 border-t border-slate-200/80 dark:border-[#1A314D] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  {adminT(adminLanguage, 'settings.promos.vouchersTitle')}
-                </h2>
-                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
-                  {tt('set.promos.vouchersDesc')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddVoucherModal(true)}
-                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>{adminT(adminLanguage, 'settings.promos.newVoucher')}</span>
-              </button>
-            </div>
+          {/* Bonos de clases */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<GraduationCap className="w-4 h-4" />}
+              title={adminT(adminLanguage, 'settings.promos.vouchersTitle')}
+              description={tt('set.promos.vouchersDesc')}
+              action={
+                <button
+                  type="button"
+                  onClick={handleOpenNewVoucher}
+                  className={SETTINGS_BTN_PRIMARY}
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  <span className="hidden sm:inline">{adminT(adminLanguage, 'settings.promos.newVoucher')}</span>
+                  <span className="sm:hidden">Nuevo</span>
+                </button>
+              }
+            />
 
             {vouchers.length === 0 ? (
-              <p className="py-6 border-t border-b border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
+              <p className="py-6 border-t border-slate-200/70 dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-400">
                 {tt('set.promos.vouchersEmpty')}
               </p>
             ) : (
-              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {vouchers.map((v) => {
                   const isActive = v.active !== false;
                   return (
                     <div
                       key={v.id}
-                      className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      className="rounded-[16px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F8FAFC]/60 dark:bg-[#071220]/50 p-4 flex flex-col justify-between gap-4"
                     >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
-                            {v.title}
-                          </span>
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                              isActive
-                                ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
-                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
-                            }`}
-                          >
-                            {isActive ? tt('set.promos.active') : tt('set.promos.paused')}
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-1.5">
+                            <h3 className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                              {v.title}
+                            </h3>
+                            <SettingsStatusBadge tone={isActive ? 'active' : 'neutral'}>
+                              {isActive ? tt('set.promos.active') : tt('set.promos.paused')}
+                            </SettingsStatusBadge>
+                          </div>
+                          <span className="text-sm font-bold text-[#0B1A2D] dark:text-slate-100 tabular-nums shrink-0">
+                            {formatAdminCurrency(adminLanguage, v.price, currency)}
                           </span>
                         </div>
-                        <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
+
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
                           {tt('set.promos.voucherMeta', { count: v.classesCount, days: v.validityDays })}
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
                             {tt('set.promos.perClass', {
                               amount: formatAdminCurrency(adminLanguage, v.price / Math.max(1, v.classesCount), currency),
                             })}
                           </span>
-                        </div>
+                        </p>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0">
-                        <span className="text-base font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          {formatAdminCurrency(adminLanguage, v.price, currency)}
-                        </span>
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-[#1A314D]">
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleToggleVoucher(v.id)}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                              isActive
-                                ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
-                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
-                            }`}
+                            onClick={() => handleOpenEditVoucher(v)}
+                            className={SETTINGS_BTN_SECONDARY}
                           >
-                            {isActive ? tt('set.promos.pause') : tt('set.promos.activate')}
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>{adminT(adminLanguage, 'common.edit')}</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              setPromoToDelete({ type: 'voucher', id: v.id, label: v.title })
-                            }
-                            aria-label={tt('set.promos.deleteVoucherAria', { title: v.title })}
-                            title={tt('set.promos.deleteVoucher')}
-                            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
+                            onClick={() => handleToggleVoucher(v.id)}
+                            className={SETTINGS_BTN_SECONDARY}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <span>{isActive ? tt('set.promos.pause') : tt('set.promos.activate')}</span>
                           </button>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPromoToDelete({ type: 'voucher', id: v.id, label: v.title })
+                          }
+                          aria-label={tt('set.promos.deleteVoucherAria', { title: v.title })}
+                          title={tt('set.promos.deleteVoucher')}
+                          className={SETTINGS_ICON_BTN_DANGER}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   );
@@ -3118,18 +3203,16 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA 4: IA MULTICANAL
           ===================================================================== */}
       {activeSection === 'ai' && (
-        <form onSubmit={handleSaveAIConfig} className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
-          <section className="pb-8 space-y-6">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {tt('set.ai.title')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {tt('set.ai.subtitle')}
-              </p>
-            </div>
+        <form onSubmit={handleSaveAIConfig} className="space-y-4">
+          {/* Configuración del asistente */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<Sparkles className="w-4 h-4" />}
+              title={tt('set.ai.title')}
+              description={tt('set.ai.subtitle')}
+            />
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className={LABEL_CLASS}>{tt('set.ai.provider')}</label>
                 <select
@@ -3150,46 +3233,46 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>{tt('set.ai.model')}</label>
+                <label className={LABEL_CLASS}>Versión del asistente</label>
                 <select
                   value={aiModel}
                   onChange={(e) => setAiModel(e.target.value)}
-                  className={`${INPUT_CLASS} font-mono`}
+                  className={INPUT_CLASS}
                 >
                   {aiProvider === 'gemini' && (
                     <>
-                      <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                      <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                      <option value="gemini-2.5-flash">Rápido (recomendado)</option>
+                      <option value="gemini-2.5-pro">Avanzado</option>
                     </>
                   )}
                   {aiProvider === 'openai' && (
                     <>
-                      <option value="gpt-4o">gpt-4o</option>
-                      <option value="gpt-4o-mini">gpt-4o-mini</option>
+                      <option value="gpt-4o">Avanzado</option>
+                      <option value="gpt-4o-mini">Rápido</option>
                     </>
                   )}
                   {aiProvider === 'claude' && (
                     <>
-                      <option value="claude-3-5-sonnet">claude-3-5-sonnet</option>
-                      <option value="claude-3-haiku">claude-3-haiku</option>
+                      <option value="claude-3-5-sonnet">Equilibrado</option>
+                      <option value="claude-3-haiku">Rápido</option>
                     </>
                   )}
                 </select>
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>{tt('set.ai.apiKey')}</label>
+                <label className={LABEL_CLASS}>Clave de conexión</label>
                 <div className="relative">
                   <input
                     type={showApiKey ? 'text' : 'password'}
                     value={aiApiKey}
                     onChange={(e) => setAiApiKey(e.target.value)}
-                    className={`${INPUT_CLASS} font-mono pr-10`}
+                    className={`${INPUT_CLASS} pr-10`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowApiKey(!showApiKey)}
-                    className="w-9 h-9 rounded-full inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                    className="w-9 h-9 rounded-full inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                     aria-label={tt('set.ai.toggleKeyAria')}
                   >
                     {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -3199,75 +3282,72 @@ export const AdminSettings: React.FC = () => {
             </div>
           </section>
 
-          <section className="py-8 space-y-5">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {tt('set.ai.channelsTitle')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {tt('set.ai.channelsSubtitle')}
-              </p>
-            </div>
+          {/* Canales y tono de respuesta */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<MessageCircle className="w-4 h-4" />}
+              title={tt('set.ai.channelsTitle')}
+              description={tt('set.ai.channelsSubtitle')}
+            />
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
               {[
-                { label: tt('set.ai.chWeb'), active: channelWeb, toggle: () => setChannelWeb(!channelWeb) },
-                { label: 'WhatsApp', active: channelWhatsApp, toggle: () => setChannelWhatsApp(!channelWhatsApp) },
-                { label: 'Instagram', active: channelInstagram, toggle: () => setChannelInstagram(!channelInstagram) },
-                { label: 'Facebook', active: channelFacebook, toggle: () => setChannelFacebook(!channelFacebook) },
+                { label: tt('set.ai.chWeb'), desc: 'Atención directa desde la web del club', active: channelWeb, toggle: () => setChannelWeb(!channelWeb) },
+                { label: 'WhatsApp', desc: 'Respuestas en el número del club', active: channelWhatsApp, toggle: () => setChannelWhatsApp(!channelWhatsApp) },
+                { label: 'Instagram', desc: 'Mensajes directos desde el perfil', active: channelInstagram, toggle: () => setChannelInstagram(!channelInstagram) },
+                { label: 'Facebook', desc: 'Mensajes de la página del club', active: channelFacebook, toggle: () => setChannelFacebook(!channelFacebook) },
               ].map((ch) => (
-                <button
+                <SettingsRow
                   key={ch.label}
-                  type="button"
-                  onClick={ch.toggle}
-                  className="w-full py-3.5 text-left flex items-center justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
-                >
-                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">{ch.label}</span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-[11px] font-bold shrink-0 ${
-                      ch.active
-                        ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  >
-                    {ch.active && <Check className="w-3.5 h-3.5" />}
-                    <span>{ch.active ? tt('set.promos.active') : tt('set.promos.paused')}</span>
-                  </span>
-                </button>
+                  title={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>{ch.label}</span>
+                      <SettingsStatusBadge tone={ch.active ? 'active' : 'neutral'}>
+                        {ch.active ? tt('set.promos.active') : tt('set.promos.paused')}
+                      </SettingsStatusBadge>
+                    </span>
+                  }
+                  description={ch.desc}
+                  control={
+                    <SettingsSwitch
+                      checked={ch.active}
+                      ariaLabel={ch.label}
+                      onChange={ch.toggle}
+                    />
+                  }
+                />
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 pt-2">
-              <div>
-                <label className={LABEL_CLASS}>{tt('set.ai.tone')}</label>
-                <select
-                  value={aiTone}
-                  onChange={(e) => setAiTone(e.target.value as typeof aiTone)}
-                  className={INPUT_CLASS}
-                >
-                  <option value="profesional">{tt('set.ai.tonePro')}</option>
-                  <option value="cercano">{tt('set.ai.toneFriendly')}</option>
-                  <option value="deportivo">{tt('set.ai.toneSporty')}</option>
-                  <option value="formal">{tt('set.ai.toneFormal')}</option>
-                </select>
+            <div className="space-y-4 pt-4 border-t border-slate-200/70 dark:border-[#1A314D]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+                <div>
+                  <label className={LABEL_CLASS}>{tt('set.ai.tone')}</label>
+                  <select
+                    value={aiTone}
+                    onChange={(e) => setAiTone(e.target.value as typeof aiTone)}
+                    className={INPUT_CLASS}
+                  >
+                    <option value="profesional">{tt('set.ai.tonePro')}</option>
+                    <option value="cercano">{tt('set.ai.toneFriendly')}</option>
+                    <option value="deportivo">{tt('set.ai.toneSporty')}</option>
+                    <option value="formal">{tt('set.ai.toneFormal')}</option>
+                  </select>
+                </div>
+
+                <div className="rounded-[14px] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5 py-2.5 flex items-center justify-between gap-3 min-h-[44px]">
+                  <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-white">
+                    {tt('set.ai.autoLang')}
+                  </span>
+                  <SettingsSwitch
+                    checked={aiMultiLanguage}
+                    ariaLabel={tt('set.ai.autoLang')}
+                    onChange={() => setAiMultiLanguage(!aiMultiLanguage)}
+                  />
+                </div>
               </div>
 
               <div>
-                <span className={LABEL_CLASS}>{tt('set.ai.autoLang')}</span>
-                <button
-                  type="button"
-                  onClick={() => setAiMultiLanguage(!aiMultiLanguage)}
-                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] border text-xs font-bold text-left transition cursor-pointer ${
-                    aiMultiLanguage
-                      ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white'
-                      : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500'
-                  }`}
-                >
-                  {aiMultiLanguage ? tt('set.ai.autoLangOn') : tt('set.ai.autoLangOff')}
-                </button>
-              </div>
-
-              <div className="sm:col-span-2">
                 <label className={LABEL_CLASS}>{tt('set.ai.welcomeLabel')}</label>
                 <input
                   type="text"
@@ -3277,36 +3357,41 @@ export const AdminSettings: React.FC = () => {
                 />
               </div>
 
-              <div className="sm:col-span-2">
-                <label className={LABEL_CLASS}>{tt('set.ai.promptLabel')}</label>
+              <div>
+                <label className={LABEL_CLASS}>Instrucciones para el asistente</label>
                 <textarea
                   rows={3}
                   value={aiSystemPrompt}
                   onChange={(e) => setAiSystemPrompt(e.target.value)}
-                  className={`${INPUT_CLASS} leading-relaxed`}
+                  className={`${INPUT_CLASS} leading-relaxed min-h-[88px]`}
                 />
               </div>
             </div>
           </section>
 
-          <section className="py-8 space-y-4">
-            <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-              {tt('set.ai.testTitle')}
-            </h2>
-            <div className="space-y-2.5 max-h-44 overflow-y-auto py-2">
+          {/* Prueba rápida */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-4`}>
+            <SettingsCardHeader
+              icon={<Bot className="w-4 h-4" />}
+              title={tt('set.ai.testTitle')}
+              description="Comprueba cómo responderá a una pregunta de un jugador antes de guardar."
+            />
+
+            <div className="rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 space-y-2.5 max-h-52 overflow-y-auto">
               {testResponses.map((r, i) => (
                 <div
                   key={i}
-                  className={`px-3.5 py-2.5 rounded-[18px] text-xs max-w-[85%] ${
+                  className={`px-3.5 py-2.5 rounded-[14px] text-xs max-w-[85%] leading-relaxed ${
                     r.sender === 'user'
-                      ? 'ml-auto bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-medium'
-                      : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                      ? 'ml-auto bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229] font-medium'
+                      : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
                   }`}
                 >
                   {r.text}
                 </div>
               ))}
             </div>
+
             <div className="flex gap-2">
               <input
                 type="text"
@@ -3324,7 +3409,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={handleTestSend}
-                className="min-h-[44px] px-5 py-2.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className={`${SETTINGS_BTN_SECONDARY} min-h-[44px] px-4 shrink-0`}
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{tt('set.ai.send')}</span>
@@ -3332,15 +3417,11 @@ export const AdminSettings: React.FC = () => {
             </div>
           </section>
 
-          <div className="pt-6 pb-2 mb-8 flex justify-end">
-            <button
-              type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-            >
-              <Save className="w-4 h-4" />
-              <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
-            </button>
-          </div>
+          <SettingsSaveBar
+            dirty={isAiDirty}
+            label={adminT(adminLanguage, 'common.saveChanges')}
+            onDiscard={handleDiscardAi}
+          />
         </form>
       )}
 
@@ -3348,54 +3429,36 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA 5: ENVÍOS Y LOGÍSTICA
           ===================================================================== */}
       {activeSection === 'shipping' && (
-        <form onSubmit={handleSaveShippingConfig} className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
-          <section className="pb-8 space-y-6">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                {tt('set.ship.title')}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {tt('set.ship.subtitle')}
-              </p>
-            </div>
+        <form onSubmit={handleSaveShippingConfig} className="space-y-4">
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-5`}>
+            <SettingsCardHeader
+              icon={<Truck className="w-4 h-4" />}
+              title={tt('set.ship.title')}
+              description={tt('set.ship.subtitle')}
+            />
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+            <div role="radiogroup" className="grid grid-cols-1 gap-2.5">
               {[
                 { id: 'flat_rate' as const, title: tt('set.ship.flatTitle'), desc: tt('set.ship.flatDesc') },
                 { id: 'custom' as const, title: tt('set.ship.customTitle'), desc: tt('set.ship.customDesc') },
                 { id: 'api' as const, title: tt('set.ship.apiTitle'), desc: tt('set.ship.apiDesc') },
-              ].map((m) => {
-                const selected = shippingConfig.mode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setShippingConfig({ ...shippingConfig, mode: m.id })}
-                    className="w-full py-3.5 text-left flex items-start justify-between gap-4 transition hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{m.title}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{m.desc}</div>
-                    </div>
-                    <span
-                      className={`mt-0.5 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
-                        selected
-                          ? 'border-[#0B1A2D] bg-[#0B1A2D] text-white dark:border-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                          : 'border-slate-300 dark:border-slate-600'
-                      }`}
-                    >
-                      {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                    </span>
-                  </button>
-                );
-              })}
+              ].map((m) => (
+                <SettingsRadioCard
+                  key={m.id}
+                  selected={shippingConfig.mode === m.id}
+                  onSelect={() => setShippingConfig({ ...shippingConfig, mode: m.id })}
+                  title={m.title}
+                  description={m.desc}
+                />
+              ))}
             </div>
 
             {shippingConfig.mode === 'flat_rate' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="pt-4 border-t border-slate-200/70 dark:border-[#1A314D] grid grid-cols-2 gap-3.5">
                 <div>
                   <label className={LABEL_CLASS}>{tt('set.ship.flatPrice')}</label>
-                  <input
+                  <SettingsUnitInput
+                    unit="€"
                     type="number"
                     step="0.10"
                     min={0}
@@ -3406,12 +3469,12 @@ export const AdminSettings: React.FC = () => {
                         flatRatePrice: parseFloat(e.target.value) || 0,
                       })
                     }
-                    className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>
                 <div>
                   <label className={LABEL_CLASS}>{tt('set.ship.freeFrom')}</label>
-                  <input
+                  <SettingsUnitInput
+                    unit="€"
                     type="number"
                     step="1"
                     min={0}
@@ -3422,48 +3485,44 @@ export const AdminSettings: React.FC = () => {
                         freeShippingThreshold: parseFloat(e.target.value) || 0,
                       })
                     }
-                    className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>
               </div>
             )}
 
             {shippingConfig.mode === 'custom' && (
-              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+              <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-slate-200/70 dark:border-[#1A314D]">
                 {shippingConfig.rates.map((rate, idx) => (
-                  <div key={rate.id} className="py-3 flex items-center justify-between gap-4 text-xs">
-                    <div>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">
-                        {tt(`set.ship.zone${idx + 1}`)}
+                  <SettingsRow
+                    key={rate.id}
+                    title={tt(`set.ship.zone${idx + 1}`)}
+                    description={idx === 3 ? tt('set.ship.days4') : rate.estimatedDays}
+                    control={
+                      <div className="w-28">
+                        <SettingsUnitInput
+                          unit="€"
+                          type="number"
+                          step="0.10"
+                          min={0}
+                          value={rate.price}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value) || 0;
+                            const updated = shippingConfig.rates.map((r, i) =>
+                              i === idx ? { ...r, price: val } : r
+                            );
+                            setShippingConfig({ ...shippingConfig, rates: updated });
+                          }}
+                          className="text-right min-h-[38px]"
+                        />
                       </div>
-                      <div className="text-[11px] text-slate-400">
-                        {idx === 3 ? tt('set.ship.days4') : rate.estimatedDays}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <input
-                        type="number"
-                        step="0.10"
-                        min={0}
-                        value={rate.price}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value) || 0;
-                          const updated = shippingConfig.rates.map((r, i) =>
-                            i === idx ? { ...r, price: val } : r
-                          );
-                          setShippingConfig({ ...shippingConfig, rates: updated });
-                        }}
-                        className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-right tabular-nums text-xs text-[#0B1A2D] dark:text-white"
-                      />
-                      <span className="text-slate-400 font-bold">€</span>
-                    </div>
-                  </div>
+                    }
+                  />
                 ))}
               </div>
             )}
 
             {shippingConfig.mode === 'api' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="pt-4 border-t border-slate-200/70 dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className={LABEL_CLASS}>{tt('set.ship.carrier')}</label>
                   <select
@@ -3525,15 +3584,34 @@ export const AdminSettings: React.FC = () => {
             )}
           </section>
 
-          <div className="pt-6 pb-2 mb-8 flex justify-end">
-            <button
-              type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-            >
-              <Save className="w-4 h-4" />
-              <span>{adminT(adminLanguage, 'common.saveChanges')}</span>
-            </button>
-          </div>
+          {/* Resumen del modo activo */}
+          <section className={`${SETTINGS_CARD_CLASS} p-5 sm:p-6 space-y-3`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                Resumen del envío activo
+              </h3>
+              <SettingsStatusBadge tone="primary">
+                {shippingConfig.mode === 'flat_rate'
+                  ? 'Tarifa plana'
+                  : shippingConfig.mode === 'custom'
+                  ? 'Por zonas'
+                  : 'Transportista conectado'}
+              </SettingsStatusBadge>
+            </div>
+            <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed tabular-nums">
+              {shippingConfig.mode === 'flat_rate'
+                ? `Coste fijo de ${formatAdminCurrency(adminLanguage, shippingConfig.flatRatePrice, currency)} por pedido. Envío gratuito a partir de ${formatAdminCurrency(adminLanguage, shippingConfig.freeShippingThreshold, currency)}.`
+                : shippingConfig.mode === 'custom'
+                ? `Tarifa configurada en ${shippingConfig.rates.length} zonas, desde ${formatAdminCurrency(adminLanguage, Math.min(...shippingConfig.rates.map((r) => r.price)), currency)} hasta ${formatAdminCurrency(adminLanguage, Math.max(...shippingConfig.rates.map((r) => r.price)), currency)}.`
+                : `Recogida gestionada con ${shippingConfig.apiIntegration.carrier.replace('_', ' ')} en ${shippingConfig.apiIntegration.pickupAddress || 'la sede principal'}.`}
+            </p>
+          </section>
+
+          <SettingsSaveBar
+            dirty={isShippingDirty}
+            label={adminT(adminLanguage, 'common.saveChanges')}
+            onDiscard={handleDiscardShipping}
+          />
         </form>
       )}
 
@@ -3640,16 +3718,19 @@ export const AdminSettings: React.FC = () => {
       </AdminFormSheet>
 
       {/* =====================================================================
-          SHEET: NUEVO CUPÓN
+          SHEET: NUEVO / EDITAR CUPÓN
           ===================================================================== */}
       <AdminFormSheet
         isOpen={showAddCouponModal}
-        onClose={() => setShowAddCouponModal(false)}
-        title={tt('set.promos.couponModalTitle')}
+        onClose={() => {
+          setShowAddCouponModal(false);
+          setEditingCouponId(null);
+        }}
+        title={editingCouponId ? 'Editar cupón' : tt('set.promos.couponModalTitle')}
         eyebrow={tt('set.title')}
         formId="settings-coupon-form"
         cancelLabel={tt('common.cancel')}
-        submitLabel={tt('set.promos.createCoupon')}
+        submitLabel={editingCouponId ? adminT(adminLanguage, 'common.saveChanges') : tt('set.promos.createCoupon')}
         maxWidthClass="sm:max-w-lg"
       >
         <form id="settings-coupon-form" onSubmit={handleCreateCoupon} className="space-y-4">
@@ -3684,7 +3765,8 @@ export const AdminSettings: React.FC = () => {
               </div>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.valueLabel')}</label>
-                <input
+                <SettingsUnitInput
+                  unit={newCouponForm.discountType === 'percent' ? '%' : '€'}
                   type="number"
                   min={1}
                   value={newCouponForm.discountValue}
@@ -3694,40 +3776,55 @@ export const AdminSettings: React.FC = () => {
                       discountValue: parseFloat(e.target.value) || 0,
                     })
                   }
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.tblScope')}</label>
-              <select
-                value={newCouponForm.scope}
-                onChange={(e) =>
-                  setNewCouponForm({ ...newCouponForm, scope: e.target.value as any })
-                }
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="global">{tt('set.promos.scopeGlobal')}</option>
-                <option value="courts">{tt('set.promos.scopeCourts')}</option>
-                <option value="shop">{tt('set.promos.scopeShop')}</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.tblScope')}</label>
+                <select
+                  value={newCouponForm.scope}
+                  onChange={(e) =>
+                    setNewCouponForm({ ...newCouponForm, scope: e.target.value as any })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="global">{tt('set.promos.scopeGlobal')}</option>
+                  <option value="courts">{tt('set.promos.scopeCourts')}</option>
+                  <option value="shop">{tt('set.promos.scopeShop')}</option>
+                </select>
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Caducidad (opcional)</label>
+                <input
+                  type="date"
+                  value={newCouponForm.expiresAt}
+                  onChange={(e) =>
+                    setNewCouponForm({ ...newCouponForm, expiresAt: e.target.value })
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
           </AdminFormSection>
         </form>
       </AdminFormSheet>
 
       {/* =====================================================================
-          SHEET: NUEVO BONO DE CLASES
+          SHEET: NUEVO / EDITAR BONO DE CLASES
           ===================================================================== */}
       <AdminFormSheet
         isOpen={showAddVoucherModal}
-        onClose={() => setShowAddVoucherModal(false)}
-        title={tt('set.promos.voucherModalTitle')}
+        onClose={() => {
+          setShowAddVoucherModal(false);
+          setEditingVoucherId(null);
+        }}
+        title={editingVoucherId ? 'Editar bono' : tt('set.promos.voucherModalTitle')}
         eyebrow={tt('set.title')}
         formId="settings-voucher-form"
         cancelLabel={tt('common.cancel')}
-        submitLabel={tt('set.promos.createVoucher')}
+        submitLabel={editingVoucherId ? adminT(adminLanguage, 'common.saveChanges') : tt('set.promos.createVoucher')}
         maxWidthClass="sm:max-w-lg"
       >
         <form id="settings-voucher-form" onSubmit={handleCreateVoucher} className="space-y-4">
@@ -3744,7 +3841,7 @@ export const AdminSettings: React.FC = () => {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.classesLabel')}</label>
                 <input
@@ -3763,7 +3860,8 @@ export const AdminSettings: React.FC = () => {
               </div>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.priceLabel')}</label>
-                <input
+                <SettingsUnitInput
+                  unit="€"
                   type="number"
                   min={1}
                   value={newVoucherForm.price}
@@ -3773,12 +3871,12 @@ export const AdminSettings: React.FC = () => {
                       price: parseFloat(e.target.value) || 0,
                     })
                   }
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
-              <div>
+              <div className="col-span-2 sm:col-span-1">
                 <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.validityLabel')}</label>
-                <input
+                <SettingsUnitInput
+                  unit="días"
                   type="number"
                   min={1}
                   value={newVoucherForm.validityDays}
@@ -3788,7 +3886,6 @@ export const AdminSettings: React.FC = () => {
                       validityDays: parseInt(e.target.value, 10) || 60,
                     })
                   }
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
