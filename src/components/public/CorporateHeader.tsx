@@ -225,6 +225,10 @@ export function CorporateHeader({
 
   const solutionsRef = useRef<HTMLDivElement>(null);
   const solutionsButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
+  const mobileProGroupRef = useRef<HTMLDivElement>(null);
+  const mobileProSubmenuRef = useRef<HTMLDivElement>(null);
+  const mobileProToggleRef = useRef<HTMLButtonElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
 
   const common = getCorporateCommon(language);
@@ -236,6 +240,7 @@ export function CorporateHeader({
     setMobileOpen(false);
     setSolutionsOpen(false);
     setLangOpen(false);
+    setMobileOpenGroup(null);
   };
 
   useLayoutEffect(() => {
@@ -327,9 +332,60 @@ export function CorporateHeader({
   }, [mobileOpen]);
 
   useEffect(() => {
+    if (!mobileOpen || mobileOpenGroup !== 'pro') return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (mobileProGroupRef.current && !mobileProGroupRef.current.contains(target)) {
+        const focusWasInSubmenu =
+          Boolean(mobileProSubmenuRef.current) &&
+          mobileProSubmenuRef.current!.contains(document.activeElement);
+        setMobileOpenGroup(null);
+        if (focusWasInSubmenu) {
+          window.requestAnimationFrame(() => {
+            mobileProToggleRef.current?.focus({ preventScroll: true });
+          });
+        }
+      }
+    };
+
+    const navEl = mobileNavRef.current;
+    const startScrollTop = navEl ? navEl.scrollTop : 0;
+    const handleMenuScroll = () => {
+      if (!navEl) return;
+      if (Math.abs(navEl.scrollTop - startScrollTop) > 4) {
+        const focusWasInSubmenu =
+          Boolean(mobileProSubmenuRef.current) &&
+          mobileProSubmenuRef.current!.contains(document.activeElement);
+        setMobileOpenGroup(null);
+        if (focusWasInSubmenu) {
+          window.requestAnimationFrame(() => {
+            mobileProToggleRef.current?.focus({ preventScroll: true });
+          });
+        }
+      }
+    };
+
+    document.addEventListener('click', handleOutsideClick);
+    navEl?.addEventListener('scroll', handleMenuScroll, { passive: true });
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+      navEl?.removeEventListener('scroll', handleMenuScroll);
+    };
+  }, [mobileOpen, mobileOpenGroup]);
+
+  useEffect(() => {
     if (!mobileOpen && !langOpen && !solutionsOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (mobileOpen && mobileOpenGroup === 'pro') {
+          setMobileOpenGroup(null);
+          window.requestAnimationFrame(() => {
+            mobileProToggleRef.current?.focus({ preventScroll: true });
+          });
+          return;
+        }
         const wasSolutionsOpen = solutionsOpen;
         setMobileOpen(false);
         setLangOpen(false);
@@ -343,16 +399,13 @@ export function CorporateHeader({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileOpen, langOpen, solutionsOpen]);
+  }, [mobileOpen, mobileOpenGroup, langOpen, solutionsOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const syncLocationContext = () => {
       setCurrentSearch(window.location.search);
-      setMobileOpenGroup(
-        getContextDrawerGroup(publicPage, window.location.search, window.location.pathname)
-      );
     };
 
     syncLocationContext();
@@ -363,7 +416,7 @@ export function CorporateHeader({
       window.removeEventListener('popstate', syncLocationContext);
       window.removeEventListener('hashchange', syncLocationContext);
     };
-  }, [publicPage, mobileOpen]);
+  }, [publicPage]);
 
   const navigate = (path: string, page?: PublicPage, event?: React.MouseEvent) => {
     event?.preventDefault();
@@ -848,10 +901,20 @@ export function CorporateHeader({
           role="dialog"
           aria-modal="true"
           aria-label={common.nav.mobileMenu}
+          onClick={(e) => {
+            if (
+              mobileOpenGroup === 'pro' &&
+              mobileProGroupRef.current &&
+              !mobileProGroupRef.current.contains(e.target as Node)
+            ) {
+              setMobileOpenGroup(null);
+            }
+          }}
         >
           <>
               {/* Smooth Internal Scrollable Links Area (always clears pinned CTA footer) */}
               <nav
+                ref={mobileNavRef}
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 pt-2.5 pb-8 scroll-pb-8"
                 aria-label={common.nav.mobileMenu}
               >
@@ -874,7 +937,7 @@ export function CorporateHeader({
                     </div>
 
                     {/* Setmio Pro: direct link to /pro + chevron toggle for Pro profiles/modules */}
-                    <div>
+                    <div ref={mobileProGroupRef}>
                       <div
                         className={`w-full flex items-center justify-between gap-1 rounded-xl transition-colors ${
                           isProGroupActive
@@ -893,11 +956,13 @@ export function CorporateHeader({
                           <span>{common.nav.setmioProBrand}</span>
                         </a>
                         <button
+                          ref={mobileProToggleRef}
                           type="button"
                           onClick={() =>
                             setMobileOpenGroup((prev) => (prev === 'pro' ? null : 'pro'))
                           }
                           aria-expanded={mobileOpenGroup === 'pro'}
+                          aria-controls="mobile-solutions-submenu"
                           aria-label={common.nav.solutionsByProfile}
                           className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer shrink-0"
                         >
@@ -910,7 +975,11 @@ export function CorporateHeader({
                       </div>
 
                       {mobileOpenGroup === 'pro' && (
-                        <div className="mt-1 mb-2 ms-3 ps-3.5 border-s-2 border-[#B7F229]/70 dark:border-[#B7F229]/60 space-y-0.5">
+                        <div
+                          ref={mobileProSubmenuRef}
+                          id="mobile-solutions-submenu"
+                          className="mt-1 mb-2 ms-3 ps-3.5 border-s-2 border-[#B7F229]/70 dark:border-[#B7F229]/60 space-y-0.5"
+                        >
                           <a
                             href="/soluciones"
                             onClick={(e) => navigate('/soluciones', 'solutions', e)}

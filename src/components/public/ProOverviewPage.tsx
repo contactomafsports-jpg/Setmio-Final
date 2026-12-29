@@ -44,7 +44,11 @@ const PRO_BTN_SECONDARY_ON_DARK =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[13px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
 
 function splitProHeadlineLines(title: string): string[] {
-  const normalized = title.trim().replace(/\s+([^\s,،]+[,،])/g, '\u00A0$1');
+  const normalized = title
+    .replace(/\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,،.;:!?])/g, '$1')
+    .trim();
   if (!normalized) return [''];
 
   const commaMatch = normalized.match(/^(.+?[,،])\s+(.+)$/);
@@ -133,7 +137,6 @@ export function ProOverviewPage({
   const { publicLanguage: language } = usePublicLanguage();
   const reducedMotion = usePrefersReducedMotion();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [heroEntered, setHeroEntered] = useState<boolean>(() => reducedMotion);
   const [heroPassed, setHeroPassed] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const mediaLayerRef = useRef<HTMLDivElement>(null);
@@ -149,25 +152,6 @@ export function ProOverviewPage({
   const homeLoc = getHomeLocalized(language);
   const platformCopy = homeLoc.platformSection;
   const ex = homeLoc.extras;
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setHeroEntered(true);
-      return;
-    }
-    let raf1 = 0;
-    let raf2 = 0;
-    setHeroEntered(false);
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setHeroEntered(true);
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
-  }, [reducedMotion]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -238,11 +222,6 @@ export function ProOverviewPage({
     navigateCorporateRoute(path, page, setPublicPage);
   };
 
-  const revealClass = (visible: boolean) =>
-    `transition-[opacity,transform] duration-[560ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-      visible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-    }`;
-
   const renderChannelIcon = (id: 'web' | 'whatsapp' | 'instagram' | 'facebook') => {
     switch (id) {
       case 'whatsapp':
@@ -264,6 +243,7 @@ export function ProOverviewPage({
       {/* 1. HERO FULL-BLEED SETMIO PRO — MISMO ESQUELETO, FOTO ESCALADA SUAVE + PARALLAX LEVE + SALTO CONTROLADO SOBRE VELO OSCURO */}
       <section
         ref={heroRef}
+        data-pro-hero="true"
         className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
       >
         {/* Foto club premium a sangre completa con settle y parallax leve */}
@@ -336,7 +316,7 @@ export function ProOverviewPage({
 
               <h1 className="text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
                 {heroTitleLines.map((line, idx) => (
-                  <span key={`${line}-${idx}`} className="block">
+                  <span key={`line-${idx}`} className="block">
                     {line}
                   </span>
                 ))}

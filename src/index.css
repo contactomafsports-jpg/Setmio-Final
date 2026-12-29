@@ -351,6 +351,19 @@ h1.tracking-tight, h2.tracking-tight, h3.tracking-tight, h4.tracking-tight {
   letter-spacing: -0.01em;
   word-spacing: 0.08em;
 }
+[data-pro-hero] h1,
+[data-pro-hero] p,
+[data-pro-hero] a,
+[data-pro-hero] button {
+  word-spacing: normal;
+  text-rendering: auto;
+  font-kerning: normal;
+  font-feature-settings: normal;
+}
+[data-pro-hero] h1.tracking-tight {
+  word-spacing: normal;
+  letter-spacing: -0.015em;
+}
 [data-admin-shell] {
   word-spacing: 0.08em;
 }
