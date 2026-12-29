@@ -35,9 +35,14 @@ import {
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_INPUT_CLASS,
   AdminCheckbox,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminFilterOptionGrid,
+  AdminFormSection,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminPlayerLevelSelector,
@@ -2526,149 +2531,88 @@ export const AdminMatches: React.FC = () => {
       {/* ======================================================================
           SHEET DE FILTROS AVANZADOS LIMPIO
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         title={mt('matches.filterSheet.title')}
-        subtitle={mt('matches.filterSheet.subtitle')}
+        eyebrow={mt('matches.filterSheet.subtitle')}
+        cancelLabel={mt('matches.filterSheet.clearBtn')}
+        onCancelClick={handleClearFilters}
+        submitLabel={mt('matches.filterSheet.applyBtn')}
+        onSubmitClick={handleApplyFilters}
+        maxWidthClass="sm:max-w-lg"
       >
-        <div className="space-y-4 text-xs">
-          <div className="space-y-1">
-            <label className="block font-bold text-slate-700 dark:text-slate-300">
-              {mt('matches.filterSheet.searchLabel')}
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={tempSearch}
-                onChange={(e) => setTempSearch(e.target.value)}
-                placeholder={mt('matches.filterSheet.searchPlaceholder')}
-                className="w-full h-11 pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-              {tempSearch && (
-                <button
-                  type="button"
-                  onClick={() => setTempSearch('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700 dark:text-slate-300">
-              {mt('matches.filterSheet.levelLabel')}
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {[
-                { id: 'all', label: mt('matches.filterSheet.levelAll') },
-                { id: 'iniciacion', label: mt('matches.filterSheet.levelBeginner', { max: formatAdminLevel(adminLanguage, 3.25) }) },
-                { id: 'intermedio', label: mt('matches.filterSheet.levelMid', { min: formatAdminLevel(adminLanguage, 3.0), max: formatAdminLevel(adminLanguage, 4.25) }) },
-                { id: 'avanzado', label: mt('matches.filterSheet.levelAdv', { min: formatAdminLevel(adminLanguage, 4.0) }) },
-              ].map((lvl) => {
-                const selected = tempLevelFilter === lvl.id;
-                return (
+        <div className="space-y-4">
+          <AdminFormSection>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {mt('matches.filterSheet.searchLabel')}
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={tempSearch}
+                  onChange={(e) => setTempSearch(e.target.value)}
+                  placeholder={mt('matches.filterSheet.searchPlaceholder')}
+                  className={`${ADMIN_INPUT_CLASS} rounded-full pl-10 pr-10`}
+                />
+                {tempSearch && (
                   <button
-                    key={lvl.id}
                     type="button"
-                    onClick={() => setTempLevelFilter(lvl.id as any)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold transition text-left border flex items-center justify-between gap-1 cursor-pointer ${
-                      selected
-                        ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
-                        : 'bg-slate-50 dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                    }`}
+                    onClick={() => setTempSearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer"
                   >
-                    <span className="truncate">{lvl.label}</span>
-                    {selected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                );
-              })}
+                )}
+              </div>
             </div>
-          </div>
+          </AdminFormSection>
 
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700 dark:text-slate-300">
-              {mt('matches.filterSheet.genderLabel')}
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {[
-                { id: 'all', label: mt('matches.filterSheet.genderAll') },
-                { id: 'male', label: mt('matches.gender.male') },
-                { id: 'female', label: mt('matches.gender.female') },
-                { id: 'mixed', label: mt('matches.gender.mixed') },
-              ].map((g) => {
-                const selected = tempGenderFilter === g.id;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setTempGenderFilter(g.id as any)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold transition text-left border flex items-center justify-between gap-1 cursor-pointer ${
-                      selected
-                        ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
-                        : 'bg-slate-50 dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                    }`}
-                  >
-                    <span className="truncate">{g.label}</span>
-                    {selected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={mt('matches.filterSheet.levelLabel')}
+              value={tempLevelFilter}
+              onChange={(val) => setTempLevelFilter(val as typeof tempLevelFilter)}
+              options={[
+                { value: 'all', label: mt('matches.filterSheet.levelAll') },
+                { value: 'iniciacion', label: mt('matches.filterSheet.levelBeginner', { max: formatAdminLevel(adminLanguage, 3.25) }) },
+                { value: 'intermedio', label: mt('matches.filterSheet.levelMid', { min: formatAdminLevel(adminLanguage, 3.0), max: formatAdminLevel(adminLanguage, 4.25) }) },
+                { value: 'avanzado', label: mt('matches.filterSheet.levelAdv', { min: formatAdminLevel(adminLanguage, 4.0) }) },
+              ]}
+            />
+          </AdminFormSection>
 
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700 dark:text-slate-300">
-              {mt('matches.filterSheet.typeLabel')}
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { id: 'all', label: mt('matches.filterSheet.typeAll') },
-                { id: 'public', label: mt('matches.vis.public') },
-                { id: 'private_group', label: mt('matches.vis.groupsPrivatePlural') },
-              ].map((vis) => {
-                const selected = tempVisibilityFilter === vis.id;
-                return (
-                  <button
-                    key={vis.id}
-                    type="button"
-                    onClick={() => setTempVisibilityFilter(vis.id as any)}
-                    className={`min-h-[38px] px-2.5 py-1.5 rounded-full text-[11px] font-bold transition text-center border flex items-center justify-center gap-1 cursor-pointer ${
-                      selected
-                        ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
-                        : 'bg-slate-50 dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                    }`}
-                  >
-                    <span className="truncate">{vis.label}</span>
-                    {selected && <Check className="w-3 h-3 text-[#B7F229] shrink-0 stroke-[2.5]" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={mt('matches.filterSheet.genderLabel')}
+              value={tempGenderFilter}
+              onChange={(val) => setTempGenderFilter(val as typeof tempGenderFilter)}
+              options={[
+                { value: 'all', label: mt('matches.filterSheet.genderAll') },
+                { value: 'male', label: mt('matches.gender.male') },
+                { value: 'female', label: mt('matches.gender.female') },
+                { value: 'mixed', label: mt('matches.gender.mixed') },
+              ]}
+            />
+          </AdminFormSection>
 
-          <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handleClearFilters}
-              className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#1A314D] font-bold text-xs transition cursor-pointer"
-            >
-              {mt('matches.filterSheet.clearBtn')}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleApplyFilters}
-              className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
-            >
-              {mt('matches.filterSheet.applyBtn')}
-            </button>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={mt('matches.filterSheet.typeLabel')}
+              columnsClass="grid-cols-3"
+              value={tempVisibilityFilter}
+              onChange={(val) => setTempVisibilityFilter(val as typeof tempVisibilityFilter)}
+              options={[
+                { value: 'all', label: mt('matches.filterSheet.typeAll') },
+                { value: 'public', label: mt('matches.vis.public') },
+                { value: 'private_group', label: mt('matches.vis.groupsPrivatePlural') },
+              ]}
+            />
+          </AdminFormSection>
         </div>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       <NewMatchModal
         isOpen={showCreateModal}
@@ -3012,174 +2956,165 @@ export const AdminMatches: React.FC = () => {
       {/* ======================================================================
           MODAL 5: EDICIÓN DE PARTIDA ABIERTA (AdminTaskSheet)
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={Boolean(editingMatch)}
         onClose={() => setEditingMatch(null)}
         title={mt('matches.editModal.title')}
-        subtitle={mt('matches.editModal.subtitle')}
+        eyebrow={mt('matches.editModal.subtitle')}
+        formId="edit-open-match-form"
+        cancelLabel={mt('matches.cancel')}
+        submitLabel={mt('matches.editModal.save')}
+        maxWidthClass="sm:max-w-xl"
       >
         {editingMatch && (
-          <form onSubmit={handleSaveEditMatch} className="space-y-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                {mt('matches.editModal.court')}
-              </label>
-              <select
-                value={editFormData.courtId}
-                onChange={(e) => setEditFormData({ ...editFormData, courtId: e.target.value })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
-              >
-                {courts.map((court) => (
-                  <option key={court.id} value={court.id}>
-                    {localizeCourtName(court.name, adminLanguage)} ({court.courtType})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+          <form id="edit-open-match-form" onSubmit={handleSaveEditMatch} className="space-y-4">
+            <AdminFormSection>
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.date')}
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={editFormData.date}
-                  onChange={(e) => setEditFormData({ ...editFormData, date: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.time')}
-                </label>
-                <input
-                  type="time"
-                  required
-                  value={editFormData.time}
-                  onChange={(e) => setEditFormData({ ...editFormData, time: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.duration')}
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {mt('matches.editModal.court')}
                 </label>
                 <select
-                  value={editFormData.durationMinutes}
-                  onChange={(e) => setEditFormData({ ...editFormData, durationMinutes: parseInt(e.target.value) })}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
+                  value={editFormData.courtId}
+                  onChange={(e) => setEditFormData({ ...editFormData, courtId: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} font-semibold`}
                 >
-                  <option value={60}>{mt('matches.minShort', { min: 60 })}</option>
-                  <option value={90}>{mt('matches.minShort', { min: 90 })}</option>
-                  <option value={120}>{mt('matches.minShort', { min: 120 })}</option>
+                  {courts.map((court) => (
+                    <option key={court.id} value={court.id}>
+                      {localizeCourtName(court.name, adminLanguage)} ({court.courtType})
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.minLevel')}
-                </label>
-                <input
-                  type="number"
-                  step="0.25"
-                  min="1.0"
-                  max="7.0"
-                  value={editFormData.minLevel}
-                  onChange={(e) => setEditFormData({ ...editFormData, minLevel: parseFloat(e.target.value) })}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.date')}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editFormData.date}
+                    onChange={(e) => setEditFormData({ ...editFormData, date: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.time')}
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={editFormData.time}
+                    onChange={(e) => setEditFormData({ ...editFormData, time: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.duration')}
+                  </label>
+                  <select
+                    value={editFormData.durationMinutes}
+                    onChange={(e) => setEditFormData({ ...editFormData, durationMinutes: parseInt(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} font-semibold`}
+                  >
+                    <option value={60}>{mt('matches.minShort', { min: 60 })}</option>
+                    <option value={90}>{mt('matches.minShort', { min: 90 })}</option>
+                    <option value={120}>{mt('matches.minShort', { min: 120 })}</option>
+                  </select>
+                </div>
               </div>
+            </AdminFormSection>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.maxLevel')}
-                </label>
-                <input
-                  type="number"
-                  step="0.25"
-                  min="1.0"
-                  max="7.0"
-                  value={editFormData.maxLevel}
-                  onChange={(e) => setEditFormData({ ...editFormData, maxLevel: parseFloat(e.target.value) })}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.pricePerPlayer')}
-                </label>
-                {isReception ? (
-                  <div className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums flex items-center">
-                    {formatAdminCurrency(adminLanguage, editFormData.pricePerPlayer)}
-                  </div>
-                ) : (
+            <AdminFormSection>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.minLevel')}
+                  </label>
                   <input
                     type="number"
-                    step="0.5"
-                    min="0"
-                    value={editFormData.pricePerPlayer}
-                    onChange={(e) => setEditFormData({ ...editFormData, pricePerPlayer: parseFloat(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white tabular-nums"
+                    step="0.25"
+                    min="1.0"
+                    max="7.0"
+                    value={editFormData.minLevel}
+                    onChange={(e) => setEditFormData({ ...editFormData, minLevel: parseFloat(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
                   />
-                )}
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.maxLevel')}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="1.0"
+                    max="7.0"
+                    value={editFormData.maxLevel}
+                    onChange={(e) => setEditFormData({ ...editFormData, maxLevel: parseFloat(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
+                  />
+                </div>
+
+                <div className="col-span-2 sm:col-span-1">
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.pricePerPlayer')}
+                  </label>
+                  {isReception ? (
+                    <div className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums flex items-center`}>
+                      {formatAdminCurrency(adminLanguage, editFormData.pricePerPlayer)}
+                    </div>
+                  ) : (
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={editFormData.pricePerPlayer}
+                      onChange={(e) => setEditFormData({ ...editFormData, pricePerPlayer: parseFloat(e.target.value) })}
+                      className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
+                    />
+                  )}
+                </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.gender')}
-                </label>
-                <select
-                  value={editFormData.gender}
-                  onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value as any })}
-                  className="w-full min-h-[44px] px-2.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
-                >
-                  <option value="male">{mt('matches.gender.male')}</option>
-                  <option value="female">{mt('matches.gender.female')}</option>
-                  <option value="mixed">{mt('matches.gender.mixed')}</option>
-                </select>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.gender')}
+                  </label>
+                  <select
+                    value={editFormData.gender}
+                    onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value as any })}
+                    className={`${ADMIN_INPUT_CLASS} font-semibold`}
+                  >
+                    <option value="male">{mt('matches.gender.male')}</option>
+                    <option value="female">{mt('matches.gender.female')}</option>
+                    <option value="mixed">{mt('matches.gender.mixed')}</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {mt('matches.editModal.mode')}
-                </label>
-                <select
-                  value={editFormData.mode}
-                  onChange={(e) => setEditFormData({ ...editFormData, mode: e.target.value as any })}
-                  className="w-full min-h-[44px] px-2.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] font-bold text-[#0B1A2D] dark:text-white"
-                >
-                  <option value="competitive">{mt('matches.mode.competitive')}</option>
-                  <option value="friendly">{mt('matches.mode.friendly')}</option>
-                </select>
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {mt('matches.editModal.mode')}
+                  </label>
+                  <select
+                    value={editFormData.mode}
+                    onChange={(e) => setEditFormData({ ...editFormData, mode: e.target.value as any })}
+                    className={`${ADMIN_INPUT_CLASS} font-semibold`}
+                  >
+                    <option value="competitive">{mt('matches.mode.competitive')}</option>
+                    <option value="friendly">{mt('matches.mode.friendly')}</option>
+                  </select>
+                </div>
               </div>
-            </div>
-
-            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingMatch(null)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
-              >
-                {mt('matches.cancel')}
-              </button>
-              <button
-                type="submit"
-                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold shadow-sm cursor-pointer active:scale-95"
-              >
-                {mt('matches.editModal.save')}
-              </button>
-            </div>
+            </AdminFormSection>
           </form>
         )}
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           MODAL 6: CONFIRMACIÓN PREVIA PARA ELIMINAR PARTIDA ABIERTA

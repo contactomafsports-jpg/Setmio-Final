@@ -33,6 +33,7 @@ import {
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   AdminConfirmModal,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -1470,140 +1471,144 @@ export const AdminInvoices: React.FC = () => {
         maxWidthClass="sm:max-w-xl"
       >
         <form id="new-invoice-form" onSubmit={handleCreateInvoiceSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.nameLabel')}
-              </label>
-              <input
-                type="text"
-                required
-                value={newCustomerName}
-                onChange={(e) => setNewCustomerName(e.target.value)}
-                placeholder={tt('inv.form.namePlaceholder')}
-                className={ADMIN_INPUT_CLASS}
-              />
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('inv.form.nameLabel')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newCustomerName}
+                  onChange={(e) => setNewCustomerName(e.target.value)}
+                  placeholder={tt('inv.form.namePlaceholder')}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {isSpainClub ? tt('inv.form.nifSpain') : `${countryFiscal.taxIdLabel} (receptor)`}
+                </label>
+                <input
+                  type="text"
+                  value={newCustomerNif}
+                  onChange={(e) => setNewCustomerNif(e.target.value)}
+                  placeholder={tt('inv.form.nifPlaceholder')}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {isSpainClub ? tt('inv.form.nifSpain') : `${countryFiscal.taxIdLabel} (receptor)`}
-              </label>
-              <input
-                type="text"
-                value={newCustomerNif}
-                onChange={(e) => setNewCustomerNif(e.target.value)}
-                placeholder={tt('inv.form.nifPlaceholder')}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('inv.form.conceptLabel')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newConcept}
+                  onChange={(e) => setNewConcept(e.target.value)}
+                  placeholder={tt('inv.form.conceptPlaceholder')}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.conceptLabel')}
-              </label>
-              <input
-                type="text"
-                required
-                value={newConcept}
-                onChange={(e) => setNewConcept(e.target.value)}
-                placeholder={tt('inv.form.conceptPlaceholder')}
-                className={ADMIN_INPUT_CLASS}
-              />
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('inv.form.categoryLabel')}
+                </label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value as Invoice['category'])}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="courts">{tt('inv.form.catCourts')}</option>
+                  <option value="academy">{tt('inv.form.catAcademy')}</option>
+                  <option value="tournaments">{tt('inv.form.catTournaments')}</option>
+                  <option value="shop">{tt('inv.form.catShop')}</option>
+                  <option value="pos">{tt('inv.form.catPos')}</option>
+                  <option value="membership">{tt('inv.form.catMembership')}</option>
+                </select>
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {isSpainClub
+                    ? tt('inv.form.amountLabel')
+                    : `Importe Total (${currency} con ${countryFiscal.taxName}) *`}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  required
+                  value={newAmount}
+                  onChange={(e) => setNewAmount(parseFloat(e.target.value) || 0)}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('inv.form.channelLabel')}
+                </label>
+                <select
+                  value={newPaymentMethod}
+                  onChange={(e) => setNewPaymentMethod(e.target.value as Invoice['paymentMethod'])}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="online">{tt('inv.form.chOnline')}</option>
+                  <option value="pos_terminal">{tt('inv.form.chPos')}</option>
+                  <option value="cash">{tt('inv.form.chCash')}</option>
+                  <option value="wallet">{tt('inv.form.chWallet')}</option>
+                  <option value="bank_transfer">{tt('inv.form.chTransfer')}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('inv.form.statusLabel')}
+                </label>
+                <select
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value as Invoice['status'])}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="paid">{tt('inv.form.stPaid')}</option>
+                  <option value="pending">{tt('inv.form.stPending')}</option>
+                </select>
+              </div>
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.categoryLabel')}
-              </label>
-              <select
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value as Invoice['category'])}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="courts">{tt('inv.form.catCourts')}</option>
-                <option value="academy">{tt('inv.form.catAcademy')}</option>
-                <option value="tournaments">{tt('inv.form.catTournaments')}</option>
-                <option value="shop">{tt('inv.form.catShop')}</option>
-                <option value="pos">{tt('inv.form.catPos')}</option>
-                <option value="membership">{tt('inv.form.catMembership')}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {isSpainClub
-                  ? tt('inv.form.amountLabel')
-                  : `Importe Total (${currency} con ${countryFiscal.taxName}) *`}
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="1"
-                required
-                value={newAmount}
-                onChange={(e) => setNewAmount(parseFloat(e.target.value) || 0)}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.channelLabel')}
-              </label>
-              <select
-                value={newPaymentMethod}
-                onChange={(e) => setNewPaymentMethod(e.target.value as Invoice['paymentMethod'])}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="online">{tt('inv.form.chOnline')}</option>
-                <option value="pos_terminal">{tt('inv.form.chPos')}</option>
-                <option value="cash">{tt('inv.form.chCash')}</option>
-                <option value="wallet">{tt('inv.form.chWallet')}</option>
-                <option value="bank_transfer">{tt('inv.form.chTransfer')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.statusLabel')}
-              </label>
-              <select
-                value={newStatus}
-                onChange={(e) => setNewStatus(e.target.value as Invoice['status'])}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="paid">{tt('inv.form.stPaid')}</option>
-                <option value="pending">{tt('inv.form.stPending')}</option>
-              </select>
-            </div>
-          </div>
-
-          {isMultiVenueActive && realVenues.length > 0 && (
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('inv.form.venueLabel')}
-              </label>
-              <select
-                value={newVenueId}
-                onChange={(e) => setNewVenueId(e.target.value)}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {realVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {cleanVenueShortName(v.shortName || v.name, v.id)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+            {isMultiVenueActive && realVenues.length > 0 && (
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('inv.form.venueLabel')}
+                </label>
+                <select
+                  value={newVenueId}
+                  onChange={(e) => setNewVenueId(e.target.value)}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {cleanVenueShortName(v.shortName || v.name, v.id)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </AdminFormSection>
 
           {isSpainClub && (
-            <div className="space-y-2.5">
+            <AdminFormSection>
               <label className="flex items-start gap-3 p-3.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer transition hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40">
                 <input
                   type="checkbox"
@@ -1629,7 +1634,7 @@ export const AdminInvoices: React.FC = () => {
                   </span>
                 </div>
               )}
-            </div>
+            </AdminFormSection>
           )}
         </form>
       </AdminFormSheet>

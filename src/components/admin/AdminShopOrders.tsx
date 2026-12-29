@@ -52,6 +52,7 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -851,9 +852,9 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
       <form
         id="new-shop-product-sheet-form"
         onSubmit={handleSubmit}
-        className={ADMIN_FORM_SECTION_CLASS}
+        className="space-y-4"
       >
-        <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{st('shop.form.sectionTitle')}</h3>
+        <AdminFormSection title={st('shop.form.sectionTitle')}>
         <div>
           <label className={ADMIN_FORM_LABEL_CLASS}>
             {st('shop.form.name')}
@@ -956,21 +957,18 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
             className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
           />
         </div>
+        </AdminFormSection>
 
         {/* Galería multimedia reordenable */}
-        <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <div>
-                <span className="font-bold text-[#0B1A2D] dark:text-white block">
-                  {st('shop.form.galleryTitle', { count: galleryImages.length })}
-                </span>
-                <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                  {st('shop.form.galleryHint')}
-                </span>
-              </div>
-            </div>
+        <AdminFormSection
+          title={
+            <span className="inline-flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+              <span>{st('shop.form.galleryTitle', { count: galleryImages.length })}</span>
+            </span>
+          }
+          description={st('shop.form.galleryHint')}
+          rightSlot={
             <label className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
               <Upload className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span>{st('shop.form.uploadPhoto')}</span>
@@ -982,7 +980,8 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
                 className="sr-only"
               />
             </label>
-          </div>
+          }
+        >
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {galleryImages.map((imgUrl, idx) => (
@@ -1088,19 +1087,19 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
                 value={newMediaUrl}
                 onChange={(e) => setNewMediaUrl(e.target.value)}
                 placeholder={st('shop.form.urlPh')}
-                className="flex-1 min-h-[40px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} flex-1 text-xs`}
               />
               <button
                 type="button"
                 disabled={!newMediaUrl.trim()}
                 onClick={handleAddMediaUrl}
-                className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs cursor-pointer whitespace-nowrap disabled:opacity-40"
+                className="min-h-[46px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs cursor-pointer whitespace-nowrap disabled:opacity-40"
               >
                 {st('shop.form.addUrl')}
               </button>
             </div>
           </div>
-        </div>
+        </AdminFormSection>
       </form>
     </AdminFormSheet>
   );

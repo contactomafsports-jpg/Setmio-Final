@@ -46,6 +46,8 @@ import {
   ADMIN_SEARCH_INPUT_CLASS,
   AdminBannerDetailHeader,
   AdminCheckbox,
+  AdminFilterOptionGrid,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -2772,49 +2774,51 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 maxWidthClass="sm:max-w-md"
               >
                 <form id="team-add-ext-comp-form" onSubmit={handleAddExternalCompetition} className="space-y-4">
-                  <div>
-                    <label className={ADMIN_FORM_LABEL_CLASS}>
-                      {tt('teams.cp.nameLabel')}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder={tt('teams.cp.namePh')}
-                      value={extCompForm.name}
-                      onChange={(e) => {
-                        setExtCompForm((prev) => ({ ...prev, name: e.target.value }));
-                        if (extCompError) setExtCompError(null);
-                      }}
-                      className={ADMIN_INPUT_CLASS}
-                    />
-                  </div>
+                  <AdminFormSection>
+                    <div>
+                      <label className={ADMIN_FORM_LABEL_CLASS}>
+                        {tt('teams.cp.nameLabel')}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder={tt('teams.cp.namePh')}
+                        value={extCompForm.name}
+                        onChange={(e) => {
+                          setExtCompForm((prev) => ({ ...prev, name: e.target.value }));
+                          if (extCompError) setExtCompError(null);
+                        }}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                    </div>
 
-                  <div>
-                    <label className={ADMIN_FORM_LABEL_CLASS}>
-                      {tt('teams.cp.urlLabel')}
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="url"
-                      required
-                      placeholder="https://www.fgpadel.com/..."
-                      value={extCompForm.url}
-                      onChange={(e) => {
-                        setExtCompForm((prev) => ({ ...prev, url: e.target.value }));
-                        if (extCompError) setExtCompError(null);
-                      }}
-                      className={ADMIN_INPUT_CLASS}
-                    />
-                    <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {tt('teams.cp.urlHint')}
-                    </p>
-                  </div>
+                    <div>
+                      <label className={ADMIN_FORM_LABEL_CLASS}>
+                        {tt('teams.cp.urlLabel')}
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="url"
+                        required
+                        placeholder="https://www.fgpadel.com/..."
+                        value={extCompForm.url}
+                        onChange={(e) => {
+                          setExtCompForm((prev) => ({ ...prev, url: e.target.value }));
+                          if (extCompError) setExtCompError(null);
+                        }}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                      <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {tt('teams.cp.urlHint')}
+                      </p>
+                    </div>
 
-                  {extCompError && (
-                    <p className="text-xs font-semibold text-rose-600 dark:text-rose-400" role="alert">
-                      {extCompError}
-                    </p>
-                  )}
+                    {extCompError && (
+                      <p className="text-xs font-semibold text-rose-600 dark:text-rose-400" role="alert">
+                        {extCompError}
+                      </p>
+                    )}
+                  </AdminFormSection>
                 </form>
               </AdminFormSheet>
             </div>
@@ -2976,225 +2980,204 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         })()}
 
         {/* SHEET: AÑADIR JUGADOR A LA PLANTILLA */}
-        <AdminTaskSheet
+        <AdminFormSheet
           isOpen={isAddPlayerModalOpen}
           onClose={() => setIsAddPlayerModalOpen(false)}
           title={selectedTeam.gender === 'femenino' ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM')}
-          subtitle={selectedTeam.name}
-          maxWidthClass="sm:max-w-md"
-          footer={
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={() => setIsAddPlayerModalOpen(false)}
-                className={`${ADMIN_BTN_SECONDARY} w-full`}
-              >
-                {tt('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                form="team-add-player-form"
-                className={`${ADMIN_BTN_PRIMARY} w-full`}
-              >
-                {selectedTeam.gender === 'femenino' ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM')}
-              </button>
-            </div>
-          }
+          eyebrow={selectedTeam.name}
+          formId="team-add-player-form"
+          cancelLabel={tt('common.cancel')}
+          submitLabel={selectedTeam.gender === 'femenino' ? tt('teams.act.addPlayerF') : tt('teams.act.addPlayerM')}
+          maxWidthClass="sm:max-w-lg"
         >
           <form id="team-add-player-form" onSubmit={handleAddPlayer} className="space-y-4">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {selectedTeam.gender === 'femenino' ? tt('teams.addPl.nameF') : tt('teams.addPl.nameM')}
-              </label>
-              <input
-                type="text"
-                required
-                placeholder={selectedTeam.gender === 'femenino' ? tt('teams.addPl.namePhF') : tt('teams.addPl.namePhM')}
-                value={newPlayerForm.name}
-                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-
-            <div className="space-y-3.5">
-              <AdminPlayerLevelSelector
-                id="team-new-player-level"
-                label={tt('teams.addPl.level')}
-                value={newPlayerForm.level}
-                onChange={(next) => setNewPlayerForm({ ...newPlayerForm, level: next })}
-              />
-
+            <AdminFormSection>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.addPl.side')}
-                </label>
-                <select
-                  value={newPlayerForm.position}
-                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
-                  className={ADMIN_INPUT_CLASS}
-                >
-                  <option value="Revés">{tt('teams.pos.Revés')}</option>
-                  <option value="Drive">{tt('teams.pos.Drive')}</option>
-                  <option value="Ambas">{tt('teams.pos.Ambas')}</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3.5">
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.addPl.phone')}
-                </label>
-                <input
-                  type="tel"
-                  placeholder="+34 600..."
-                  value={newPlayerForm.phone}
-                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
-
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.addPl.license')}
+                  {selectedTeam.gender === 'femenino' ? tt('teams.addPl.nameF') : tt('teams.addPl.nameM')}
                 </label>
                 <input
                   type="text"
-                  placeholder="GA-9912-M"
-                  value={newPlayerForm.federationLicense}
-                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, federationLicense: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  required
+                  placeholder={selectedTeam.gender === 'femenino' ? tt('teams.addPl.namePhF') : tt('teams.addPl.namePhM')}
+                  value={newPlayerForm.name}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
                 />
               </div>
-            </div>
 
-            <label className="flex items-center gap-2.5 pt-1 cursor-pointer">
-              <AdminCheckbox
-                checked={newPlayerForm.isCaptain}
-                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isCaptain: e.target.checked })}
-                size="sm"
-              />
-              <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                {selectedTeam.gender === 'femenino' ? tt('teams.addPl.makeCapF') : tt('teams.addPl.makeCapM')}
-              </span>
-            </label>
+              <div className="space-y-3.5">
+                <AdminPlayerLevelSelector
+                  id="team-new-player-level"
+                  label={tt('teams.addPl.level')}
+                  value={newPlayerForm.level}
+                  onChange={(next) => setNewPlayerForm({ ...newPlayerForm, level: next })}
+                />
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.addPl.side')}
+                  </label>
+                  <select
+                    value={newPlayerForm.position}
+                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    <option value="Revés">{tt('teams.pos.Revés')}</option>
+                    <option value="Drive">{tt('teams.pos.Drive')}</option>
+                    <option value="Ambas">{tt('teams.pos.Ambas')}</option>
+                  </select>
+                </div>
+              </div>
+            </AdminFormSection>
+
+            <AdminFormSection>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.addPl.phone')}
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="+34 600..."
+                    value={newPlayerForm.phone}
+                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.addPl.license')}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="GA-9912-M"
+                    value={newPlayerForm.federationLicense}
+                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, federationLicense: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 pt-1 cursor-pointer">
+                <AdminCheckbox
+                  checked={newPlayerForm.isCaptain}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isCaptain: e.target.checked })}
+                  size="sm"
+                />
+                <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                  {selectedTeam.gender === 'femenino' ? tt('teams.addPl.makeCapF') : tt('teams.addPl.makeCapM')}
+                </span>
+              </label>
+            </AdminFormSection>
           </form>
-        </AdminTaskSheet>
+        </AdminFormSheet>
 
         {/* SHEET: NUEVA CONVOCATORIA DE PARTIDO */}
-        <AdminTaskSheet
+        <AdminFormSheet
           isOpen={isNewCalloutModalOpen}
           onClose={() => setIsNewCalloutModalOpen(false)}
           title={tt('teams.newCo.title')}
+          eyebrow={selectedTeam.name}
+          formId="team-new-callout-form"
+          cancelLabel={tt('common.cancel')}
+          submitLabel={tt('teams.newCo.submit')}
           maxWidthClass="sm:max-w-lg"
-          footer={
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={() => setIsNewCalloutModalOpen(false)}
-                className={`${ADMIN_BTN_SECONDARY} w-full`}
-              >
-                {tt('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                form="team-new-callout-form"
-                className={`${ADMIN_BTN_PRIMARY} w-full`}
-              >
-                {tt('teams.newCo.submit')}
-              </button>
-            </div>
-          }
         >
           <form id="team-new-callout-form" onSubmit={handleCreateCallout} className="space-y-4">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newCo.comp')}
-              </label>
-              <input
-                type="text"
-                required
-                value={newCalloutForm.competition}
-                onChange={(e) => setNewCalloutForm({ ...newCalloutForm, competition: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3.5">
+            <AdminFormSection>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.newCo.rivalClub')}
+                  {tt('teams.newCo.comp')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={tt('teams.newCo.rivalClubPh')}
-                  value={newCalloutForm.rivalClub}
-                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalClub: e.target.value })}
+                  value={newCalloutForm.competition}
+                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, competition: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.newCo.rivalClub')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder={tt('teams.newCo.rivalClubPh')}
+                    value={newCalloutForm.rivalClub}
+                    onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalClub: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.newCo.rivalTeam')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder={tt('teams.newCo.rivalTeamPh')}
+                    value={newCalloutForm.rivalTeam}
+                    onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalTeam: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+            </AdminFormSection>
+
+            <AdminFormSection>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.newCo.date')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder={tt('teams.newCo.datePh')}
+                    value={newCalloutForm.date}
+                    onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.newCo.time')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="11:00"
+                    value={newCalloutForm.time}
+                    onChange={(e) => setNewCalloutForm({ ...newCalloutForm, time: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.newCo.rivalTeam')}
+                  {tt('teams.newCo.address')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={tt('teams.newCo.rivalTeamPh')}
-                  value={newCalloutForm.rivalTeam}
-                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalTeam: e.target.value })}
+                  placeholder={tt('teams.newCo.addressPh')}
+                  value={newCalloutForm.address}
+                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, address: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3.5">
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.newCo.date')}
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder={tt('teams.newCo.datePh')}
-                  value={newCalloutForm.date}
-                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
-                  className={ADMIN_INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.newCo.time')}
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="11:00"
-                  value={newCalloutForm.time}
-                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, time: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newCo.address')}
-              </label>
-              <input
-                type="text"
-                required
-                placeholder={tt('teams.newCo.addressPh')}
-                value={newCalloutForm.address}
-                onChange={(e) => setNewCalloutForm({ ...newCalloutForm, address: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
+            </AdminFormSection>
           </form>
-        </AdminTaskSheet>
+        </AdminFormSheet>
 
         {/* SHEET: COMPARTIR CONVOCATORIA WHATSAPP */}
         <AdminTaskSheet
@@ -3244,44 +3227,63 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         </AdminTaskSheet>
 
         {/* SHEET: PROGRAMAR ENTRENAMIENTO */}
-        <AdminTaskSheet
+        <AdminFormSheet
           isOpen={isNewTrainingModalOpen}
           onClose={() => setIsNewTrainingModalOpen(false)}
           title={tt('teams.newTr.title')}
+          eyebrow={selectedTeam.name}
+          formId="team-new-training-form"
+          cancelLabel={tt('common.cancel')}
+          submitLabel={tt('teams.newTr.submit')}
           maxWidthClass="sm:max-w-lg"
-          footer={
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={() => setIsNewTrainingModalOpen(false)}
-                className={`${ADMIN_BTN_SECONDARY} w-full`}
-              >
-                {tt('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                form="team-new-training-form"
-                className={`${ADMIN_BTN_PRIMARY} w-full`}
-              >
-                {tt('teams.newTr.submit')}
-              </button>
-            </div>
-          }
         >
           <form id="team-new-training-form" onSubmit={handleCreateTraining} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3.5">
+            <AdminFormSection>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.newTr.day')}
+                  </label>
+                  <select
+                    value={newTrainingForm.day}
+                    onChange={(e) => setNewTrainingForm({ ...newTrainingForm, day: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
+                      <option key={d} value={d}>
+                        {tt(`teams.day.${d}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('teams.newTr.time')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="20:00 - 21:30"
+                    value={newTrainingForm.time}
+                    onChange={(e) => setNewTrainingForm({ ...newTrainingForm, time: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.newTr.day')}
+                  {tt('teams.newTr.court')}
                 </label>
                 <select
-                  value={newTrainingForm.day}
-                  onChange={(e) => setNewTrainingForm({ ...newTrainingForm, day: e.target.value })}
+                  value={newTrainingForm.courtName}
+                  onChange={(e) => setNewTrainingForm({ ...newTrainingForm, courtName: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
-                    <option key={d} value={d}>
-                      {tt(`teams.day.${d}`)}
+                  {(courts || []).map((c: { id: string; name: string; surface?: string }) => (
+                    <option key={c.id} value={c.name}>
+                      {localizeCourtName(c.name, adminLanguage)} {c.surface ? `(${c.surface})` : ''}
                     </option>
                   ))}
                 </select>
@@ -3289,55 +3291,26 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('teams.newTr.time')}
+                  {tt('teams.newTr.focus')}
                 </label>
-                <input
-                  type="text"
+                <textarea
+                  rows={3}
                   required
-                  placeholder="20:00 - 21:30"
-                  value={newTrainingForm.time}
-                  onChange={(e) => setNewTrainingForm({ ...newTrainingForm, time: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  value={newTrainingForm.focus}
+                  onChange={(e) => setNewTrainingForm({ ...newTrainingForm, focus: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
                 />
               </div>
-            </div>
+            </AdminFormSection>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newTr.court')}
-              </label>
-              <select
-                value={newTrainingForm.courtName}
-                onChange={(e) => setNewTrainingForm({ ...newTrainingForm, courtName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {(courts || []).map((c: { id: string; name: string; surface?: string }) => (
-                  <option key={c.id} value={c.name}>
-                    {localizeCourtName(c.name, adminLanguage)} {c.surface ? `(${c.surface})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newTr.focus')}
-              </label>
-              <textarea
-                rows={3}
-                required
-                value={newTrainingForm.focus}
-                onChange={(e) => setNewTrainingForm({ ...newTrainingForm, focus: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
-              />
-            </div>
-
-            <div className="p-3.5 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="font-bold text-[#0B1A2D] dark:text-slate-200 text-[12px] flex items-center gap-1.5">
-                  <Target className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+            <AdminFormSection
+              title={
+                <span className="inline-flex items-center gap-1.5">
+                  <Target className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>{tt('teams.newTr.posSystem')}</span>
-                </label>
+                </span>
+              }
+              rightSlot={
                 <span
                   className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                     newTrainingForm.positionMode === 'fixed'
@@ -3347,20 +3320,26 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 >
                   {newTrainingForm.positionMode === 'fixed' ? tt('teams.tr.fixed') : tt('teams.tr.recommendedShort')}
                 </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
+              }
+            >
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'recommended' })}
-                  className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
+                  className={`p-3 rounded-[15px] border text-left transition cursor-pointer ${
                     newTrainingForm.positionMode === 'recommended'
-                      ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
-                      : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] font-bold shadow-2xs'
+                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
                   }`}
                 >
                   <div className={ADMIN_FORM_CHOICE_TITLE_CLASS}>{tt('teams.tr.recommended')}</div>
-                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
+                  <div
+                    className={`${ADMIN_FORM_CHOICE_SUB_CLASS} font-normal mt-0.5 ${
+                      newTrainingForm.positionMode === 'recommended'
+                        ? 'text-white/80 dark:text-[#0B1A2D]/80'
+                        : 'text-[#64748B] dark:text-slate-400'
+                    }`}
+                  >
                     {tt('teams.newTr.recDesc')}
                   </div>
                 </button>
@@ -3368,24 +3347,36 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'fixed' })}
-                  className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
+                  className={`p-3 rounded-[15px] border text-left transition cursor-pointer ${
                     newTrainingForm.positionMode === 'fixed'
-                      ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
-                      : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] font-bold shadow-2xs'
+                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
                   }`}
                 >
                   <div className={`${ADMIN_FORM_CHOICE_TITLE_CLASS} flex items-center gap-1`}>
-                    <Lock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <Lock
+                      className={`w-3 h-3 ${
+                        newTrainingForm.positionMode === 'fixed'
+                          ? 'text-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                      }`}
+                    />
                     <span>{tt('teams.tr.fixed')}</span>
                   </div>
-                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
+                  <div
+                    className={`${ADMIN_FORM_CHOICE_SUB_CLASS} font-normal mt-0.5 ${
+                      newTrainingForm.positionMode === 'fixed'
+                        ? 'text-white/80 dark:text-[#0B1A2D]/80'
+                        : 'text-[#64748B] dark:text-slate-400'
+                    }`}
+                  >
                     {tt('teams.newTr.fixDesc')}
                   </div>
                 </button>
               </div>
-            </div>
+            </AdminFormSection>
           </form>
-        </AdminTaskSheet>
+        </AdminFormSheet>
       </div>
     );
   }
@@ -3650,75 +3641,48 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       )}
 
       {/* SHEET: FILTROS (GÉNERO Y EDAD) */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         title={tt('teams.flt.title')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterGender('all');
-                setFilterAge('all');
-              }}
-              className={`${ADMIN_BTN_SECONDARY} w-full`}
-            >
-              {tt('teams.flt.clearAll')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsFilterModalOpen(false)}
-              className={`${ADMIN_BTN_PRIMARY} w-full`}
-            >
-              {tt('teams.flt.apply')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('teams.title')}
+        cancelLabel={tt('teams.flt.clearAll')}
+        onCancelClick={() => {
+          setFilterGender('all');
+          setFilterAge('all');
+        }}
+        submitLabel={tt('teams.flt.apply')}
+        onSubmitClick={() => setIsFilterModalOpen(false)}
+        maxWidthClass="sm:max-w-lg"
       >
-        <div className="space-y-4 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              {tt('teams.flt.gender')}
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {(['all', 'masculino', 'femenino', 'mixto'] as const).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setFilterGender(g)}
-                  className={`${ADMIN_CHIP_BASE} justify-center ${
-                    filterGender === g ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  {tt(`teams.gender.${g}`)}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="space-y-4">
+          <AdminFormSection>
+            <AdminFilterOptionGrid<'all' | 'masculino' | 'femenino' | 'mixto'>
+              label={tt('teams.flt.gender')}
+              value={filterGender}
+              onChange={setFilterGender}
+              columnsClass="grid-cols-2 sm:grid-cols-4"
+              options={(['all', 'masculino', 'femenino', 'mixto'] as const).map((g) => ({
+                value: g,
+                label: tt(`teams.gender.${g}`),
+              }))}
+            />
+          </AdminFormSection>
 
-          <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              {tt('teams.flt.age')}
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {(['all', 'absoluto', 'veteranos', 'menores'] as const).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => setFilterAge(a)}
-                  className={`${ADMIN_CHIP_BASE} justify-center ${
-                    filterAge === a ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  {tt(`teams.age.${a}`)}
-                </button>
-              ))}
-            </div>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid<'all' | 'absoluto' | 'veteranos' | 'menores'>
+              label={tt('teams.flt.age')}
+              value={filterAge}
+              onChange={setFilterAge}
+              columnsClass="grid-cols-2 sm:grid-cols-4"
+              options={(['all', 'absoluto', 'veteranos', 'menores'] as const).map((a) => ({
+                value: a,
+                label: tt(`teams.age.${a}`),
+              }))}
+            />
+          </AdminFormSection>
         </div>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* SHEET: NUEVO EQUIPO */}
       <AdminFormSheet
@@ -3733,169 +3697,175 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         maxWidthClass="sm:max-w-lg"
       >
         <form id="team-new-team-form" onSubmit={handleCreateTeam} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('teams.newTeam.name')}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('teams.newTeam.namePh')}
-              value={newTeamForm.name}
-              onChange={(e) => setNewTeamForm({ ...newTeamForm, name: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('teams.newTeam.category')}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('teams.newTeam.catPh')}
-              value={newTeamForm.category}
-              onChange={(e) => setNewTeamForm({ ...newTeamForm, category: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newTeam.gender')}
-              </label>
-              <select
-                value={newTeamForm.gender}
-                onChange={(e) =>
-                  setNewTeamForm({
-                    ...newTeamForm,
-                    gender: e.target.value as 'masculino' | 'femenino' | 'mixto',
-                  })
-                }
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="masculino">{tt('teams.gender.masculino')}</option>
-                <option value="femenino">{tt('teams.gender.femenino')}</option>
-                <option value="mixto">{tt('teams.gender.mixto')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newTeam.age')}
-              </label>
-              <select
-                value={newTeamForm.ageGroup}
-                onChange={(e) =>
-                  setNewTeamForm({
-                    ...newTeamForm,
-                    ageGroup: e.target.value as 'absoluto' | 'veteranos' | 'menores',
-                  })
-                }
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="absoluto">{tt('teams.age.absoluto')}</option>
-                <option value="veteranos">{tt('teams.age.veteranosOpt')}</option>
-                <option value="menores">{tt('teams.age.menoresOpt')}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-2">
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newTeam.captain')}
+                {tt('teams.newTeam.name')}
               </label>
               <input
                 type="text"
-                placeholder={tt('teams.newTeam.captainPh')}
-                value={newTeamForm.captainName}
-                onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
+                required
+                placeholder={tt('teams.newTeam.namePh')}
+                value={newTeamForm.name}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, name: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
-              <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
-                <AdminCheckbox
-                  checked={newTeamForm.captainPlays}
-                  onChange={(e) => setNewTeamForm({ ...newTeamForm, captainPlays: e.target.checked })}
-                  size="sm"
-                />
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {tt('teams.ch.alsoPlays')}
-                </span>
-              </label>
             </div>
 
-            <div className="space-y-2">
+            <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('teams.newTeam.coach')}
+                {tt('teams.newTeam.category')}
               </label>
               <input
                 type="text"
-                placeholder={tt('teams.newTeam.coachPh')}
-                value={newTeamForm.coachName}
-                onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
+                required
+                placeholder={tt('teams.newTeam.catPh')}
+                value={newTeamForm.category}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, category: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
-              <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
-                <AdminCheckbox
-                  checked={newTeamForm.coachPlays}
-                  onChange={(e) => setNewTeamForm({ ...newTeamForm, coachPlays: e.target.checked })}
-                  size="sm"
+            </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('teams.newTeam.gender')}
+                </label>
+                <select
+                  value={newTeamForm.gender}
+                  onChange={(e) =>
+                    setNewTeamForm({
+                      ...newTeamForm,
+                      gender: e.target.value as 'masculino' | 'femenino' | 'mixto',
+                    })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="masculino">{tt('teams.gender.masculino')}</option>
+                  <option value="femenino">{tt('teams.gender.femenino')}</option>
+                  <option value="mixto">{tt('teams.gender.mixto')}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('teams.newTeam.age')}
+                </label>
+                <select
+                  value={newTeamForm.ageGroup}
+                  onChange={(e) =>
+                    setNewTeamForm({
+                      ...newTeamForm,
+                      ageGroup: e.target.value as 'absoluto' | 'veteranos' | 'menores',
+                    })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="absoluto">{tt('teams.age.absoluto')}</option>
+                  <option value="veteranos">{tt('teams.age.veteranosOpt')}</option>
+                  <option value="menores">{tt('teams.age.menoresOpt')}</option>
+                </select>
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-2">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('teams.newTeam.captain')}
+                </label>
+                <input
+                  type="text"
+                  placeholder={tt('teams.newTeam.captainPh')}
+                  value={newTeamForm.captainName}
+                  onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
                 />
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {tt('teams.ch.alsoPlays')}
-                </span>
-              </label>
-            </div>
-          </div>
+                <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                  <AdminCheckbox
+                    checked={newTeamForm.captainPlays}
+                    onChange={(e) => setNewTeamForm({ ...newTeamForm, captainPlays: e.target.checked })}
+                    size="sm"
+                  />
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    {tt('teams.ch.alsoPlays')}
+                  </span>
+                </label>
+              </div>
 
-          {realVenues.length > 0 && (
+              <div className="space-y-2">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('teams.newTeam.coach')}
+                </label>
+                <input
+                  type="text"
+                  placeholder={tt('teams.newTeam.coachPh')}
+                  value={newTeamForm.coachName}
+                  onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+                <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                  <AdminCheckbox
+                    checked={newTeamForm.coachPlays}
+                    onChange={(e) => setNewTeamForm({ ...newTeamForm, coachPlays: e.target.checked })}
+                    size="sm"
+                  />
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    {tt('teams.ch.alsoPlays')}
+                  </span>
+                </label>
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            {realVenues.length > 0 && (
+              <div>
+                <label className={`${ADMIN_FORM_LABEL_CLASS} flex items-center gap-1.5`}>
+                  <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>{tt('teams.newTeam.venue')}</span>
+                </label>
+                <select
+                  value={newTeamForm.venueId}
+                  onChange={(e) => setNewTeamForm({ ...newTeamForm, venueId: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {localizeVenueName(v.name, adminLanguage)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
-              <label className={`${ADMIN_FORM_LABEL_CLASS} flex items-center gap-1.5`}>
-                <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>{tt('teams.newTeam.venue')}</span>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('teams.newTeam.photo')}
               </label>
-              <select
-                value={newTeamForm.venueId}
-                onChange={(e) => setNewTeamForm({ ...newTeamForm, venueId: e.target.value })}
+              <input
+                type="url"
+                placeholder="https://images.unsplash.com/photo-..."
+                value={newTeamForm.photoUrl}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, photoUrl: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
-              >
-                {realVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {localizeVenueName(v.name, adminLanguage)}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
-          )}
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('teams.newTeam.photo')}
-            </label>
-            <input
-              type="url"
-              placeholder="https://images.unsplash.com/photo-..."
-              value={newTeamForm.photoUrl}
-              onChange={(e) => setNewTeamForm({ ...newTeamForm, photoUrl: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('teams.newTeam.initPlayers')}
-            </label>
-            <textarea
-              rows={3}
-              placeholder={'Carlos Méndez\nDiego Soto\nMateo Varela'}
-              value={newTeamForm.initialPlayersText}
-              onChange={(e) => setNewTeamForm({ ...newTeamForm, initialPlayersText: e.target.value })}
-              className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
-            />
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('teams.newTeam.initPlayers')}
+              </label>
+              <textarea
+                rows={3}
+                placeholder={'Carlos Méndez\nDiego Soto\nMateo Varela'}
+                value={newTeamForm.initialPlayersText}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, initialPlayersText: e.target.value })}
+                className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
+              />
+            </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
     </div>

@@ -48,6 +48,8 @@ import {
   ADMIN_INPUT_CLASS,
   AdminCheckbox,
   AdminConfirmModal,
+  AdminFormSection,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminTaskSheet,
 } from './AdminUI';
@@ -3547,421 +3549,372 @@ export const AdminSettings: React.FC = () => {
       {/* =====================================================================
           SHEET: BLOQUEO DE PISTAS
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isLockoutModalOpen}
         onClose={() => setIsLockoutModalOpen(false)}
         title={tt('set.lock.title')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setIsLockoutModalOpen(false)}
-              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="settings-lockout-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
-            >
-              {tt('set.lock.confirm')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('set.title')}
+        formId="settings-lockout-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('set.lock.confirm')}
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="settings-lockout-form" onSubmit={handleCreateCourtBlock} className="space-y-4">
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.lock.courtsLabel')}</label>
-            <select
-              value={newBlockForm.courtName}
-              onChange={(e) => setNewBlockForm({ ...newBlockForm, courtName: e.target.value })}
-              className={INPUT_CLASS}
-            >
-              <option value="Todas las Pistas">{tt('set.lock.allCourts')}</option>
-              {courts
-                .filter((c) => !c.tenantId || c.tenantId === currentTenant.id)
-                .map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {localizeCourtName(c.name, adminLanguage)} ({c.courtType})
-                  </option>
-                ))}
-            </select>
-          </div>
+          <AdminFormSection>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.lock.courtsLabel')}</label>
+              <select
+                value={newBlockForm.courtName}
+                onChange={(e) => setNewBlockForm({ ...newBlockForm, courtName: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Todas las Pistas">{tt('set.lock.allCourts')}</option>
+                {courts
+                  .filter((c) => !c.tenantId || c.tenantId === currentTenant.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {localizeCourtName(c.name, adminLanguage)} ({c.courtType})
+                    </option>
+                  ))}
+              </select>
+            </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.lock.startDate')}</label>
-              <input
-                type="date"
-                required
-                value={newBlockForm.startDate}
-                onChange={(e) => setNewBlockForm({ ...newBlockForm, startDate: e.target.value })}
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.lock.startDate')}</label>
+                <input
+                  type="date"
+                  required
+                  value={newBlockForm.startDate}
+                  onChange={(e) => setNewBlockForm({ ...newBlockForm, startDate: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.lock.endDate')}</label>
+                <input
+                  type="date"
+                  required
+                  value={newBlockForm.endDate}
+                  onChange={(e) => setNewBlockForm({ ...newBlockForm, endDate: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.lock.endDate')}</label>
-              <input
-                type="date"
-                required
-                value={newBlockForm.endDate}
-                onChange={(e) => setNewBlockForm({ ...newBlockForm, endDate: e.target.value })}
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.lock.startTime')}</label>
-              <input
-                type="time"
-                required
-                value={newBlockForm.startTime}
-                onChange={(e) => setNewBlockForm({ ...newBlockForm, startTime: e.target.value })}
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.lock.startTime')}</label>
+                <input
+                  type="time"
+                  required
+                  value={newBlockForm.startTime}
+                  onChange={(e) => setNewBlockForm({ ...newBlockForm, startTime: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.lock.endTime')}</label>
+                <input
+                  type="time"
+                  required
+                  value={newBlockForm.endTime}
+                  onChange={(e) => setNewBlockForm({ ...newBlockForm, endTime: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.lock.endTime')}</label>
-              <input
-                type="time"
-                required
-                value={newBlockForm.endTime}
-                onChange={(e) => setNewBlockForm({ ...newBlockForm, endTime: e.target.value })}
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.lock.reason')}</label>
-            <input
-              type="text"
-              required
-              value={newBlockForm.reason}
-              onChange={(e) => setNewBlockForm({ ...newBlockForm, reason: e.target.value })}
-              className={INPUT_CLASS}
-            />
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.lock.reason')}</label>
+              <input
+                type="text"
+                required
+                value={newBlockForm.reason}
+                onChange={(e) => setNewBlockForm({ ...newBlockForm, reason: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: NUEVO CUPÓN
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={showAddCouponModal}
         onClose={() => setShowAddCouponModal(false)}
         title={tt('set.promos.couponModalTitle')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddCouponModal(false)}
-              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="settings-coupon-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
-            >
-              {tt('set.promos.createCoupon')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('set.title')}
+        formId="settings-coupon-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('set.promos.createCoupon')}
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="settings-coupon-form" onSubmit={handleCreateCoupon} className="space-y-4">
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.promos.codeLabel')}</label>
-            <input
-              type="text"
-              required
-              value={newCouponForm.code}
-              onChange={(e) =>
-                setNewCouponForm({ ...newCouponForm, code: e.target.value.toUpperCase() })
-              }
-              placeholder="BIENVENIDA15"
-              className={`${INPUT_CLASS} font-mono`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+          <AdminFormSection>
             <div>
-              <label className={LABEL_CLASS}>{tt('set.promos.typeLabel')}</label>
-              <select
-                value={newCouponForm.discountType}
-                onChange={(e) =>
-                  setNewCouponForm({ ...newCouponForm, discountType: e.target.value as any })
-                }
-                className={INPUT_CLASS}
-              >
-                <option value="percent">{tt('set.promos.typePercent')}</option>
-                <option value="fixed">{tt('set.promos.typeFixed')}</option>
-              </select>
-            </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.promos.valueLabel')}</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.codeLabel')}</label>
               <input
-                type="number"
-                min={1}
-                value={newCouponForm.discountValue}
+                type="text"
+                required
+                value={newCouponForm.code}
                 onChange={(e) =>
-                  setNewCouponForm({
-                    ...newCouponForm,
-                    discountValue: parseFloat(e.target.value) || 0,
-                  })
+                  setNewCouponForm({ ...newCouponForm, code: e.target.value.toUpperCase() })
                 }
-                className={`${INPUT_CLASS} tabular-nums`}
+                placeholder="BIENVENIDA15"
+                className={`${ADMIN_INPUT_CLASS} font-mono`}
               />
             </div>
-          </div>
 
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.promos.tblScope')}</label>
-            <select
-              value={newCouponForm.scope}
-              onChange={(e) =>
-                setNewCouponForm({ ...newCouponForm, scope: e.target.value as any })
-              }
-              className={INPUT_CLASS}
-            >
-              <option value="global">{tt('set.promos.scopeGlobal')}</option>
-              <option value="courts">{tt('set.promos.scopeCourts')}</option>
-              <option value="shop">{tt('set.promos.scopeShop')}</option>
-            </select>
-          </div>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.typeLabel')}</label>
+                <select
+                  value={newCouponForm.discountType}
+                  onChange={(e) =>
+                    setNewCouponForm({ ...newCouponForm, discountType: e.target.value as any })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="percent">{tt('set.promos.typePercent')}</option>
+                  <option value="fixed">{tt('set.promos.typeFixed')}</option>
+                </select>
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.valueLabel')}</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newCouponForm.discountValue}
+                  onChange={(e) =>
+                    setNewCouponForm({
+                      ...newCouponForm,
+                      discountValue: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.tblScope')}</label>
+              <select
+                value={newCouponForm.scope}
+                onChange={(e) =>
+                  setNewCouponForm({ ...newCouponForm, scope: e.target.value as any })
+                }
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="global">{tt('set.promos.scopeGlobal')}</option>
+                <option value="courts">{tt('set.promos.scopeCourts')}</option>
+                <option value="shop">{tt('set.promos.scopeShop')}</option>
+              </select>
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: NUEVO BONO DE CLASES
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={showAddVoucherModal}
         onClose={() => setShowAddVoucherModal(false)}
         title={tt('set.promos.voucherModalTitle')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddVoucherModal(false)}
-              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="settings-voucher-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
-            >
-              {tt('set.promos.createVoucher')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('set.title')}
+        formId="settings-voucher-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('set.promos.createVoucher')}
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="settings-voucher-form" onSubmit={handleCreateVoucher} className="space-y-4">
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.promos.voucherTitleLabel')}</label>
-            <input
-              type="text"
-              required
-              value={newVoucherForm.title}
-              onChange={(e) => setNewVoucherForm({ ...newVoucherForm, title: e.target.value })}
-              placeholder={tt('set.promos.voucherTitlePh')}
-              className={INPUT_CLASS}
-            />
-          </div>
+          <AdminFormSection>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.voucherTitleLabel')}</label>
+              <input
+                type="text"
+                required
+                value={newVoucherForm.title}
+                onChange={(e) => setNewVoucherForm({ ...newVoucherForm, title: e.target.value })}
+                placeholder={tt('set.promos.voucherTitlePh')}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.promos.classesLabel')}</label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={newVoucherForm.classesCount}
-                onChange={(e) =>
-                  setNewVoucherForm({
-                    ...newVoucherForm,
-                    classesCount: parseInt(e.target.value, 10) || 5,
-                  })
-                }
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.classesLabel')}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={newVoucherForm.classesCount}
+                  onChange={(e) =>
+                    setNewVoucherForm({
+                      ...newVoucherForm,
+                      classesCount: parseInt(e.target.value, 10) || 5,
+                    })
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.priceLabel')}</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newVoucherForm.price}
+                  onChange={(e) =>
+                    setNewVoucherForm({
+                      ...newVoucherForm,
+                      price: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.promos.validityLabel')}</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newVoucherForm.validityDays}
+                  onChange={(e) =>
+                    setNewVoucherForm({
+                      ...newVoucherForm,
+                      validityDays: parseInt(e.target.value, 10) || 60,
+                    })
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.promos.priceLabel')}</label>
-              <input
-                type="number"
-                min={1}
-                value={newVoucherForm.price}
-                onChange={(e) =>
-                  setNewVoucherForm({
-                    ...newVoucherForm,
-                    price: parseFloat(e.target.value) || 0,
-                  })
-                }
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.promos.validityLabel')}</label>
-              <input
-                type="number"
-                min={1}
-                value={newVoucherForm.validityDays}
-                onChange={(e) =>
-                  setNewVoucherForm({
-                    ...newVoucherForm,
-                    validityDays: parseInt(e.target.value, 10) || 60,
-                  })
-                }
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: AÑADIR / EDITAR SEDE
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isVenueFormOpen}
         onClose={() => {
           setIsVenueFormOpen(false);
           setEditingVenueId(null);
         }}
         title={editingVenueId ? tt('set.venues.editTitle') : tt('set.venues.newTitle')}
-        subtitle={tt('set.venues.sheetSub')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setIsVenueFormOpen(false);
-                setEditingVenueId(null);
-              }}
-              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="settings-venue-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
-            >
-              {editingVenueId ? tt('set.venues.saveChanges') : tt('set.venues.createBtn')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('set.venues.sheetSub')}
+        formId="settings-venue-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={editingVenueId ? tt('set.venues.saveChanges') : tt('set.venues.createBtn')}
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="settings-venue-form" onSubmit={handleSaveVenueForm} className="space-y-4">
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.venues.nameLabel')}</label>
-            <input
-              type="text"
-              required
-              placeholder={tt('set.venues.namePh')}
-              value={venueForm.name}
-              onChange={(e) => setVenueForm((prev) => ({ ...prev, name: e.target.value }))}
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
+          <AdminFormSection>
             <div>
-              <label className={LABEL_CLASS}>{tt('set.venues.shortNameLabel')}</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.nameLabel')}</label>
               <input
                 type="text"
-                placeholder={tt('set.venues.shortNamePh')}
-                value={venueForm.shortName}
-                onChange={(e) => setVenueForm((prev) => ({ ...prev, shortName: e.target.value }))}
-                className={INPUT_CLASS}
+                required
+                placeholder={tt('set.venues.namePh')}
+                value={venueForm.name}
+                onChange={(e) => setVenueForm((prev) => ({ ...prev, name: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
               />
             </div>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.shortNameLabel')}</label>
+                <input
+                  type="text"
+                  placeholder={tt('set.venues.shortNamePh')}
+                  value={venueForm.shortName}
+                  onChange={(e) => setVenueForm((prev) => ({ ...prev, shortName: e.target.value }))}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.cityLabel')}</label>
+                <input
+                  type="text"
+                  placeholder="Ferrol"
+                  value={venueForm.city}
+                  onChange={(e) => setVenueForm((prev) => ({ ...prev, city: e.target.value }))}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
             <div>
-              <label className={LABEL_CLASS}>{tt('set.venues.cityLabel')}</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.addressLabel')}</label>
               <input
                 type="text"
-                placeholder="Ferrol"
-                value={venueForm.city}
-                onChange={(e) => setVenueForm((prev) => ({ ...prev, city: e.target.value }))}
-                className={INPUT_CLASS}
+                placeholder="Avda. de Esteiro 44"
+                value={venueForm.address}
+                onChange={(e) => setVenueForm((prev) => ({ ...prev, address: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
               />
             </div>
-          </div>
-          <div>
-            <label className={LABEL_CLASS}>{tt('set.venues.addressLabel')}</label>
-            <input
-              type="text"
-              placeholder="Avda. de Esteiro 44"
-              value={venueForm.address}
-              onChange={(e) => setVenueForm((prev) => ({ ...prev, address: e.target.value }))}
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.venues.phoneLabel')}</label>
-              <input
-                type="tel"
-                value={venueForm.phone}
-                onChange={(e) => setVenueForm((prev) => ({ ...prev, phone: e.target.value }))}
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.phoneLabel')}</label>
+                <input
+                  type="tel"
+                  value={venueForm.phone}
+                  onChange={(e) => setVenueForm((prev) => ({ ...prev, phone: e.target.value }))}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.emailLabel')}</label>
+                <input
+                  type="email"
+                  value={venueForm.email}
+                  onChange={(e) => setVenueForm((prev) => ({ ...prev, email: e.target.value }))}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
             </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.venues.emailLabel')}</label>
-              <input
-                type="email"
-                value={venueForm.email}
-                onChange={(e) => setVenueForm((prev) => ({ ...prev, email: e.target.value }))}
-                className={INPUT_CLASS}
-              />
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.indoorLabel')}</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={venueForm.indoorCourts}
+                  onChange={(e) =>
+                    setVenueForm((prev) => ({
+                      ...prev,
+                      indoorCourts: parseInt(e.target.value, 10) || 0,
+                    }))
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('set.venues.outdoorLabel')}</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={venueForm.outdoorCourts}
+                  onChange={(e) =>
+                    setVenueForm((prev) => ({
+                      ...prev,
+                      outdoorCourts: parseInt(e.target.value, 10) || 0,
+                    }))
+                  }
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.venues.indoorLabel')}</label>
-              <input
-                type="number"
-                min={0}
-                value={venueForm.indoorCourts}
-                onChange={(e) =>
-                  setVenueForm((prev) => ({
-                    ...prev,
-                    indoorCourts: parseInt(e.target.value, 10) || 0,
-                  }))
-                }
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-            <div>
-              <label className={LABEL_CLASS}>{tt('set.venues.outdoorLabel')}</label>
-              <input
-                type="number"
-                min={0}
-                value={venueForm.outdoorCourts}
-                onChange={(e) =>
-                  setVenueForm((prev) => ({
-                    ...prev,
-                    outdoorCourts: parseInt(e.target.value, 10) || 0,
-                  }))
-                }
-                className={`${INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       <AdminConfirmModal
         isOpen={Boolean(venueToArchive)}

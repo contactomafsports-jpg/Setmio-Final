@@ -21,7 +21,11 @@ import {
   ADMIN_BTN_SECONDARY,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
+  AdminFormSection,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -1068,172 +1072,151 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       {/* ======================================================================
           SHEET TAREA CORTA: FILTROS AVANZADOS
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isFiltersSheetOpen}
         onClose={() => setIsFiltersSheetOpen(false)}
         title={adminT(adminLanguage, 'allBookings.filters')}
-        footer={
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleClearSheetFilters}
-              className="flex-1 min-h-[46px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer"
-            >
-              {adminT(adminLanguage, 'allBookings.clear')}
-            </button>
-            <button
-              type="button"
-              onClick={handleApplySheetFilters}
-              className="flex-[1.5] min-h-[46px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm shadow-xs transition cursor-pointer active:scale-95"
-            >
-              {adminT(adminLanguage, 'allBookings.apply')}
-            </button>
-          </div>
-        }
+        eyebrow={adminT(adminLanguage, 'allBookings.title')}
+        cancelLabel={adminT(adminLanguage, 'allBookings.clear')}
+        onCancelClick={handleClearSheetFilters}
+        submitLabel={adminT(adminLanguage, 'allBookings.apply')}
+        onSubmitClick={handleApplySheetFilters}
+        maxWidthClass="sm:max-w-lg"
       >
         <div className="space-y-4">
-          {activeVenuesCount > 1 && (
-            <div className="space-y-1.5">
-              <label
-                htmlFor="sheet-filter-venue"
-                className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
-              >
-                {adminT(adminLanguage, 'allBookings.filter.venue')}
+          <AdminFormSection>
+            {activeVenuesCount > 1 && (
+              <div>
+                <label htmlFor="sheet-filter-venue" className={ADMIN_FORM_LABEL_CLASS}>
+                  {adminT(adminLanguage, 'allBookings.filter.venue')}
+                </label>
+                <div className="relative">
+                  <select
+                    id="sheet-filter-venue"
+                    value={draftVenueId}
+                    onChange={(e) => setDraftVenueId(e.target.value)}
+                    className={`${ADMIN_INPUT_CLASS} pr-10 font-semibold cursor-pointer appearance-none`}
+                  >
+                    <option value="all">
+                      {adminT(adminLanguage, 'allBookings.filter.allVenuesCount', { count: activeVenuesCount })}
+                    </option>
+                    {availableVenues.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {cleanVenueShortName(v.shortName || v.name, v.id)}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="sheet-filter-court" className={ADMIN_FORM_LABEL_CLASS}>
+                {adminT(adminLanguage, 'allBookings.filter.court')}
               </label>
               <div className="relative">
                 <select
-                  id="sheet-filter-venue"
-                  value={draftVenueId}
-                  onChange={(e) => setDraftVenueId(e.target.value)}
-                  className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                  id="sheet-filter-court"
+                  value={draftCourtFilter}
+                  onChange={(e) => setDraftCourtFilter(e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} pr-10 font-semibold cursor-pointer appearance-none`}
                 >
-                  <option value="all">
-                    {adminT(adminLanguage, 'allBookings.filter.allVenuesCount', { count: activeVenuesCount })}
-                  </option>
-                  {availableVenues.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {cleanVenueShortName(v.shortName || v.name, v.id)}
-                    </option>
-                  ))}
+                  <option value="all">{adminT(adminLanguage, 'allBookings.filter.allCourts')}</option>
+                  {draftAvailableCourts.map((court) => {
+                    const venueName = cleanVenueShortName(undefined, court.venueId);
+                    const courtShort = cleanCourtDisplayName(court.name, adminLanguage);
+                    return (
+                      <option key={court.id} value={court.id}>
+                        {draftVenueId === 'all' ? `${venueName} · ${courtShort}` : courtShort}
+                      </option>
+                    );
+                  })}
                 </select>
                 <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
               </div>
             </div>
-          )}
+          </AdminFormSection>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="sheet-filter-court"
-              className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
-            >
-              {adminT(adminLanguage, 'allBookings.filter.court')}
-            </label>
-            <div className="relative">
-              <select
-                id="sheet-filter-court"
-                value={draftCourtFilter}
-                onChange={(e) => setDraftCourtFilter(e.target.value)}
-                className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-              >
-                <option value="all">{adminT(adminLanguage, 'allBookings.filter.allCourts')}</option>
-                {draftAvailableCourts.map((court) => {
-                  const venueName = cleanVenueShortName(undefined, court.venueId);
-                  const courtShort = cleanCourtDisplayName(court.name, adminLanguage);
-                  return (
-                    <option key={court.id} value={court.id}>
-                      {draftVenueId === 'all' ? `${venueName} · ${courtShort}` : courtShort}
-                    </option>
-                  );
-                })}
-              </select>
-              <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-            </div>
-          </div>
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="sheet-filter-status" className={ADMIN_FORM_LABEL_CLASS}>
+                  {adminT(adminLanguage, 'allBookings.filter.bookingStatus')}
+                </label>
+                <div className="relative">
+                  <select
+                    id="sheet-filter-status"
+                    value={draftStatusFilter}
+                    onChange={(e) => setDraftStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
+                    className={`${ADMIN_INPUT_CLASS} pr-10 font-semibold cursor-pointer appearance-none`}
+                  >
+                    {bookingStatusOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="sheet-filter-status"
-                className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
-              >
-                {adminT(adminLanguage, 'allBookings.filter.bookingStatus')}
-              </label>
-              <div className="relative">
-                <select
-                  id="sheet-filter-status"
-                  value={draftStatusFilter}
-                  onChange={(e) => setDraftStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
-                  className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-                >
-                  {bookingStatusOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <div>
+                <label htmlFor="sheet-filter-payment" className={ADMIN_FORM_LABEL_CLASS}>
+                  {adminT(adminLanguage, 'allBookings.filter.paymentStatus')}
+                </label>
+                <div className="relative">
+                  <select
+                    id="sheet-filter-payment"
+                    value={draftPaymentFilter}
+                    onChange={(e) => setDraftPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
+                    className={`${ADMIN_INPUT_CLASS} pr-10 font-semibold cursor-pointer appearance-none`}
+                  >
+                    {paymentStatusOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
               </div>
             </div>
+          </AdminFormSection>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="sheet-filter-payment"
-                className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
-              >
-                {adminT(adminLanguage, 'allBookings.filter.paymentStatus')}
+          <AdminFormSection>
+            <div>
+              <label htmlFor="sheet-filter-date" className={ADMIN_FORM_LABEL_CLASS}>
+                {adminT(adminLanguage, 'allBookings.filter.specificDate')}
               </label>
-              <div className="relative">
-                <select
-                  id="sheet-filter-payment"
-                  value={draftPaymentFilter}
-                  onChange={(e) => setDraftPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
-                  className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-                >
-                  {paymentStatusOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="sheet-filter-date"
-              className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
-            >
-              {adminT(adminLanguage, 'allBookings.filter.specificDate')}
-            </label>
-            <input
-              id="sheet-filter-date"
-              type="date"
-              value={
-                draftDatePreset === 'custom'
-                  ? draftCustomDate
-                  : draftDatePreset === 'tomorrow'
-                  ? tomorrowStr
-                  : draftDatePreset === 'today'
-                  ? todayStr
-                  : ''
-              }
-              onChange={(e) => {
-                const val = e.target.value;
-                if (!val) {
-                  setDraftDatePreset('all');
-                  setDraftCustomDate(todayStr);
-                } else {
-                  setDraftCustomDate(val);
-                  setDraftDatePreset('custom');
+              <input
+                id="sheet-filter-date"
+                type="date"
+                value={
+                  draftDatePreset === 'custom'
+                    ? draftCustomDate
+                    : draftDatePreset === 'tomorrow'
+                    ? tomorrowStr
+                    : draftDatePreset === 'today'
+                    ? todayStr
+                    : ''
                 }
-              }}
-              className="w-full min-h-[48px] px-3.5 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer tabular-nums"
-            />
-          </div>
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) {
+                    setDraftDatePreset('all');
+                    setDraftCustomDate(todayStr);
+                  } else {
+                    setDraftCustomDate(val);
+                    setDraftDatePreset('custom');
+                  }
+                }}
+                className={`${ADMIN_INPUT_CLASS} font-semibold cursor-pointer tabular-nums`}
+              />
+            </div>
+          </AdminFormSection>
         </div>
-      </AdminTaskSheet>
+      </AdminFormSheet>
     </div>
   );
 };

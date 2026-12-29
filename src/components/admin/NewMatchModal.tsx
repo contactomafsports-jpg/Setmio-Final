@@ -378,20 +378,20 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 onClick={() => setAdminCreationMode('empty')}
                 className={`min-h-[54px] p-3.5 rounded-[16px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                   adminCreationMode === 'empty'
-                    ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
+                    ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
                 }`}
               >
                 <div className="min-w-0">
                   <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
-                    <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
+                    <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
                     <span>{mt('nm.openMatchZero')}</span>
                   </div>
-                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300 dark:text-[#0B1A2D]/75' : 'text-[#64748B] dark:text-slate-400'}`}>
                     {gender === 'female' ? mt('nm.fourSlotsFemale') : mt('nm.fourSlotsMale')}
                   </div>
                 </div>
-                {adminCreationMode === 'empty' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                {adminCreationMode === 'empty' && <Check className="w-4 h-4 text-[#B7F229] dark:text-[#0B1A2D] shrink-0 stroke-[2.5]" />}
               </button>
 
               <button
@@ -399,20 +399,20 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 onClick={() => setAdminCreationMode('assign_titular')}
                 className={`min-h-[54px] p-3.5 rounded-[16px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                   adminCreationMode === 'assign_titular'
-                    ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
+                    ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
                 }`}
               >
                 <div className="min-w-0">
                   <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
-                    <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
+                    <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
                     <span>{mt('nm.withTitularOne')}</span>
                   </div>
-                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300 dark:text-[#0B1A2D]/75' : 'text-[#64748B] dark:text-slate-400'}`}>
                     {mt('nm.assignInitialCaptain')}
                   </div>
                 </div>
-                {adminCreationMode === 'assign_titular' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                {adminCreationMode === 'assign_titular' && <Check className="w-4 h-4 text-[#B7F229] dark:text-[#0B1A2D] shrink-0 stroke-[2.5]" />}
               </button>
             </div>
           ) : (
@@ -461,11 +461,11 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       onClick={() => setTitularPaymentChoice(opt.id)}
                       className={`min-h-[44px] px-3 rounded-full border text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                         active
-                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                       }`}
                     >
-                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                       <span className="truncate">{opt.label}</span>
                     </button>
                   );
@@ -565,11 +565,11 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       onClick={() => setMatchDuration(dur)}
                       className={`min-h-[46px] rounded-full text-[13px] font-bold tabular-nums transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
                         active
-                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                       }`}
                     >
-                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                       <span>{dur}&apos;</span>
                     </button>
                   );
@@ -594,25 +594,25 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setMatchMode('competitive')}
-                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 border ${
                     matchMode === 'competitive'
-                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
+                      : 'border-transparent text-[#64748B] dark:text-slate-400'
                   }`}
                 >
-                  {matchMode === 'competitive' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  {matchMode === 'competitive' && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                   <span>{mt('matches.modeFem.competitive')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMatchMode('friendly')}
-                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 border ${
                     matchMode === 'friendly'
-                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
+                      : 'border-transparent text-[#64748B] dark:text-slate-400'
                   }`}
                 >
-                  {matchMode === 'friendly' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  {matchMode === 'friendly' && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                   <span>{mt('matches.modeFem.friendly')}</span>
                 </button>
               </div>
@@ -626,25 +626,25 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setVisibility('public')}
-                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 border ${
                     visibility === 'public'
-                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
+                      : 'border-transparent text-[#64748B] dark:text-slate-400'
                   }`}
                 >
-                  {visibility === 'public' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  {visibility === 'public' && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                   <span>{mt('matches.vis.public')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setVisibility('group')}
-                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 border ${
                     visibility === 'group'
-                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
+                      : 'border-transparent text-[#64748B] dark:text-slate-400'
                   }`}
                 >
-                  {visibility === 'group' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  {visibility === 'group' && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                   <span>{mt('matches.vis.group')}</span>
                 </button>
               </div>
@@ -693,11 +693,11 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       onClick={() => setGender(g)}
                       className={`min-h-[46px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
                         active
-                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                       }`}
                     >
-                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />}
                       <span>{mt(`matches.genderShort.${g}`)}</span>
                     </button>
                   );

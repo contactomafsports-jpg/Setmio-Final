@@ -89,6 +89,43 @@ export const ADMIN_FORM_SECTION_CLASS =
 export const ADMIN_FORM_SECTION_TITLE_CLASS =
   'text-[15px] leading-snug font-bold text-[#0B1A2D] dark:text-white tracking-tight';
 
+export interface AdminFormSectionProps {
+  id?: string;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  rightSlot?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export const AdminFormSection: React.FC<AdminFormSectionProps> = ({
+  id,
+  title,
+  description,
+  rightSlot,
+  className = '',
+  children,
+}) => (
+  <section id={id} className={`${ADMIN_FORM_SECTION_CLASS} ${className}`}>
+    {(title || description || rightSlot) && (
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          {title && (
+            <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{title}</h3>
+          )}
+          {description && (
+            <p className="text-[12px] leading-relaxed font-medium text-[#64748B] dark:text-slate-400">
+              {description}
+            </p>
+          )}
+        </div>
+        {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+      </div>
+    )}
+    {children}
+  </section>
+);
+
 export const ADMIN_FORM_LABEL_CLASS =
   'block text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5';
 
@@ -2491,7 +2528,7 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
     <footer
       className={`fixed bottom-0 left-0 right-0 ${
         isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
-      } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
+      } z-30 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
     >
       <div className="max-w-3xl mx-auto space-y-2.5">
       {(summaryLeft || summaryRight) && (
@@ -2510,7 +2547,7 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+          className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
         >
           {resolvedCancelLabel}
         </button>
@@ -2543,8 +2580,10 @@ export interface AdminFormSheetProps {
   summaryLeft?: React.ReactNode;
   summaryRight?: React.ReactNode;
   cancelLabel?: string;
+  onCancelClick?: () => void;
   submitLabel: string;
-  formId: string;
+  formId?: string;
+  onSubmitClick?: () => void;
   disabled?: boolean;
   maxWidthClass?: string;
 }
@@ -2558,8 +2597,10 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
   summaryLeft,
   summaryRight,
   cancelLabel,
+  onCancelClick,
   submitLabel,
   formId,
+  onSubmitClick,
   disabled = false,
   maxWidthClass = 'sm:max-w-2xl lg:max-w-3xl',
 }) => {
@@ -2621,14 +2662,14 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} h-[94dvh] max-h-[96dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F5F7F8] dark:bg-[#071220] border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        className={`w-full ${maxWidthClass} h-[94dvh] max-h-[96dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F5F7F8] dark:bg-[#0B1A2D] border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Asa */}
         <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
 
         {/* Cabecera fija */}
-        <header className="px-4 sm:px-6 py-4 bg-[#F5F7F8] dark:bg-[#071220] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
+        <header className="px-4 sm:px-6 py-4 bg-[#F5F7F8] dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 flex-1">
             {eyebrow && (
               <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
@@ -2650,7 +2691,7 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
         </header>
 
         {/* Cuerpo desplazable */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pt-4 pb-8">
           {children}
         </div>
 
@@ -2672,14 +2713,15 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
             <div className="grid grid-cols-2 gap-3 w-full">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={onCancelClick ?? onClose}
                 className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
               >
                 {resolvedCancelLabel}
               </button>
               <button
-                type="submit"
+                type={formId ? 'submit' : 'button'}
                 form={formId}
+                onClick={onSubmitClick}
                 disabled={disabled}
                 className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
               >
@@ -3026,44 +3068,36 @@ export const AdminFilterFormPage: React.FC<AdminFilterFormPageProps> = ({
   const resolvedTitle = title ?? adminT(adminLanguage, 'dialog.filters');
   const resolvedApplyLabel = applyLabel ?? adminT(adminLanguage, 'dialog.apply');
   const resolvedClearLabel = clearLabel ?? adminT(adminLanguage, 'dialog.clear');
+  const filterFormId = React.useId();
   useScrollResetOnOpen(true);
 
   return (
-    <div className="space-y-5 pb-24 sm:pb-12 animate-in fade-in duration-150" data-level="2">
-      <AdminCollapsibleTitle
-        variant="detalle"
-        title={resolvedTitle}
-        eyebrow={eyebrow}
-        onBack={onBack}
-      />
+    <div className="max-w-3xl mx-auto w-full pb-36 sm:pb-28 animate-in fade-in duration-150" data-level="2">
+      <div className="space-y-5">
+        <AdminFormHeader
+          title={resolvedTitle}
+          eyebrow={eyebrow}
+          onBack={onBack}
+        />
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onApply();
-        }}
-        className="space-y-5"
-      >
-        <div className={`${ADMIN_FORM_SECTION_CLASS} space-y-6`}>
+        <form
+          id={filterFormId}
+          onSubmit={(e) => {
+            e.preventDefault();
+            onApply();
+          }}
+          className="space-y-4"
+        >
           {children}
-        </div>
+        </form>
+      </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClear}
-            className={`${ADMIN_BTN_SECONDARY} w-full`}
-          >
-            {resolvedClearLabel}
-          </button>
-          <button
-            type="submit"
-            className={`${ADMIN_BTN_PRIMARY} w-full`}
-          >
-            {resolvedApplyLabel}
-          </button>
-        </div>
-      </form>
+      <AdminFormFooter
+        formId={filterFormId}
+        onCancel={onClear}
+        cancelLabel={resolvedClearLabel}
+        submitLabel={resolvedApplyLabel}
+      />
     </div>
   );
 };

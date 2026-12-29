@@ -38,6 +38,7 @@ import {
   AdminCheckbox,
   AdminFilterFormPage,
   AdminFilterOptionGrid,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -1584,32 +1585,36 @@ export const AdminStaff: React.FC<{
           onApply={applyStaffFilters}
           onClear={clearDraftStaffFilters}
         >
-          <AdminFilterOptionGrid
-            label={tt('staff.filter.role')}
-            value={draftRoleFilter}
-            onChange={setDraftRoleFilter}
-            columnsClass="grid-cols-1 sm:grid-cols-2"
-            options={[
-              { value: 'all', label: tt('staff.role.all') },
-              { value: 'HEAD_COACH', label: tt('staff.role.HEAD_COACH') },
-              { value: 'COACH', label: tt('staff.role.COACH') },
-              { value: 'RECEPTION', label: tt('staff.role.RECEPTION_FILTER') },
-              { value: 'STORE_MANAGER', label: tt('staff.role.STORE_FILTER') },
-            ]}
-          />
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={tt('staff.filter.role')}
+              value={draftRoleFilter}
+              onChange={setDraftRoleFilter}
+              columnsClass="grid-cols-1 sm:grid-cols-2"
+              options={[
+                { value: 'all', label: tt('staff.role.all') },
+                { value: 'HEAD_COACH', label: tt('staff.role.HEAD_COACH') },
+                { value: 'COACH', label: tt('staff.role.COACH') },
+                { value: 'RECEPTION', label: tt('staff.role.RECEPTION_FILTER') },
+                { value: 'STORE_MANAGER', label: tt('staff.role.STORE_FILTER') },
+              ]}
+            />
+          </AdminFormSection>
 
-          <AdminFilterOptionGrid
-            label={tt('staff.filter.status')}
-            value={draftStatusFilter}
-            onChange={(val) => setDraftStatusFilter(val as 'all' | StaffMember['status'])}
-            options={[
-              { value: 'all', label: tt('staff.filter.all') },
-              { value: 'active', label: tt('staff.status.active') },
-              { value: 'break', label: tt('staff.status.break') },
-              { value: 'vacation', label: tt('staff.status.vacation') },
-              { value: 'off', label: tt('staff.status.off') },
-            ]}
-          />
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={tt('staff.filter.status')}
+              value={draftStatusFilter}
+              onChange={(val) => setDraftStatusFilter(val as 'all' | StaffMember['status'])}
+              options={[
+                { value: 'all', label: tt('staff.filter.all') },
+                { value: 'active', label: tt('staff.status.active') },
+                { value: 'break', label: tt('staff.status.break') },
+                { value: 'vacation', label: tt('staff.status.vacation') },
+                { value: 'off', label: tt('staff.status.off') },
+              ]}
+            />
+          </AdminFormSection>
         </AdminFilterFormPage>
       ) : (
         <>
@@ -2364,83 +2369,68 @@ export const AdminStaff: React.FC<{
       {/* ======================================================================
           SHEET 2: CREAR / EDITAR TURNO LABORAL
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isShiftModalOpen}
         onClose={() => {
           setIsShiftModalOpen(false);
           setEditingShiftId(null);
         }}
         title={editingShiftId ? tt('staff.shiftModal.editTitle') : tt('staff.shiftModal.createTitle')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setIsShiftModalOpen(false);
-                setEditingShiftId(null);
-              }}
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="staff-shift-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
-            >
-              {editingShiftId ? tt('staff.shiftModal.updateBtn') : tt('staff.shiftModal.saveBtn')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('staff.title')}
+        formId="staff-shift-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={editingShiftId ? tt('staff.shiftModal.updateBtn') : tt('staff.shiftModal.saveBtn')}
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="staff-shift-form" onSubmit={handleSaveShift} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('staff.shiftModal.empField')}
-            </label>
-            <select
-              required
-              value={shiftStaffId}
-              onChange={(e) => setShiftStaffId(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            >
-              <option value="">{tt('staff.shiftModal.empPlaceholder')}</option>
-              {shiftModalStaffOptions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} — {s.roleTitle}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {isMultiVenue && (
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('staff.shiftModal.venueField')}
+                {tt('staff.shiftModal.empField')}
               </label>
               <select
-                value={shiftVenueId}
-                onChange={(e) => {
-                  const nextVenueId = e.target.value;
-                  setShiftVenueId(nextVenueId);
-                  const currentStaff = staffList.find((s) => s.id === shiftStaffId);
-                  if (currentStaff && !staffMatchesVenueId(currentStaff, nextVenueId)) {
-                    setShiftStaffId('');
-                  }
-                }}
+                required
+                value={shiftStaffId}
+                onChange={(e) => setShiftStaffId(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
               >
-                {realVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {localizeVenueName(v.name, adminLanguage)} ({localizeVenueName(v.shortName, adminLanguage)})
+                <option value="">{tt('staff.shiftModal.empPlaceholder')}</option>
+                {shiftModalStaffOptions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} — {s.roleTitle}
                   </option>
                 ))}
               </select>
             </div>
-          )}
 
-          <div className="space-y-3">
+            {isMultiVenue && (
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('staff.shiftModal.venueField')}
+                </label>
+                <select
+                  value={shiftVenueId}
+                  onChange={(e) => {
+                    const nextVenueId = e.target.value;
+                    setShiftVenueId(nextVenueId);
+                    const currentStaff = staffList.find((s) => s.id === shiftStaffId);
+                    if (currentStaff && !staffMatchesVenueId(currentStaff, nextVenueId)) {
+                      setShiftStaffId('');
+                    }
+                  }}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {localizeVenueName(v.name, adminLanguage)} ({localizeVenueName(v.shortName, adminLanguage)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </AdminFormSection>
+
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>{tt('staff.shiftModal.dateField')}</label>
               <input
@@ -2451,7 +2441,7 @@ export const AdminStaff: React.FC<{
                 className={`${ADMIN_INPUT_CLASS} w-full tabular-nums`}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>{tt('staff.shiftModal.startField')}</label>
                 <input
@@ -2473,61 +2463,63 @@ export const AdminStaff: React.FC<{
                 />
               </div>
             </div>
-          </div>
+          </AdminFormSection>
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('staff.shiftModal.roleField')}
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['clases_pista', 'recepcion', 'coordinacion', 'cierre'] as const).map((fid) => (
-                <button
-                  key={fid}
-                  type="button"
-                  onClick={() => setShiftType(fid)}
-                  className={`min-h-[44px] p-2.5 rounded-[15px] text-[13px] font-bold transition border text-left cursor-pointer ${
-                    shiftType === fid
-                      ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
-                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
-                  }`}
-                >
-                  {shiftTypeLabels[fid]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {editingShiftId && (
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('staff.shiftModal.statusField')}
+                {tt('staff.shiftModal.roleField')}
               </label>
-              <select
-                value={shiftStatus}
-                onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="scheduled">{tt('staff.shiftStatus.scheduled')}</option>
-                <option value="active">{tt('staff.shiftStatus.active')}</option>
-                <option value="completed">{tt('staff.shiftStatus.completed')}</option>
-              </select>
+              <div className="grid grid-cols-2 gap-2">
+                {(['clases_pista', 'recepcion', 'coordinacion', 'cierre'] as const).map((fid) => (
+                  <button
+                    key={fid}
+                    type="button"
+                    onClick={() => setShiftType(fid)}
+                    className={`min-h-[44px] px-3 py-2.5 rounded-[14px] text-[13px] font-bold transition border text-left cursor-pointer ${
+                      shiftType === fid
+                        ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                    }`}
+                  >
+                    {shiftTypeLabels[fid]}
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('staff.shiftModal.notesField')}
-            </label>
-            <input
-              type="text"
-              placeholder={tt('staff.shiftModal.notesPh')}
-              value={shiftNotes}
-              onChange={(e) => setShiftNotes(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
+            {editingShiftId && (
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('staff.shiftModal.statusField')}
+                </label>
+                <select
+                  value={shiftStatus}
+                  onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="scheduled">{tt('staff.shiftStatus.scheduled')}</option>
+                  <option value="active">{tt('staff.shiftStatus.active')}</option>
+                  <option value="completed">{tt('staff.shiftStatus.completed')}</option>
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('staff.shiftModal.notesField')}
+              </label>
+              <input
+                type="text"
+                placeholder={tt('staff.shiftModal.notesPh')}
+                value={shiftNotes}
+                onChange={(e) => setShiftNotes(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           MODAL CONFIRMACIÓN ELIMINAR TURNO

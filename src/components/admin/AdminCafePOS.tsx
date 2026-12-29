@@ -56,6 +56,7 @@ import {
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
   AdminConfirmModal,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -364,9 +365,9 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
       <form
         id="new-cafe-product-sheet-form"
         onSubmit={handleSubmit}
-        className={ADMIN_FORM_SECTION_CLASS}
+        className="space-y-4"
       >
-        <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>{pt('pos.form.sectionTitle')}</h3>
+        <AdminFormSection title={pt('pos.form.sectionTitle')}>
         <div>
           <label className={ADMIN_FORM_LABEL_CLASS}>
             {pt('pos.form.name')} <span className="text-rose-500">*</span>
@@ -485,10 +486,9 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
           </div>
         )}
 
-        <div className="space-y-2.5">
-          <label className={ADMIN_FORM_LABEL_CLASS}>
-            {pt('pos.form.image')}
-          </label>
+        </AdminFormSection>
+
+        <AdminFormSection title={pt('pos.form.image')}>
 
           {productFormData.imageUrl && (
             <div className="relative rounded-[20px] overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] h-36 flex items-center justify-center">
@@ -564,7 +564,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               />
             </label>
           </div>
-        </div>
+        </AdminFormSection>
       </form>
     </AdminFormSheet>
   );
@@ -2742,29 +2742,33 @@ export const AdminCafePOS: React.FC<{
           onApply={applyCatalogFilters}
           onClear={clearCatalogFilters}
         >
-          <AdminFilterOptionGrid
-            label={pt('pos.catalog.filterCategory')}
-            value={draftCatalogCategory}
-            onChange={setDraftCatalogCategory}
-            options={[
-              { value: 'all', label: pt('pos.catalog.filterAllF') },
-              ...categories
-                .filter((c) => c !== 'all')
-                .map((c) => ({ value: c, label: localizePosCategory(c, adminLanguage) })),
-            ]}
-          />
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={pt('pos.catalog.filterCategory')}
+              value={draftCatalogCategory}
+              onChange={setDraftCatalogCategory}
+              options={[
+                { value: 'all', label: pt('pos.catalog.filterAllF') },
+                ...categories
+                  .filter((c) => c !== 'all')
+                  .map((c) => ({ value: c, label: localizePosCategory(c, adminLanguage) })),
+              ]}
+            />
+          </AdminFormSection>
 
-          <AdminFilterOptionGrid
-            label={pt('pos.catalog.filterStockStatus')}
-            value={draftCatalogStock}
-            onChange={(val) => setDraftCatalogStock(val as 'all' | 'in_stock' | 'low_stock' | 'out_of_stock')}
-            options={[
-              { value: 'all', label: pt('pos.catalog.filterAllM') },
-              { value: 'in_stock', label: pt('pos.catalog.stockIn') },
-              { value: 'low_stock', label: pt('pos.catalog.stockLow') },
-              { value: 'out_of_stock', label: pt('pos.catalog.stockOut') },
-            ]}
-          />
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={pt('pos.catalog.filterStockStatus')}
+              value={draftCatalogStock}
+              onChange={(val) => setDraftCatalogStock(val as 'all' | 'in_stock' | 'low_stock' | 'out_of_stock')}
+              options={[
+                { value: 'all', label: pt('pos.catalog.filterAllM') },
+                { value: 'in_stock', label: pt('pos.catalog.stockIn') },
+                { value: 'low_stock', label: pt('pos.catalog.stockLow') },
+                { value: 'out_of_stock', label: pt('pos.catalog.stockOut') },
+              ]}
+            />
+          </AdminFormSection>
         </AdminFilterFormPage>
       )}
 
@@ -3802,36 +3806,40 @@ export const AdminCafePOS: React.FC<{
           onApply={applyPaymentFilters}
           onClear={clearPaymentFilters}
         >
-          <AdminFilterOptionGrid
-            label={pt('pos.payments.filterMethod')}
-            value={draftPaymentMethod}
-            onChange={setDraftPaymentMethod}
-            options={[
-              { value: 'all', label: pt('pos.catalog.filterAllM') },
-              { value: 'Tarjeta', label: pt('pos.pm.cardSlash') },
-              { value: 'Efectivo', label: pt('pos.pm.cash') },
-              { value: 'Monedero', label: pt('pos.pm.member_wallet') },
-              { value: 'Pago Online', label: pt('pos.pm.online') },
-              { value: 'Cobro App', label: pt('pos.pm.push_charge') },
-              ...(isSpainCountry(currentTenant?.country)
-                ? [{ value: 'Bizum', label: pt('pos.pm.bizum') }]
-                : []),
-            ]}
-          />
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={pt('pos.payments.filterMethod')}
+              value={draftPaymentMethod}
+              onChange={setDraftPaymentMethod}
+              options={[
+                { value: 'all', label: pt('pos.catalog.filterAllM') },
+                { value: 'Tarjeta', label: pt('pos.pm.cardSlash') },
+                { value: 'Efectivo', label: pt('pos.pm.cash') },
+                { value: 'Monedero', label: pt('pos.pm.member_wallet') },
+                { value: 'Pago Online', label: pt('pos.pm.online') },
+                { value: 'Cobro App', label: pt('pos.pm.push_charge') },
+                ...(isSpainCountry(currentTenant?.country)
+                  ? [{ value: 'Bizum', label: pt('pos.pm.bizum') }]
+                  : []),
+              ]}
+            />
+          </AdminFormSection>
 
-          <AdminFilterOptionGrid
-            label={pt('pos.payments.filterStatus')}
-            value={draftPaymentStatus}
-            onChange={(val) => setDraftPaymentStatus(val as 'all' | 'completed' | 'pending' | 'refunded')}
-            options={[
-              { value: 'all', label: pt('pos.catalog.filterAllM') },
-              { value: 'completed', label: pt('pos.status.paid') },
-              { value: 'pending', label: pt('pos.status.pending') },
-              { value: 'refunded', label: pt('pos.status.refunded') },
-            ]}
-          />
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={pt('pos.payments.filterStatus')}
+              value={draftPaymentStatus}
+              onChange={(val) => setDraftPaymentStatus(val as 'all' | 'completed' | 'pending' | 'refunded')}
+              options={[
+                { value: 'all', label: pt('pos.catalog.filterAllM') },
+                { value: 'completed', label: pt('pos.status.paid') },
+                { value: 'pending', label: pt('pos.status.pending') },
+                { value: 'refunded', label: pt('pos.status.refunded') },
+              ]}
+            />
+          </AdminFormSection>
 
-          <div className="space-y-2.5">
+          <AdminFormSection>
             <AdminFilterOptionGrid
               label={pt('pos.payments.filterDate')}
               columnsClass="grid-cols-3"
@@ -3882,7 +3890,7 @@ export const AdminCafePOS: React.FC<{
                 />
               </div>
             )}
-          </div>
+          </AdminFormSection>
         </AdminFilterFormPage>
       )}
 

@@ -65,6 +65,7 @@ import {
   AdminBannerDetailHeader,
   AdminFormFooter,
   AdminFormHeader,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -3375,10 +3376,7 @@ export const AdminTournaments: React.FC = () => {
             onSubmit={handleSaveSettings}
             className="max-w-3xl mx-auto space-y-5"
           >
-            <section className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-4 shadow-xs`}>
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white pb-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-                {tt('tourn.set.generalData')}
-              </h2>
+            <AdminFormSection title={tt('tourn.set.generalData')}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="settings-title" className={ADMIN_FORM_LABEL_CLASS}>
@@ -3483,12 +3481,9 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
               </div>
-            </section>
+            </AdminFormSection>
 
-            <section className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-4 shadow-xs`}>
-              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white pb-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-                {tt('tourn.set.equipSection')}
-              </h2>
+            <AdminFormSection title={tt('tourn.set.equipSection')}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="settings-ball" className={ADMIN_FORM_LABEL_CLASS}>
@@ -3544,10 +3539,10 @@ export const AdminTournaments: React.FC = () => {
                   onChange={(e) =>
                     setSettingsForm({ ...settingsForm, description: e.target.value })
                   }
-                  className="w-full p-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
+                  className={`${ADMIN_INPUT_CLASS} min-h-[108px] resize-y`}
                 />
               </div>
-            </section>
+            </AdminFormSection>
           </form>
 
           <AdminFormFooter
@@ -6751,146 +6746,145 @@ export const AdminTournaments: React.FC = () => {
         maxWidthClass="sm:max-w-xl"
       >
         <form id="tournament-create-form" onSubmit={handleCreateTournamentSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.titleLabel')}</label>
-            <input
-              type="text"
-              required
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder={tt('tourn.create.titlePh')}
-              className={`${ADMIN_INPUT_CLASS} font-semibold`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+          <AdminFormSection>
             <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.set.fieldDates')}</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.titleLabel')}</label>
               <input
                 type="text"
-                value={newDates}
-                onChange={(e) => setNewDates(e.target.value)}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder={tt('tourn.create.titlePh')}
+                className={`${ADMIN_INPUT_CLASS} font-semibold`}
               />
             </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.set.fieldDates')}</label>
+                <input
+                  type="text"
+                  value={newDates}
+                  onChange={(e) => setNewDates(e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.initCatLabel')}</label>
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.set.fieldFormat')}</label>
+                <select
+                  value={newFormat}
+                  onChange={(e) => setNewFormat(e.target.value as TournamentFormat)}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {getFormatOptions(adminLanguage).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.feeLabel')}</label>
+                <input
+                  type="number"
+                  value={newEntryFee}
+                  onChange={(e) => setNewEntryFee(parseFloat(e.target.value) || 0)}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+            </div>
+
             <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.initCatLabel')}</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.prizesLabel')}</label>
               <input
                 type="text"
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
+                value={newPrizes}
+                onChange={(e) => setNewPrizes(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.set.fieldFormat')}</label>
-              <select
-                value={newFormat}
-                onChange={(e) => setNewFormat(e.target.value as TournamentFormat)}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {getFormatOptions(adminLanguage).map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.feeLabel')}</label>
-              <input
-                type="number"
-                value={newEntryFee}
-                onChange={(e) => setNewEntryFee(parseFloat(e.target.value) || 0)}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('tourn.create.prizesLabel')}</label>
-            <input
-              type="text"
-              value={newPrizes}
-              onChange={(e) => setNewPrizes(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
 
       {/* ======================================================================
           SHEET: CREAR NUEVO RANKING DEL CLUB
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isCreateRankingModalOpen}
         onClose={() => setIsCreateRankingModalOpen(false)}
         title={tt('tourn.rank.modalTitle')}
-        subtitle={tt('tourn.rank.modalSubtitle')}
+        eyebrow={tt('tourn.rank.modalSubtitle')}
+        formId="tournament-create-ranking-form"
+        cancelLabel={tt('tourn.set.cancel')}
+        submitLabel={tt('tourn.rank.createBtn')}
         maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => setIsCreateRankingModalOpen(false)} className={ADMIN_BTN_SECONDARY}>
-              {tt('tourn.set.cancel')}
-            </button>
-            <button type="submit" form="tournament-create-ranking-form" className={ADMIN_BTN_PRIMARY}>
-              {tt('tourn.rank.createBtn')}
-            </button>
-          </div>
-        }
       >
         <form id="tournament-create-ranking-form" onSubmit={handleCreateRankingSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('tourn.rank.nameLabel')} *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('tourn.rank.namePlaceholder')}
-              value={newRankingForm.name}
-              onChange={(e) => setNewRankingForm({ ...newRankingForm, name: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('tourn.rank.catLabel')}
-              </label>
-              <select
-                value={newRankingForm.category}
-                onChange={(e) => setNewRankingForm({ ...newRankingForm, category: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="Absoluto">{tt('tourn.cat.age.absolute')}</option>
-                <option value="Masculino Pro">{`${tt('tourn.cat.gender.male')} Pro`}</option>
-                <option value="Masculino 2ª">{`${tt('tourn.cat.gender.male')} 2ª`}</option>
-                <option value="Femenino">{tt('tourn.cat.gender.female')}</option>
-                <option value="Mixto">{tt('tourn.cat.gender.mixed')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('tourn.rank.seasonLabel')}
+                {tt('tourn.rank.nameLabel')} *
               </label>
               <input
                 type="text"
                 required
-                placeholder={tt('tourn.rank.seasonPlaceholder')}
-                value={newRankingForm.season}
-                onChange={(e) => setNewRankingForm({ ...newRankingForm, season: e.target.value })}
+                placeholder={tt('tourn.rank.namePlaceholder')}
+                value={newRankingForm.name}
+                onChange={(e) => setNewRankingForm({ ...newRankingForm, name: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
-          </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('tourn.rank.catLabel')}
+                </label>
+                <select
+                  value={newRankingForm.category}
+                  onChange={(e) => setNewRankingForm({ ...newRankingForm, category: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Absoluto">{tt('tourn.cat.age.absolute')}</option>
+                  <option value="Masculino Pro">{`${tt('tourn.cat.gender.male')} Pro`}</option>
+                  <option value="Masculino 2ª">{`${tt('tourn.cat.gender.male')} 2ª`}</option>
+                  <option value="Femenino">{tt('tourn.cat.gender.female')}</option>
+                  <option value="Mixto">{tt('tourn.cat.gender.mixed')}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('tourn.rank.seasonLabel')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={tt('tourn.rank.seasonPlaceholder')}
+                  value={newRankingForm.season}
+                  onChange={(e) => setNewRankingForm({ ...newRankingForm, season: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           SHEET UNIFICADA: DETALLE DE PARTIDO Y ACTA OFICIAL (SIN VISTAS GEMELAS)

@@ -55,6 +55,7 @@ import {
   ADMIN_INPUT_CLASS,
   AdminConfirmModal,
   AdminCheckbox,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -2612,84 +2613,91 @@ export const AdminCustomers: React.FC<{
       {/* ======================================================================
           MODAL: EDITAR SOCIO / CLIENTE
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={Boolean(editingCustomer)}
         onClose={() => setEditingCustomer(null)}
         title={tt('cust.edit.title')}
+        eyebrow={tt('cust.form.eyebrow')}
+        formId="edit-customer-sheet-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('cust.edit.save')}
+        maxWidthClass="sm:max-w-xl"
       >
         {editingCustomer && (
-          <form onSubmit={handleSaveEditCustomer} className="space-y-4">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('cust.edit.fullName')}
-              </label>
-              <input
-                type="text"
-                required
-                value={editCustomerForm.name}
-                onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <form id="edit-customer-sheet-form" onSubmit={handleSaveEditCustomer} className="space-y-4">
+            <AdminFormSection title={tt('cust.form.personalTitle')}>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.email')}
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={editCustomerForm.email}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
-                  className={ADMIN_INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.phone')}
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={editCustomerForm.phone}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.userType')}
-                </label>
-                <select
-                  value={editCustomerForm.isMember ? 'member' : 'non_member'}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, isMember: e.target.value === 'member' })}
-                  className={ADMIN_INPUT_CLASS}
-                >
-                  <option value="member">{tt('cust.memberClubM')}</option>
-                  <option value="non_member">{tt('cust.memberExt')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.memberNum')}
+                  {tt('cust.edit.fullName')}
                 </label>
                 <input
                   type="text"
-                  disabled={!editCustomerForm.isMember}
-                  value={editCustomerForm.memberNum}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, memberNum: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} disabled:opacity-50 tabular-nums`}
+                  required
+                  value={editCustomerForm.name}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
                 />
               </div>
-            </div>
 
-            <div className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.email')}
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={editCustomerForm.email}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.phone')}
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={editCustomerForm.phone}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.userType')}
+                  </label>
+                  <select
+                    value={editCustomerForm.isMember ? 'member' : 'non_member'}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, isMember: e.target.value === 'member' })}
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    <option value="member">{tt('cust.memberClubM')}</option>
+                    <option value="non_member">{tt('cust.memberExt')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.memberNum')}
+                  </label>
+                  <input
+                    type="text"
+                    disabled={!editCustomerForm.isMember}
+                    value={editCustomerForm.memberNum}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, memberNum: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} disabled:opacity-50 tabular-nums`}
+                  />
+                </div>
+              </div>
+            </AdminFormSection>
+
+            <AdminFormSection title={tt('cust.form.sportTitle')}>
               <AdminPlayerLevelSelector
                 id="edit-customer-level"
                 label={tt('cust.form.levelLabel')}
@@ -2711,58 +2719,41 @@ export const AdminCustomers: React.FC<{
                   />
                 </div>
               )}
-            </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.position')}
-                </label>
-                <select
-                  value={editCustomerForm.position}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, position: e.target.value })}
-                  className={ADMIN_INPUT_CLASS}
-                >
-                  <option value="Revés">{tt('cust.posReves')}</option>
-                  <option value="Drive">{tt('cust.posDrive')}</option>
-                  <option value="Ambas">{tt('cust.posBoth')}</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.position')}
+                  </label>
+                  <select
+                    value={editCustomerForm.position}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, position: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    <option value="Revés">{tt('cust.posReves')}</option>
+                    <option value="Drive">{tt('cust.posDrive')}</option>
+                    <option value="Ambas">{tt('cust.posBoth')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('cust.edit.hand')}
+                  </label>
+                  <select
+                    value={editCustomerForm.hand}
+                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, hand: e.target.value })}
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    <option value="Diestro">{tt('cust.handRightM')}</option>
+                    <option value="Zurdo">{tt('cust.handLeftM')}</option>
+                  </select>
+                </div>
               </div>
-
-              <div>
-                <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('cust.edit.hand')}
-                </label>
-                <select
-                  value={editCustomerForm.hand}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, hand: e.target.value })}
-                  className={ADMIN_INPUT_CLASS}
-                >
-                  <option value="Diestro">{tt('cust.handRightM')}</option>
-                  <option value="Zurdo">{tt('cust.handLeftM')}</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
-              <button
-                type="button"
-                onClick={() => setEditingCustomer(null)}
-                className={ADMIN_BTN_SECONDARY}
-              >
-                {tt('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                className={ADMIN_BTN_PRIMARY}
-              >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>{tt('cust.edit.save')}</span>
-              </button>
-            </div>
+            </AdminFormSection>
           </form>
         )}
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           MODAL: CONFIRMACIÓN OBLIGATORIA DE ELIMINACIÓN DE SOCIO / CLIENTE
@@ -2805,104 +2796,94 @@ export const AdminCustomers: React.FC<{
       {/* ======================================================================
           MODAL: EDITAR GRUPO DE JUGADORES
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={Boolean(editingGroup)}
         onClose={() => setEditingGroup(null)}
         title={tt('grp.edit.title')}
+        eyebrow={tt('cust.form.eyebrow')}
+        formId="edit-group-sheet-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('cust.edit.save')}
+        maxWidthClass="sm:max-w-lg"
       >
         {editingGroup && (
-          <form onSubmit={handleSaveEditGroup} className="space-y-4">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('grp.edit.name')}
-              </label>
-              <input
-                type="text"
-                required
-                value={editGroupForm.name}
-                onChange={(e) => setEditGroupForm({ ...editGroupForm, name: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('grp.edit.category')}
-              </label>
-              <select
-                value={editGroupForm.category}
-                onChange={(e) => setEditGroupForm({ ...editGroupForm, category: e.target.value as any })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="level">{tt('grp.new.catLevel')}</option>
-                <option value="academy">{tt('grp.new.catAcademy')}</option>
-                <option value="venue">{tt('grp.new.catVenue')}</option>
-                <option value="social">{tt('grp.new.catSocial')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('grp.edit.desc')}
-              </label>
-              <textarea
-                rows={2}
-                value={editGroupForm.description}
-                onChange={(e) => setEditGroupForm({ ...editGroupForm, description: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3.5">
+          <form id="edit-group-sheet-form" onSubmit={handleSaveEditGroup} className="space-y-4">
+            <AdminFormSection>
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('grp.edit.minLevel')}
+                  {tt('grp.edit.name')}
                 </label>
                 <input
-                  type="number"
-                  step="0.05"
-                  min="1"
-                  max="7"
-                  value={editGroupForm.minLevel}
-                  onChange={(e) => setEditGroupForm({ ...editGroupForm, minLevel: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  type="text"
+                  required
+                  value={editGroupForm.name}
+                  onChange={(e) => setEditGroupForm({ ...editGroupForm, name: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
                 />
               </div>
+
               <div>
                 <label className={ADMIN_FORM_LABEL_CLASS}>
-                  {tt('grp.edit.maxLevel')}
+                  {tt('grp.edit.category')}
                 </label>
-                <input
-                  type="number"
-                  step="0.05"
-                  min="1"
-                  max="7"
-                  value={editGroupForm.maxLevel}
-                  onChange={(e) => setEditGroupForm({ ...editGroupForm, maxLevel: e.target.value })}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                <select
+                  value={editGroupForm.category}
+                  onChange={(e) => setEditGroupForm({ ...editGroupForm, category: e.target.value as any })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="level">{tt('grp.new.catLevel')}</option>
+                  <option value="academy">{tt('grp.new.catAcademy')}</option>
+                  <option value="venue">{tt('grp.new.catVenue')}</option>
+                  <option value="social">{tt('grp.new.catSocial')}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('grp.edit.desc')}
+                </label>
+                <textarea
+                  rows={2}
+                  value={editGroupForm.description}
+                  onChange={(e) => setEditGroupForm({ ...editGroupForm, description: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
                 />
               </div>
-            </div>
 
-            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
-              <button
-                type="button"
-                onClick={() => setEditingGroup(null)}
-                className={ADMIN_BTN_SECONDARY}
-              >
-                {tt('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                className={ADMIN_BTN_PRIMARY}
-              >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>{tt('cust.edit.save')}</span>
-              </button>
-            </div>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('grp.edit.minLevel')}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="1"
+                    max="7"
+                    value={editGroupForm.minLevel}
+                    onChange={(e) => setEditGroupForm({ ...editGroupForm, minLevel: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    {tt('grp.edit.maxLevel')}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="1"
+                    max="7"
+                    value={editGroupForm.maxLevel}
+                    onChange={(e) => setEditGroupForm({ ...editGroupForm, maxLevel: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              </div>
+            </AdminFormSection>
           </form>
         )}
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           MODAL: CONFIRMACIÓN OBLIGATORIA DE BORRADO DE GRUPO

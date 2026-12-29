@@ -57,6 +57,7 @@ import {
   AdminCollapsibleTitle,
   AdminConfirmModal,
   AdminCheckbox,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -5533,126 +5534,127 @@ export const AdminSchool: React.FC = () => {
         maxWidthClass="sm:max-w-xl"
       >
         <form id="school-group-form" onSubmit={handleGroupSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {groupFormData.periodicity === 'group' ? tt('school.groupForm.nameGroup') : tt('school.groupForm.nameCourse')}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('school.groupForm.namePlaceholder')}
-              value={groupFormData.name}
-              onChange={(e) => setGroupFormData({ ...groupFormData, name: e.target.value })}
-              className={`${ADMIN_INPUT_CLASS} font-bold`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.groupForm.periodicity')}
-              </label>
-              <select
-                value={groupFormData.periodicity}
-                onChange={(e) =>
-                  setGroupFormData({
-                    ...groupFormData,
-                    periodicity: e.target.value as 'group' | 'course_monthly' | 'course_quarterly',
-                  })
-                }
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="group">{tt('school.groupForm.optGroup')}</option>
-                <option value="course_monthly">{tt('school.groupForm.optMonthly')}</option>
-                <option value="course_quarterly">{tt('school.groupForm.optQuarterly')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.groupForm.level')}
+                {groupFormData.periodicity === 'group' ? tt('school.groupForm.nameGroup') : tt('school.groupForm.nameCourse')}
               </label>
               <input
                 type="text"
-                value={groupFormData.levelCategory}
-                onChange={(e) => setGroupFormData({ ...groupFormData, levelCategory: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.groupForm.coach')}
-              </label>
-              <select
-                value={groupFormData.coachName}
-                onChange={(e) => setGroupFormData({ ...groupFormData, coachName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {coachesList.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name} ({translateSchoolCoachRole(c.roleTitle, adminLanguage)})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.groupForm.court')}
-              </label>
-              <select
-                value={groupFormData.courtName}
-                onChange={(e) => setGroupFormData({ ...groupFormData, courtName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {venueCourts.map((court) => (
-                  <option key={court.id} value={court.name}>
-                    {localizeCourtName(court.name, adminLanguage)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.groupForm.schedule')}
-              </label>
-              <input
-                type="text"
-                placeholder="19:00 - 20:00"
-                value={groupFormData.schedule}
-                onChange={(e) => setGroupFormData({ ...groupFormData, schedule: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                required
+                placeholder={tt('school.groupForm.namePlaceholder')}
+                value={groupFormData.name}
+                onChange={(e) => setGroupFormData({ ...groupFormData, name: e.target.value })}
+                className={`${ADMIN_INPUT_CLASS} font-bold`}
               />
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.groupForm.maxStudents')}
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="8"
-                value={groupFormData.maxStudents}
-                onChange={(e) => setGroupFormData({ ...groupFormData, maxStudents: Number(e.target.value) })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
-            <span className="font-bold text-[12px] text-[#64748B] dark:text-slate-400 block">
-              {tt('school.groupForm.feesSection')}
-            </span>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.groupForm.periodicity')}
+                </label>
+                <select
+                  value={groupFormData.periodicity}
+                  onChange={(e) =>
+                    setGroupFormData({
+                      ...groupFormData,
+                      periodicity: e.target.value as 'group' | 'course_monthly' | 'course_quarterly',
+                    })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="group">{tt('school.groupForm.optGroup')}</option>
+                  <option value="course_monthly">{tt('school.groupForm.optMonthly')}</option>
+                  <option value="course_quarterly">{tt('school.groupForm.optQuarterly')}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.groupForm.level')}
+                </label>
+                <input
+                  type="text"
+                  value={groupFormData.levelCategory}
+                  onChange={(e) => setGroupFormData({ ...groupFormData, levelCategory: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.groupForm.coach')}
+                </label>
+                <select
+                  value={groupFormData.coachName}
+                  onChange={(e) => setGroupFormData({ ...groupFormData, coachName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {coachesList.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name} ({translateSchoolCoachRole(c.roleTitle, adminLanguage)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.groupForm.court')}
+                </label>
+                <select
+                  value={groupFormData.courtName}
+                  onChange={(e) => setGroupFormData({ ...groupFormData, courtName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {venueCourts.map((court) => (
+                    <option key={court.id} value={court.name}>
+                      {localizeCourtName(court.name, adminLanguage)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.groupForm.schedule')}
+                </label>
+                <input
+                  type="text"
+                  placeholder="19:00 - 20:00"
+                  value={groupFormData.schedule}
+                  onChange={(e) => setGroupFormData({ ...groupFormData, schedule: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.groupForm.maxStudents')}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="8"
+                  value={groupFormData.maxStudents}
+                  onChange={(e) => setGroupFormData({ ...groupFormData, maxStudents: Number(e.target.value) })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection title={tt('school.groupForm.feesSection')}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   {tt('school.groupForm.regFee')}
                 </label>
                 <input
@@ -5660,11 +5662,11 @@ export const AdminSchool: React.FC = () => {
                   step="1"
                   value={groupFormData.registrationFee}
                   onChange={(e) => setGroupFormData({ ...groupFormData, registrationFee: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums`}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   {tt('school.groupForm.memberFee')}
                 </label>
                 <input
@@ -5672,11 +5674,11 @@ export const AdminSchool: React.FC = () => {
                   step="1"
                   value={groupFormData.memberFee}
                   onChange={(e) => setGroupFormData({ ...groupFormData, memberFee: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums font-bold`}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   {tt('school.groupForm.nonMemberFee')}
                 </label>
                 <input
@@ -5684,11 +5686,11 @@ export const AdminSchool: React.FC = () => {
                   step="1"
                   value={groupFormData.nonMemberFee}
                   onChange={(e) => setGroupFormData({ ...groupFormData, nonMemberFee: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums`}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
-          </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
 
@@ -5717,162 +5719,170 @@ export const AdminSchool: React.FC = () => {
         maxWidthClass="sm:max-w-xl"
       >
         <form id="school-class-form" onSubmit={handleClassSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('school.classForm.nameLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('school.classForm.namePlaceholder')}
-              value={classFormData.name}
-              onChange={(e) => setClassFormData({ ...classFormData, name: e.target.value })}
-              className={`${ADMIN_INPUT_CLASS} font-bold`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.classForm.dateLabel')}
+                {tt('school.classForm.nameLabel')}
               </label>
               <input
-                type="date"
+                type="text"
                 required
-                value={classFormData.date}
-                onChange={(e) => setClassFormData({ ...classFormData, date: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                placeholder={tt('school.classForm.namePlaceholder')}
+                value={classFormData.name}
+                onChange={(e) => setClassFormData({ ...classFormData, name: e.target.value })}
+                className={`${ADMIN_INPUT_CLASS} font-bold`}
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.dateLabel')}
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={classFormData.date}
+                  onChange={(e) => setClassFormData({ ...classFormData, date: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.scheduleLabel')}
+                </label>
+                <input
+                  type="text"
+                  value={classFormData.schedule}
+                  onChange={(e) => setClassFormData({ ...classFormData, schedule: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.levelLabel')}
+                </label>
+                <input
+                  type="text"
+                  value={classFormData.levelCategory}
+                  onChange={(e) => setClassFormData({ ...classFormData, levelCategory: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.maxSpotsLabel')}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="12"
+                  value={classFormData.maxStudents}
+                  onChange={(e) => setClassFormData({ ...classFormData, maxStudents: Number(e.target.value) })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.coachLabel')}
+                </label>
+                <select
+                  value={classFormData.coachName}
+                  onChange={(e) => setClassFormData({ ...classFormData, coachName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {coachesList.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.courtLabel')}
+                </label>
+                <select
+                  value={classFormData.courtName}
+                  onChange={(e) => setClassFormData({ ...classFormData, courtName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {venueCourts.map((court) => (
+                    <option key={court.id} value={court.name}>
+                      {localizeCourtName(court.name, adminLanguage)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.memberPriceLabel')}
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={classFormData.memberFee}
+                  onChange={(e) => setClassFormData({ ...classFormData, memberFee: Number(e.target.value) })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.classForm.nonMemberPriceLabel')}
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={classFormData.nonMemberFee}
+                  onChange={(e) => setClassFormData({ ...classFormData, nonMemberFee: Number(e.target.value) })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.classForm.scheduleLabel')}
+                {tt('school.classForm.notesLabel')}
               </label>
               <input
                 type="text"
-                value={classFormData.schedule}
-                onChange={(e) => setClassFormData({ ...classFormData, schedule: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.classForm.levelLabel')}
-              </label>
-              <input
-                type="text"
-                value={classFormData.levelCategory}
-                onChange={(e) => setClassFormData({ ...classFormData, levelCategory: e.target.value })}
+                placeholder={tt('school.classForm.notesPlaceholder')}
+                value={classFormData.notes}
+                onChange={(e) => setClassFormData({ ...classFormData, notes: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.classForm.maxSpotsLabel')}
+            <div className="pt-1">
+              <label className="flex items-center gap-2.5 cursor-pointer text-[#0B1A2D] dark:text-slate-300">
+                <AdminCheckbox
+                  checked={classFormData.publishedAsOpen}
+                  onChange={(e) => setClassFormData({ ...classFormData, publishedAsOpen: e.target.checked })}
+                  size="sm"
+                />
+                <span className="font-semibold text-[13px]">{tt('school.classForm.publishOpenLabel')}</span>
               </label>
-              <input
-                type="number"
-                min="1"
-                max="12"
-                value={classFormData.maxStudents}
-                onChange={(e) => setClassFormData({ ...classFormData, maxStudents: Number(e.target.value) })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.classForm.coachLabel')}
-              </label>
-              <select
-                value={classFormData.coachName}
-                onChange={(e) => setClassFormData({ ...classFormData, coachName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {coachesList.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.classForm.courtLabel')}
-              </label>
-              <select
-                value={classFormData.courtName}
-                onChange={(e) => setClassFormData({ ...classFormData, courtName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {venueCourts.map((court) => (
-                  <option key={court.id} value={court.name}>
-                    {localizeCourtName(court.name, adminLanguage)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3.5">
-            <div>
-              <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                {tt('school.classForm.memberPriceLabel')}
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                value={classFormData.memberFee}
-                onChange={(e) => setClassFormData({ ...classFormData, memberFee: Number(e.target.value) })}
-                className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-3 py-2 bg-white dark:bg-[#0E2239] tabular-nums font-bold`}
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
-                {tt('school.classForm.nonMemberPriceLabel')}
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                value={classFormData.nonMemberFee}
-                onChange={(e) => setClassFormData({ ...classFormData, nonMemberFee: Number(e.target.value) })}
-                className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-3 py-2 bg-white dark:bg-[#0E2239] tabular-nums`}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('school.classForm.notesLabel')}
-            </label>
-            <input
-              type="text"
-              placeholder={tt('school.classForm.notesPlaceholder')}
-              value={classFormData.notes}
-              onChange={(e) => setClassFormData({ ...classFormData, notes: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div className="pt-1">
-            <label className="flex items-center gap-2.5 cursor-pointer text-[#0B1A2D] dark:text-slate-300">
-              <AdminCheckbox
-                checked={classFormData.publishedAsOpen}
-                onChange={(e) => setClassFormData({ ...classFormData, publishedAsOpen: e.target.checked })}
-                size="sm"
-              />
-              <span className="font-semibold text-[13px]">{tt('school.classForm.publishOpenLabel')}</span>
-            </label>
-          </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
 
@@ -6191,133 +6201,137 @@ export const AdminSchool: React.FC = () => {
         maxWidthClass="sm:max-w-lg"
       >
         <form id="school-student-form" onSubmit={handleStudentSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('school.studentForm.nameLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('school.studentForm.namePlaceholder')}
-              value={studentFormData.name}
-              onChange={(e) => setStudentFormData({ ...studentFormData, name: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.studentForm.phoneLabel')}
+                {tt('school.studentForm.nameLabel')}
               </label>
               <input
                 type="text"
-                placeholder="+34 600 000 000"
-                value={studentFormData.phone}
-                onChange={(e) => setStudentFormData({ ...studentFormData, phone: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.studentForm.emailLabel')}
-              </label>
-              <input
-                type="email"
-                placeholder="carlos@email.com"
-                value={studentFormData.email}
-                onChange={(e) => setStudentFormData({ ...studentFormData, email: e.target.value })}
+                required
+                placeholder={tt('school.studentForm.namePlaceholder')}
+                value={studentFormData.name}
+                onChange={(e) => setStudentFormData({ ...studentFormData, name: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.studentForm.levelLabel')}
-              </label>
-              <select
-                value={studentFormData.level}
-                onChange={(e) => setStudentFormData({ ...studentFormData, level: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              >
-                {[1.0, 1.5, 2.0, 2.5, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5, 6.0].map((lvl) => (
-                  <option key={lvl} value={lvl.toFixed(1)}>
-                    {tt('school.level.value', { level: fmtLevel(lvl) })} ·{' '}
-                    {lvl <= 2.5
-                      ? tt('school.level.beginner')
-                      : lvl <= 4.0
-                      ? tt('school.level.intermediate')
-                      : tt('school.level.advanced')}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.studentForm.phoneLabel')}
+                </label>
+                <input
+                  type="text"
+                  placeholder="+34 600 000 000"
+                  value={studentFormData.phone}
+                  onChange={(e) => setStudentFormData({ ...studentFormData, phone: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.studentForm.emailLabel')}
+                </label>
+                <input
+                  type="email"
+                  placeholder="carlos@email.com"
+                  value={studentFormData.email}
+                  onChange={(e) => setStudentFormData({ ...studentFormData, email: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.studentForm.levelLabel')}
+                </label>
+                <select
+                  value={studentFormData.level}
+                  onChange={(e) => setStudentFormData({ ...studentFormData, level: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                >
+                  {[1.0, 1.5, 2.0, 2.5, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5, 6.0].map((lvl) => (
+                    <option key={lvl} value={lvl.toFixed(1)}>
+                      {tt('school.level.value', { level: fmtLevel(lvl) })} ·{' '}
+                      {lvl <= 2.5
+                        ? tt('school.level.beginner')
+                        : lvl <= 4.0
+                        ? tt('school.level.intermediate')
+                        : tt('school.level.advanced')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.studentForm.modalityLabel')}
+                </label>
+                <select
+                  value={studentFormData.type}
+                  onChange={(e) =>
+                    setStudentFormData({
+                      ...studentFormData,
+                      type: e.target.value as 'regular' | 'single',
+                    })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="regular">{tt('school.studentForm.optRegular')}</option>
+                  <option value="single">{tt('school.studentForm.optSingle')}</option>
+                </select>
+              </div>
             </div>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.studentForm.modalityLabel')}
-              </label>
-              <select
-                value={studentFormData.type}
-                onChange={(e) =>
-                  setStudentFormData({
-                    ...studentFormData,
-                    type: e.target.value as 'regular' | 'single',
-                  })
-                }
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="regular">{tt('school.studentForm.optRegular')}</option>
-                <option value="single">{tt('school.studentForm.optSingle')}</option>
-              </select>
-            </div>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.studentForm.groupLabel')}
+                </label>
+                <select
+                  value={studentFormData.groupName}
+                  onChange={(e) => setStudentFormData({ ...studentFormData, groupName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.name}>
+                      {tt('school.studentForm.groupOption', {
+                        name: translateSchoolGroupName(g.name, adminLanguage),
+                        current: g.students.length,
+                        max: g.maxStudents,
+                      })}
+                    </option>
+                  ))}
+                  <option value="Clases Particulares">{tt('school.studentForm.privateClasses')}</option>
+                </select>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.studentForm.groupLabel')}
-              </label>
-              <select
-                value={studentFormData.groupName}
-                onChange={(e) => setStudentFormData({ ...studentFormData, groupName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {groups.map((g) => (
-                  <option key={g.id} value={g.name}>
-                    {tt('school.studentForm.groupOption', {
-                      name: translateSchoolGroupName(g.name, adminLanguage),
-                      current: g.students.length,
-                      max: g.maxStudents,
-                    })}
-                  </option>
-                ))}
-                <option value="Clases Particulares">{tt('school.studentForm.privateClasses')}</option>
-              </select>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.studentForm.feeStatusLabel')}
+                </label>
+                <select
+                  value={studentFormData.paymentStatus}
+                  onChange={(e) =>
+                    setStudentFormData({
+                      ...studentFormData,
+                      paymentStatus: e.target.value as 'paid' | 'pending' | 'scholarship',
+                    })
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="paid">{tt('school.studentForm.feePaid')}</option>
+                  <option value="pending">{tt('school.studentForm.feePending')}</option>
+                  <option value="scholarship">{tt('school.studentForm.feeScholarship')}</option>
+                </select>
+              </div>
             </div>
-
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.studentForm.feeStatusLabel')}
-              </label>
-              <select
-                value={studentFormData.paymentStatus}
-                onChange={(e) =>
-                  setStudentFormData({
-                    ...studentFormData,
-                    paymentStatus: e.target.value as 'paid' | 'pending' | 'scholarship',
-                  })
-                }
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="paid">{tt('school.studentForm.feePaid')}</option>
-                <option value="pending">{tt('school.studentForm.feePending')}</option>
-                <option value="scholarship">{tt('school.studentForm.feeScholarship')}</option>
-              </select>
-            </div>
-          </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
 
@@ -6336,115 +6350,119 @@ export const AdminSchool: React.FC = () => {
         maxWidthClass="sm:max-w-lg"
       >
         <form id="school-coach-form" onSubmit={handleCoachSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('school.coachForm.nameLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={tt('school.coachForm.namePlaceholder')}
-              value={coachFormData.name}
-              onChange={(e) => setCoachFormData({ ...coachFormData, name: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <AdminFormSection>
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.coachForm.roleLabel')}
+                {tt('school.coachForm.nameLabel')}
               </label>
               <input
                 type="text"
-                placeholder={tt('school.coachForm.rolePlaceholder')}
-                value={coachFormData.roleTitle}
-                onChange={(e) => setCoachFormData({ ...coachFormData, roleTitle: e.target.value })}
+                required
+                placeholder={tt('school.coachForm.namePlaceholder')}
+                value={coachFormData.name}
+                onChange={(e) => setCoachFormData({ ...coachFormData, name: e.target.value })}
                 className={ADMIN_INPUT_CLASS}
               />
             </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.coachForm.certLabel')}
-              </label>
-              <input
-                type="text"
-                placeholder={tt('school.coachForm.certPlaceholder')}
-                value={coachFormData.certification}
-                onChange={(e) => setCoachFormData({ ...coachFormData, certification: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.coachForm.phoneLabel')}
-              </label>
-              <input
-                type="text"
-                placeholder="+34 655 000 000"
-                value={coachFormData.phone}
-                onChange={(e) => setCoachFormData({ ...coachFormData, phone: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.coachForm.roleLabel')}
+                </label>
+                <input
+                  type="text"
+                  placeholder={tt('school.coachForm.rolePlaceholder')}
+                  value={coachFormData.roleTitle}
+                  onChange={(e) => setCoachFormData({ ...coachFormData, roleTitle: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.coachForm.certLabel')}
+                </label>
+                <input
+                  type="text"
+                  placeholder={tt('school.coachForm.certPlaceholder')}
+                  value={coachFormData.certification}
+                  onChange={(e) => setCoachFormData({ ...coachFormData, certification: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
             </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.coachForm.emailLabel')}
-              </label>
-              <input
-                type="email"
-                placeholder="lucas@padelsanmateo.es"
-                value={coachFormData.email}
-                onChange={(e) => setCoachFormData({ ...coachFormData, email: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.coachForm.rateLabel')}
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                min="10"
-                value={coachFormData.hourlyRate}
-                onChange={(e) => setCoachFormData({ ...coachFormData, hourlyRate: parseFloat(e.target.value) || 0 })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.coachForm.phoneLabel')}
+                </label>
+                <input
+                  type="text"
+                  placeholder="+34 655 000 000"
+                  value={coachFormData.phone}
+                  onChange={(e) => setCoachFormData({ ...coachFormData, phone: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.coachForm.emailLabel')}
+                </label>
+                <input
+                  type="email"
+                  placeholder="lucas@padelsanmateo.es"
+                  value={coachFormData.email}
+                  onChange={(e) => setCoachFormData({ ...coachFormData, email: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
             </div>
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('school.coachForm.hoursLabel')}
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="60"
-                value={coachFormData.weeklyHours}
-                onChange={(e) => setCoachFormData({ ...coachFormData, weeklyHours: parseInt(e.target.value) || 0 })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
+          </AdminFormSection>
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('school.coachForm.bioLabel')}
-            </label>
-            <textarea
-              rows={2}
-              placeholder={tt('school.coachForm.bioPlaceholder')}
-              value={coachFormData.bio}
-              onChange={(e) => setCoachFormData({ ...coachFormData, bio: e.target.value })}
-              className={`${ADMIN_INPUT_CLASS} min-h-[72px] resize-none`}
-            />
-          </div>
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.coachForm.rateLabel')}
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="10"
+                  value={coachFormData.hourlyRate}
+                  onChange={(e) => setCoachFormData({ ...coachFormData, hourlyRate: parseFloat(e.target.value) || 0 })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.coachForm.hoursLabel')}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value={coachFormData.weeklyHours}
+                  onChange={(e) => setCoachFormData({ ...coachFormData, weeklyHours: parseInt(e.target.value) || 0 })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('school.coachForm.bioLabel')}
+              </label>
+              <textarea
+                rows={2}
+                placeholder={tt('school.coachForm.bioPlaceholder')}
+                value={coachFormData.bio}
+                onChange={(e) => setCoachFormData({ ...coachFormData, bio: e.target.value })}
+                className={`${ADMIN_INPUT_CLASS} min-h-[72px] resize-none`}
+              />
+            </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
 
@@ -6654,180 +6672,160 @@ export const AdminSchool: React.FC = () => {
       {/* =====================================================================
           SHEET: REGISTRAR LIQUIDACIÓN / PAGO A PROFESOR
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={Boolean(isCoachPaymentModalOpen && coachPaymentCoach)}
         onClose={() => setIsCoachPaymentModalOpen(false)}
         title={tt('school.coachPay.title')}
-        subtitle={
+        eyebrow={
           coachPaymentCoach
             ? `${coachPaymentCoach.name} · ${fmtMoney(coachPaymentCoach.hourlyRate)}/h`
             : undefined
         }
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsCoachPaymentModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              {tt('school.action.cancel')}
-            </button>
-            <button type="submit" form="school-coach-payment-form" className={ADMIN_BTN_PRIMARY}>
-              <Check className="w-3.5 h-3.5" />
-              <span>{tt('school.coachPay.submit')}</span>
-            </button>
-          </div>
-        }
+        formId="school-coach-payment-form"
+        cancelLabel={tt('school.action.cancel')}
+        submitLabel={tt('school.coachPay.submit')}
+        maxWidthClass="sm:max-w-lg"
       >
-        <form id="school-coach-payment-form" onSubmit={handleSubmitCoachPayment} className="space-y-3.5 text-xs">
-          <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              {tt('school.coachPay.amountLabel')}
-            </label>
-            <input
-              type="number"
-              step="0.5"
-              required
-              value={coachPaymentAmount}
-              onChange={(e) => setCoachPaymentAmount(Number(e.target.value))}
-              className={`${ADMIN_INPUT_CLASS} text-lg font-black tabular-nums text-[#0B1A2D] dark:text-[#B7F229]`}
-            />
-          </div>
+        <form id="school-coach-payment-form" onSubmit={handleSubmitCoachPayment} className="space-y-4">
+          <AdminFormSection>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('school.coachPay.amountLabel')}
+              </label>
+              <input
+                type="number"
+                step="0.5"
+                required
+                value={coachPaymentAmount}
+                onChange={(e) => setCoachPaymentAmount(Number(e.target.value))}
+                className={`${ADMIN_INPUT_CLASS} text-lg font-black tabular-nums text-[#0B1A2D] dark:text-[#B7F229]`}
+              />
+            </div>
 
-          <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              {tt('school.coachPay.conceptLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              value={coachPaymentConcept}
-              onChange={(e) => setCoachPaymentConcept(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('school.coachPay.conceptLabel')}
+              </label>
+              <input
+                type="text"
+                required
+                value={coachPaymentConcept}
+                onChange={(e) => setCoachPaymentConcept(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
 
-          <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              {tt('school.coachPay.methodLabel')}
-            </label>
-            <select
-              value={coachPaymentMethod}
-              onChange={(e) => setCoachPaymentMethod(e.target.value)}
-              className={`${ADMIN_INPUT_CLASS} font-bold`}
-            >
-              <option value="Transferencia bancaria SEPA">{tt('school.coachPay.methodSepa')}</option>
-              <option value="Remesa Nómina / Proveedores">{tt('school.coachPay.methodPayroll')}</option>
-              <option value="Efectivo en Caja Club">{tt('school.coachPay.methodCash')}</option>
-              <option value="Cheque / Pagaré">{tt('school.coachPay.methodCheck')}</option>
-            </select>
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('school.coachPay.methodLabel')}
+              </label>
+              <select
+                value={coachPaymentMethod}
+                onChange={(e) => setCoachPaymentMethod(e.target.value)}
+                className={`${ADMIN_INPUT_CLASS} font-bold`}
+              >
+                <option value="Transferencia bancaria SEPA">{tt('school.coachPay.methodSepa')}</option>
+                <option value="Remesa Nómina / Proveedores">{tt('school.coachPay.methodPayroll')}</option>
+                <option value="Efectivo en Caja Club">{tt('school.coachPay.methodCash')}</option>
+                <option value="Cheque / Pagaré">{tt('school.coachPay.methodCheck')}</option>
+              </select>
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: AÑADIR CLASE MANUAL AL GRUPO
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={Boolean(isAddSessionModalOpen && selectedGroupDetail)}
         onClose={() => setIsAddSessionModalOpen(false)}
         title={tt('school.addSession.title')}
-        subtitle={selectedGroupDetail?.name}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsAddSessionModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              {tt('school.action.cancel')}
-            </button>
-            <button type="submit" form="school-add-session-form" className={ADMIN_BTN_PRIMARY}>
-              <Plus className="w-3.5 h-3.5" />
-              <span>{tt('school.addSession.submit')}</span>
-            </button>
-          </div>
-        }
+        eyebrow={selectedGroupDetail?.name}
+        formId="school-add-session-form"
+        cancelLabel={tt('school.action.cancel')}
+        submitLabel={tt('school.addSession.submit')}
+        maxWidthClass="sm:max-w-lg"
       >
-        <form id="school-add-session-form" onSubmit={handleSubmitAddSession} className="space-y-3.5 text-xs">
-          <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              {tt('school.addSession.topicLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              value={sessionFormData.topic}
-              onChange={(e) => setSessionFormData({ ...sessionFormData, topic: e.target.value })}
-              className={`${ADMIN_INPUT_CLASS} font-bold`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+        <form id="school-add-session-form" onSubmit={handleSubmitAddSession} className="space-y-4">
+          <AdminFormSection>
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                {tt('school.addSession.dateLabel')}
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('school.addSession.topicLabel')}
               </label>
               <input
                 type="text"
                 required
-                value={sessionFormData.date}
-                onChange={(e) => setSessionFormData({ ...sessionFormData, date: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                value={sessionFormData.topic}
+                onChange={(e) => setSessionFormData({ ...sessionFormData, topic: e.target.value })}
+                className={`${ADMIN_INPUT_CLASS} font-bold`}
               />
             </div>
-            <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                {tt('school.addSession.timeLabel')}
-              </label>
-              <input
-                type="text"
-                required
-                value={sessionFormData.time}
-                onChange={(e) => setSessionFormData({ ...sessionFormData, time: e.target.value })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                {tt('school.addSession.courtLabel')}
-              </label>
-              <select
-                value={sessionFormData.courtName}
-                onChange={(e) => setSessionFormData({ ...sessionFormData, courtName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {venueCourts.map((court) => (
-                  <option key={court.id} value={court.name}>
-                    {localizeCourtName(court.name, adminLanguage)}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.addSession.dateLabel')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={sessionFormData.date}
+                  onChange={(e) => setSessionFormData({ ...sessionFormData, date: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.addSession.timeLabel')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={sessionFormData.time}
+                  onChange={(e) => setSessionFormData({ ...sessionFormData, time: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
-            <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-                {tt('school.addSession.coachLabel')}
-              </label>
-              <select
-                value={sessionFormData.coachName}
-                onChange={(e) => setSessionFormData({ ...sessionFormData, coachName: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {coachesList.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.addSession.courtLabel')}
+                </label>
+                <select
+                  value={sessionFormData.courtName}
+                  onChange={(e) => setSessionFormData({ ...sessionFormData, courtName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {venueCourts.map((court) => (
+                    <option key={court.id} value={court.name}>
+                      {localizeCourtName(court.name, adminLanguage)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('school.addSession.coachLabel')}
+                </label>
+                <select
+                  value={sessionFormData.coachName}
+                  onChange={(e) => setSessionFormData({ ...sessionFormData, coachName: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {coachesList.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: PASAR LISTA DE ASISTENCIA INTERACTIVO

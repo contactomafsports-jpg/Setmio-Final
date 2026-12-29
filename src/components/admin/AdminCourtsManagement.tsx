@@ -35,6 +35,8 @@ import {
   ADMIN_INPUT_CLASS,
   AdminConfirmModal,
   AdminCheckbox,
+  AdminFilterOptionGrid,
+  AdminFormSection,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -899,117 +901,80 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       {/* ======================================================================
           SHEET: FILTROS AVANZADOS DE PISTAS Y DOMÓTICA
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         title={tt('crt.filtersTitle')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={() => {
-                setFormatFilter('all');
-                setLocationFilter('all');
-                setLightsFilter('all');
-                setPanoramicFilter('all');
-              }}
-              className={`${ADMIN_BTN_SECONDARY} w-full text-xs`}
-            >
-              {tt('crt.reset')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsFilterModalOpen(false)}
-              className={`${ADMIN_BTN_PRIMARY} w-full text-xs tabular-nums`}
-            >
-              {tt('crt.apply', { count: filteredCourts.length })}
-            </button>
-          </div>
-        }
+        eyebrow={tt('crt.title')}
+        cancelLabel={tt('crt.reset')}
+        onCancelClick={() => {
+          setFormatFilter('all');
+          setLocationFilter('all');
+          setLightsFilter('all');
+          setPanoramicFilter('all');
+        }}
+        submitLabel={tt('crt.apply', { count: filteredCourts.length })}
+        onSubmitClick={() => setIsFilterModalOpen(false)}
+        maxWidthClass="sm:max-w-lg"
       >
-        <div className="space-y-5 text-xs">
-          <div className="space-y-2">
-            <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              {tt('crt.filter.format')}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['all', 'double', 'single'] as const).map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  onClick={() => setFormatFilter(fmt)}
-                  className={`${ADMIN_CHIP_BASE} justify-center ${
-                    formatFilter === fmt ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  {fmt === 'all' ? tt('crt.filter.allMasc') : fmt === 'double' ? tt('crt.filter.double') : tt('crt.filter.single')}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="space-y-4">
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={tt('crt.filter.format')}
+              columnsClass="grid-cols-3"
+              value={formatFilter}
+              onChange={(val) => setFormatFilter(val as 'all' | 'double' | 'single')}
+              options={[
+                { value: 'all', label: tt('crt.filter.allMasc') },
+                { value: 'double', label: tt('crt.filter.double') },
+                { value: 'single', label: tt('crt.filter.single') },
+              ]}
+            />
+          </AdminFormSection>
 
-          <div className="space-y-2">
-            <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              {tt('crt.filter.location')}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['all', 'indoor', 'outdoor'] as const).map((loc) => (
-                <button
-                  key={loc}
-                  type="button"
-                  onClick={() => setLocationFilter(loc)}
-                  className={`${ADMIN_CHIP_BASE} justify-center ${
-                    locationFilter === loc ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  {loc === 'all' ? tt('crt.filter.allFem') : loc === 'indoor' ? tt('crt.filter.indoor') : tt('crt.filter.outdoor')}
-                </button>
-              ))}
-            </div>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={tt('crt.filter.location')}
+              columnsClass="grid-cols-3"
+              value={locationFilter}
+              onChange={(val) => setLocationFilter(val as 'all' | 'indoor' | 'outdoor')}
+              options={[
+                { value: 'all', label: tt('crt.filter.allFem') },
+                { value: 'indoor', label: tt('crt.filter.indoor') },
+                { value: 'outdoor', label: tt('crt.filter.outdoor') },
+              ]}
+            />
+          </AdminFormSection>
 
-          <div className="space-y-2">
-            <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              {tt('crt.filter.lights')}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['all', 'with_lights', 'without_lights'] as const).map((lit) => (
-                <button
-                  key={lit}
-                  type="button"
-                  onClick={() => setLightsFilter(lit)}
-                  className={`${ADMIN_CHIP_BASE} justify-center ${
-                    lightsFilter === lit ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  {lit === 'all' ? tt('crt.filter.allFem') : lit === 'with_lights' ? tt('crt.filter.withLights') : tt('crt.filter.withoutLights')}
-                </button>
-              ))}
-            </div>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={tt('crt.filter.lights')}
+              columnsClass="grid-cols-3"
+              value={lightsFilter}
+              onChange={(val) => setLightsFilter(val as 'all' | 'with_lights' | 'without_lights')}
+              options={[
+                { value: 'all', label: tt('crt.filter.allFem') },
+                { value: 'with_lights', label: tt('crt.filter.withLights') },
+                { value: 'without_lights', label: tt('crt.filter.withoutLights') },
+              ]}
+            />
+          </AdminFormSection>
 
-          <div className="space-y-2">
-            <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs uppercase tracking-wider">
-              {tt('crt.filter.panoramic')}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['all', 'panoramic', 'standard'] as const).map((pan) => (
-                <button
-                  key={pan}
-                  type="button"
-                  onClick={() => setPanoramicFilter(pan)}
-                  className={`${ADMIN_CHIP_BASE} justify-center ${
-                    panoramicFilter === pan ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  {pan === 'all' ? tt('crt.filter.allFem') : pan === 'panoramic' ? tt('crt.filter.panoramicOpt') : tt('crt.filter.standard')}
-                </button>
-              ))}
-            </div>
-          </div>
+          <AdminFormSection>
+            <AdminFilterOptionGrid
+              label={tt('crt.filter.panoramic')}
+              columnsClass="grid-cols-3"
+              value={panoramicFilter}
+              onChange={(val) => setPanoramicFilter(val as 'all' | 'panoramic' | 'standard')}
+              options={[
+                { value: 'all', label: tt('crt.filter.allFem') },
+                { value: 'panoramic', label: tt('crt.filter.panoramicOpt') },
+                { value: 'standard', label: tt('crt.filter.standard') },
+              ]}
+            />
+          </AdminFormSection>
         </div>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           SHEET: NUEVA / EDITAR PISTA
@@ -1026,121 +991,122 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         maxWidthClass="sm:max-w-2xl"
       >
         <form id="court-management-form" onSubmit={handleFormSubmit} className="space-y-4">
-          {isMultiVenueActive && (
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('crt.form.venueLabel')} <span className="text-rose-500">*</span>
-              </label>
-              <select
-                required
-                value={formData.venueId}
-                onChange={(e) => setFormData({ ...formData, venueId: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                {realVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {localizeVenueName(v.name, adminLanguage)}
-                  </option>
-                ))}
-              </select>
-              {formErrors.venueId && (
-                <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.venueId}</span>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('crt.form.nameLabel')} <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder={tt('crt.form.namePh')}
-              className={ADMIN_INPUT_CLASS}
-            />
-            {formErrors.name && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.name}</span>}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('crt.form.typeLabel')}
-              </label>
-              <select
-                value={formData.courtType}
-                onChange={(e) => setFormData({ ...formData, courtType: e.target.value as 'indoor' | 'outdoor' | 'covered' })}
-                className={ADMIN_INPUT_CLASS}
-              >
-                <option value="indoor">{tt('crt.form.typeIndoor')}</option>
-                <option value="outdoor">{tt('crt.form.typeOutdoor')}</option>
-                <option value="covered">{tt('crt.form.typeCovered')}</option>
-              </select>
-            </div>
+          <AdminFormSection>
+            {isMultiVenueActive && (
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('crt.form.venueLabel')} <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  required
+                  value={formData.venueId}
+                  onChange={(e) => setFormData({ ...formData, venueId: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {localizeVenueName(v.name, adminLanguage)}
+                    </option>
+                  ))}
+                </select>
+                {formErrors.venueId && (
+                  <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.venueId}</span>
+                )}
+              </div>
+            )}
 
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('crt.form.rateLabel')} <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                min="1"
-                value={formData.hourlyRate}
-                onChange={(e) => setFormData({ ...formData, hourlyRate: parseFloat(e.target.value) || 0 })}
-                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
-              />
-              {formErrors.hourlyRate && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.hourlyRate}</span>}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('crt.form.surfaceLabel')} <span className="text-rose-500">*</span>
+                {tt('crt.form.nameLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
-                value={formData.surface}
-                onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
-                placeholder="Mondo Supercourt WPT"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder={tt('crt.form.namePh')}
                 className={ADMIN_INPUT_CLASS}
               />
-              {formErrors.surface && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.surface}</span>}
+              {formErrors.name && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.name}</span>}
             </div>
+          </AdminFormSection>
 
-            <div>
-              <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('crt.form.pinLabel')}
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type={showModalPin ? 'text' : 'password'}
-                  value={formData.accessPin}
-                  onChange={(e) => setFormData({ ...formData, accessPin: e.target.value })}
-                  placeholder="••••"
-                  className={`${ADMIN_INPUT_CLASS} pr-24 tabular-nums font-bold`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowModalPin((prev) => !prev)}
-                  className="absolute right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer"
-                  aria-label={showModalPin ? tt('crt.card.hidePin') : tt('crt.card.showPin')}
+          <AdminFormSection>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('crt.form.typeLabel')}
+                </label>
+                <select
+                  value={formData.courtType}
+                  onChange={(e) => setFormData({ ...formData, courtType: e.target.value as 'indoor' | 'outdoor' | 'covered' })}
+                  className={ADMIN_INPUT_CLASS}
                 >
-                  {showModalPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{showModalPin ? tt('crt.card.hide') : tt('crt.card.show')}</span>
-                </button>
+                  <option value="indoor">{tt('crt.form.typeIndoor')}</option>
+                  <option value="outdoor">{tt('crt.form.typeOutdoor')}</option>
+                  <option value="covered">{tt('crt.form.typeCovered')}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('crt.form.rateLabel')} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  value={formData.hourlyRate}
+                  onChange={(e) => setFormData({ ...formData, hourlyRate: parseFloat(e.target.value) || 0 })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+                {formErrors.hourlyRate && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.hourlyRate}</span>}
               </div>
             </div>
-          </div>
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('crt.form.photoLabel')}
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('crt.form.surfaceLabel')} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.surface}
+                  onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
+                  placeholder="Mondo Supercourt WPT"
+                  className={ADMIN_INPUT_CLASS}
+                />
+                {formErrors.surface && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.surface}</span>}
+              </div>
+
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('crt.form.pinLabel')}
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    type={showModalPin ? 'text' : 'password'}
+                    value={formData.accessPin}
+                    onChange={(e) => setFormData({ ...formData, accessPin: e.target.value })}
+                    placeholder="••••"
+                    className={`${ADMIN_INPUT_CLASS} pr-24 tabular-nums font-bold`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowModalPin((prev) => !prev)}
+                    className="absolute right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer"
+                    aria-label={showModalPin ? tt('crt.card.hidePin') : tt('crt.card.showPin')}
+                  >
+                    {showModalPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showModalPin ? tt('crt.card.hide') : tt('crt.card.show')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </AdminFormSection>
+
+          <AdminFormSection title={tt('crt.form.photoLabel')}>
             {formData.photoUrl ? (
-              <div className="relative rounded-[20px] overflow-hidden border border-slate-200/80 dark:border-[#1A314D] bg-slate-100 dark:bg-[#071220]">
+              <div className="relative rounded-[20px] overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220]">
                 <img
                   src={formData.photoUrl}
                   alt={tt('crt.form.photoAlt')}
@@ -1160,7 +1126,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 </div>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] rounded-[20px] cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
+              <label className="flex flex-col items-center justify-center p-5 border border-dashed border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] rounded-[16px] cursor-pointer bg-[#F5F7F8] dark:bg-[#071220] transition text-center">
                 <Upload className="w-5 h-5 text-slate-400 mb-1" />
                 <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   {tt('crt.form.photoPick')}
@@ -1184,132 +1150,120 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 />
               </label>
             )}
-          </div>
+          </AdminFormSection>
 
-          <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5">
-            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+          <AdminFormSection>
+            <label className="flex items-center gap-2.5 cursor-pointer select-none min-h-[40px]">
               <AdminCheckbox
                 checked={formData.isPanoramic}
                 onChange={(e) => setFormData({ ...formData, isPanoramic: e.target.checked })}
                 size="sm"
               />
-              <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
+              <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                 {tt('crt.form.panoramicCheck')}
               </span>
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none min-h-[40px]">
               <AdminCheckbox
                 checked={formData.hasLights}
                 onChange={(e) => setFormData({ ...formData, hasLights: e.target.checked })}
                 size="sm"
               />
-              <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
+              <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                 {tt('crt.form.lightsCheck')}
               </span>
             </label>
-          </div>
+          </AdminFormSection>
         </form>
       </AdminFormSheet>
 
       {/* ======================================================================
           SHEET: NUEVO ADAPTADOR IOT
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={showAddDeviceModal}
         onClose={() => setShowAddDeviceModal(false)}
         title={tt('crt.newAdapter')}
+        eyebrow={tt('crt.title')}
+        formId="add-court-iot-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('crt.iot.linkBtn')}
         maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={() => setShowAddDeviceModal(false)}
-              className={`${ADMIN_BTN_SECONDARY} w-full`}
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="add-court-iot-form"
-              className={`${ADMIN_BTN_PRIMARY} w-full`}
-            >
-              {tt('crt.iot.linkBtn')}
-            </button>
-          </div>
-        }
       >
         <form id="add-court-iot-form" onSubmit={handleAddDeviceSubmit} className="space-y-4">
-          {isMultiVenueActive && !isAllVenuesSelected && (
+          <AdminFormSection>
+            {isMultiVenueActive && !isAllVenuesSelected && (
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  {tt('crt.form.venueLabel')}
+                </label>
+                <div className="p-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[13px]">
+                  <span className="text-slate-600 dark:text-slate-300 font-medium">{tt('crt.form.activeVenue')}</span>{' '}
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                    {localizeVenueName(activeVenueObj?.name || '', adminLanguage)}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div>
               <label className={ADMIN_FORM_LABEL_CLASS}>
-                {tt('crt.form.venueLabel')}
+                {tt('crt.iot.nameLabel')} <span className="text-rose-500">*</span>
               </label>
-              <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[13px]">
-                <span className="text-slate-600 dark:text-slate-300 font-medium">{tt('crt.form.activeVenue')}</span>{' '}
-                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {localizeVenueName(activeVenueObj?.name || '', adminLanguage)}
-                </span>
-              </div>
+              <input
+                type="text"
+                required
+                value={newDeviceName}
+                onChange={(e) => setNewDeviceName(e.target.value)}
+                placeholder={tt('crt.iot.namePh')}
+                className={ADMIN_INPUT_CLASS}
+              />
             </div>
-          )}
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('crt.iot.nameLabel')} <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={newDeviceName}
-              onChange={(e) => setNewDeviceName(e.target.value)}
-              placeholder={tt('crt.iot.namePh')}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('crt.iot.providerLabel')}
+              </label>
+              <select
+                value={newProvider}
+                onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Shelly Cloud Pro">{tt('crt.iot.optShelly')}</option>
+                <option value="Salto KS Cloud">{tt('crt.iot.optSalto')}</option>
+                <option value="Sonoff IoT">{tt('crt.iot.optSonoff')}</option>
+                <option value="Tuya Pro">{tt('crt.iot.optTuya')}</option>
+              </select>
+            </div>
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('crt.iot.providerLabel')}
-            </label>
-            <select
-              value={newProvider}
-              onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
-              className={ADMIN_INPUT_CLASS}
-            >
-              <option value="Shelly Cloud Pro">{tt('crt.iot.optShelly')}</option>
-              <option value="Salto KS Cloud">{tt('crt.iot.optSalto')}</option>
-              <option value="Sonoff IoT">{tt('crt.iot.optSonoff')}</option>
-              <option value="Tuya Pro">{tt('crt.iot.optTuya')}</option>
-            </select>
-          </div>
-
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              {tt('crt.iot.courtLabel')} {isMultiVenueActive && !isAllVenuesSelected ? `(${cleanVenueShortName(activeVenueObj?.shortName, effectiveVenueId) || tt('crt.empty.thisVenue')}) *` : '*'}
-            </label>
-            <select
-              value={newCourtId}
-              onChange={(e) => setNewCourtId(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            >
-              {venueCourts.map((c) => {
-                const label = getVenueLabel(c.venueId, c.venueName);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {localizeCourtName(c.name, adminLanguage)} {isMultiVenueActive && label ? `— ${label}` : ''}
-                  </option>
-                );
-              })}
-            </select>
-            {venueCourts.length === 0 && (
-              <p className={`${ADMIN_FORM_HELPER_CLASS} text-[#8B5CF6] mt-1 font-semibold`}>
-                {tt('crt.iot.noCourtsHint')}
-              </p>
-            )}
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                {tt('crt.iot.courtLabel')} {isMultiVenueActive && !isAllVenuesSelected ? `(${cleanVenueShortName(activeVenueObj?.shortName, effectiveVenueId) || tt('crt.empty.thisVenue')}) *` : '*'}
+              </label>
+              <select
+                value={newCourtId}
+                onChange={(e) => setNewCourtId(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              >
+                {venueCourts.map((c) => {
+                  const label = getVenueLabel(c.venueId, c.venueName);
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {localizeCourtName(c.name, adminLanguage)} {isMultiVenueActive && label ? `— ${label}` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+              {venueCourts.length === 0 && (
+                <p className={`${ADMIN_FORM_HELPER_CLASS} text-[#8B5CF6] mt-1 font-semibold`}>
+                  {tt('crt.iot.noCourtsHint')}
+                </p>
+              )}
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* MODAL: CONFIRMACIÓN DE ELIMINACIÓN */}
       <AdminConfirmModal

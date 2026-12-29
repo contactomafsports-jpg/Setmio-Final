@@ -852,16 +852,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       setClientType(opt.id);
                       setFormErrors({});
                     }}
-                    className={`min-h-[44px] px-3 rounded-full font-bold text-[13px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                    className={`min-h-[44px] px-3 rounded-full font-bold text-[13px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 border ${
                       isActive
-                        ? opt.id === 'club'
-                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] shadow-xs'
-                          : 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#132A45]'
+                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
+                        : 'border-transparent text-[#64748B] dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#132A45]'
                     }`}
                   >
-                    {isActive && opt.id !== 'club' && (
-                      <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />
+                    {isActive && (
+                      <Check className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0 stroke-[2.5]" />
                     )}
                     <span className="truncate">{opt.label}</span>
                   </button>
@@ -1428,7 +1426,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             {/* Configuración de cobro */}
             <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                <span className={`${ADMIN_FORM_LABEL_CLASS} mb-0`}>
                   {mt('nb.payment.title')}
                 </span>
                 <span className={ADMIN_FORM_HELPER_CLASS}>
@@ -1450,21 +1448,21 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       onClick={() => setPaymentConfig(opt.id)}
                       className={`min-h-[54px] p-3 rounded-[16px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
+                          ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className={ADMIN_FORM_CHOICE_TITLE_CLASS}>{opt.title}</div>
                         <div
                           className={`${ADMIN_FORM_CHOICE_SUB_CLASS} ${
-                            active ? 'text-slate-200 dark:text-slate-300' : 'text-[#64748B] dark:text-slate-400'
+                            active ? 'text-slate-200 dark:text-[#0B1A2D]/75' : 'text-[#64748B] dark:text-slate-400'
                           }`}
                         >
                           {opt.sub}
                         </div>
                       </div>
-                      {active && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                      {active && <Check className="w-4 h-4 text-[#B7F229] dark:text-[#0B1A2D] shrink-0 stroke-[2.5]" />}
                     </button>
                   );
                 })}

@@ -42,8 +42,11 @@ import {
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminFormSection,
+  AdminFormSheet,
   AdminHorizontalScroll,
-  AdminTaskSheet,
 } from './AdminUI';
 
 export interface PublicPageConfigItem {
@@ -2367,97 +2370,90 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
       </section>
 
       {/* Sheet edición página */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={Boolean(editingPage)}
         onClose={() => setEditingPageId(null)}
         title={editingPage ? `Editar Página: ${editingPage.name}` : 'Editar página'}
-        subtitle={editingPage ? `Ruta: /${editingPage.id}` : undefined}
+        eyebrow={editingPage ? `Ruta: /${editingPage.id}` : undefined}
+        cancelLabel="Cancelar"
+        submitLabel="Listo"
+        onSubmitClick={() => {
+          if (!editingPage) return;
+          const name = editingPage.name;
+          setEditingPageId(null);
+          triggerDemoToast('Sección actualizada', `Cambios aplicados a "${name}".`, 'success');
+        }}
         maxWidthClass="sm:max-w-xl"
-        footer={
-          editingPage ? (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewPageId(editingPage.id);
-                  setEditingPageId(null);
-                }}
-                className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Previsualizar</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingPageId(null);
-                  triggerDemoToast('Sección actualizada', `Cambios aplicados a "${editingPage.name}".`, 'success');
-                }}
-                className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
-              >
-                Listo
-              </button>
-            </div>
-          ) : undefined
-        }
       >
         {editingPage && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Título Principal *
-              </label>
-              <input
-                type="text"
-                required
-                value={editingPage.title}
-                onChange={(e) => handleUpdatePageField(editingPage.id, 'title', e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-bold"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Subtítulo Descriptivo
-              </label>
-              <textarea
-                rows={2}
-                value={editingPage.subtitle}
-                onChange={(e) => handleUpdatePageField(editingPage.id, 'subtitle', e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-4">
+            <AdminFormSection
+              rightSlot={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewPageId(editingPage.id);
+                    setEditingPageId(null);
+                  }}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Previsualizar</span>
+                </button>
+              }
+            >
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Etiqueta Superior
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  Título Principal *
                 </label>
                 <input
                   type="text"
-                  value={editingPage.badge}
-                  onChange={(e) => handleUpdatePageField(editingPage.id, 'badge', e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-semibold text-xs uppercase"
+                  required
+                  value={editingPage.title}
+                  onChange={(e) => handleUpdatePageField(editingPage.id, 'title', e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} font-bold`}
                 />
               </div>
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Texto del Botón (CTA)
-                </label>
-                <input
-                  type="text"
-                  value={editingPage.ctaText}
-                  onChange={(e) => handleUpdatePageField(editingPage.id, 'ctaText', e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs font-bold"
-                />
-              </div>
-            </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-              <label className="block font-bold text-slate-700 dark:text-slate-300">
-                Imagen de Cabecera
-              </label>
+              <div>
+                <label className={ADMIN_FORM_LABEL_CLASS}>
+                  Subtítulo Descriptivo
+                </label>
+                <textarea
+                  rows={2}
+                  value={editingPage.subtitle}
+                  onChange={(e) => handleUpdatePageField(editingPage.id, 'subtitle', e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    Etiqueta Superior
+                  </label>
+                  <input
+                    type="text"
+                    value={editingPage.badge}
+                    onChange={(e) => handleUpdatePageField(editingPage.id, 'badge', e.target.value)}
+                    className={`${ADMIN_INPUT_CLASS} font-semibold uppercase`}
+                  />
+                </div>
+                <div>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
+                    Texto del Botón (CTA)
+                  </label>
+                  <input
+                    type="text"
+                    value={editingPage.ctaText}
+                    onChange={(e) => handleUpdatePageField(editingPage.id, 'ctaText', e.target.value)}
+                    className={`${ADMIN_INPUT_CLASS} font-bold`}
+                  />
+                </div>
+              </div>
+            </AdminFormSection>
+
+            <AdminFormSection title="Imagen de Cabecera">
               <div className="flex items-center gap-3">
                 {editingPage.heroImage && (
                   <img
@@ -2471,41 +2467,44 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                   type="url"
                   value={editingPage.heroImage}
                   onChange={(e) => handleUpdatePageField(editingPage.id, 'heroImage', e.target.value)}
-                  className="flex-1 min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono text-[11px]"
+                  className={`${ADMIN_INPUT_CLASS} flex-1 font-mono text-xs`}
                 />
               </div>
 
-              <div className="space-y-1.5 pt-2">
-                <span className="text-[11px] font-bold text-[#64748B] block">
+              <div className="space-y-1.5 pt-1">
+                <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 block">
                   Fotografías del Club:
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {PRESET_SPORTS_IMAGES.map((img) => (
-                    <button
-                      key={img.name}
-                      type="button"
-                      onClick={() => handleUpdatePageField(editingPage.id, 'heroImage', img.url)}
-                      className={`p-1.5 rounded-[16px] border text-left flex items-center gap-2 transition cursor-pointer ${
-                        editingPage.heroImage === img.url
-                          ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229]'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
-                      }`}
-                    >
-                      <img
-                        src={img.url}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="w-8 h-8 rounded-lg object-cover shrink-0"
-                      />
-                      <span className="text-[10px] font-bold truncate">{img.name}</span>
-                    </button>
-                  ))}
+                  {PRESET_SPORTS_IMAGES.map((img) => {
+                    const isSelected = editingPage.heroImage === img.url;
+                    return (
+                      <button
+                        key={img.name}
+                        type="button"
+                        onClick={() => handleUpdatePageField(editingPage.id, 'heroImage', img.url)}
+                        className={`p-1.5 rounded-[15px] border text-left flex items-center gap-2 transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D]'
+                            : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#64748B]'
+                        }`}
+                      >
+                        <img
+                          src={img.url}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 rounded-lg object-cover shrink-0"
+                        />
+                        <span className="text-[10.5px] font-bold truncate">{img.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
+            </AdminFormSection>
           </div>
         )}
-      </AdminTaskSheet>
+      </AdminFormSheet>
     </div>
   );
 };

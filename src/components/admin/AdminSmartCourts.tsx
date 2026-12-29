@@ -24,6 +24,8 @@ import {
   ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
+  AdminFormSection,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -378,77 +380,64 @@ export const AdminSmartCourts: React.FC = () => {
         </div>
       </div>
 
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         title={tt('crt.addAdapter')}
-        subtitle={tt('crt.iot.subtitle')}
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={() => setShowAddModal(false)}
-              className={`${ADMIN_BTN_SECONDARY} w-full`}
-            >
-              {tt('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="add-smart-device-form"
-              className={`${ADMIN_BTN_PRIMARY} w-full`}
-            >
-              {tt('crt.iot.linkDeviceBtn')}
-            </button>
-          </div>
-        }
+        eyebrow={tt('crt.iot.subtitle')}
+        formId="add-smart-device-form"
+        cancelLabel={tt('common.cancel')}
+        submitLabel={tt('crt.iot.linkDeviceBtn')}
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="add-smart-device-form" onSubmit={handleAddDeviceSubmit} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.nameLabelShort')}</label>
-            <input
-              type="text"
-              required
-              value={newDeviceName}
-              onChange={(e) => setNewDeviceName(e.target.value)}
-              placeholder={tt('crt.iot.namePhShort')}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
+          <AdminFormSection>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.nameLabelShort')}</label>
+              <input
+                type="text"
+                required
+                value={newDeviceName}
+                onChange={(e) => setNewDeviceName(e.target.value)}
+                placeholder={tt('crt.iot.namePhShort')}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.providerLabel')}</label>
-            <select
-              value={newProvider}
-              onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
-              className={ADMIN_INPUT_CLASS}
-            >
-              <option value="Shelly Cloud Pro">{tt('crt.iot.optShelly')}</option>
-              <option value="Salto KS Cloud">{tt('crt.iot.optSalto')}</option>
-              <option value="Sonoff IoT">{tt('crt.iot.optSonoff')}</option>
-              <option value="Tuya Pro">{tt('crt.iot.optTuya')}</option>
-            </select>
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.providerLabel')}</label>
+              <select
+                value={newProvider}
+                onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Shelly Cloud Pro">{tt('crt.iot.optShelly')}</option>
+                <option value="Salto KS Cloud">{tt('crt.iot.optSalto')}</option>
+                <option value="Sonoff IoT">{tt('crt.iot.optSonoff')}</option>
+                <option value="Tuya Pro">{tt('crt.iot.optTuya')}</option>
+              </select>
+            </div>
 
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.courtLabel')}</label>
-            <select
-              value={newCourtId}
-              onChange={(e) => setNewCourtId(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            >
-              {venueCourts.map((c) => {
-                const vLabel = getVenueLabelForCourt(c.id);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {localizeCourtName(c.name, adminLanguage)}{isMultiVenueActive && vLabel ? ` — ${vLabel}` : ''}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>{tt('crt.iot.courtLabel')}</label>
+              <select
+                value={newCourtId}
+                onChange={(e) => setNewCourtId(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              >
+                {venueCourts.map((c) => {
+                  const vLabel = getVenueLabelForCourt(c.id);
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {localizeCourtName(c.name, adminLanguage)}{isMultiVenueActive && vLabel ? ` — ${vLabel}` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
     </div>
   );
 };

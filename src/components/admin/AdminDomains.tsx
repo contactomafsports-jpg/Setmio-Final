@@ -18,13 +18,12 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
-  ADMIN_BTN_PRIMARY,
-  ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
-  AdminTaskSheet,
+  AdminFormSection,
+  AdminFormSheet,
 } from './AdminUI';
 
 export const AdminDomains: React.FC = () => {
@@ -482,48 +481,39 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           SHEET: AÑADIR DOMINIO PERSONALIZADO
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isAddDomainModalOpen}
         onClose={() => setIsAddDomainModalOpen(false)}
         title="Añadir Dominio Personalizado"
-        subtitle="Conecta tu dominio propio con verificación CNAME y SSL automático"
-        maxWidthClass="sm:max-w-md"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsAddDomainModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button type="submit" form="add-domain-form" className={ADMIN_BTN_PRIMARY}>
-              Añadir Dominio
-            </button>
-          </div>
-        }
+        eyebrow="Conecta tu dominio propio con verificación CNAME y SSL automático"
+        formId="add-domain-form"
+        cancelLabel="Cancelar"
+        submitLabel="Añadir Dominio"
+        maxWidthClass="sm:max-w-lg"
       >
         <form id="add-domain-form" onSubmit={handleAddCustomDomain} className="space-y-4">
-          <div>
-            <label className={ADMIN_FORM_LABEL_CLASS}>
-              Dominio o subdominio *
-            </label>
-            <input
-              type="text"
-              required
-              autoFocus
-              value={newHostname}
-              onChange={(e) => setNewHostname(e.target.value)}
-              placeholder="padelsanmateo.es"
-              className={`${ADMIN_INPUT_CLASS} font-mono`}
-            />
-            <p className={`${ADMIN_FORM_HELPER_CLASS} mt-1.5`}>
-              Formato habitual: <code className="font-mono">padelsanmateo.es</code> o{' '}
-              <code className="font-mono">reservas.miclub.com</code>
-            </p>
-          </div>
+          <AdminFormSection>
+            <div>
+              <label className={ADMIN_FORM_LABEL_CLASS}>
+                Dominio o subdominio *
+              </label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={newHostname}
+                onChange={(e) => setNewHostname(e.target.value)}
+                placeholder="padelsanmateo.es"
+                className={`${ADMIN_INPUT_CLASS} font-mono`}
+              />
+              <p className={`${ADMIN_FORM_HELPER_CLASS} mt-1.5`}>
+                Formato habitual: <code className="font-mono">padelsanmateo.es</code> o{' '}
+                <code className="font-mono">reservas.miclub.com</code>
+              </p>
+            </div>
+          </AdminFormSection>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
     </div>
   );
 };
