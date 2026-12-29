@@ -2008,7 +2008,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [allBookingsFilters]);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(() => ('bookingId' in initialRoute && initialRoute.bookingId ? initialRoute.bookingId : null));
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
-  const [bookingReturnTab, setBookingReturnTab] = useState<AdminTab>('agenda');
+  const [bookingReturnTab, setBookingReturnTab] = useState<AdminTab>(() => {
+    if (typeof window !== 'undefined') {
+      const stateTab = window.history.state?.bookingReturnTab;
+      if (
+        stateTab === 'dashboard' ||
+        stateTab === 'agenda' ||
+        stateTab === 'all_bookings' ||
+        stateTab === 'customers'
+      ) {
+        return stateTab;
+      }
+    }
+    return 'agenda';
+  });
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState<boolean>(false);
   const [isAdminAiChatOpen, setIsAdminAiChatOpen] = useState<boolean>(false);
   const [aiAgentSubTabTarget, setAiAgentSubTabTarget] = useState<
@@ -2620,6 +2633,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPlayerTabState(route.player);
       if ('bookingId' in route && route.bookingId) {
         setSelectedBookingId(route.bookingId);
+        const stateTab = window.history.state?.bookingReturnTab;
+        if (
+          stateTab === 'dashboard' ||
+          stateTab === 'agenda' ||
+          stateTab === 'all_bookings' ||
+          stateTab === 'customers'
+        ) {
+          setBookingReturnTab(stateTab);
+        }
       }
       if (route.clubSlug) {
         const target = tenants.find((t) => t.slug === route.clubSlug);
@@ -5550,7 +5572,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (typeof window !== 'undefined') {
         const isPRoute = window.location.pathname.startsWith('/p/');
         const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
-        window.history.pushState({}, '', `${prefix}/gestion/reservas/${bookingId}`);
+        window.history.pushState(
+          { ...(window.history.state || {}), bookingReturnTab: resolvedReturn },
+          '',
+          `${prefix}/gestion/reservas/${bookingId}`
+        );
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
     },

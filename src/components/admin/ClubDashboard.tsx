@@ -25,28 +25,23 @@ import {
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll } from './AdminUI';
 import { AdminOpenMatchCard } from './AdminOpenMatchCard';
-import { BookingListItem, BookingListItemData } from './BookingListItem';
+import { DashboardBookingCard } from './DashboardBookingCard';
 import { getTodayIso } from '../../lib/format';
+import { Booking } from '../../types/database';
 import {
   adminT,
   formatAdminCurrency,
-  formatAdminDate,
   formatAdminPercent,
-  formatAdminTime,
 } from '../../lib/adminI18n';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 import {
   buildClubAdminPath,
-  cleanCourtDisplayName,
   cleanVenueShortName,
-  resolveBookingStatus,
-  resolvePaymentStatus,
 } from '../../lib/bookingStatus';
 import {
   computeLiveCourtOccupancy,
   computeTodayBookingMetrics,
   computeTodayCollectionsByChannel,
-  getAdminMemberRoleLabel,
 } from '../../lib/demoMetrics';
 
 export const ClubDashboard: React.FC = () => {
@@ -72,6 +67,8 @@ export const ClubDashboard: React.FC = () => {
     isConsolidatedView,
     isMultiVenue,
     adminLanguage,
+    updateBooking,
+    triggerDemoToast,
   } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
@@ -259,7 +256,7 @@ export const ClubDashboard: React.FC = () => {
       return bDate > todayIso;
     });
 
-    let chosen = upcomingToday.slice(0, 3);
+    let chosen: Booking[] = upcomingToday.slice(0, 3);
     let usingFutureFallback = false;
 
     if (chosen.length === 0 && futureScheduled.length > 0) {
@@ -267,69 +264,32 @@ export const ClubDashboard: React.FC = () => {
       usingFutureFallback = true;
     }
 
-    const mapped: BookingListItemData[] = chosen.map((b) => {
-      const court = courts.find((c) => c.id === b.courtId);
-      const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
-      const venueObj = venues.find((v) => v.id === resolvedVenueId);
-      const customer = customers.find(
-        (c) => c.id === b.creatorId || c.name.toLowerCase() === b.creatorName.toLowerCase()
-      );
-      const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
-      const startHm = b.startTime.split('T')[1]?.slice(0, 5) || '18:00';
-      const endHm = b.endTime?.split('T')[1]?.slice(0, 5) || '19:30';
-      const bookingState = resolveBookingStatus(b, Date.now(), adminLanguage);
-
-      return {
-        id: b.id,
-        venueId: resolvedVenueId,
-        venueName: b.venueName || venueObj?.name,
-        venueShortName: cleanVenueShortName(b.venueShortName || venueObj?.shortName, resolvedVenueId),
-        courtId: b.courtId,
-        courtName: cleanCourtDisplayName(b.courtName || court?.name, adminLanguage),
-        courtType: court?.courtType || 'Indoor Cristal Pro',
-        sport: bDate !== todayIso ? formatAdminDate(adminLanguage, bDate) : '',
-        timeSlot: `${formatAdminTime(adminLanguage, startHm)}–${formatAdminTime(adminLanguage, endHm)}`,
-        startTime: b.startTime,
-        endTime: b.endTime,
-        creatorName: b.creatorName,
-        creatorPhone: customer?.phone || '+34 611 22 33 44',
-        creatorMemberNum: customer?.isMember
-          ? `${getAdminMemberRoleLabel(b.creatorName, adminLanguage)} #${customer.memberNum}`
-          : adminT(adminLanguage, 'dialog.client'),
-        category: b.category || (b.isSplitPayment ? 'match' : 'private'),
-        mode: b.mode || 'friendly',
-        gender: b.gender || 'mixed',
-        title:
-          b.title ||
-          (b.category === 'academy'
-            ? adminT(adminLanguage, 'dialog.category.academy')
-            : b.isSplitPayment
-              ? adminT(adminLanguage, 'dialog.category.match')
-              : adminT(adminLanguage, 'dialog.category.privateAlt')),
-        status: bookingState.label,
-        bookingStatusCode: b.status,
-        paymentStatus: b.paymentStatus,
-        totalPrice: b.totalPrice,
-        lightsStatus: court?.isLightOn ? 'on' : 'auto',
-        notes: b.notes,
-        participants: b.participants?.map((p) => {
-          const pCustomer = customers.find((c) => c.name.toLowerCase() === p.name.toLowerCase());
-          return {
-            name: p.name,
-            level: p.level ?? pCustomer?.level ?? 4.0,
-            paid: p.paid,
-            amount: p.amount,
-          };
-        }),
-      };
-    });
-
     return {
-      displayedBookings: mapped,
+      displayedBookings: chosen,
       isShowingNextScheduled: usingFutureFallback,
       upcomingCountForShift: upcomingToday.length,
     };
-  }, [bookings, courts, customers, venues, selectedVenueId, isConsolidatedView, todayIso, adminLanguage]);
+  }, [bookings, courts, selectedVenueId, isConsolidatedView, todayIso]);
+
+  const handleMarkBookingPaid = (booking: Booking) => {
+    const updatedParticipants = booking.participants?.map((p) => ({
+      ...p,
+      paid: true,
+    }));
+    updateBooking(booking.id, {
+      paymentStatus: 'paid',
+      ...(updatedParticipants ? { participants: updatedParticipants } : {}),
+    });
+    triggerDemoToast(
+      'Pago registrado',
+      `${booking.creatorName} · ${formatAdminCurrency(
+        adminLanguage,
+        booking.totalPrice,
+        currentTenant.currency || 'EUR'
+      )}`,
+      'success'
+    );
+  };
 
   const navigateAdmin = (tab: Parameters<typeof setAdminTab>[0], subPath: string) => {
     setAdminTab(tab);
@@ -586,7 +546,7 @@ export const ClubDashboard: React.FC = () => {
               ];
 
           return (
-            <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] overflow-hidden">
+            <div className="rounded-[22px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] overflow-hidden">
               <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/12">
                 {liveMetrics.map((metric) => {
                   const Icon = metric.icon;
@@ -600,27 +560,29 @@ export const ClubDashboard: React.FC = () => {
                       key={metric.id}
                       type="button"
                       onClick={metric.onClick}
-                      className="w-full min-w-0 px-4 py-3.5 sm:p-5 text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition cursor-pointer flex flex-col justify-between gap-2.5"
+                      className="w-full min-w-0 px-5 py-4 sm:px-6 sm:py-5 text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors cursor-pointer flex flex-col justify-between gap-3"
                     >
-                      <div className="flex items-center justify-between gap-2.5 sm:gap-3 md:flex-col md:items-stretch md:gap-2 min-w-0">
-                        <div className="min-w-0 flex-1 md:flex md:items-center md:justify-between md:gap-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <Icon className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 truncate">
+                      <div className="flex items-center justify-between gap-3 md:flex-col md:items-stretch md:gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <span className="w-8 h-8 rounded-full bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
+                            <Icon className="w-4 h-4 text-[#B7F229] shrink-0" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 truncate">
                               {metric.label}
                             </span>
+                            <p className="md:hidden text-[12px] font-medium text-slate-300/80 mt-0.5 tabular-nums leading-snug">
+                              {metric.hint}
+                            </p>
                           </div>
-                          <p className="md:hidden text-[11.5px] sm:text-[12px] font-medium text-slate-300/80 mt-0.5 tabular-nums leading-snug">
-                            {metric.hint}
-                          </p>
                         </div>
 
-                        <span className="text-[24px] sm:text-[26px] lg:text-[28px] leading-none font-extrabold tabular-nums text-white shrink-0">
+                        <span className="text-[26px] sm:text-[28px] lg:text-[32px] leading-none font-extrabold tracking-tight tabular-nums text-white shrink-0">
                           {metric.value}
                         </span>
                       </div>
 
-                      <div className="space-y-2 empty:hidden">
+                      <div className="space-y-2.5 empty:hidden">
                         <p className="hidden md:block text-[12px] font-medium text-slate-300/85 tabular-nums leading-snug">
                           {metric.hint}
                         </p>
@@ -760,13 +722,15 @@ export const ClubDashboard: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-            {displayedBookings.map((item) => (
-              <BookingListItem
-                key={item.id}
-                booking={item}
-                variant="compact"
-                showDate={Boolean(item.sport)}
-                onClick={() => openBookingDetail(item.id, 'dashboard')}
+            {displayedBookings.map((booking) => (
+              <DashboardBookingCard
+                key={booking.id}
+                booking={booking}
+                courts={courts}
+                venues={venues}
+                customers={customers}
+                onClick={() => openBookingDetail(booking.id, 'dashboard')}
+                onMarkPaid={handleMarkBookingPaid}
               />
             ))}
           </div>

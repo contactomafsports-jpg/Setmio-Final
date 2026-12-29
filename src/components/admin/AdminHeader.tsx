@@ -178,89 +178,144 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
               </button>
             )}
-            {pageArchetype === 'formulario' && !showCollapsedTitle && (
-              <div className="inline-flex min-w-0 max-w-[135px] items-center transition-opacity duration-200">
-                <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
-              </div>
-            )}
-            {showCollapsedTitle && (
-              <div className="flex items-center gap-2 min-w-0 animate-in fade-in duration-150 motion-reduce:animate-none">
-                {(stickyAvatarUrl || stickyAvatarInitials) && (
-                  <div
-                    data-admin-header-avatar="true"
-                    aria-hidden="true"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0"
-                  >
-                    {stickyAvatarUrl && !stickyAvatarImgError ? (
-                      <img
-                        src={stickyAvatarUrl}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        onError={() => setStickyAvatarImgError(true)}
-                        className="w-full h-full object-cover block"
-                      />
-                    ) : (
-                      <span className="text-[11px] font-extrabold tracking-tight text-white dark:text-[#B7F229] select-none">
-                        {stickyAvatarInitials}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <span
-                  className={`text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight truncate ${
-                    showBannerPhotoBar
-                      ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
-                      : 'text-[#0B1A2D] dark:text-white'
+            {pageArchetype === 'formulario' ? (
+              <div className="relative flex items-center min-w-0 flex-1 h-10 overflow-hidden">
+                <div
+                  aria-hidden={showCollapsedTitle || undefined}
+                  className={`inline-flex min-w-0 max-w-[135px] items-center transition-opacity duration-150 motion-reduce:transition-none ${
+                    showCollapsedTitle ? 'opacity-0 pointer-events-none' : 'opacity-100'
                   }`}
                 >
-                  {stickyTitle}
-                </span>
+                  <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+                </div>
+                <div
+                  aria-hidden={!showCollapsedTitle || undefined}
+                  className={`absolute inset-0 flex items-center gap-2 min-w-0 transition-opacity duration-150 motion-reduce:transition-none ${
+                    showCollapsedTitle ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  {(stickyAvatarUrl || stickyAvatarInitials) && (
+                    <div
+                      data-admin-header-avatar="true"
+                      aria-hidden="true"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0"
+                    >
+                      {stickyAvatarUrl && !stickyAvatarImgError ? (
+                        <img
+                          src={stickyAvatarUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onError={() => setStickyAvatarImgError(true)}
+                          className="w-full h-full object-cover block"
+                        />
+                      ) : (
+                        <span className="text-[11px] font-extrabold tracking-tight text-white dark:text-[#B7F229] select-none">
+                          {stickyAvatarInitials}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <span
+                    className={`text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight truncate ${
+                      showBannerPhotoBar
+                        ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
+                        : 'text-[#0B1A2D] dark:text-white'
+                    }`}
+                  >
+                    {stickyTitle}
+                  </span>
+                </div>
               </div>
+            ) : (
+              showCollapsedTitle && (
+                <div className="flex items-center gap-2 min-w-0 transition-opacity duration-150 motion-reduce:transition-none opacity-100">
+                  {(stickyAvatarUrl || stickyAvatarInitials) && (
+                    <div
+                      data-admin-header-avatar="true"
+                      aria-hidden="true"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#0E2239] flex items-center justify-center shrink-0"
+                    >
+                      {stickyAvatarUrl && !stickyAvatarImgError ? (
+                        <img
+                          src={stickyAvatarUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onError={() => setStickyAvatarImgError(true)}
+                          className="w-full h-full object-cover block"
+                        />
+                      ) : (
+                        <span className="text-[11px] font-extrabold tracking-tight text-white dark:text-[#B7F229] select-none">
+                          {stickyAvatarInitials}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <span
+                    className={`text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight truncate ${
+                      showBannerPhotoBar
+                        ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
+                        : 'text-[#0B1A2D] dark:text-white'
+                    }`}
+                  >
+                    {stickyTitle}
+                  </span>
+                </div>
+              )
             )}
           </div>
         ) : (
           <div className="relative flex items-center min-w-0 h-10 flex-1 overflow-hidden">
-            {!showCollapsedTitle ? (
+            {/* Logo real de Setmio siempre montado en la misma posición y tamaño: fundido limpio al hacer scroll */}
+            <div
+              aria-hidden={showCollapsedTitle || undefined}
+              className={`inline-flex items-center min-w-0 transition-opacity duration-150 motion-reduce:transition-none ${
+                showCollapsedTitle ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`}
+            >
               <button
-                key="header-logo"
                 type="button"
+                tabIndex={showCollapsedTitle ? -1 : 0}
                 onClick={() => onSelectTab?.('dashboard')}
-                className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
+                className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer shrink-0"
                 title={adminT(adminLanguage, 'nav.goHome')}
                 aria-label={adminT(adminLanguage, 'nav.goHome')}
               >
                 <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
               </button>
-            ) : (
-              <div
-                key="header-collapsed-title"
-                className="inline-flex items-center min-w-0 w-full animate-in fade-in duration-150 motion-reduce:animate-none"
-              >
-                <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-                  {stickyTitle || adminT(adminLanguage, 'nav.dashboard.label')}
-                </span>
-              </div>
-            )}
 
-            {/* Selector de rol limitado estrictamente a los roles de la demo activa */}
-            {!showCollapsedTitle && scopedRoleOptions.length > 1 && (
-              <div className="hidden lg:flex items-center ml-3 bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] gap-0.5 shrink-0">
-                {scopedRoleOptions.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => switchDemoAccount(activeDemoAccount, option.subRole)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                      option.active
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            )}
+              {/* Selector de rol limitado estrictamente a los roles de la demo activa */}
+              {scopedRoleOptions.length > 1 && (
+                <div className="hidden lg:flex items-center ml-3 bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] gap-0.5 shrink-0">
+                  {scopedRoleOptions.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      tabIndex={showCollapsedTitle ? -1 : 0}
+                      onClick={() => switchDemoAccount(activeDemoAccount, option.subRole)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                        option.active
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Título colapsado con fundido limpio en el mismo hueco */}
+            <div
+              aria-hidden={!showCollapsedTitle || undefined}
+              className={`absolute inset-0 inline-flex items-center min-w-0 w-full transition-opacity duration-150 motion-reduce:transition-none ${
+                showCollapsedTitle ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+                {stickyTitle || adminT(adminLanguage, 'nav.dashboard.label')}
+              </span>
+            </div>
           </div>
         )}
       </div>

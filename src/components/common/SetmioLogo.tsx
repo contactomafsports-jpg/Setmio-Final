@@ -105,9 +105,21 @@ export const SetmioSymbol: React.FC<{
   );
 };
 
+const loadedLogoUrls = new Set<string>();
+const NAVY_LOGO_SRC = '/branding/setmio-horizontal-navy.png';
+const WHITE_LOGO_SRC = '/branding/setmio-horizontal-white.png';
+
+const isImageReady = (src: string, el: HTMLImageElement | null): boolean => {
+  if (loadedLogoUrls.has(src)) return true;
+  if (el && el.complete && el.naturalWidth > 0) {
+    loadedLogoUrls.add(src);
+    return true;
+  }
+  return false;
+};
+
 /**
- * Wordmark Tipográfico Personalizado SETMIO con subtítulo PÁDEL (image_16.png)
- * Incorpora la icónica 'E' futurista de tres barras horizontales redondeadas
+ * Wordmark Oficial SETMIO PÁDEL (usa siempre los archivos reales PNG en claro/oscuro)
  */
 export const SetmioWordmark: React.FC<{
   className?: string;
@@ -134,15 +146,32 @@ export const SetmioWordmark: React.FC<{
       ? 'text-[#64748B]'
       : 'text-slate-500 dark:text-slate-300';
 
-  const [imgFailed, setImgFailed] = React.useState(false);
-  const [imgLoaded, setImgLoaded] = React.useState(false);
+  const navyImgRef = React.useRef<HTMLImageElement | null>(null);
+  const whiteImgRef = React.useRef<HTMLImageElement | null>(null);
+
+  const [navyLoaded, setNavyLoaded] = React.useState(() => loadedLogoUrls.has(NAVY_LOGO_SRC));
+  const [whiteLoaded, setWhiteLoaded] = React.useState(() => loadedLogoUrls.has(WHITE_LOGO_SRC));
+  const [navyFailed, setNavyFailed] = React.useState(false);
+  const [whiteFailed, setWhiteFailed] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    if ((theme === 'light' || theme === 'auto') && !navyLoaded) {
+      if (isImageReady(NAVY_LOGO_SRC, navyImgRef.current)) {
+        setNavyLoaded(true);
+      }
+    }
+    if ((theme === 'dark' || theme === 'auto') && !whiteLoaded) {
+      if (isImageReady(WHITE_LOGO_SRC, whiteImgRef.current)) {
+        setWhiteLoaded(true);
+      }
+    }
+  }, [theme, navyLoaded, whiteLoaded]);
+
   const heightClass = { xs: 'h-5', sm: 'h-6', md: 'h-7 sm:h-8', lg: 'h-10', xl: 'h-12' }[size];
   const symbolSize = { xs: 20, sm: 24, md: 28, lg: 36, xl: 44 }[size];
   const imageClass = `block h-full w-auto max-w-full object-contain ${className}`;
-  const navyLogo = '/branding/setmio-horizontal-navy.png';
-  const whiteLogo = '/branding/setmio-horizontal-white.png';
 
-  const instantFallback = (
+  const errorFallback = (
     <span className={`inline-flex items-center gap-1.5 max-w-full ${heightClass} select-none ${className}`}>
       <SetmioSymbol size={symbolSize} theme={theme} />
       <span className="inline-flex flex-col leading-none">
@@ -154,73 +183,100 @@ export const SetmioWordmark: React.FC<{
     </span>
   );
 
-  if (imgFailed) {
-    return (
-      <span className="inline-flex items-center max-w-full" aria-label="Setmio Pádel">
-        {instantFallback}
-      </span>
-    );
-  }
-
   if (theme === 'dark') {
+    if (whiteFailed) {
+      return (
+        <span className="inline-flex items-center max-w-full" aria-label="Setmio Pádel">
+          {errorFallback}
+        </span>
+      );
+    }
     return (
       <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
-        {!imgLoaded && instantFallback}
         <img
-          src={whiteLogo}
+          ref={whiteImgRef}
+          src={WHITE_LOGO_SRC}
           alt="Setmio Pádel"
           loading="eager"
           decoding="sync"
           fetchPriority="high"
-          onLoad={() => setImgLoaded(true)}
-          onError={() => setImgFailed(true)}
-          className={`${imageClass} ${imgLoaded ? '' : 'sr-only'}`}
+          onLoad={() => {
+            loadedLogoUrls.add(WHITE_LOGO_SRC);
+            setWhiteLoaded(true);
+          }}
+          onError={() => setWhiteFailed(true)}
+          className={`${imageClass} ${whiteLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
       </span>
     );
   }
 
   if (theme === 'light') {
+    if (navyFailed) {
+      return (
+        <span className="inline-flex items-center max-w-full" aria-label="Setmio Pádel">
+          {errorFallback}
+        </span>
+      );
+    }
     return (
       <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
-        {!imgLoaded && instantFallback}
         <img
-          src={navyLogo}
+          ref={navyImgRef}
+          src={NAVY_LOGO_SRC}
           alt="Setmio Pádel"
           loading="eager"
           decoding="sync"
           fetchPriority="high"
-          onLoad={() => setImgLoaded(true)}
-          onError={() => setImgFailed(true)}
-          className={`${imageClass} ${imgLoaded ? '' : 'sr-only'}`}
+          onLoad={() => {
+            loadedLogoUrls.add(NAVY_LOGO_SRC);
+            setNavyLoaded(true);
+          }}
+          onError={() => setNavyFailed(true)}
+          className={`${imageClass} ${navyLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
+      </span>
+    );
+  }
+
+  if (navyFailed && whiteFailed) {
+    return (
+      <span className="inline-flex items-center max-w-full" aria-label="Setmio Pádel">
+        {errorFallback}
       </span>
     );
   }
 
   return (
     <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
-      {!imgLoaded && instantFallback}
       <img
-        src={navyLogo}
+        ref={navyImgRef}
+        src={NAVY_LOGO_SRC}
         alt="Setmio Pádel"
         loading="eager"
         decoding="sync"
         fetchPriority="high"
-        onLoad={() => setImgLoaded(true)}
-        onError={() => setImgFailed(true)}
-        className={`${imageClass} ${imgLoaded ? 'dark:hidden' : 'sr-only'}`}
+        onLoad={() => {
+          loadedLogoUrls.add(NAVY_LOGO_SRC);
+          setNavyLoaded(true);
+        }}
+        onError={() => setNavyFailed(true)}
+        className={`${imageClass} dark:hidden ${navyLoaded ? 'opacity-100' : 'opacity-0'}`}
       />
       <img
-        src={whiteLogo}
+        ref={whiteImgRef}
+        src={WHITE_LOGO_SRC}
         alt=""
         aria-hidden="true"
         loading="eager"
         decoding="sync"
         fetchPriority="high"
-        onLoad={() => setImgLoaded(true)}
-        onError={() => setImgFailed(true)}
-        className={`${imageClass} ${imgLoaded ? 'hidden dark:block' : 'sr-only'}`}
+        onLoad={() => {
+          loadedLogoUrls.add(WHITE_LOGO_SRC);
+          setWhiteLoaded(true);
+        }}
+        onError={() => setWhiteFailed(true)}
+        className={`${imageClass} hidden dark:block ${whiteLoaded ? 'opacity-100' : 'opacity-0'}`}
       />
     </span>
   );
