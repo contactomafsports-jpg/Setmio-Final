@@ -178,22 +178,12 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
   const applyThemeMode = (mode: 'light' | 'dark') => {
     if (setTheme) {
       setTheme(mode);
+      return;
     }
     if (setAdminTheme) {
       setAdminTheme(mode);
-    }
-    if (setClubTheme) {
+    } else if (setClubTheme) {
       setClubTheme(mode);
-    }
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      if (mode === 'dark') {
-        root.classList.add('dark');
-        root.classList.remove('light');
-      } else {
-        root.classList.remove('dark');
-        root.classList.add('light');
-      }
     }
   };
 

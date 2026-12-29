@@ -1635,119 +1635,94 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearTimeout(timer);
   }, [demoToast]);
 
-  // --- AISLAMIENTO ABSOLUTO DE TEMAS ---
-  // 1. Tema de la Web Pública de Setmio (SaaS Corporativo)
-  const [corporateTheme, setCorporateThemeState] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem('setmio_corporate_theme') as ThemeMode;
-      return saved || 'light';
-    } catch {
-      return 'light';
-    }
-  });
+  // --- TEMA ÚNICO COMPARTIDO (Web pública, Demos y todas las demos) ---
+  const UNIFIED_THEME_KEY = 'setmio_theme';
+  const LEGACY_THEME_KEYS = [
+    'setmio_corporate_theme',
+    'setmio_club_theme',
+    'setmio_admin_theme',
+    'setmio_player_theme',
+  ] as const;
 
-  const setCorporateTheme = useCallback((mode: ThemeMode) => {
-    setCorporateThemeState(mode);
-    try {
-      localStorage.setItem('setmio_corporate_theme', mode);
-    } catch {
-      // Ignore
-    }
-  }, []);
+  const isValidThemeMode = (value: string | null): value is ThemeMode =>
+    value === 'light' || value === 'dark' || value === 'system';
 
-  const toggleCorporateTheme = useCallback(() => {
-    setCorporateThemeState((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('setmio_corporate_theme', next);
-      } catch {
-        // Ignore
+  const persistUnifiedTheme = useCallback((mode: ThemeMode) => {
+    try {
+      localStorage.setItem(UNIFIED_THEME_KEY, mode);
+      for (const key of LEGACY_THEME_KEYS) {
+        localStorage.setItem(key, mode);
       }
-      return next;
-    });
-  }, []);
-
-  // 2. Tema de la Web Pública del Club / Profesional y App Marca Blanca
-  const [clubTheme, setClubThemeState] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem('setmio_club_theme') as ThemeMode;
-      return saved || 'light';
     } catch {
-      return 'light';
-    }
-  });
-
-  const setClubTheme = useCallback((mode: ThemeMode) => {
-    setClubThemeState(mode);
-    try {
-      localStorage.setItem('setmio_club_theme', mode);
-    } catch {
-      // Ignore
+      // Ignore storage errors
     }
   }, []);
 
-  const toggleClubTheme = useCallback(() => {
-    setClubThemeState((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('setmio_club_theme', next);
-      } catch {
-        // Ignore
+  const [unifiedTheme, setUnifiedThemeState] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem(UNIFIED_THEME_KEY);
+      if (isValidThemeMode(saved)) return saved;
+      for (const key of LEGACY_THEME_KEYS) {
+        const legacy = localStorage.getItem(key);
+        if (isValidThemeMode(legacy)) {
+          localStorage.setItem(UNIFIED_THEME_KEY, legacy);
+          return legacy;
+        }
       }
-      return next;
-    });
-  }, []);
-
-  // 3. Tema del Panel Admin / HQ (Predeterminado: Light Mode)
-  const [adminTheme, setAdminThemeState] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem('setmio_admin_theme') as ThemeMode;
-      return saved || 'light';
+      return 'light';
     } catch {
       return 'light';
     }
   });
 
-  const setAdminTheme = useCallback((mode: ThemeMode) => {
-    setAdminThemeState(mode);
-    try {
-      localStorage.setItem('setmio_admin_theme', mode);
-    } catch {
-      // Ignore
-    }
-  }, []);
+  const setUnifiedTheme = useCallback(
+    (mode: ThemeMode) => {
+      activeThemeRef.current = mode;
+      applyDomTheme(mode);
+      setUnifiedThemeState(mode);
+      persistUnifiedTheme(mode);
+    },
+    [persistUnifiedTheme]
+  );
 
-  const toggleAdminTheme = useCallback(() => {
-    setAdminThemeState((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('setmio_admin_theme', next);
-      } catch {
-        // Ignore
+  const toggleUnifiedTheme = useCallback(() => {
+    const next: ThemeMode = resolveEffectiveTheme(activeThemeRef.current) === 'dark' ? 'light' : 'dark';
+    activeThemeRef.current = next;
+    applyDomTheme(next);
+    setUnifiedThemeState(next);
+    persistUnifiedTheme(next);
+  }, [persistUnifiedTheme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleStorage = (e: StorageEvent) => {
+      if (
+        e.key === UNIFIED_THEME_KEY ||
+        (e.key && (LEGACY_THEME_KEYS as readonly string[]).includes(e.key))
+      ) {
+        if (isValidThemeMode(e.newValue)) {
+          activeThemeRef.current = e.newValue;
+          applyDomTheme(e.newValue);
+          setUnifiedThemeState(e.newValue);
+        }
       }
-      return next;
-    });
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // 4. Tema propio de Setmio Player independiente (/app)
-  const [playerTheme, setPlayerThemeState] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem('setmio_player_theme') as ThemeMode;
-      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
-      return 'light';
-    } catch {
-      return 'light';
-    }
-  });
+  const corporateTheme = unifiedTheme;
+  const clubTheme = unifiedTheme;
+  const adminTheme = unifiedTheme;
+  const playerTheme = unifiedTheme;
 
-  const setPlayerTheme = useCallback((mode: ThemeMode) => {
-    setPlayerThemeState(mode);
-    try {
-      localStorage.setItem('setmio_player_theme', mode);
-    } catch {
-      // Ignore
-    }
-  }, []);
+  const setCorporateTheme = setUnifiedTheme;
+  const toggleCorporateTheme = toggleUnifiedTheme;
+  const setClubTheme = setUnifiedTheme;
+  const toggleClubTheme = toggleUnifiedTheme;
+  const setAdminTheme = setUnifiedTheme;
+  const toggleAdminTheme = toggleUnifiedTheme;
+  const setPlayerTheme = setUnifiedTheme;
 
   // Language state synchronized with i18n
   const normalizeSupportedLanguage = (code?: string | null): SupportedLanguage | null => {
@@ -2480,99 +2455,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isStandaloneSetmioPlayerView =
     currentView === 'player' && !isWhiteLabelPlayerPreview;
 
-  const theme: ThemeMode = isStandaloneSetmioPlayerView
-    ? playerTheme
-    : isInternalThemeView
-    ? adminTheme
-    : isCorporateLanding
-    ? corporateTheme
-    : clubTheme;
+  const theme: ThemeMode = unifiedTheme;
 
   activeThemeRef.current = theme;
 
-  const setTheme = useCallback(
-    (mode: ThemeMode) => {
-      activeThemeRef.current = mode;
-      applyDomTheme(mode);
-      if (isStandaloneSetmioPlayerView) {
-        setPlayerTheme(mode);
-        return;
-      }
-      if (isCorporateLanding && !isInternalThemeView) {
-        setCorporateTheme(mode);
-        return;
-      }
-      // Dentro de cualquier entorno demo/club sincronizamos ambos modos para mantener
-      // la apariencia elegida al alternar entre panel interno (admin/profesor) y app marca blanca.
-      setAdminTheme(mode);
-      setClubTheme(mode);
-    },
-    [
-      isStandaloneSetmioPlayerView,
-      isInternalThemeView,
-      isCorporateLanding,
-      setPlayerTheme,
-      setAdminTheme,
-      setCorporateTheme,
-      setClubTheme,
-    ]
-  );
+  const setTheme = setUnifiedTheme;
+  const toggleTheme = toggleUnifiedTheme;
 
-  const toggleTheme = useCallback(() => {
-    if (isStandaloneSetmioPlayerView) {
-      const next: ThemeMode = resolveEffectiveTheme(playerTheme) === 'dark' ? 'light' : 'dark';
-      activeThemeRef.current = next;
-      applyDomTheme(next);
-      setPlayerTheme(next);
-      return;
-    }
-    if (isCorporateLanding && !isInternalThemeView) {
-      const next: ThemeMode = resolveEffectiveTheme(corporateTheme) === 'dark' ? 'light' : 'dark';
-      activeThemeRef.current = next;
-      applyDomTheme(next);
-      toggleCorporateTheme();
-      return;
-    }
-    const currentMode = isInternalThemeView ? adminTheme : clubTheme;
-    const next: ThemeMode = resolveEffectiveTheme(currentMode) === 'dark' ? 'light' : 'dark';
-    activeThemeRef.current = next;
-    applyDomTheme(next);
-    setAdminTheme(next);
-    setClubTheme(next);
-  }, [
-    isStandaloneSetmioPlayerView,
-    playerTheme,
-    setPlayerTheme,
-    isInternalThemeView,
-    isCorporateLanding,
-    corporateTheme,
-    adminTheme,
-    clubTheme,
-    toggleCorporateTheme,
-    setAdminTheme,
-    setClubTheme,
-  ]);
-
-  // Sincronización síncrona del DOM con el tema activo del entorno (antes de pintar)
+  // Sincronización síncrona del DOM con el tema único compartido (antes de pintar)
   useLayoutEffect(() => {
-    const activeMode = isStandaloneSetmioPlayerView
-      ? playerTheme
-      : isInternalThemeView
-      ? adminTheme
-      : isCorporateLanding
-      ? corporateTheme
-      : clubTheme;
-
-    applyDomTheme(activeMode);
-  }, [
-    isStandaloneSetmioPlayerView,
-    playerTheme,
-    isInternalThemeView,
-    isCorporateLanding,
-    adminTheme,
-    corporateTheme,
-    clubTheme,
-  ]);
+    applyDomTheme(unifiedTheme);
+  }, [unifiedTheme]);
 
   useEffect(() => {
     const root = document.documentElement;
