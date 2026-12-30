@@ -44,12 +44,16 @@ import {
   COACH_TIME_SLOTS,
   DEFAULT_COACH_ID,
   computePayrollTotals,
+  findCourtConflict,
+  findFirstFreeCourtAndSlot,
   formatCoachLevel,
   formatCoachMatchSchedule,
   formatEur,
   formatSessionDate,
   getMonitorNameById,
+  getSessionsForStudent,
   isSessionFutureDay,
+  normalizeCoachCourtName,
   normalizeSessionDateForInput,
   pluralizeEs,
   resolveStudentByNameOrId,
@@ -242,7 +246,7 @@ const CoachDetailHeader: React.FC<CoachDetailHeaderProps> = ({
 
       <h1
         ref={titleRef}
-        className="mt-3.5 text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center break-words max-w-full"
+        className="mt-3.5 px-2 text-[22px] sm:text-[28px] leading-[1.2] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white text-center text-balance break-words max-w-full"
       >
         {title}
       </h1>
@@ -1148,10 +1152,10 @@ export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
 
   const studentSessions = useMemo(
     () =>
-      sessions.filter((s) =>
-        s.studentName.toLowerCase().includes(student.name.toLowerCase())
+      getSessionsForStudent(student.name, sessions, groups).sort((a, b) =>
+        sessionSortKey(a).localeCompare(sessionSortKey(b))
       ),
-    [sessions, student.name]
+    [sessions, groups, student.name]
   );
   const completedCount = studentSessions.filter((s) => s.status === 'completed').length;
   const pendingCount = studentSessions.filter((s) => s.status !== 'completed').length;
@@ -1343,10 +1347,10 @@ export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
                     {sessionTypeLabel(cls.type)} · {formatSessionDate(cls.date)} · {cls.time}
                   </div>
                   <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
-                    {cls.courtName}
+                    {cls.type === 'group_monthly' ? cls.studentName : cls.courtName}
                   </div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                    {cls.focusTopic}
+                    {cls.type === 'group_monthly' ? `${cls.courtName} · ${cls.focusTopic}` : cls.focusTopic}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -1607,6 +1611,7 @@ interface CoachSessionFormPageProps {
   monitors: CoachMonitor[];
   students: ClubCoachStudent[];
   groups: AssignedSchoolGroup[];
+  sessions: ClubCoachSession[];
   defaultCoachId: string;
   initialSession?: ClubCoachSession;
   initialDraft?: Partial<CoachSessionFormValues>;
@@ -1624,6 +1629,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   monitors,
   students,
   groups,
+  sessions,
   defaultCoachId,
   initialSession,
   initialDraft,
@@ -1641,9 +1647,38 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
     initialSession?.type || initialDraft?.type || 'individual';
   const initialStudent = initialSession?.studentName ?? initialDraft?.studentName ?? '';
 
-  const [coachId, setCoachId] = useState(
-    initialSession?.coachId || initialDraft?.coachId || defaultCoachId || DEFAULT_COACH_ID
-  );
+  const initialCoachId =
+    initialSession?.coachId || initialDraft?.coachId || defaultCoachId || DEFAULT_COACH_ID;
+  const initialDate = initialSession
+    ? normalizeSessionDateForInput(initialSession.date)
+    : initialDraft?.date || todayIso;
+  const initialDuration = initialSession?.durationMinutes || initialDraft?.durationMinutes || 60;
+  const initialCourtDraft = initialSession?.courtName
+    ? normalizeCoachCourtName(initialSession.courtName)
+    : initialDraft?.courtName
+      ? normalizeCoachCourtName(initialDraft.courtName)
+      : undefined;
+  const initialTimeDraft = initialSession?.time || initialDraft?.time;
+
+  const defaultFreeSlot = useMemo(() => {
+    if (mode === 'edit' && initialSession) {
+      return {
+        courtName: normalizeCoachCourtName(initialSession.courtName),
+        time: initialSession.time,
+      };
+    }
+    return findFirstFreeCourtAndSlot(
+      sessions,
+      initialDate,
+      initialCourtDraft,
+      initialTimeDraft,
+      initialDuration
+    );
+    // Only compute initial free preload once per mount/draft
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [coachId, setCoachId] = useState(initialCoachId);
   const [type, setType] = useState<ClubCoachSession['type']>(initialType);
 
   const isKnownStudent = students.some((s) => s.name === initialStudent);
@@ -1661,26 +1696,19 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
     return initialStudent;
   });
 
+  const initialMonitor = monitors.find((m) => m.id === initialCoachId);
   const [studentPhone, setStudentPhone] = useState(
-    initialSession?.studentPhone || initialDraft?.studentPhone || ''
+    initialSession?.studentPhone ||
+      initialDraft?.studentPhone ||
+      (initialType === 'group_monthly' ? initialMonitor?.phone || '' : '')
   );
   const [groupId, setGroupId] = useState<string | undefined>(
     initialSession?.groupId || initialDraft?.groupId
   );
-  const [date, setDate] = useState(
-    initialSession
-      ? normalizeSessionDateForInput(initialSession.date)
-      : initialDraft?.date || todayIso
-  );
-  const [time, setTime] = useState(
-    initialSession?.time || initialDraft?.time || COACH_TIME_SLOTS[5]
-  );
-  const [durationMinutes, setDurationMinutes] = useState(
-    initialSession?.durationMinutes || initialDraft?.durationMinutes || 60
-  );
-  const [courtName, setCourtName] = useState(
-    initialSession?.courtName || initialDraft?.courtName || CLUB_COACH_COURTS[0]
-  );
+  const [date, setDate] = useState(initialDate);
+  const [time, setTime] = useState(defaultFreeSlot.time);
+  const [durationMinutes, setDurationMinutes] = useState(initialDuration);
+  const [courtName, setCourtName] = useState(defaultFreeSlot.courtName);
   const [focusTopic, setFocusTopic] = useState(
     initialSession?.focusTopic || initialDraft?.focusTopic || ''
   );
@@ -1689,10 +1717,55 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   );
   const [studentError, setStudentError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [courtError, setCourtError] = useState<string | null>(null);
 
   const originalEditDate = initialSession
     ? normalizeSessionDateForInput(initialSession.date)
     : null;
+
+  const selectedMonitor = useMemo(
+    () => monitors.find((m) => m.id === coachId) || null,
+    [monitors, coachId]
+  );
+
+  const monitorGroups = useMemo(
+    () => groups.filter((g) => g.coachId === coachId),
+    [groups, coachId]
+  );
+
+  const ownStudents = useMemo(
+    () => students.filter((st) => st.coachIds.includes(coachId)),
+    [students, coachId]
+  );
+  const otherStudents = useMemo(
+    () => students.filter((st) => !st.coachIds.includes(coachId)),
+    [students, coachId]
+  );
+
+  const uniqueCourts = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const raw of CLUB_COACH_COURTS) {
+      const norm = normalizeCoachCourtName(raw);
+      if (!seen.has(norm)) {
+        seen.add(norm);
+        list.push(norm);
+      }
+    }
+    return list;
+  }, []);
+
+  const courtConflict = useMemo(
+    () =>
+      date && time && courtName
+        ? findCourtConflict(sessions, date, time, durationMinutes, courtName, initialSession?.id)
+        : null,
+    [sessions, date, time, durationMinutes, courtName, initialSession?.id]
+  );
+
+  useEffect(() => {
+    if (!courtConflict) setCourtError(null);
+  }, [courtConflict]);
 
   const availableTimeSlots = useMemo(() => {
     if (COACH_TIME_SLOTS.includes(time)) return COACH_TIME_SLOTS;
@@ -1702,12 +1775,43 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   const effectiveStudentName =
     selectedEntity === MANUAL_OPTION_VALUE ? manualName.trim() : selectedEntity.trim();
 
+  const handleMonitorChange = (nextCoachId: string) => {
+    const prevMonitor = monitors.find((m) => m.id === coachId);
+    const nextMonitor = monitors.find((m) => m.id === nextCoachId);
+    setCoachId(nextCoachId);
+    setStudentError(null);
+
+    if (type === 'group_monthly') {
+      const stillValid =
+        selectedEntity === MANUAL_OPTION_VALUE ||
+        groups.some((g) => g.coachId === nextCoachId && g.name === selectedEntity);
+      if (!stillValid) {
+        setSelectedEntity('');
+        setGroupId(undefined);
+      }
+      if (nextMonitor) setStudentPhone(nextMonitor.phone);
+      return;
+    }
+
+    if (
+      nextMonitor &&
+      (!selectedEntity ||
+        !studentPhone.trim() ||
+        (prevMonitor && studentPhone.trim() === prevMonitor.phone.trim()))
+    ) {
+      setStudentPhone(nextMonitor.phone);
+    }
+  };
+
   const handleTypeChange = (nextType: ClubCoachSession['type']) => {
     setType(nextType);
     setSelectedEntity('');
     setManualName('');
     setGroupId(undefined);
     setStudentError(null);
+    if (nextType === 'group_monthly' && selectedMonitor) {
+      setStudentPhone(selectedMonitor.phone);
+    }
   };
 
   const handleEntityChange = (value: string) => {
@@ -1721,11 +1825,13 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       const grp = groups.find((g) => g.name === value);
       if (grp) {
         setGroupId(grp.id);
-        setCourtName(grp.courtName);
+        setCourtName(normalizeCoachCourtName(grp.courtName));
         if (COACH_TIME_SLOTS.includes(grp.schedule)) {
           setTime(grp.schedule);
         }
         setCoachId(grp.coachId);
+        const mon = monitors.find((m) => m.id === grp.coachId);
+        if (mon) setStudentPhone(mon.phone);
       }
     } else {
       const st = students.find((s) => s.name === value);
@@ -1765,17 +1871,24 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       hasError = true;
     }
 
+    if (courtConflict) {
+      setCourtError(
+        `Esta pista ya está ocupada por «${courtConflict.studentName}» (${courtConflict.time}). Elige otra pista u horario.`
+      );
+      hasError = true;
+    }
+
     if (hasError) return;
 
     onSubmit({
       coachId,
       type,
       studentName: effectiveStudentName,
-      studentPhone: studentPhone.trim() || '+34 600 00 00 00',
+      studentPhone: studentPhone.trim() || selectedMonitor?.phone || '+34 600 00 00 00',
       date,
       time,
       durationMinutes,
-      courtName,
+      courtName: normalizeCoachCourtName(courtName),
       focusTopic: focusTopic.trim() || 'Tecnificación general y táctica en pista.',
       groupNote: groupNote.trim() || undefined,
       groupId: type === 'group_monthly' ? groupId : undefined,
@@ -1835,7 +1948,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
               <select
                 id="coach-form-monitor"
                 value={coachId}
-                onChange={(e) => setCoachId(e.target.value)}
+                onChange={(e) => handleMonitorChange(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
               >
                 {monitors.map((m) => (
@@ -1844,6 +1957,14 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
                   </option>
                 ))}
               </select>
+              {selectedMonitor && (
+                <p
+                  data-form-monitor-meta="true"
+                  className="mt-1.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums"
+                >
+                  Tel. {selectedMonitor.phone} · {pluralizeEs(monitorGroups.length, 'grupo', 'grupos')} · {pluralizeEs(ownStudents.length, 'alumno asignado', 'alumnos asignados')}
+                </p>
+              )}
             </div>
           )}
 
@@ -1863,17 +1984,36 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
               <option value="">
                 {type === 'group_monthly' ? 'Selecciona un grupo...' : 'Selecciona un alumno...'}
               </option>
-              {type === 'group_monthly'
-                ? groups.map((g) => (
-                    <option key={g.id} value={g.name}>
-                      {g.name} ({g.currentStudents}/{g.maxStudents})
-                    </option>
-                  ))
-                : students.map((st) => (
-                    <option key={st.id} value={st.name}>
-                      {st.name} (Nivel {formatCoachLevel(st.level)})
-                    </option>
-                  ))}
+              {type === 'group_monthly' ? (
+                monitorGroups.map((g) => (
+                  <option key={g.id} value={g.name}>
+                    {g.name} ({g.currentStudents}/{g.maxStudents})
+                  </option>
+                ))
+              ) : otherStudents.length > 0 ? (
+                <>
+                  <optgroup label={`Alumnos de ${selectedMonitor?.name || 'este monitor'}`}>
+                    {ownStudents.map((st) => (
+                      <option key={st.id} value={st.name}>
+                        {st.name} (Nivel {formatCoachLevel(st.level)})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Otros alumnos de la escuela">
+                    {otherStudents.map((st) => (
+                      <option key={st.id} value={st.name}>
+                        {st.name} (Nivel {formatCoachLevel(st.level)})
+                      </option>
+                    ))}
+                  </optgroup>
+                </>
+              ) : (
+                students.map((st) => (
+                  <option key={st.id} value={st.name}>
+                    {st.name} (Nivel {formatCoachLevel(st.level)})
+                  </option>
+                ))
+              )}
               <option value={MANUAL_OPTION_VALUE}>
                 {type === 'group_monthly'
                   ? 'Otro grupo / escribir manualmente'
@@ -2005,17 +2145,44 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
               <select
                 id="coach-form-court"
                 value={courtName}
-                onChange={(e) => setCourtName(e.target.value)}
-                className={ADMIN_INPUT_CLASS}
+                aria-invalid={courtConflict ? 'true' : undefined}
+                onChange={(e) => {
+                  setCourtName(e.target.value);
+                  setCourtError(null);
+                }}
+                className={`${ADMIN_INPUT_CLASS} ${
+                  courtConflict ? 'border-red-500 dark:border-red-400 focus:ring-red-400' : ''
+                }`}
               >
-                {CLUB_COACH_COURTS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
+                {uniqueCourts.map((c) => {
+                  const busy = date && time
+                    ? findCourtConflict(sessions, date, time, durationMinutes, c, initialSession?.id)
+                    : null;
+                  return (
+                    <option key={c} value={c}>
+                      {busy ? `${c} (Ocupada)` : c}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>
+
+          {(courtConflict || courtError) && (
+            <div
+              role="alert"
+              data-form-error="court-conflict"
+              className="rounded-[16px] border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {courtError ||
+                  (courtConflict
+                    ? `Pista ocupada el ${formatSessionDate(courtConflict.date)} de ${courtConflict.time} por «${courtConflict.studentName}» (${getMonitorNameById(courtConflict.coachId, monitors)}). Elige otra pista u horario para guardar.`
+                    : '')}
+              </span>
+            </div>
+          )}
         </section>
 
         <section className={ADMIN_FORM_SECTION_CLASS}>
@@ -2054,7 +2221,14 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
           <button type="button" onClick={onCancel} className={ADMIN_BTN_SECONDARY}>
             Cancelar
           </button>
-          <button type="submit" className={ADMIN_BTN_PRIMARY}>
+          <button
+            type="submit"
+            disabled={Boolean(courtConflict)}
+            aria-disabled={courtConflict ? true : undefined}
+            className={`${ADMIN_BTN_PRIMARY} ${
+              courtConflict ? 'opacity-50 cursor-not-allowed hover:brightness-100 active:scale-100' : ''
+            }`}
+          >
             {mode === 'edit' ? 'Guardar cambios' : 'Programar clase'}
           </button>
         </div>

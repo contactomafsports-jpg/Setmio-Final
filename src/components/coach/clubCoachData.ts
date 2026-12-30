@@ -155,7 +155,8 @@ export type ClubCoachRoute =
   | { view: 'payrolls' }
   | { view: 'payroll_detail'; id: string }
   | { view: 'availability' }
-  | { view: 'profile' };
+  | { view: 'profile' }
+  | { view: 'not_found'; path: string };
 
 export type ClubCoachNavTab =
   | 'home'
@@ -199,6 +200,7 @@ export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   payroll_detail: 'Detalle de nómina',
   availability: 'Horarios',
   profile: 'Mi perfil',
+  not_found: 'Página no encontrada',
 };
 
 export const RESTRICTED_CLUB_COACH_SEGMENTS = [
@@ -269,6 +271,53 @@ export const COACH_TIME_SLOTS = [
   '20:30 - 21:30',
 ];
 
+const WEEKDAY_NAME_TO_INDEX: Record<string, number> = {
+  domingo: 0,
+  lunes: 1,
+  martes: 2,
+  miercoles: 3,
+  miércoles: 3,
+  jueves: 4,
+  viernes: 5,
+  sabado: 6,
+  sábado: 6,
+};
+
+function parseIsoDayIndex(iso: string): number {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1).getDay();
+}
+
+function getAllowedWeekdaySet(days: string[]): Set<number> {
+  const set = new Set<number>();
+  for (const raw of days) {
+    const idx = WEEKDAY_NAME_TO_INDEX[raw.trim().toLowerCase()];
+    if (typeof idx === 'number') set.add(idx);
+  }
+  return set;
+}
+
+export function getUpcomingIsoForWeekdays(days: string[], includeToday = true): string {
+  const allowed = getAllowedWeekdaySet(days);
+  if (allowed.size === 0) return getRelativeIsoDate(includeToday ? 0 : 1);
+  const start = includeToday ? 0 : 1;
+  for (let offset = start; offset <= 14; offset += 1) {
+    const iso = getRelativeIsoDate(offset);
+    if (allowed.has(parseIsoDayIndex(iso))) return iso;
+  }
+  return getRelativeIsoDate(1);
+}
+
+export function getPrevIsoForWeekdays(days: string[]): string {
+  const allowed = getAllowedWeekdaySet(days);
+  if (allowed.size === 0) return getRelativeIsoDate(-1);
+  for (let offset = -1; offset >= -14; offset -= 1) {
+    const iso = getRelativeIsoDate(offset);
+    if (allowed.has(parseIsoDayIndex(iso))) return iso;
+  }
+  return getRelativeIsoDate(-1);
+}
+
 export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
   {
     id: 'cc-1',
@@ -277,7 +326,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     studentName: 'Carlos Méndez',
     studentPhone: '+34 644 55 66 77',
     courtName: 'Pista 1 — Panorámica WPT',
-    date: 'Hoy',
+    date: getTodayIso(),
     time: '17:00 - 18:00',
     durationMinutes: 60,
     status: 'confirmed',
@@ -291,8 +340,8 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     studentName: 'Brais Quintana & Marcos Seijo',
     studentPhone: '+34 622 11 00 99',
     courtName: 'Pista 2 — Panorámica Pro',
-    date: 'Hoy',
-    time: '18:30 - 19:30',
+    date: getRelativeIsoDate(1),
+    time: '17:00 - 18:00',
     durationMinutes: 60,
     status: 'confirmed',
     focusTopic: 'Compenetración en la red y cobertura del centro en juego rápido.',
@@ -303,9 +352,9 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     coachId: 'coach-laura',
     type: 'group_monthly',
     studentName: 'Perfeccionamiento y Táctica de Paredes',
-    studentPhone: '+34 600 00 00 00',
-    courtName: 'Pista 1 — A Grela WPT',
-    date: 'Mañana',
+    studentPhone: '+34 610 44 22 18',
+    courtName: 'Pista 1 — Panorámica WPT',
+    date: getUpcomingIsoForWeekdays(['Lunes', 'Miércoles'], true),
     time: '18:30 - 19:30',
     durationMinutes: 60,
     status: 'confirmed',
@@ -327,18 +376,33 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     focusTopic: 'Corrección de empuñadura continental y volea de revés profunda.',
   },
   {
+    id: 'cc-5',
+    coachId: 'coach-laura',
+    type: 'group_monthly',
+    studentName: 'Masterclass de Víbora y Remate por 3',
+    studentPhone: '+34 610 44 22 18',
+    courtName: 'Pista 1 — Panorámica WPT',
+    date: getUpcomingIsoForWeekdays(['Domingo'], false),
+    time: '10:30 - 12:00',
+    durationMinutes: 90,
+    status: 'confirmed',
+    focusTopic: 'Víbora al pico de cristal y selección de remate por 3 metros.',
+    groupId: 'grp-5',
+  },
+  {
     id: 'cc-past-1',
     coachId: 'coach-laura',
     type: 'group_monthly',
     studentName: 'Curso Iniciación Mañanas',
-    studentPhone: '+34 600 00 00 00',
+    studentPhone: '+34 610 44 22 18',
     courtName: 'Pista 2 — Panorámica Pro',
-    date: getRelativeIsoDate(-1),
+    date: getPrevIsoForWeekdays(['Martes', 'Jueves']),
     time: '10:30 - 11:30',
     durationMinutes: 60,
     status: 'completed',
     focusTopic: 'Posicionamiento en la red y bandeja defensiva de control.',
-    groupNote: '4/4 presentes · Se consolidó la transición tras resto paralelo.',
+    groupNote: 'Grupo presente · Se consolidó la transición tras resto paralelo.',
+    groupId: 'grp-iniciacion-mananas',
   },
   {
     id: 'cc-past-2',
@@ -362,7 +426,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     studentName: 'Iniciación Adultos Tarde',
     studentPhone: '+34 620 88 15 42',
     courtName: 'Pista 3 — Panorámica Pro',
-    date: 'Hoy',
+    date: getUpcomingIsoForWeekdays(['Martes', 'Jueves'], true),
     time: '19:30 - 20:30',
     durationMinutes: 60,
     status: 'confirmed',
@@ -389,8 +453,8 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     type: 'pair',
     studentName: 'Noelia Rivas & Hugo Castro',
     studentPhone: '+34 677 12 34 56',
-    courtName: 'Pista 1 — A Grela WPT',
-    date: 'Mañana',
+    courtName: 'Pista 2 — Panorámica Pro',
+    date: getRelativeIsoDate(1),
     time: '18:00 - 19:00',
     durationMinutes: 60,
     status: 'confirmed',
@@ -403,7 +467,7 @@ export const INITIAL_CLUB_SESSIONS: ClubCoachSession[] = [
     studentName: 'Tecnificación Femenina 3,5+',
     studentPhone: '+34 633 71 90 25',
     courtName: 'Pista 2 — Panorámica Pro',
-    date: getRelativeIsoDate(-3),
+    date: getPrevIsoForWeekdays(['Lunes', 'Miércoles']),
     time: '18:30 - 19:30',
     durationMinutes: 60,
     status: 'completed',
@@ -473,18 +537,6 @@ export const INITIAL_CLUB_STUDENTS: ClubCoachStudent[] = [
     phone: '+34 618 24 70 11',
     email: 'diego.soto@setmio.app',
     notes: 'Alumno del grupo de perfeccionamiento. Trabajando salida de doble pared.',
-  },
-  {
-    id: 'st-elena-permuy',
-    coachIds: ['coach-laura'],
-    name: 'Elena Permuy',
-    level: 3.65,
-    sessionsCount: 9,
-    hand: 'Diestra',
-    position: 'Revés',
-    phone: '+34 629 18 53 40',
-    email: 'elena.permuy@setmio.app',
-    notes: 'Buen control de globo cruzado. Reforzar cierre en paralelo en red.',
   },
   {
     id: 'st-roberto-loureiro',
@@ -630,11 +682,26 @@ export const INITIAL_ASSIGNED_SCHOOL_GROUPS: AssignedSchoolGroup[] = [
     levelCategory: 'Nivel 3,00 - 4,00',
     days: ['Lunes', 'Miércoles'],
     schedule: '18:30 - 19:30',
-    courtName: 'Pista 1 — A Grela WPT',
+    courtName: 'Pista 1 — Panorámica WPT',
     currentStudents: 3,
     maxStudents: 4,
-    students: ['Carlos Méndez', 'Diego Soto', 'Elena Permuy'],
+    students: ['Carlos Méndez', 'Diego Soto', 'Lucía Casal'],
     lastNote: 'Buena coordinación en salida de doble pared. Reforzar chiquita cruzada.',
+  },
+  {
+    id: 'grp-iniciacion-mananas',
+    coachId: 'coach-laura',
+    name: 'Curso Iniciación Mañanas',
+    type: 'course_monthly',
+    durationLabel: 'Mensual · 8 clases',
+    levelCategory: 'Nivel 2,50 - 3,50',
+    days: ['Martes', 'Jueves'],
+    schedule: '10:30 - 11:30',
+    courtName: 'Pista 2 — Panorámica Pro',
+    currentStudents: 2,
+    maxStudents: 4,
+    students: ['Lucía Casal', 'Diego Soto'],
+    lastNote: 'Consolidación de red y bandeja defensiva en turno de mañana.',
   },
   {
     id: 'grp-5',
@@ -712,7 +779,7 @@ export const INITIAL_WEEKLY_SCHEDULE: CoachScheduleDay[] = [
   buildDay('Jueves', true, '09:00', '13:00', true, '16:30', '21:30'),
   buildDay('Viernes', true, '09:00', '14:00', true, '16:00', '20:00'),
   buildDay('Sábado', true, '09:30', '14:00', false, '16:00', '19:00'),
-  buildDay('Domingo', false, '10:00', '13:30', false, '16:00', '19:00'),
+  buildDay('Domingo', true, '10:00', '13:30', false, '16:00', '19:00'),
 ];
 
 export const INITIAL_SCHEDULES_BY_COACH: Record<string, CoachScheduleDay[]> = {
@@ -879,9 +946,14 @@ export const CLUB_COACH_COURTS = [
   'Pista 1 — Panorámica WPT',
   'Pista 2 — Panorámica Pro',
   'Pista 3 — Panorámica Pro',
-  'Pista 1 — A Grela WPT',
   'Pista 7 — Individual 1 vs 1',
 ];
+
+export function normalizeCoachCourtName(courtName: string): string {
+  const clean = courtName.trim();
+  if (clean === 'Pista 1 — A Grela WPT') return 'Pista 1 — Panorámica WPT';
+  return clean;
+}
 
 export function getMonitorNameById(coachId: string, monitors: CoachMonitor[] = INITIAL_COACH_MONITORS): string {
   return monitors.find((m) => m.id === coachId)?.name || 'Laura Senra';
@@ -933,6 +1005,105 @@ export function sessionSortKey(session: ClubCoachSession): string {
   return `${iso}T${startHm.padStart(5, '0')}`;
 }
 
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+export function parseTimeRangeMinutes(
+  timeStr: string,
+  durationMinutes = 60
+): { start: number; end: number } {
+  const matches = timeStr.match(/\d{1,2}:\d{2}/g) || [];
+  const start = matches[0] ? hmToMinutes(matches[0]) : 9 * 60;
+  const end = matches[1] ? hmToMinutes(matches[1]) : start + Math.max(15, durationMinutes);
+  return { start, end: end > start ? end : start + Math.max(15, durationMinutes) };
+}
+
+export function isSessionPast(session: Pick<ClubCoachSession, 'date' | 'time' | 'durationMinutes'>): boolean {
+  const iso = normalizeSessionDateForInput(session.date);
+  const todayIso = getTodayIso();
+  if (iso < todayIso) return true;
+  if (iso > todayIso) return false;
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const { end } = parseTimeRangeMinutes(session.time, session.durationMinutes);
+  return end <= nowMinutes;
+}
+
+export function getSessionsForStudent(
+  studentName: string,
+  sessions: ClubCoachSession[],
+  groups: AssignedSchoolGroup[]
+): ClubCoachSession[] {
+  const target = studentName.trim().toLowerCase();
+  if (!target) return [];
+  const memberGroups = groups.filter((g) =>
+    g.students.some((n) => n.trim().toLowerCase() === target)
+  );
+  const memberGroupIds = new Set(memberGroups.map((g) => g.id));
+  const memberGroupNames = new Set(memberGroups.map((g) => g.name.trim().toLowerCase()));
+
+  return sessions.filter((s) => {
+    const sName = s.studentName.trim().toLowerCase();
+    if (sName.includes(target)) return true;
+    if (s.type === 'group_monthly') {
+      if (s.groupId && memberGroupIds.has(s.groupId)) return true;
+      if (memberGroupNames.has(sName)) return true;
+    }
+    return false;
+  });
+}
+
+export function findCourtConflict(
+  sessions: ClubCoachSession[],
+  dateStr: string,
+  timeStr: string,
+  durationMinutes: number,
+  courtName: string,
+  excludeSessionId?: string
+): ClubCoachSession | null {
+  const targetIso = normalizeSessionDateForInput(dateStr);
+  const targetCourt = normalizeCoachCourtName(courtName).toLowerCase();
+  const targetRange = parseTimeRangeMinutes(timeStr, durationMinutes);
+
+  for (const s of sessions) {
+    if (excludeSessionId && s.id === excludeSessionId) continue;
+    if (normalizeSessionDateForInput(s.date) !== targetIso) continue;
+    if (normalizeCoachCourtName(s.courtName).toLowerCase() !== targetCourt) continue;
+    const sRange = parseTimeRangeMinutes(s.time, s.durationMinutes);
+    if (targetRange.start < sRange.end && targetRange.end > sRange.start) {
+      return s;
+    }
+  }
+  return null;
+}
+
+export function findFirstFreeCourtAndSlot(
+  sessions: ClubCoachSession[],
+  dateStr: string,
+  preferredCourt?: string,
+  preferredTime?: string,
+  durationMinutes = 60
+): { courtName: string; time: string } {
+  const normPreferredCourt = preferredCourt ? normalizeCoachCourtName(preferredCourt) : undefined;
+  const courts = normPreferredCourt
+    ? [normPreferredCourt, ...CLUB_COACH_COURTS.filter((c) => c !== normPreferredCourt)]
+    : CLUB_COACH_COURTS;
+  const times = preferredTime
+    ? [preferredTime, ...COACH_TIME_SLOTS.filter((t) => t !== preferredTime)]
+    : [COACH_TIME_SLOTS[5], ...COACH_TIME_SLOTS.filter((_, i) => i !== 5)];
+
+  for (const t of times) {
+    for (const c of courts) {
+      if (!findCourtConflict(sessions, dateStr, t, durationMinutes, c)) {
+        return { courtName: c, time: t };
+      }
+    }
+  }
+  return { courtName: courts[0] || CLUB_COACH_COURTS[0], time: times[0] || COACH_TIME_SLOTS[5] };
+}
+
 export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): string {
   const isDirectorBase = basePath.endsWith('/director');
   const sessionsSegment = isDirectorBase ? 'clases' : 'agenda';
@@ -973,6 +1144,8 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
       return `${basePath}/horarios`;
     case 'profile':
       return `${basePath}/perfil`;
+    case 'not_found':
+      return route.path || basePath;
   }
 }
 
@@ -1035,7 +1208,7 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   if (seg0 === 'perfil') {
     return { view: 'profile' };
   }
-  return { view: 'home' };
+  return { view: 'not_found', path: clean || '/' };
 }
 
 export function pluralizeEs(count: number, singular: string, plural: string): string {
@@ -1091,6 +1264,8 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
       return 'payrolls';
     case 'availability':
       return 'availability';
+    case 'not_found':
+      return null;
   }
 }
 
@@ -1199,7 +1374,7 @@ export function resolveAnyCoachStudent(
   return null;
 }
 
-const STORAGE_KEY = 'setmio_club_coach_state_v3';
+const STORAGE_KEY = 'setmio_club_coach_state_v4';
 
 export interface PersistedClubCoachState {
   scope: CoachScope;
@@ -1251,20 +1426,40 @@ export function loadPersistedCoachState(): PersistedClubCoachState {
 
     const sessions: ClubCoachSession[] =
       Array.isArray(parsed.sessions) && parsed.sessions.length > 0
-        ? parsed.sessions.map((s) => ({ ...s, coachId: s.coachId || DEFAULT_COACH_ID }))
+        ? parsed.sessions.map((s) => {
+            const normalized: ClubCoachSession = {
+              ...s,
+              coachId: s.coachId || DEFAULT_COACH_ID,
+              courtName: normalizeCoachCourtName(s.courtName || CLUB_COACH_COURTS[0]),
+            };
+            return isSessionPast(normalized) ? { ...normalized, status: 'completed' } : normalized;
+          })
         : fallback.sessions;
 
     const groups: AssignedSchoolGroup[] =
       Array.isArray(parsed.groups) && parsed.groups.length > 0
-        ? parsed.groups.map((g) => ({ ...g, coachId: g.coachId || DEFAULT_COACH_ID }))
+        ? parsed.groups.map((g) => {
+            const cleanedStudents = (Array.isArray(g.students) ? g.students : []).filter(
+              (n) => n.trim().toLowerCase() !== 'elena permuy'
+            );
+            return {
+              ...g,
+              coachId: g.coachId || DEFAULT_COACH_ID,
+              courtName: normalizeCoachCourtName(g.courtName || CLUB_COACH_COURTS[0]),
+              students: cleanedStudents,
+              currentStudents: cleanedStudents.length,
+            };
+          })
         : fallback.groups;
 
     const students: ClubCoachStudent[] =
       Array.isArray(parsed.students) && parsed.students.length > 0
-        ? parsed.students.map((st) => ({
-            ...st,
-            coachIds: Array.isArray(st.coachIds) && st.coachIds.length > 0 ? st.coachIds : [DEFAULT_COACH_ID],
-          }))
+        ? parsed.students
+            .filter((st) => st.name.trim().toLowerCase() !== 'elena permuy')
+            .map((st) => ({
+              ...st,
+              coachIds: Array.isArray(st.coachIds) && st.coachIds.length > 0 ? st.coachIds : [DEFAULT_COACH_ID],
+            }))
         : fallback.students;
 
     const payrolls: CoachPayrollRecord[] =

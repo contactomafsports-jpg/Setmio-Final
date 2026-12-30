@@ -48,6 +48,8 @@ import {
   formatSessionDate,
   getActiveNavTabForRoute,
   getMonitorNameById,
+  getSessionsForStudent,
+  isSessionPast,
   isSessionToday,
   loadPersistedCoachState,
   normalizeSessionDateForInput,
@@ -139,7 +141,11 @@ export const ClubCoachPortal: React.FC = () => {
   const [selectedMonitorId, setSelectedMonitorId] = useState<string>(
     isDirectorView ? initialState.selectedMonitorId : 'all'
   );
-  const [sessions, setSessions] = useState<ClubCoachSession[]>(initialState.sessions);
+  const [sessions, setSessions] = useState<ClubCoachSession[]>(() =>
+    initialState.sessions.map((s) =>
+      isSessionPast(s) && s.status !== 'completed' ? { ...s, status: 'completed' } : s
+    )
+  );
   const [groups, setGroups] = useState<AssignedSchoolGroup[]>(initialState.groups);
   const [students, setStudents] = useState<ClubCoachStudent[]>(initialState.students);
   const [payrolls] = useState<CoachPayrollRecord[]>(initialState.payrolls);
@@ -241,7 +247,10 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'edit_session';
   const isFormView = route.view === 'new_session' || route.view === 'edit_session';
   const isSubPageWithBack =
-    isDetailOrFormView || route.view === 'availability' || route.view === 'payrolls';
+    isDetailOrFormView ||
+    route.view === 'availability' ||
+    route.view === 'payrolls' ||
+    route.view === 'not_found';
 
   const handleSyncHeader = useCallback((next: CoachHeaderSyncPayload) => {
     setHeaderState((prev) => {
@@ -719,10 +728,10 @@ export const ClubCoachPortal: React.FC = () => {
     [scopedSessions]
   );
   const nextUpcomingSession = useMemo(() => {
-    const pending = scopedSessions
-      .filter((s) => s.status !== 'completed')
+    const upcoming = scopedSessions
+      .filter((s) => s.status !== 'completed' && !isSessionPast(s))
       .sort((a, b) => sessionSortKey(a).localeCompare(sessionSortKey(b)));
-    return pending[0] || scopedSessions[0] || null;
+    return upcoming[0] || null;
   }, [scopedSessions]);
 
   const visibleSessions = useMemo(() => {
@@ -1048,7 +1057,7 @@ export const ClubCoachPortal: React.FC = () => {
                       )}
                     </div>
                   )}
-                  <span className="text-[14.5px] sm:text-[15px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white truncate">
+                  <span className="text-[13px] sm:text-[14.5px] leading-[1.15] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white line-clamp-2 break-words">
                     {headerState.stickyTitle}
                   </span>
                 </div>
@@ -1145,26 +1154,28 @@ export const ClubCoachPortal: React.FC = () => {
                     Hola, {coachFirstName}
                   </h1>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openDetail({ view: 'profile' })}
-                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full overflow-hidden bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-white inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
-                  title="Mi perfil"
-                  aria-label="Mi perfil"
-                >
-                  {coachAvatarUrl ? (
-                    <img
-                      src={coachAvatarUrl}
-                      alt={coachDisplayName}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover block"
-                    />
-                  ) : (
-                    <span className="text-sm font-extrabold text-[#B7F229]">
-                      {getInitials(coachDisplayName)}
-                    </span>
-                  )}
-                </button>
+                {!isDirectorView && (
+                  <button
+                    type="button"
+                    onClick={() => openDetail({ view: 'profile' })}
+                    className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full overflow-hidden bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-white inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+                    title="Mi perfil"
+                    aria-label="Mi perfil"
+                  >
+                    {coachAvatarUrl ? (
+                      <img
+                        src={coachAvatarUrl}
+                        alt={coachDisplayName}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover block"
+                      />
+                    ) : (
+                      <span className="text-sm font-extrabold text-[#B7F229]">
+                        {getInitials(coachDisplayName)}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
 
               {renderMonitorSelector()}
@@ -1185,14 +1196,19 @@ export const ClubCoachPortal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    navigateTab(isDirectorView || isAcademy ? 'calendar' : 'agenda')
+                    navigateTab(isDirectorView ? 'agenda' : isAcademy ? 'calendar' : 'agenda')
                   }
                   className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
                 >
-                  {isDirectorView || isAcademy ? (
+                  {!isDirectorView && isAcademy ? (
                     <>
                       <CalendarDays className="w-4 h-4 text-[#B7F229] shrink-0" />
                       <span>Calendario</span>
+                    </>
+                  ) : isDirectorView ? (
+                    <>
+                      <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
+                      <span>Ver clases</span>
                     </>
                   ) : (
                     <>
@@ -1203,14 +1219,17 @@ export const ClubCoachPortal: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1">
+              <div
+                className={
+                  isDirectorView
+                    ? 'grid grid-cols-2 gap-3 text-center pt-1 max-w-xs mx-auto'
+                    : 'grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1'
+                }
+              >
                 {(isDirectorView
                   ? [
-                      { id: 'calendar' as const, label: 'Calendario', icon: CalendarDays },
-                      { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
-                      { id: 'students' as const, label: 'Alumnos', icon: Users },
-                      { id: 'monitors' as const, label: 'Monitores', icon: UserCheck },
                       { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
+                      { id: 'availability' as const, label: 'Horarios', icon: Clock },
                     ]
                   : isAcademy
                     ? [
@@ -1253,24 +1272,25 @@ export const ClubCoachPortal: React.FC = () => {
             </section>
 
             {/* 3. Próxima clase destacada */}
-            {nextUpcomingSession && (
-              <section className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                    Próxima clase
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => navigateTab('agenda')}
-                    className="text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <span>Ver todas</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
-                  </button>
-                </div>
-
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                  Próxima clase
+                </h2>
                 <button
                   type="button"
+                  onClick={() => navigateTab('agenda')}
+                  className="text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Ver todas</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+
+              {nextUpcomingSession ? (
+                <button
+                  type="button"
+                  data-home-next-session={nextUpcomingSession.id}
                   onClick={() =>
                     openDetail({ view: 'session_detail', id: nextUpcomingSession.id })
                   }
@@ -1307,8 +1327,14 @@ export const ClubCoachPortal: React.FC = () => {
                     {nextUpcomingSession.focusTopic}
                   </p>
                 </button>
-              </section>
-            )}
+              ) : (
+                <div className={`${ADMIN_CARD_CLASS} p-5 text-center space-y-2.5`}>
+                  <p className="text-sm text-[#64748B] dark:text-slate-400">
+                    No hay próximas clases programadas para este filtro.
+                  </p>
+                </div>
+              )}
+            </section>
 
             {/* 4. Resumen derivado de las listas visibles */}
             <section className="space-y-3">
@@ -1920,8 +1946,10 @@ export const ClubCoachPortal: React.FC = () => {
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {filteredStudents.map((st) => {
                   const avatarUrl = resolvePlayerAvatarUrl(st.name, undefined, customers);
-                  const sessionTotal = scopedSessions.filter((s) =>
-                    s.studentName.toLowerCase().includes(st.name.toLowerCase())
+                  const sessionTotal = getSessionsForStudent(
+                    st.name,
+                    scopedSessions,
+                    scopedGroups
                   ).length;
                   return (
                     <button
@@ -2373,9 +2401,16 @@ export const ClubCoachPortal: React.FC = () => {
                         <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
                           {pluralizeEs(activeDays.length, 'día activo', 'días activos')} · {activeDaysLabel}
                         </div>
-                        {activeDays[0] && (
-                          <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
-                            {activeDays[0].day}: {formatScheduleHoursSummary(activeDays[0])}
+                        {activeDays.length > 0 && (
+                          <div className="pt-1 space-y-0.5 text-xs text-[#475569] dark:text-slate-300 tabular-nums">
+                            {activeDays.map((day) => (
+                              <div key={day.day} className="leading-snug">
+                                <span className="font-semibold text-[#0B1A2D] dark:text-slate-100">
+                                  {day.day}:
+                                </span>{' '}
+                                {formatScheduleHoursSummary(day)}
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
@@ -2780,8 +2815,9 @@ export const ClubCoachPortal: React.FC = () => {
             clubName={currentTenant.shortName}
             scope={coachScope}
             monitors={INITIAL_COACH_MONITORS}
-            students={scopedStudents}
-            groups={scopedGroups}
+            students={isDirectorView ? students : scopedStudents}
+            groups={isDirectorView ? groups : scopedGroups}
+            sessions={sessions}
             defaultCoachId={
               isDirectorView && selectedMonitorId !== 'all'
                 ? selectedMonitorId
@@ -2803,6 +2839,7 @@ export const ClubCoachPortal: React.FC = () => {
               monitors={INITIAL_COACH_MONITORS}
               students={isDirectorView ? students : scopedStudents}
               groups={isDirectorView ? groups : scopedGroups}
+              sessions={sessions}
               defaultCoachId={selectedSession.coachId}
               initialSession={selectedSession}
               onSubmit={(vals) => handleUpdateSession(selectedSession.id, vals)}
@@ -2822,6 +2859,16 @@ export const ClubCoachPortal: React.FC = () => {
               onSyncHeader={handleSyncHeader}
             />
           ))}
+
+        {route.view === 'not_found' && (
+          <CoachNotFoundCard
+            title="Página no encontrada"
+            description={`La ruta «${route.path}» no existe en la vista ${isDirectorView ? 'Director de escuela' : 'Profesor'}.`}
+            actionLabel="Ir a inicio"
+            onAction={() => navigateTab('home')}
+            onSyncHeader={handleSyncHeader}
+          />
+        )}
       </main>
 
       {/* Barra inferior píldora flotante idéntica a PrivateMobileNav (oculta en formularios) */}
