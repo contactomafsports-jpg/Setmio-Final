@@ -110,14 +110,14 @@ export interface ClubTeamItem {
 export const WHITE_LABEL_SCHOOL_GROUP: SchoolGroupItem = {
   id: 'perfeccionamiento-1',
   badge: 'Grupo activo',
-  title: 'Perfeccionamiento · Nivel 3.5 – 4.5',
-  level: '3.5 – 4.5',
+  title: 'Perfeccionamiento · Nivel 3,50 – 4,50',
+  level: '3,50 – 4,50',
   coach: 'Laura Senra',
-  schedule: 'Martes y jueves · 19:30 – 20:30',
+  schedule: 'Martes y jueves · 19:30 – 20:30 h',
   court: 'Pista 2 · Indoor',
   attended: 14,
   totalSessions: 16,
-  nextClassWhen: 'Mañana a las 19:30',
+  nextClassWhen: 'Mañana a las 19:30 h',
   nextClassTopic: 'Salida de pared y bloqueo en red.',
   monthlyFee: 65,
   spotsUsed: 4,
@@ -130,7 +130,7 @@ export const WHITE_LABEL_SCHOOL_SESSIONS: SchoolSessionItem[] = [
   {
     id: 'ses-1',
     title: 'Revés y control desde el fondo',
-    dateLabel: 'Jueves anterior · 19:30',
+    dateLabel: 'Jueves anterior · 19:30 h',
     duration: '60 min',
     coach: 'Laura Senra',
     court: 'Pista 2 · Indoor',
@@ -147,7 +147,7 @@ export const WHITE_LABEL_SCHOOL_SESSIONS: SchoolSessionItem[] = [
   {
     id: 'ses-2',
     title: 'Volea y transición a red',
-    dateLabel: 'Martes anterior · 19:30',
+    dateLabel: 'Martes anterior · 19:30 h',
     duration: '60 min',
     coach: 'Laura Senra',
     court: 'Pista 2 · Indoor',
@@ -164,7 +164,7 @@ export const WHITE_LABEL_SCHOOL_SESSIONS: SchoolSessionItem[] = [
   {
     id: 'ses-3',
     title: 'Salida de pared y globo',
-    dateLabel: 'Hace 9 días · 19:30',
+    dateLabel: 'Hace 9 días · 19:30 h',
     duration: '60 min',
     coach: 'Laura Senra',
     court: 'Pista 2 · Indoor',
@@ -521,8 +521,12 @@ export const BookingDetailView: React.FC<BookingDetailViewProps> = ({
             <span className={booking.status === 'canceled' ? 'text-rose-600 dark:text-rose-400' : emphasisTextClass}>
               {statusLabel}
             </span>
-            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-            <span>{venueLabel}</span>
+            {showVenueSelector && (
+              <>
+                <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                <span>{venueLabel}</span>
+              </>
+            )}
           </>
         }
         metaLine={
@@ -931,8 +935,12 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
                 ? 'Completa'
                 : `${openSpots} ${openSpots === 1 ? 'plaza libre' : 'plazas libres'}`}
             </span>
-            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-            <span>{venueLabel}</span>
+            {showVenueSelector && (
+              <>
+                <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                <span>{venueLabel}</span>
+              </>
+            )}
           </>
         }
         metaLine={
@@ -1876,6 +1884,7 @@ export const TournamentDetailView: React.FC<TournamentDetailViewProps> = ({
 export interface TeamDetailViewProps {
   team: ClubTeamItem | null;
   confirmed: boolean;
+  showVenueSelector?: boolean;
   onBack: () => void;
   onToggleConfirm: (team: ClubTeamItem) => void;
   onShare: (team: ClubTeamItem) => void;
@@ -1884,6 +1893,7 @@ export interface TeamDetailViewProps {
 export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
   team,
   confirmed,
+  showVenueSelector = false,
   onBack,
   onToggleConfirm,
   onShare,
@@ -1929,8 +1939,12 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
         metaLine={
           <>
             <span>{team.category}</span>
-            <span aria-hidden="true">·</span>
-            <span>{team.venueLabel}</span>
+            {showVenueSelector && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{team.venueLabel}</span>
+              </>
+            )}
           </>
         }
         actions={
@@ -2187,7 +2201,7 @@ export const CourtBookingFormView: React.FC<CourtBookingFormViewProps> = ({
                       : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer'
                   }`}
                 >
-                  {slot}
+                  {slot} h
                 </button>
               );
             })}

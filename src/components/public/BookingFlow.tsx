@@ -854,7 +854,7 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                             : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] cursor-pointer'
                         }`}
                       >
-                        {slot}
+                        {playerFriendly ? `${slot} h` : slot}
                       </button>
                     );
                   })}

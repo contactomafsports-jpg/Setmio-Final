@@ -144,7 +144,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
           <UserProfileDropdown
             variant="player"
             onOpenProfileModal={onOpenPublicProfile}
-            onOpenMyBookings={onOpenMyBookings}
+            onOpenMyBookings={isWhiteLabelPlayerPreview ? undefined : onOpenMyBookings}
             onOpenLegalModal={onOpenLegalModal}
           />
         </div>

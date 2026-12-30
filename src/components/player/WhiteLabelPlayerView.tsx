@@ -34,6 +34,7 @@ import {
   Check,
   Plus,
   Building2,
+  Info,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
 import { PlayerPublicProfileView } from '../public/PlayerPublicProfileView';
@@ -163,6 +164,8 @@ const parseJugadorLocation = (
   detail: WhiteLabelDetailRoute | null;
   profileTab?: ProfileTabId;
   redirectProfileTab?: ProfileTabId;
+  isNotFound?: boolean;
+  unknownPath?: string;
 } => {
   const rel = stripJugadorPrefix(pathname);
   const params = new URLSearchParams(search || '');
@@ -393,7 +396,9 @@ const parseJugadorLocation = (
     rel === '/jugador/estadisticas' ||
     rel === '/app/estadisticas' ||
     rel === '/jugador/mi-actividad' ||
-    rel === '/app/mi-actividad'
+    rel === '/app/mi-actividad' ||
+    rel === '/jugador/actividad' ||
+    rel === '/app/actividad'
   ) {
     return {
       tab: 'profile',
@@ -420,7 +425,17 @@ const parseJugadorLocation = (
   if (rel === '/jugador/perfil' || rel === '/app/perfil') {
     return { tab: 'profile', detail: null, profileTab: parseProfileTabParam(params.get('tab')) };
   }
-  return { tab: 'overview', detail: null };
+  if (
+    rel === '' ||
+    rel === '/' ||
+    rel === '/jugador' ||
+    rel === '/jugador/inicio' ||
+    rel === '/app' ||
+    rel === '/app/inicio'
+  ) {
+    return { tab: 'overview', detail: null };
+  }
+  return { tab: 'overview', detail: null, isNotFound: true, unknownPath: rel };
 };
 
 interface ClubFriend {
@@ -580,6 +595,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
     readPlayerAccountOverrides(currentUser.id)
   );
   const [detailRoute, setDetailRoute] = useState<WhiteLabelDetailRoute | null>(initialParsed.detail);
+  const [unknownRoutePath, setUnknownRoutePath] = useState<string | null>(
+    initialParsed.isNotFound ? initialParsed.unknownPath || '' : null
+  );
   const [showUpcomingPin, setShowUpcomingPin] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
@@ -728,6 +746,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
   const navigateToProfileTab = (nextTab: ProfileTabId, replace = false) => {
     setDetailRoute(null);
+    setUnknownRoutePath(null);
     setActiveTab('profile');
     setProfileTab(nextTab);
     setMoreSheetOpen(false);
@@ -793,6 +812,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
   const navigateTab = (tab: WhiteLabelPlayerTab) => {
     setDetailRoute(null);
+    setUnknownRoutePath(null);
     setActiveTab(tab);
     setMoreSheetOpen(false);
     const target = getTabPath(tab);
@@ -809,6 +829,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
   const openDetail = (route: WhiteLabelDetailRoute) => {
     setMoreSheetOpen(false);
+    setUnknownRoutePath(null);
     setDetailRoute(route);
     if (route.origin === 'inicio') setActiveTab('overview');
     else if (route.origin === 'reservas') setActiveTab('booking');
@@ -907,11 +928,18 @@ export const WhiteLabelPlayerView: React.FC = () => {
         const base = getJugadorBasePath();
         const canonical = `${base}/perfil?tab=${parsed.redirectProfileTab}`;
         window.history.replaceState({}, '', canonical);
+        setUnknownRoutePath(null);
         setActiveTab('profile');
         setProfileTab(parsed.redirectProfileTab);
         setDetailRoute(null);
         return;
       }
+      if (parsed.isNotFound) {
+        setUnknownRoutePath(parsed.unknownPath || window.location.pathname);
+        setDetailRoute(null);
+        return;
+      }
+      setUnknownRoutePath(null);
       setActiveTab(parsed.tab);
       if (parsed.profileTab) setProfileTab(parsed.profileTab);
       setDetailRoute(parsed.detail);
@@ -1169,14 +1197,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
         name: 'Absoluto Masculino A',
         category: '1ª Categoría · División de Honor',
         role: 'Titular',
-        nextMatch: 'vs Club de Campo Ferrol · Dom 11:00',
+        nextMatch: 'vs Club de Campo Ferrol · Dom 11:00 h',
         status: 'Convocado',
         coach: 'Laura Senra',
         captain: 'Pablo Vello',
         venueLabel: currentTenant.shortName || currentTenant.name,
         record: '8 victorias · 2 derrotas',
         description:
-          'Equipo principal del club en competición autonómica. Entrenamiento táctico conjunto todos los miércoles a las 20:30.',
+          'Equipo principal del club en competición autonómica. Entrenamiento táctico conjunto todos los miércoles a las 20:30 h.',
         roster: [
           { name: 'Pablo Vello', position: 'Revés', level: 4.8, role: 'Capitán' },
           { name: currentUser.name.split(' (')[0], position: 'Revés', level: currentUser.playLevel, role: 'Titular' },
@@ -1187,9 +1215,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
       {
         id: 'team-2',
         name: `Liga Social ${currentTenant.shortName}`,
-        category: 'Nivel 3.5 – 4.5',
+        category: 'Nivel 3,50 – 4,50',
         role: 'Capitán de pareja',
-        nextMatch: 'vs Pareja Gómez / Permuy · Jue 19:30',
+        nextMatch: 'vs Pareja Gómez / Permuy · Jue 19:30 h',
         status: 'Confirmado',
         coach: 'Iago Fernández',
         captain: currentUser.name.split(' (')[0],
@@ -1281,75 +1309,70 @@ export const WhiteLabelPlayerView: React.FC = () => {
     const durationMin = m.durationMinutes || 90;
 
     return (
-      <div
+      <article
         key={`${origin}-${m.id}`}
-        role="button"
-        tabIndex={0}
-        onClick={() => openDetail({ kind: 'match', id: m.id, origin })}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            openDetail({ kind: 'match', id: m.id, origin });
-          }
-        }}
-        className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-white/30 shadow-xs hover:shadow-md transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between text-left cursor-pointer group gap-3.5 min-w-0"
+        className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-white/30 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between text-left group min-w-0 overflow-hidden"
       >
-        {/* 1. Fecha/hora + Badge plazas libres */}
-        <div className="space-y-2 min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B1A2D] dark:text-white min-w-0">
-              <Clock className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
-              <span className="truncate tabular-nums">
-                {formatMatchCardDateTime(m.startTime)}
-              </span>
-            </div>
-
-            <span
-              className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 tabular-nums border ${
-                freeSpots > 0
-                  ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-accent)]'
-                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
-              }`}
-            >
-              {freeSpots === 0
-                ? 'Completa'
-                : freeSpots === 1
-                ? '1 plaza libre'
-                : `${freeSpots} plazas libres`}
-            </span>
-          </div>
-
-          {/* 2. Pista + Sede (si multisede) + Género y duración */}
-          <div className="space-y-1 min-w-0">
-            <h3
-              className="text-[16px] leading-[22px] font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words"
-              title={courtDisplay}
-            >
-              {courtDisplay}
-            </h3>
-
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#64748B] dark:text-slate-300 font-medium min-w-0">
-              {showVenueSelector && venueLabel && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
-                  <Building2 className={`w-3 h-3 shrink-0 ${emphasisTextClass}`} />
-                  <span>{venueLabel}</span>
+        <button
+          type="button"
+          onClick={() => openDetail({ kind: 'match', id: m.id, origin })}
+          className="w-full p-4 sm:p-5 pb-3 space-y-3.5 text-left cursor-pointer min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--club-emphasis-light)] dark:focus-visible:ring-[var(--club-emphasis-dark)]"
+        >
+          {/* 1. Fecha/hora + Badge plazas libres */}
+          <div className="space-y-2 min-w-0">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B1A2D] dark:text-white min-w-0">
+                <Clock className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                <span className="truncate tabular-nums">
+                  {formatMatchCardDateTime(m.startTime)}
                 </span>
-              )}
-              <span className="whitespace-nowrap">
-                {genderLabel} · {durationMin} min
+              </div>
+
+              <span
+                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 tabular-nums border ${
+                  freeSpots > 0
+                    ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-accent)]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
+              >
+                {freeSpots === 0
+                  ? 'Completa'
+                  : freeSpots === 1
+                  ? '1 plaza libre'
+                  : `${freeSpots} plazas libres`}
               </span>
-              {m.creatorName && (
-                <>
-                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                  <span className="truncate">Org. {m.creatorName.split(' (')[0]}</span>
-                </>
-              )}
+            </div>
+
+            {/* 2. Pista + Sede (si multisede) + Género y duración */}
+            <div className="space-y-1 min-w-0">
+              <h3
+                className="text-[16px] leading-[22px] font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words"
+                title={courtDisplay}
+              >
+                {courtDisplay}
+              </h3>
+
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#64748B] dark:text-slate-300 font-medium min-w-0">
+                {showVenueSelector && venueLabel && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                    <Building2 className={`w-3 h-3 shrink-0 ${emphasisTextClass}`} />
+                    <span>{venueLabel}</span>
+                  </span>
+                )}
+                <span className="whitespace-nowrap">
+                  {genderLabel} · {durationMin} min
+                </span>
+                {m.creatorName && (
+                  <>
+                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                    <span className="truncate">Org. {m.creatorName.split(' (')[0]}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* 3. Bloque Nivel + Precio Socio / No socio */}
-        <div className="space-y-3.5 min-w-0">
+          {/* 3. Bloque Nivel + Precio Socio / No socio */}
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] rounded-xl text-xs border border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
             <div className="font-medium text-[#64748B] dark:text-slate-300 flex flex-wrap items-center gap-1.5 min-w-0">
               <span className="text-[11px] uppercase tracking-wider text-[#64748B] dark:text-slate-400 font-bold whitespace-nowrap">
@@ -1377,64 +1400,67 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </div>
             </div>
           </div>
+        </button>
 
-          {/* 4. Avatares circulares tocables D/R/A + huecos libres + acción */}
-          <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              {m.players.map((p, idx) => {
-                const posCode = p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A';
-                const posLabel =
-                  p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas';
-                const pSlug = slugifyPlayerName(p.name);
-                return (
-                  <button
-                    key={`${m.id}-p-${idx}`}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openDetail({
-                        kind: 'player-profile',
-                        id: pSlug,
-                        origin,
-                        playerName: p.name,
-                        playerLevel: p.level,
-                      });
-                    }}
-                    title={`Ver perfil de ${p.name} · Nivel ${formatLevel(p.level)} (${posLabel})`}
-                    aria-label={`Ver perfil de ${p.name}`}
-                    className="relative shrink-0 rounded-full cursor-pointer transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--club-emphasis-light)] dark:focus-visible:ring-[var(--club-emphasis-dark)]"
-                  >
-                    <PlayerAvatar
-                      name={p.name}
-                      customers={customers}
-                      size="sm"
-                      className="!w-9 !h-9 !rounded-full shadow-xs border border-slate-200/80 dark:border-white/20"
-                    />
-                    <span className="absolute -bottom-0.5 -right-0.5 bg-[var(--club-brand-dark)] dark:bg-[#071220] text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-[#0E2239]">
-                      {posCode}
-                    </span>
-                  </button>
-                );
-              })}
-
-              {Array.from({ length: freeSpots }).map((_, emptyIdx) => (
-                <span
-                  key={`${m.id}-free-${emptyIdx}`}
-                  aria-hidden="true"
-                  className="w-9 h-9 rounded-full border border-dashed border-[#64748B]/50 dark:border-[#64748B]/60 flex items-center justify-center text-[#64748B] dark:text-slate-400 bg-[#F5F7F8] dark:bg-[#071220] shrink-0"
+        {/* 4. Avatares circulares tocables D/R/A + huecos libres + acción (hermano, sin botones anidados) */}
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 pb-4 sm:pb-5 pt-0.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            {m.players.map((p, idx) => {
+              const posCode = p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A';
+              const posLabel =
+                p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas';
+              const pSlug = slugifyPlayerName(p.name);
+              return (
+                <button
+                  key={`${m.id}-p-${idx}`}
+                  type="button"
+                  onClick={() =>
+                    openDetail({
+                      kind: 'player-profile',
+                      id: pSlug,
+                      origin,
+                      playerName: p.name,
+                      playerLevel: p.level,
+                    })
+                  }
+                  title={`Ver perfil de ${p.name} · Nivel ${formatLevel(p.level)} (${posLabel})`}
+                  aria-label={`Ver perfil de ${p.name}`}
+                  className="relative shrink-0 rounded-full cursor-pointer transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--club-emphasis-light)] dark:focus-visible:ring-[var(--club-emphasis-dark)]"
                 >
-                  <Plus className="w-3.5 h-3.5 stroke-[1.75]" />
-                </span>
-              ))}
-            </div>
+                  <PlayerAvatar
+                    name={p.name}
+                    customers={customers}
+                    size="sm"
+                    className="!w-9 !h-9 !rounded-full shadow-xs border border-slate-200/80 dark:border-white/20"
+                  />
+                  <span className="absolute -bottom-0.5 -right-0.5 bg-[var(--club-brand-dark)] dark:bg-[#071220] text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-[#0E2239]">
+                    {posCode}
+                  </span>
+                </button>
+              );
+            })}
 
-            <span className={`text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform ${emphasisTextClass}`}>
-              <span>{joined ? 'Ver plaza' : 'Ver detalle'}</span>
-              <span aria-hidden="true">→</span>
-            </span>
+            {Array.from({ length: freeSpots }).map((_, emptyIdx) => (
+              <span
+                key={`${m.id}-free-${emptyIdx}`}
+                aria-hidden="true"
+                className="w-9 h-9 rounded-full border border-dashed border-[#64748B]/50 dark:border-[#64748B]/60 flex items-center justify-center text-[#64748B] dark:text-slate-400 bg-[#F5F7F8] dark:bg-[#071220] shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[1.75]" />
+              </span>
+            ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => openDetail({ kind: 'match', id: m.id, origin })}
+            className={`text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform cursor-pointer ${emphasisTextClass}`}
+          >
+            <span>{joined ? 'Ver plaza' : 'Ver detalle'}</span>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
-      </div>
+      </article>
     );
   };
 
@@ -1451,7 +1477,6 @@ export const WhiteLabelPlayerView: React.FC = () => {
     { id: 'tournaments', label: pt('nav.tournaments') },
     { id: 'teams', label: pt('nav.teams') },
     { id: 'friends', label: pt('nav.friends') },
-    { id: 'profile', label: 'Perfil' },
   ];
 
   const mobileDockTabs: { id: WhiteLabelPlayerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -1581,25 +1606,22 @@ export const WhiteLabelPlayerView: React.FC = () => {
       style={getClubThemeCssVars(currentTenant.branding)}
       className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-12 transition-colors duration-200 w-full max-w-full overflow-x-hidden"
     >
-      {/* Discreet preview chrome bar (outside the player app UI) */}
+      {/* Discreet preview chrome bar integrated with light/dark theme (club name lives only in PlayerHeader) */}
       <aside
         aria-label={roleSubtitle}
-        className="sticky top-0 z-50 h-10 bg-[var(--club-brand-dark)] border-b border-[var(--club-brand-border)] px-3 sm:px-6 text-white flex items-center justify-between gap-2 text-xs"
+        className="sticky top-0 z-50 h-10 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-[#1A314D] px-3 sm:px-6 text-[#0B1A2D] dark:text-slate-100 flex items-center justify-between gap-2 text-xs"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="font-semibold text-white/90 sm:hidden whitespace-nowrap">
-            {currentTenant.shortName || clubName}
+          <span className="font-semibold text-[#64748B] dark:text-slate-300 truncate">
+            {roleSubtitle}
           </span>
-          <span className="font-semibold text-white/90 hidden sm:inline truncate">{clubName}</span>
-          <span className="text-white/40 hidden md:inline" aria-hidden="true">·</span>
-          <span className="text-white/75 hidden md:inline truncate">{roleSubtitle}</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <div
             role="group"
             aria-label="Modo de sedes en previsualización"
-            className="inline-flex items-center rounded-full bg-white/10 p-0.5 border border-white/15 shrink-0"
+            className="inline-flex items-center rounded-full bg-[#F5F7F8] dark:bg-[#071220] p-0.5 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
           >
             <button
               type="button"
@@ -1607,8 +1629,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
               aria-pressed={!isMultiVenue}
               className={`min-h-[26px] px-2 sm:px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
                 !isMultiVenue
-                  ? 'bg-white text-[#0B1A2D]'
-                  : 'text-white/75 hover:text-white'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
+                  : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
             >
               Una sede
@@ -1619,8 +1641,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
               aria-pressed={isMultiVenue}
               className={`min-h-[26px] px-2 sm:px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
                 isMultiVenue
-                  ? 'bg-white text-[#0B1A2D]'
-                  : 'text-white/75 hover:text-white'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
+                  : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
             >
               Multisede
@@ -1630,7 +1652,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
           <button
             type="button"
             onClick={handleExitPreview}
-            className="shrink-0 min-h-[28px] px-2.5 sm:px-3 py-1 rounded-full bg-white/12 hover:bg-white/20 text-white font-bold text-[11px] transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="shrink-0 min-h-[28px] px-2.5 sm:px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-white/10 hover:bg-[#E5E7EB]/80 dark:hover:bg-white/20 border border-[#E5E7EB] dark:border-white/15 text-[#0B1A2D] dark:text-white font-bold text-[11px] transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3 h-3 shrink-0" />
             <span className="sm:hidden">Volver</span>
@@ -1698,6 +1720,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
       {/* Persistent Multi-Venue Selector with scroll-edge fade gradients */}
       {!detailRoute &&
+        unknownRoutePath === null &&
         showVenueSelector &&
         (activeTab === 'overview' ||
           activeTab === 'booking' ||
@@ -2016,6 +2039,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               isEnrolled={isEnrolled}
               customers={customers}
               venues={venues}
+              showVenueSelector={showVenueSelector}
               tenant={currentTenant}
               initialTab={detailRoute.tab || 'resumen'}
               onTabChange={(nextTab) => {
@@ -2149,6 +2173,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
             <TeamDetailView
               team={foundTeam}
               confirmed={confirmed}
+              showVenueSelector={showVenueSelector}
               onBack={navigateBackFromDetail}
               onToggleConfirm={(team) => {
                 setConfirmedTeamIds((prev) => {
@@ -2195,81 +2220,63 @@ export const WhiteLabelPlayerView: React.FC = () => {
           />
         )}
 
-        {/* INICIO — Admin-aligned consumer home: crisp greeting, 1 lime CTA + navy pill + 4 circular actions, compact next booking card */}
-        {!detailRoute && activeTab === 'overview' && (
-          <div className="space-y-6 sm:space-y-7 animate-in fade-in duration-150">
-            {/* Greeting header matching ClubDashboard */}
-            <header className="flex items-start justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <div className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                  {clubName}
-                </div>
-                <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight">
-                  {pt('home.greeting', { name: firstName })}
-                </h1>
-                <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
-                  {pt('home.levelMeta', { level: formatLevel(currentUser.playLevel) })}
-                </p>
+        {/* RUTA NO ENCONTRADA — Aviso claro, nunca Inicio en silencio con URL falsa */}
+        {!detailRoute && unknownRoutePath !== null && (
+          <section className="max-w-lg mx-auto pt-6 animate-in fade-in duration-150">
+            <div className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-8 text-center space-y-4">
+              <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${iconTintClass}`}>
+                <Info className="w-6 h-6" />
               </div>
-              <button
-                type="button"
-                onClick={() => navigateTab('my-bookings')}
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
-                title={pt('nav.myBookings')}
-                aria-label={pt('nav.myBookings')}
-              >
-                <CalendarCheck className="w-5 h-5" />
-              </button>
+              <div className="space-y-1.5">
+                <h1 className="text-[20px] sm:text-[22px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  Página no encontrada
+                </h1>
+                <p className="text-[13px] text-[#64748B] dark:text-slate-300 leading-relaxed">
+                  La dirección solicitada no existe o ha cambiado.
+                </p>
+                {unknownRoutePath && (
+                  <p className="text-[11.5px] font-mono text-[#64748B] dark:text-slate-400 break-all pt-0.5">
+                    {unknownRoutePath}
+                  </p>
+                )}
+              </div>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigateTab('overview')}
+                  className={`min-h-[44px] px-6 rounded-full text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 ${primaryActionBtnClass}`}
+                >
+                  <Home className="w-4 h-4 shrink-0" />
+                  <span>Volver a inicio</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* INICIO — Sin destinos duplicados ni nombre del club repetido */}
+        {!detailRoute && unknownRoutePath === null && activeTab === 'overview' && (
+          <div className="space-y-6 sm:space-y-7 animate-in fade-in duration-150">
+            <header className="space-y-1 min-w-0">
+              <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight">
+                {pt('home.greeting', { name: firstName })}
+              </h1>
+              <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                {pt('home.levelMeta', { level: formatLevel(currentUser.playLevel) })}
+              </p>
             </header>
 
-            {/* Acciones rápidas: exact admin hierarchy (1 lime CTA + 1 navy secondary + 4 circular shortcuts) */}
-            <section className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateTab('booking')}
-                  className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full font-bold text-[14px] tracking-tight whitespace-nowrap ${primaryActionBtnClass}`}
-                >
-                  <Plus className="w-4 h-4 stroke-2 shrink-0" />
-                  <span>{pt('home.bookCourt')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTab('matches')}
-                  className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full font-bold text-[14px] tracking-tight whitespace-nowrap ${secondaryNavyBtnClass}`}
-                >
-                  <Users className="w-4 h-4 shrink-0 text-[var(--club-emphasis-dark)]" />
-                  <span>{pt('home.openMatches')}</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1.5 sm:gap-3 text-center pt-1">
-                {[
-                  { id: 'academy' as const, icon: GraduationCap, label: pt('nav.school'), ariaLabel: pt('nav.school') },
-                  { id: 'shop' as const, icon: ShoppingBag, label: pt('nav.shop'), ariaLabel: pt('nav.shop') },
-                  { id: 'my-bookings' as const, icon: CalendarCheck, label: pt('nav.myBookings'), ariaLabel: pt('nav.myBookings') },
-                  { id: 'tournaments' as const, icon: Trophy, label: adminLanguage === 'en' ? 'Events' : adminLanguage === 'sv' ? 'Cuper' : 'Torneos', ariaLabel: pt('nav.tournaments') },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => navigateTab(item.id)}
-                      aria-label={item.ariaLabel}
-                      className="flex flex-col items-center group cursor-pointer select-none min-w-0 px-0.5"
-                    >
-                      <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-150 group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
-                        <Icon className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={1.9} />
-                      </div>
-                      <span className="text-[11px] sm:text-[12px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-1.5 tracking-tight leading-tight text-center">
-                        {item.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            {/* Acción directa única (sin repetir destinos del dock, Más, campana o avatar) */}
+            <div>
+              <button
+                type="button"
+                onClick={() => openDetail({ kind: 'new-match', id: 'nueva', origin: 'inicio' })}
+                className={`w-full sm:w-auto min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-6 rounded-full font-bold text-[14px] tracking-tight whitespace-nowrap ${primaryActionBtnClass}`}
+              >
+                <Plus className="w-4 h-4 stroke-2 shrink-0" />
+                <span>Publicar partida</span>
+              </button>
+            </div>
 
             {/* Pending Split Payment Reminder */}
             {userPendingMatch && (
@@ -2302,60 +2309,62 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </section>
             )}
 
-            {/* Compact Dark Navy Next Booking / Next Match Card (zero empty half) */}
+            {/* Compact Dark Navy Next Booking / Next Match Card (no nested buttons, no duplicate nav links) */}
             {nextActivity ? (
               nextActivity.kind === 'booking' ? (
-                <section
-                  role="button"
-                  tabIndex={0}
-                  onClick={() =>
-                    openDetail({ kind: 'booking', id: nextActivity.booking.id, origin: 'inicio' })
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openDetail({ kind: 'booking', id: nextActivity.booking.id, origin: 'inicio' });
+                <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)]">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() =>
+                      openDetail({ kind: 'booking', id: nextActivity.booking.id, origin: 'inicio' })
                     }
-                  }}
-                  className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)] cursor-pointer transition hover:brightness-105 active:scale-[0.99]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
-                      <CalendarCheck className="w-4 h-4 shrink-0" />
-                      <span>{pt('home.nextBooking')}</span>
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openDetail({ kind: 'booking', id: nextActivity.booking.id, origin: 'inicio' });
+                      }
+                    }}
+                    className="space-y-3.5 cursor-pointer text-left"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                        <CalendarCheck className="w-4 h-4 shrink-0" />
+                        <span>{pt('home.nextBooking')}</span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-white/80">
+                        {nextActivity.booking.status === 'pending'
+                          ? pt('home.nextBookingPending')
+                          : pt('home.nextBookingActive')}
+                      </span>
                     </div>
-                    <span className="text-[11px] font-semibold text-white/80">
-                      {nextActivity.booking.status === 'pending'
-                        ? pt('home.nextBookingPending')
-                        : pt('home.nextBookingActive')}
-                    </span>
-                  </div>
 
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="text-[17px] sm:text-[18px] font-extrabold text-white leading-snug">
-                        {nextActivity.booking.courtName}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-[17px] sm:text-[18px] font-extrabold text-white leading-snug">
+                          {nextActivity.booking.courtName}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
+                          <span className="font-semibold text-[var(--club-emphasis-dark)] tabular-nums">
+                            {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
+                          </span>
+                          {showVenueSelector && (
+                            <>
+                              <span aria-hidden="true" className="text-white/35">·</span>
+                              <span className="inline-flex items-center gap-1 text-white/85">
+                                <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
+                                <span>{shortVenueChipLabel(nextActivity.venueLabel)}</span>
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
-                        <span className="font-semibold text-[var(--club-emphasis-dark)] tabular-nums">
-                          {formatDateTimeDdMmYyyy24h(nextActivity.booking.startTime)}
-                        </span>
-                        {showVenueSelector && (
-                          <>
-                            <span aria-hidden="true" className="text-white/35">·</span>
-                            <span className="inline-flex items-center gap-1 text-white/85">
-                              <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
-                              <span>{shortVenueChipLabel(nextActivity.venueLabel)}</span>
-                            </span>
-                          </>
-                        )}
+                      <div className="text-right shrink-0">
+                        <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
+                          {formatMoney(getBookingPerPlayerPrice(nextActivity.booking))}
+                        </div>
+                        <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">{'/\u00A0jug.'}</div>
                       </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
-                        {formatMoney(getBookingPerPlayerPrice(nextActivity.booking))}
-                      </div>
-                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">{'/\u00A0jug.'}</div>
                     </div>
                   </div>
 
@@ -2367,10 +2376,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </span>
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowUpcomingPin((prev) => !prev);
-                        }}
+                        onClick={() => setShowUpcomingPin((prev) => !prev)}
                         className="min-h-[28px] px-2.5 rounded-full bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-white inline-flex items-center gap-1 transition cursor-pointer"
                         aria-label={showUpcomingPin ? pt('home.hidePin') : pt('home.showPin')}
                       >
@@ -2379,111 +2385,87 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-2.5 ml-auto">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigateTab('my-bookings');
-                        }}
-                        className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
-                      >
-                        <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
-                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDetail({
-                            kind: 'booking',
-                            id: nextActivity.booking.id,
-                            origin: 'inicio',
-                          });
-                        }}
-                        className="min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-                      >
-                        <span>{pt('home.viewBooking')}</span>
-                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openDetail({
+                          kind: 'booking',
+                          id: nextActivity.booking.id,
+                          origin: 'inicio',
+                        })
+                      }
+                      className="ml-auto min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    >
+                      <span>{pt('home.viewBooking')}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
                   </div>
                 </section>
               ) : (
-                <section
-                  role="button"
-                  tabIndex={0}
-                  onClick={() =>
-                    openDetail({ kind: 'match', id: nextActivity.match.id, origin: 'inicio' })
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openDetail({ kind: 'match', id: nextActivity.match.id, origin: 'inicio' });
+                <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)]">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() =>
+                      openDetail({ kind: 'match', id: nextActivity.match.id, origin: 'inicio' })
                     }
-                  }}
-                  className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_rgba(11,26,45,0.14)] cursor-pointer transition hover:brightness-105 active:scale-[0.99]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
-                      <Users className="w-4 h-4 shrink-0" />
-                      <span>{pt('home.nextMatch')}</span>
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openDetail({ kind: 'match', id: nextActivity.match.id, origin: 'inicio' });
+                      }
+                    }}
+                    className="space-y-3.5 cursor-pointer text-left"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-dark)]">
+                        <Users className="w-4 h-4 shrink-0" />
+                        <span>{pt('home.nextMatch')}</span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-white/80">
+                        {pt('home.nextMatchJoined')}
+                      </span>
                     </div>
-                    <span className="text-[11px] font-semibold text-white/80">
-                      {pt('home.nextMatchJoined')}
-                    </span>
+
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-[17px] sm:text-[18px] font-extrabold text-white leading-snug">
+                          {nextActivity.match.courtName}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
+                          <span className="font-semibold text-[var(--club-emphasis-dark)] tabular-nums">
+                            {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
+                          </span>
+                          {showVenueSelector && (
+                            <>
+                              <span aria-hidden="true" className="text-white/35">·</span>
+                              <span className="inline-flex items-center gap-1 text-white/85">
+                                <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
+                                <span>{shortVenueChipLabel(nextActivity.venueLabel)}</span>
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
+                          {formatMoney(getMatchPerPlayerPrice(nextActivity.match))}
+                        </div>
+                        <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">{'/\u00A0jug.'}</div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="text-[17px] sm:text-[18px] font-extrabold text-white leading-snug">
-                        {nextActivity.match.courtName}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-white/80 tabular-nums">
-                        <span className="font-semibold text-[var(--club-emphasis-dark)] tabular-nums">
-                          {formatDateTimeDdMmYyyy24h(nextActivity.match.startTime)}
-                        </span>
-                        {showVenueSelector && (
-                          <>
-                            <span aria-hidden="true" className="text-white/35">·</span>
-                            <span className="inline-flex items-center gap-1 text-white/85">
-                              <MapPin className="w-3 h-3 shrink-0 text-[var(--club-emphasis-dark)]" />
-                              <span>{shortVenueChipLabel(nextActivity.venueLabel)}</span>
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-[19px] sm:text-[20px] font-extrabold tabular-nums text-white leading-none whitespace-nowrap">
-                        {formatMoney(getMatchPerPlayerPrice(nextActivity.match))}
-                      </div>
-                      <div className="text-[11px] text-white/65 mt-1 whitespace-nowrap">{'/\u00A0jug.'}</div>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-white/12 flex items-center justify-between gap-2.5">
+                  <div className="pt-3 border-t border-white/12 flex items-center justify-end gap-2.5">
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigateTab('my-bookings');
-                      }}
-                      className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <span>{pt('home.allMyBookings')} ({upcomingItems.length})</span>
-                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() =>
                         openDetail({
                           kind: 'match',
                           id: nextActivity.match.id,
                           origin: 'inicio',
-                        });
-                      }}
+                        })
+                      }
                       className="min-h-[36px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                     >
                       <span>{pt('home.viewMatch')}</span>
@@ -2493,23 +2475,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </section>
               )
             ) : (
-              <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <h2 className="text-[17px] font-extrabold text-white tracking-tight">
-                    {pt('home.noBookingTitle')}
-                  </h2>
-                  <p className="text-[12.5px] text-white/75">
-                    {pt('home.noBookingDesc')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigateTab('matches')}
-                  className="min-h-[38px] px-4 rounded-full bg-white/14 hover:bg-white/22 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
-                >
-                  <span>{pt('home.openMatches')}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                </button>
+              <section className="rounded-[20px] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-4 sm:p-5 space-y-1">
+                <h2 className="text-[17px] font-extrabold text-white tracking-tight">
+                  {pt('home.noBookingTitle')}
+                </h2>
+                <p className="text-[12.5px] text-white/75">
+                  {pt('home.noBookingDesc')}
+                </p>
               </section>
             )}
 
@@ -2519,14 +2491,6 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 <h2 className="text-[19px] leading-snug font-bold tracking-tight text-[#0B1A2D] dark:text-white">
                   {pt('home.upcomingMatchesTitle')}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => navigateTab('matches')}
-                  className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
-                >
-                  <span>{pt('home.viewAllMatches')}</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               {clubOpenMatches.length === 0 ? (
@@ -2545,7 +2509,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* RESERVAR */}
-        {!detailRoute && activeTab === 'booking' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'booking' && (
           <div className="animate-in fade-in duration-150">
             <BookingFlow
               selectedVenueIds={effectiveVenueFilter}
@@ -2558,7 +2522,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* MIS RESERVAS */}
-        {!detailRoute && activeTab === 'my-bookings' && (() => {
+        {!detailRoute && unknownRoutePath === null && activeTab === 'my-bookings' && (() => {
           const displayedItems = myBookingsFilter === 'upcoming' ? upcomingItems : pastItems;
           return (
             <div className="space-y-5 animate-in fade-in duration-150">
@@ -2704,16 +2668,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                                 {'/\u00A0jug.'}
                               </span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openDetail({ kind: 'booking', id: b.id, origin: 'mis-reservas' });
-                              }}
-                              className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
+                            <span
+                              className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 inline-flex items-center justify-center ${secondaryOutlineBtnClass}`}
                             >
                               {pt('bookings.viewDetail')}
-                            </button>
+                            </span>
                           </div>
                         </div>
                       );
@@ -2780,16 +2739,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                               {'/\u00A0jug.'}
                             </span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openDetail({ kind: 'match', id: m.id, origin: 'mis-reservas' });
-                            }}
-                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 ${secondaryOutlineBtnClass}`}
+                          <span
+                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 inline-flex items-center justify-center ${secondaryOutlineBtnClass}`}
                           >
                             {pt('home.viewMatch')}
-                          </button>
+                          </span>
                         </div>
                       </div>
                     );
@@ -2801,7 +2755,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         })()}
 
         {/* PARTIDAS ABIERTAS — Strictly future matches with available spots, member rate highlighted */}
-        {!detailRoute && activeTab === 'matches' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'matches' && (
           <div className="space-y-4 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-0.5">
@@ -2869,7 +2823,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* ESCUELA Y CLASES */}
-        {!detailRoute && activeTab === 'academy' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'academy' && (
           <div className="space-y-4 animate-in fade-in duration-150">
             <header className="space-y-0.5">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
@@ -2880,29 +2834,18 @@ export const WhiteLabelPlayerView: React.FC = () => {
               </p>
             </header>
 
-            <section
-              role="button"
-              tabIndex={0}
-              onClick={() =>
-                openDetail({
-                  kind: 'school-group',
-                  id: WHITE_LABEL_SCHOOL_GROUP.id,
-                  origin: 'escuela',
-                })
-              }
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
+            <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+              <button
+                type="button"
+                onClick={() =>
                   openDetail({
                     kind: 'school-group',
                     id: WHITE_LABEL_SCHOOL_GROUP.id,
                     origin: 'escuela',
-                  });
+                  })
                 }
-              }}
-              className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D] cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition"
-            >
-              <div className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                className="w-full p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-left cursor-pointer hover:bg-[#F5F7F8]/60 dark:hover:bg-[#132A45]/40 transition"
+              >
                 <div className="space-y-0.5">
                   <div className={`text-xs font-bold ${emphasisTextClass}`}>
                     {WHITE_LABEL_SCHOOL_GROUP.badge}
@@ -2920,7 +2863,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     {WHITE_LABEL_SCHOOL_GROUP.attended} / {WHITE_LABEL_SCHOOL_GROUP.totalSessions} sesiones
                   </div>
                 </div>
-              </div>
+              </button>
 
               <div className="px-4 py-3 bg-[#F5F7F8]/70 dark:bg-[#071220]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                 <p className="text-[#0B1A2D] dark:text-slate-200 leading-snug">
@@ -2928,14 +2871,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </p>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  onClick={() =>
                     triggerDemoToast(
                       'Asistencia confirmada',
                       'Tu plaza para la próxima clase ha quedado confirmada.',
                       'success'
-                    );
-                  }}
+                    )
+                  }
                   className={`min-h-[38px] px-4 rounded-full font-bold text-xs shrink-0 inline-flex items-center justify-center gap-1.5 ${primaryBtnClass}`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -2980,7 +2922,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* TIENDA DEL CLUB */}
-        {!detailRoute && activeTab === 'shop' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'shop' && (
           <div className="space-y-4 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5">
               <div className="space-y-0.5">
@@ -3003,20 +2945,15 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 return (
                   <article
                     key={product.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() =>
-                      openDetail({ kind: 'product', id: product.id, origin: 'tienda' })
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openDetail({ kind: 'product', id: product.id, origin: 'tienda' });
-                      }
-                    }}
-                    className="rounded-[18px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition active:scale-[0.99]"
+                    className="rounded-[18px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between hover:border-[#0B1A2D]/30 dark:hover:border-white/30 transition"
                   >
-                    <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openDetail({ kind: 'product', id: product.id, origin: 'tienda' })
+                      }
+                      className="w-full text-left block cursor-pointer active:scale-[0.99] transition"
+                    >
                       <div className="aspect-[5/4] sm:aspect-[4/3] bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden flex items-center justify-center">
                         {imgFailed ? (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[#64748B] dark:text-slate-400 px-3 text-center">
@@ -3046,7 +2983,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                           {pt(`shop.product.${product.id}.desc`, undefined, product.description)}
                         </p>
                       </div>
-                    </div>
+                    </button>
 
                     <div className="px-2.5 sm:px-3.5 py-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-baseline gap-1.5 sm:block leading-tight">
@@ -3059,8 +2996,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       </div>
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        onClick={() => {
                           addToCart({ ...product, price: Number(memberPrice.toFixed(2)) }, 1);
                           triggerDemoToast(
                             pt('shop.addedTitle'),
@@ -3081,7 +3017,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* COMPETICIONES — Admin card anatomy adapted to white-label player */}
-        {!detailRoute && activeTab === 'tournaments' && (() => {
+        {!detailRoute && unknownRoutePath === null && activeTab === 'tournaments' && (() => {
           const displayedTournaments =
             tournamentFilter === 'all'
               ? tournaments
@@ -3201,7 +3137,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                              <span className="truncate">{venueLabel}</span>
+                              {showVenueSelector ? (
+                                <span className="truncate">{venueLabel}</span>
+                              ) : (
+                                <span className="truncate">{getFormatLabelEs(tr.format)}</span>
+                              )}
                               <span className="whitespace-nowrap shrink-0 tabular-nums">
                                 {tr.categories.length}{' '}
                                 {tr.categories.length === 1 ? 'categoría' : 'categorías'}
@@ -3277,7 +3217,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         })()}
 
         {/* EQUIPOS */}
-        {!detailRoute && activeTab === 'teams' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'teams' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="space-y-1">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
@@ -3294,18 +3234,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 return (
                   <div
                     key={team.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => openDetail({ kind: 'team', id: team.id, origin: 'equipos' })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openDetail({ kind: 'team', id: team.id, origin: 'equipos' });
-                      }
-                    }}
-                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
                   >
-                    <div className="space-y-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => openDetail({ kind: 'team', id: team.id, origin: 'equipos' })}
+                      className="flex-1 space-y-1 min-w-0 text-left cursor-pointer"
+                    >
                       <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
                         {team.role} ·{' '}
                         <span className={emphasisTextClass}>
@@ -3318,12 +3253,11 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       <p className="text-xs text-[#64748B] dark:text-slate-400">
                         {team.category} · {team.nextMatch}
                       </p>
-                    </div>
+                    </button>
                     <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        onClick={() => {
                           setConfirmedTeamIds((prev) =>
                             prev.includes(team.id)
                               ? prev.filter((id) => id !== team.id)
@@ -3341,7 +3275,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
                       >
                         {confirmed ? 'Confirmado' : 'Confirmar'}
                       </button>
-                      <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                      <button
+                        type="button"
+                        aria-label={`Ver detalle de ${team.name}`}
+                        onClick={() => openDetail({ kind: 'team', id: team.id, origin: 'equipos' })}
+                        className="p-1 text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer shrink-0"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 );
@@ -3351,10 +3292,10 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* Mi actividad legacy tab redirects seamlessly into Perfil -> Actividad */}
-        {!detailRoute && activeTab === 'stats' && null}
+        {!detailRoute && unknownRoutePath === null && activeTab === 'stats' && null}
 
         {/* COMPAÑEROS DE JUEGO */}
-        {!detailRoute && activeTab === 'friends' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'friends' && (
           <div className="space-y-5 animate-in fade-in duration-150">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
@@ -3471,7 +3412,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* PERFIL UNIFICADO (Resumen · Actividad · Cuenta) */}
-        {!detailRoute && activeTab === 'profile' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'profile' && (
           <WhiteLabelProfilePage
             stats={selfProfileStats}
             tenant={currentTenant}
@@ -3539,7 +3480,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
         {/* PREFERENCIAS DE AVISOS */}
-        {!detailRoute && activeTab === 'notifications' && (
+        {!detailRoute && unknownRoutePath === null && activeTab === 'notifications' && (
           <PlayerNotificationPreferences onBack={() => navigateTab('profile')} />
         )}
       </main>
@@ -3550,7 +3491,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         aria-label="Navegación inferior"
         className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md lg:hidden pointer-events-none"
       >
-        <div className="pointer-events-auto relative overflow-hidden rounded-full bg-[var(--club-brand-dark)]/95 backdrop-blur-md border border-white/[0.18] p-1.5 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
+        <div className="pointer-events-auto relative overflow-hidden rounded-full bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1A314D] p-1.5 shadow-[0_10px_28px_rgba(11,26,45,0.12)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
           {/* Sliding active lime pill */}
           <div
             aria-hidden="true"
@@ -3578,7 +3519,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   className={`min-h-[44px] px-1 py-1 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 overflow-hidden ${
                     isActive
                       ? 'text-[var(--club-accent-ink)] font-bold'
-                      : 'text-white/80 hover:text-white font-medium'
+                      : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white font-medium'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -3595,7 +3536,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               className={`min-h-[44px] px-1 py-1 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 overflow-hidden ${
                 activeDockIndex === 4
                   ? 'text-[var(--club-accent-ink)] font-bold'
-                  : 'text-white/80 hover:text-white font-medium'
+                  : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white font-medium'
               }`}
             >
               <MoreHorizontal className="w-4 h-4 shrink-0" />
@@ -3644,8 +3585,6 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   { id: 'tournaments' as const, label: pt('nav.tournaments'), icon: Trophy },
                   { id: 'teams' as const, label: pt('nav.teams'), icon: Shield },
                   { id: 'friends' as const, label: pt('nav.friends'), icon: UserRound },
-                  { id: 'profile' as const, label: 'Perfil', icon: User },
-                  { id: 'notifications' as const, label: pt('nav.notifications'), icon: Bell },
                 ].map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;

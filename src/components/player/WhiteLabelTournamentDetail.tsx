@@ -637,6 +637,7 @@ export interface WhiteLabelTournamentDetailProps {
   isEnrolled: boolean;
   customers: CustomerItem[];
   venues: ClubVenue[];
+  showVenueSelector?: boolean;
   tenant: Tenant;
   initialTab?: TournamentDetailTab;
   onTabChange?: (tab: TournamentDetailTab) => void;
@@ -656,6 +657,7 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
   isEnrolled,
   customers,
   venues,
+  showVenueSelector = false,
   tenant,
   initialTab = 'resumen',
   onTabChange,
@@ -1220,8 +1222,12 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
 
             <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold text-[#0B1A2D]/85 dark:text-slate-200 leading-snug">
               <span className="tabular-nums">{dateRangeLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span>{venueShort}</span>
+              {showVenueSelector && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{venueShort}</span>
+                </>
+              )}
             </div>
 
             {/* Centered pill actions — player-only, single Compartir */}
@@ -1343,24 +1349,26 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
               Ficha de la competición
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className={`${CARD_CLASS} px-4 py-3.5 shadow-2xs flex items-start gap-3`}>
-                <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center shrink-0">
-                  <Building2 className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Sede
+              {showVenueSelector && (
+                <div className={`${CARD_CLASS} px-4 py-3.5 shadow-2xs flex items-start gap-3`}>
+                  <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center shrink-0">
+                    <Building2 className="w-4 h-4" />
                   </div>
-                  <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white mt-0.5 break-words">
-                    {venueFullName}
-                  </div>
-                  {matchedVenue?.address && (
-                    <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
-                      {matchedVenue.address}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                      Sede
                     </div>
-                  )}
+                    <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white mt-0.5 break-words">
+                      {venueFullName}
+                    </div>
+                    {matchedVenue?.address && (
+                      <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+                        {matchedVenue.address}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className={`${CARD_CLASS} px-4 py-3.5 shadow-2xs flex items-start gap-3`}>
                 <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center shrink-0">
