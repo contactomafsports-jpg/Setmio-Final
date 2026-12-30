@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import type { CustomerItem, OpenMatch, Tournament } from '../../types/database';
+import type { Booking, CustomerItem, OpenMatch, Tournament } from '../../types/database';
 import { formatEuro, formatLevelEs, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
+import {
+  deriveUnifiedPlayerStats,
+  readPlayerAccountOverrides,
+} from '../../lib/playerProfileStats';
 import { getInitials, resolvePlayerAvatarUrl } from '../admin/modalShared';
 import { cleanCourtDisplayName } from '../../lib/bookingStatus';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
@@ -562,6 +566,7 @@ interface PlayerPublicProfileViewProps {
   onBack?: () => void;
   onOpenNotifications?: () => void;
   customers?: CustomerItem[];
+  bookings?: Booking[];
   openMatches?: OpenMatch[];
   tournaments?: Tournament[];
   playerHint?: PlayerProfileHint;
@@ -574,6 +579,7 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
   onBack,
   onOpenNotifications,
   customers: customersProp,
+  bookings: bookingsProp,
   openMatches: openMatchesProp,
   tournaments: tournamentsProp,
   playerHint,
@@ -584,12 +590,14 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
     triggerDemoToast,
     currentUser,
     customers: ctxCustomers,
+    bookings: ctxBookings,
     openMatches: ctxOpenMatches,
     tournaments: ctxTournaments,
     adminLanguage,
   } = useApp();
 
   const customers = customersProp || ctxCustomers || [];
+  const bookings = bookingsProp || ctxBookings || [];
   const openMatches = openMatchesProp || ctxOpenMatches || [];
   const tournaments = tournamentsProp || ctxTournaments || [];
 
@@ -610,6 +618,71 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
     slugifyName(activePlayerId) === slugifyName(currentUser.name);
 
   const player = useMemo<PlayerProfileData>(() => {
+    if (isSelf) {
+      const overrides = readPlayerAccountOverrides(currentUser.id);
+      const unified = deriveUnifiedPlayerStats({
+        targetId: currentUser.id,
+        targetName: currentUser.name,
+        targetEmail: currentUser.email,
+        targetAvatarUrl: currentUser.avatarUrl,
+        fallbackLevel: currentUser.playLevel,
+        tenantId: currentTenant.id,
+        bookings,
+        openMatches,
+        tournaments,
+        customers,
+        lang: adminLanguage,
+        overrides,
+      });
+      const resolvedAvatar = resolvePlayerAvatarUrl(
+        unified.name,
+        unified.avatarUrl,
+        customers,
+        currentUser
+      );
+      return {
+        id: unified.playerId,
+        name: unified.name,
+        memberNum: unified.memberNum,
+        avatarUrl: resolvedAvatar,
+        level: unified.level,
+        levelHistory: unified.levelHistory.map((pt) => ({ month: pt.label, level: pt.level })),
+        position: unified.position,
+        hand: unified.hand,
+        racket: unified.racket,
+        balance: unified.balance,
+        isMember: unified.isMember,
+        matchesPlayed: unified.matchesPlayed,
+        matchesWon: unified.matchesWon,
+        winRate: unified.winRate,
+        currentStreak: unified.currentStreak,
+        bestStreak: unified.bestStreak,
+        frequentPartners: unified.frequentPartners.map((p) => ({
+          id: p.id,
+          name: p.name,
+          level: p.level,
+          matchesTogether: p.matchesTogether,
+        })),
+        recentActivity: unified.recentMatches.map((item) => ({
+          id: item.id,
+          kind:
+            item.kind === 'tournament-match'
+              ? 'tournament-match'
+              : item.kind === 'tournament-entry'
+              ? 'tournament-entry'
+              : 'open-match',
+          title: item.title,
+          subtitle: item.subtitle,
+          dateLabel: item.dateLabel,
+          sortTs: item.sortTs,
+          score: item.score,
+          result: item.result,
+          badgeLabel: item.badgeLabel,
+        })),
+        tournamentEntriesCount: unified.tournamentEntriesCount,
+      };
+    }
+
     const targetSlug = slugifyName(activePlayerId);
     const dirEntry =
       PLAYERS_DIRECTORY[activePlayerId] ||
@@ -760,7 +833,19 @@ export const PlayerPublicProfileView: React.FC<PlayerPublicProfileViewProps> = (
       recentActivity: derived.recentActivity,
       tournamentEntriesCount: derived.totalTournamentEntries,
     };
-  }, [activePlayerId, customers, openMatches, tournaments, playerHint, partnerStack.length, currentUser, adminLanguage]);
+  }, [
+    isSelf,
+    activePlayerId,
+    customers,
+    bookings,
+    openMatches,
+    tournaments,
+    playerHint,
+    partnerStack.length,
+    currentUser,
+    currentTenant.id,
+    adminLanguage,
+  ]);
 
   useEffect(() => {
     setAvatarFailed(false);

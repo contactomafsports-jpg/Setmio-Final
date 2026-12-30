@@ -68,6 +68,13 @@ import {
   slugifyPlayerName,
   type TournamentDetailTab,
 } from './WhiteLabelTournamentDetail';
+import { WhiteLabelProfilePage, type ProfileTabId } from './WhiteLabelProfilePage';
+import {
+  deriveUnifiedPlayerStats,
+  readPlayerAccountOverrides,
+  type PlayerAccountOverrides,
+  type UnifiedMatchTarget,
+} from '../../lib/playerProfileStats';
 import { PlayerAvatar } from '../admin/modalShared';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
 import { playerT } from '../../lib/playerI18n';
@@ -106,7 +113,8 @@ type DetailOrigin =
   | 'tienda'
   | 'torneos'
   | 'equipos'
-  | 'amigos';
+  | 'amigos'
+  | 'perfil';
 
 type WhiteLabelDetailRoute =
   | { kind: 'booking'; id: string; origin: DetailOrigin }
@@ -127,6 +135,7 @@ type WhiteLabelDetailRoute =
       openMatchId?: string;
       tournamentId?: string;
       tournamentTab?: TournamentDetailTab;
+      profileTab?: ProfileTabId;
       matchId?: string;
       playerName?: string;
       playerLevel?: number;
@@ -140,10 +149,21 @@ const stripJugadorPrefix = (pathname: string): string => {
   return match ? match[1] : cleaned;
 };
 
+const parseProfileTabParam = (raw: string | null): ProfileTabId => {
+  if (raw === 'actividad' || raw === 'stats') return 'actividad';
+  if (raw === 'cuenta' || raw === 'account') return 'cuenta';
+  return 'resumen';
+};
+
 const parseJugadorLocation = (
   pathname: string,
   search: string
-): { tab: WhiteLabelPlayerTab; detail: WhiteLabelDetailRoute | null } => {
+): {
+  tab: WhiteLabelPlayerTab;
+  detail: WhiteLabelDetailRoute | null;
+  profileTab?: ProfileTabId;
+  redirectProfileTab?: ProfileTabId;
+} => {
   const rel = stripJugadorPrefix(pathname);
   const params = new URLSearchParams(search || '');
   const rawFrom = params.get('from');
@@ -158,6 +178,7 @@ const parseJugadorLocation = (
     'torneos',
     'equipos',
     'amigos',
+    'perfil',
   ];
   const fromOrigin = validOrigins.includes(rawFrom as DetailOrigin)
     ? (rawFrom as DetailOrigin)
@@ -320,8 +341,11 @@ const parseJugadorLocation = (
         : torneoParam || resolvedOrigin === 'torneos'
         ? 'tournaments'
         : 'profile';
+    const rawProfileTab = params.get('ptab');
+    const parsedProfileTab = rawProfileTab ? parseProfileTabParam(rawProfileTab) : undefined;
     return {
       tab: activeTabForProfile,
+      profileTab: parsedProfileTab,
       detail: {
         kind: 'player-profile',
         id: decodeURIComponent(publicProfileMatch[1]),
@@ -329,6 +353,7 @@ const parseJugadorLocation = (
         openMatchId: openMatchParam,
         tournamentId: torneoParam,
         tournamentTab: parsedTournamentTab,
+        profileTab: parsedProfileTab,
         matchId: params.get('partido') || undefined,
         playerName: params.get('nombre') || undefined,
         playerLevel: Number.isFinite(parsedLevel) ? parsedLevel : undefined,
@@ -364,10 +389,37 @@ const parseJugadorLocation = (
   if (rel === '/jugador/tienda' || rel === '/app/tienda') return { tab: 'shop', detail: null };
   if (rel === '/jugador/torneos' || rel === '/app/torneos') return { tab: 'tournaments', detail: null };
   if (rel === '/jugador/equipos' || rel === '/app/equipos') return { tab: 'teams', detail: null };
-  if (rel === '/jugador/estadisticas' || rel === '/app/estadisticas') return { tab: 'stats', detail: null };
+  if (
+    rel === '/jugador/estadisticas' ||
+    rel === '/app/estadisticas' ||
+    rel === '/jugador/mi-actividad' ||
+    rel === '/app/mi-actividad'
+  ) {
+    return {
+      tab: 'profile',
+      detail: null,
+      profileTab: 'actividad',
+      redirectProfileTab: 'actividad',
+    };
+  }
+  if (
+    rel === '/jugador/mi-cuenta' ||
+    rel === '/app/mi-cuenta' ||
+    rel === '/jugador/cuenta' ||
+    rel === '/app/cuenta'
+  ) {
+    return {
+      tab: 'profile',
+      detail: null,
+      profileTab: 'cuenta',
+      redirectProfileTab: 'cuenta',
+    };
+  }
   if (rel === '/jugador/amigos' || rel === '/app/amigos') return { tab: 'friends', detail: null };
   if (rel === '/jugador/perfil/notificaciones' || rel.endsWith('/notificaciones')) return { tab: 'notifications', detail: null };
-  if (rel === '/jugador/perfil' || rel === '/app/perfil') return { tab: 'profile', detail: null };
+  if (rel === '/jugador/perfil' || rel === '/app/perfil') {
+    return { tab: 'profile', detail: null, profileTab: parseProfileTabParam(params.get('tab')) };
+  }
   return { tab: 'overview', detail: null };
 };
 
@@ -494,6 +546,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     courts,
     venues,
     customers,
+    updateCustomer,
     isMultiVenue,
     setIsMultiVenueMode,
     triggerDemoToast,
@@ -513,14 +566,23 @@ export const WhiteLabelPlayerView: React.FC = () => {
   const initialParsed =
     typeof window !== 'undefined'
       ? parseJugadorLocation(window.location.pathname, window.location.search)
-      : { tab: 'overview' as WhiteLabelPlayerTab, detail: null as WhiteLabelDetailRoute | null };
+      : {
+          tab: 'overview' as WhiteLabelPlayerTab,
+          detail: null as WhiteLabelDetailRoute | null,
+          profileTab: 'resumen' as ProfileTabId,
+        };
 
   const [activeTab, setActiveTab] = useState<WhiteLabelPlayerTab>(initialParsed.tab);
+  const [profileTab, setProfileTab] = useState<ProfileTabId>(
+    initialParsed.profileTab || 'resumen'
+  );
+  const [accountOverrides, setAccountOverrides] = useState<PlayerAccountOverrides>(() =>
+    readPlayerAccountOverrides(currentUser.id)
+  );
   const [detailRoute, setDetailRoute] = useState<WhiteLabelDetailRoute | null>(initialParsed.detail);
   const [showUpcomingPin, setShowUpcomingPin] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [myBookingsFilter, setMyBookingsFilter] = useState<'upcoming' | 'past'>('upcoming');
   const [tournamentFilter, setTournamentFilter] = useState<
     'all' | 'inscribed' | 'in_progress' | 'upcoming' | 'completed'
@@ -656,12 +718,28 @@ export const WhiteLabelPlayerView: React.FC = () => {
       shop: '/tienda',
       tournaments: '/torneos',
       teams: '/equipos',
-      stats: '/estadisticas',
+      stats: '/perfil?tab=actividad',
       friends: '/amigos',
-      profile: '/perfil',
+      profile: `/perfil${profileTab !== 'resumen' ? `?tab=${profileTab}` : ''}`,
       notifications: '/perfil/notificaciones',
     };
     return `${base}${suffixes[tab] || ''}`;
+  };
+
+  const navigateToProfileTab = (nextTab: ProfileTabId, replace = false) => {
+    setDetailRoute(null);
+    setActiveTab('profile');
+    setProfileTab(nextTab);
+    setMoreSheetOpen(false);
+    const base = getJugadorBasePath();
+    const target = `${base}/perfil${nextTab !== 'resumen' ? `?tab=${nextTab}` : ''}`;
+    if (typeof window !== 'undefined') {
+      if (`${window.location.pathname}${window.location.search}` !== target) {
+        if (replace) window.history.replaceState({}, '', target);
+        else window.history.pushState({}, '', target);
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
   };
 
   const getDetailPath = (route: WhiteLabelDetailRoute) => {
@@ -698,6 +776,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         if (route.openMatchId) sp.set('partidaOpen', route.openMatchId);
         if (route.tournamentId) sp.set('torneo', route.tournamentId);
         if (route.tournamentTab) sp.set('tab', route.tournamentTab);
+        if (route.profileTab) sp.set('ptab', route.profileTab);
         if (route.matchId) sp.set('partido', route.matchId);
         if (route.playerName) sp.set('nombre', route.playerName);
         if (typeof route.playerLevel === 'number' && Number.isFinite(route.playerLevel)) {
@@ -740,6 +819,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     else if (route.origin === 'torneos') setActiveTab('tournaments');
     else if (route.origin === 'equipos') setActiveTab('teams');
     else if (route.origin === 'amigos') setActiveTab('friends');
+    else if (route.origin === 'perfil') setActiveTab('profile');
     const target = getDetailPath(route);
     if (
       typeof window !== 'undefined' &&
@@ -799,7 +879,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
       openDetail({ kind: 'school-group', id: WHITE_LABEL_SCHOOL_GROUP.id, origin: 'escuela' });
       return;
     }
-    const originTabMap: Record<Exclude<DetailOrigin, 'grupo'>, WhiteLabelPlayerTab> = {
+    if (origin === 'perfil') {
+      const targetTab =
+        (detailRoute.kind === 'player-profile' && detailRoute.profileTab) || profileTab || 'resumen';
+      navigateToProfileTab(targetTab);
+      return;
+    }
+    const originTabMap: Record<Exclude<DetailOrigin, 'grupo' | 'perfil'>, WhiteLabelPlayerTab> = {
       inicio: 'overview',
       reservas: 'booking',
       'mis-reservas': 'my-bookings',
@@ -817,13 +903,60 @@ export const WhiteLabelPlayerView: React.FC = () => {
     const syncFromPath = () => {
       if (typeof window === 'undefined') return;
       const parsed = parseJugadorLocation(window.location.pathname, window.location.search);
+      if (parsed.redirectProfileTab) {
+        const base = getJugadorBasePath();
+        const canonical = `${base}/perfil?tab=${parsed.redirectProfileTab}`;
+        window.history.replaceState({}, '', canonical);
+        setActiveTab('profile');
+        setProfileTab(parsed.redirectProfileTab);
+        setDetailRoute(null);
+        return;
+      }
       setActiveTab(parsed.tab);
+      if (parsed.profileTab) setProfileTab(parsed.profileTab);
       setDetailRoute(parsed.detail);
     };
     syncFromPath();
     window.addEventListener('popstate', syncFromPath);
     return () => window.removeEventListener('popstate', syncFromPath);
   }, []);
+
+  useEffect(() => {
+    setAccountOverrides(readPlayerAccountOverrides(currentUser.id));
+  }, [currentUser.id]);
+
+  // Single source of truth for current player stats across Perfil (Resumen, Actividad, Cuenta)
+  const selfProfileStats = useMemo(
+    () =>
+      deriveUnifiedPlayerStats({
+        targetId: currentUser.id,
+        targetName: currentUser.name,
+        targetEmail: currentUser.email,
+        targetAvatarUrl: currentUser.avatarUrl,
+        fallbackLevel: currentUser.playLevel,
+        tenantId: currentTenant.id,
+        bookings,
+        openMatches,
+        tournaments,
+        customers,
+        lang: adminLanguage,
+        overrides: accountOverrides,
+      }),
+    [
+      currentUser.id,
+      currentUser.name,
+      currentUser.email,
+      currentUser.avatarUrl,
+      currentUser.playLevel,
+      currentTenant.id,
+      bookings,
+      openMatches,
+      tournaments,
+      customers,
+      adminLanguage,
+      accountOverrides,
+    ]
+  );
 
   const [failedProductIds, setFailedProductIds] = useState<Record<string, boolean>>({});
   const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
@@ -1317,9 +1450,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
     { id: 'my-bookings', label: pt('nav.myBookings') },
     { id: 'tournaments', label: pt('nav.tournaments') },
     { id: 'teams', label: pt('nav.teams') },
-    { id: 'stats', label: pt('nav.activity') },
     { id: 'friends', label: pt('nav.friends') },
-    { id: 'profile', label: pt('nav.profile') },
+    { id: 'profile', label: 'Perfil' },
   ];
 
   const mobileDockTabs: { id: WhiteLabelPlayerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -1509,7 +1641,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
 
       {/* Club-branded App Header */}
       <PlayerHeader
-        onOpenPublicProfile={() => setProfileModalOpen(true)}
+        onOpenPublicProfile={() => navigateToProfileTab('cuenta')}
         onOpenMyBookings={() => navigateTab('my-bookings')}
         onOpenLegalModal={() => setLegalModalOpen(true)}
         onOpenShop={() => navigateTab('shop')}
@@ -1972,6 +2104,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
             embedded
             preferOnBack
             customers={customers}
+            bookings={bookings}
             openMatches={openMatches}
             tournaments={tournaments}
             playerHint={{
@@ -3217,80 +3350,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
           </div>
         )}
 
-        {/* MI ACTIVIDAD (moved off Inicio so Home stays play-first) */}
-        {!detailRoute && activeTab === 'stats' && (
-          <div className="space-y-4 animate-in fade-in duration-150">
-            <header className="space-y-0.5">
-              <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
-                {pt('activity.title')}
-              </h1>
-              <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                {pt('activity.subtitle')}
-              </p>
-            </header>
-
-            <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-              <div className="p-4 flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400">Nivel actual</div>
-                  <div className={`text-2xl font-extrabold tabular-nums mt-0.5 ${emphasisTextClass}`}>
-                    {formatLevel(currentUser.playLevel)}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs text-[#64748B] dark:text-slate-400">Partidos jugados</div>
-                  <div className="text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5">
-                    34
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 space-y-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">Partidos ganados</span>
-                  <span className={`font-bold tabular-nums ${emphasisTextClass}`}>22 (65%)</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)]"
-                    style={{ width: '65%' }}
-                  />
-                </div>
-                <div className="flex justify-between text-[#64748B] dark:text-slate-400 tabular-nums pt-0.5">
-                  <span>Posición habitual: Revés</span>
-                  <span>Tie-breaks: 8 de 11</span>
-                </div>
-              </div>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="text-[14px] font-bold text-[#0B1A2D] dark:text-white px-0.5">
-                Últimos partidos
-              </h2>
-              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                {[
-                  { rival: 'vs Castro / Vello', score: '6-4, 7-5', outcome: 'Victoria' },
-                  { rival: 'vs Gómez / Permuy', score: '4-6, 5-7', outcome: 'Derrota' },
-                  { rival: 'vs Soto / Díaz', score: '6-2, 6-3', outcome: 'Victoria' },
-                ].map((m, idx) => (
-                  <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white">{m.rival}</div>
-                      <div className="text-xs tabular-nums text-[#64748B] dark:text-slate-400 mt-0.5">{m.score}</div>
-                    </div>
-                    <span
-                      className={`font-bold shrink-0 ${
-                        m.outcome === 'Victoria' ? emphasisTextClass : 'text-[#64748B] dark:text-slate-400'
-                      }`}
-                    >
-                      {m.outcome}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
+        {/* Mi actividad legacy tab redirects seamlessly into Perfil -> Actividad */}
+        {!detailRoute && activeTab === 'stats' && null}
 
         {/* COMPAÑEROS DE JUEGO */}
         {!detailRoute && activeTab === 'friends' && (
@@ -3409,13 +3470,71 @@ export const WhiteLabelPlayerView: React.FC = () => {
           </div>
         )}
 
-        {/* MI PERFIL */}
+        {/* PERFIL UNIFICADO (Resumen · Actividad · Cuenta) */}
         {!detailRoute && activeTab === 'profile' && (
-          <PlayerPublicProfileView
-            playerId="user-player-carlos"
-            embedded
-            onBack={() => navigateTab('overview')}
+          <WhiteLabelProfilePage
+            stats={selfProfileStats}
+            tenant={currentTenant}
+            initialTab={profileTab}
+            overrides={accountOverrides}
+            onTabChange={(nextTab) => navigateToProfileTab(nextTab, true)}
+            onSaveAccount={(next) => {
+              setAccountOverrides(next);
+              if (selfProfileStats.customerId) {
+                updateCustomer(selfProfileStats.customerId, {
+                  name: next.name,
+                  email: next.email,
+                  phone: next.phone,
+                  position: next.position,
+                  hand: next.hand,
+                  rgpdEmailConsent: next.rgpdEmailConsent,
+                  rgpdWhatsappConsent: next.rgpdWhatsappConsent,
+                });
+              }
+              triggerDemoToast(
+                'Cuenta actualizada',
+                'Tus datos y preferencias se han guardado correctamente.',
+                'success'
+              );
+            }}
+            onOpenPlayer={(slug, name, level) =>
+              openDetail({
+                kind: 'player-profile',
+                id: slug,
+                origin: 'perfil',
+                profileTab,
+                playerName: name,
+                playerLevel: level,
+              })
+            }
+            onOpenMatchTarget={(target: UnifiedMatchTarget) => {
+              if (target.kind === 'booking') {
+                openDetail({ kind: 'booking', id: target.id, origin: 'perfil' });
+              } else if (target.kind === 'match') {
+                openDetail({ kind: 'match', id: target.id, origin: 'perfil' });
+              } else if (target.kind === 'tournament-match') {
+                openDetail({
+                  kind: 'tournament-match',
+                  id: target.id,
+                  matchId: target.matchId,
+                  origin: 'perfil',
+                });
+              } else {
+                openDetail({ kind: 'tournament', id: target.id, origin: 'perfil' });
+              }
+            }}
             onOpenNotifications={() => navigateTab('notifications')}
+            onShare={() => {
+              const text = `${selfProfileStats.name} · Nivel ${formatLevel(selfProfileStats.level)} · ${currentTenant.name}`;
+              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                navigator.clipboard.writeText(text).catch(() => {});
+              }
+              triggerDemoToast(
+                'Enlace copiado',
+                'Tu ficha deportiva se ha copiado al portapapeles.',
+                'info'
+              );
+            }}
           />
         )}
 
@@ -3524,9 +3643,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   { id: 'shop' as const, label: pt('nav.shop'), icon: ShoppingBag },
                   { id: 'tournaments' as const, label: pt('nav.tournaments'), icon: Trophy },
                   { id: 'teams' as const, label: pt('nav.teams'), icon: Shield },
-                  { id: 'stats' as const, label: pt('nav.activity'), icon: Activity },
                   { id: 'friends' as const, label: pt('nav.friends'), icon: UserRound },
-                  { id: 'profile' as const, label: pt('nav.profile'), icon: User },
+                  { id: 'profile' as const, label: 'Perfil', icon: User },
                   { id: 'notifications' as const, label: pt('nav.notifications'), icon: Bell },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -3593,40 +3711,6 @@ export const WhiteLabelPlayerView: React.FC = () => {
         )}
 
 
-
-      {/* Modal: Perfil público */}
-      {profileModalOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            style={getClubThemeCssVars(currentTenant.branding)}
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-xs overflow-y-auto"
-            onClick={() => setProfileModalOpen(false)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl max-h-[90dvh] overflow-y-auto bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[24px] p-4 sm:p-6 shadow-2xl"
-            >
-              <button
-                type="button"
-                onClick={() => setProfileModalOpen(false)}
-                aria-label={pt('nav.close')}
-                className="sticky top-0 float-right w-10 h-10 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center cursor-pointer z-10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <PlayerPublicProfileView
-                playerId="user-player-carlos"
-                onBack={() => setProfileModalOpen(false)}
-                onOpenNotifications={() => {
-                  setProfileModalOpen(false);
-                  navigateTab('notifications');
-                }}
-              />
-            </div>
-          </div>,
-          document.body
-        )}
 
       {/* Modal: Normativa */}
       {legalModalOpen &&
