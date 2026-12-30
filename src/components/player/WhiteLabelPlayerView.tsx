@@ -33,6 +33,7 @@ import {
   CalendarCheck,
   Check,
   Plus,
+  Building2,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
 import { PlayerPublicProfileView } from '../public/PlayerPublicProfileView';
@@ -52,6 +53,7 @@ import {
   TournamentRegisterFormView,
   WHITE_LABEL_SCHOOL_GROUP,
   WHITE_LABEL_SCHOOL_SESSIONS,
+  getMatchPrices,
   type ClubTeamItem,
   type PaymentMethodChoice,
 } from './WhiteLabelDetailViews';
@@ -63,16 +65,19 @@ import {
   getTournamentFeeScopeText,
   getTournamentStatusMeta,
   resolveTournamentBannerUrl,
+  slugifyPlayerName,
   type TournamentDetailTab,
 } from './WhiteLabelTournamentDetail';
+import { PlayerAvatar } from '../admin/modalShared';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
 import { playerT } from '../../lib/playerI18n';
-import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   formatEuro,
   formatDateDdMmYyyy,
   formatTime24h,
   formatDateTimeDdMmYyyy24h,
+  getTodayIso,
 } from '../../lib/format';
 import { getAdminLocaleTag } from '../../lib/adminI18n';
 import type { Booking, OpenMatch } from '../../types/database';
@@ -119,7 +124,9 @@ type WhiteLabelDetailRoute =
       kind: 'player-profile';
       id: string;
       origin: DetailOrigin;
+      openMatchId?: string;
       tournamentId?: string;
+      tournamentTab?: TournamentDetailTab;
       matchId?: string;
       playerName?: string;
       playerLevel?: number;
@@ -294,13 +301,34 @@ const parseJugadorLocation = (
   if (publicProfileMatch && publicProfileMatch[1] !== 'notificaciones') {
     const rawLevel = params.get('nivel');
     const parsedLevel = rawLevel ? Number(rawLevel) : undefined;
+    const rawTab = params.get('tab');
+    const validTabs: TournamentDetailTab[] = ['resumen', 'inscripciones', 'cuadros', 'partidos'];
+    const parsedTournamentTab = validTabs.includes(rawTab as TournamentDetailTab)
+      ? (rawTab as TournamentDetailTab)
+      : undefined;
+    const openMatchParam = params.get('partidaOpen') || undefined;
+    const torneoParam = params.get('torneo') || undefined;
+    const resolvedOrigin: DetailOrigin =
+      fromOrigin || (torneoParam ? 'torneos' : openMatchParam ? 'partidos' : 'inicio');
+    const activeTabForProfile: WhiteLabelPlayerTab =
+      resolvedOrigin === 'inicio'
+        ? 'overview'
+        : resolvedOrigin === 'partidos'
+        ? 'matches'
+        : resolvedOrigin === 'mis-reservas'
+        ? 'my-bookings'
+        : torneoParam || resolvedOrigin === 'torneos'
+        ? 'tournaments'
+        : 'profile';
     return {
-      tab: params.get('torneo') ? 'tournaments' : 'profile',
+      tab: activeTabForProfile,
       detail: {
         kind: 'player-profile',
         id: decodeURIComponent(publicProfileMatch[1]),
-        origin: fromOrigin || 'torneos',
-        tournamentId: params.get('torneo') || undefined,
+        origin: resolvedOrigin,
+        openMatchId: openMatchParam,
+        tournamentId: torneoParam,
+        tournamentTab: parsedTournamentTab,
         matchId: params.get('partido') || undefined,
         playerName: params.get('nombre') || undefined,
         playerLevel: Number.isFinite(parsedLevel) ? parsedLevel : undefined,
@@ -667,7 +695,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
         return `${base}/torneos/${enc}/inscripcion${q}`;
       case 'player-profile': {
         const sp = new URLSearchParams({ from: route.origin });
+        if (route.openMatchId) sp.set('partidaOpen', route.openMatchId);
         if (route.tournamentId) sp.set('torneo', route.tournamentId);
+        if (route.tournamentTab) sp.set('tab', route.tournamentTab);
         if (route.matchId) sp.set('partido', route.matchId);
         if (route.playerName) sp.set('nombre', route.playerName);
         if (typeof route.playerLevel === 'number' && Number.isFinite(route.playerLevel)) {
@@ -737,6 +767,14 @@ export const WhiteLabelPlayerView: React.FC = () => {
       return;
     }
     if (detailRoute.kind === 'player-profile') {
+      if (detailRoute.openMatchId) {
+        openDetail({
+          kind: 'match',
+          id: detailRoute.openMatchId,
+          origin: detailRoute.origin,
+        });
+        return;
+      }
       if (detailRoute.tournamentId && detailRoute.matchId) {
         openDetail({
           kind: 'tournament-match',
@@ -751,7 +789,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
           kind: 'tournament',
           id: detailRoute.tournamentId,
           origin: detailRoute.origin,
-          tab: 'inscripciones',
+          tab: detailRoute.tournamentTab || 'inscripciones',
         });
         return;
       }
@@ -826,14 +864,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
   }, [customers, currentUser.id, currentUser.name]);
 
   const getMatchPerPlayerPrice = (match: OpenMatch): number => {
-    const court = courts.find((c) => c.id === match.courtId);
-    const regularPrice = court?.hourlyRate
-      ? (court.hourlyRate * ((match.durationMinutes || 90) / 60)) / 4
-      : match.pricePerPlayer;
-    if (isCurrentUserMember && typeof match.memberPricePerPlayer === 'number' && match.memberPricePerPlayer > 0) {
-      return match.memberPricePerPlayer;
-    }
-    return regularPrice;
+    const { memberPrice, nonMemberPrice } = getMatchPrices(match);
+    return isCurrentUserMember ? memberPrice : nonMemberPrice;
   };
 
   const formatLevel = (value: number) => {
@@ -1075,6 +1107,203 @@ export const WhiteLabelPlayerView: React.FC = () => {
     'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
   const iconTintClass =
     'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
+
+  const formatMatchCardDateTime = (startTimeStr: string): string => {
+    const todayIso = getTodayIso();
+    const matchDateIso = startTimeStr.includes('T')
+      ? startTimeStr.split('T')[0]
+      : startTimeStr.slice(0, 10);
+    const timePart = formatTime24h(startTimeStr, true);
+    if (matchDateIso === todayIso || !startTimeStr.includes('T')) {
+      return `Hoy · ${timePart}`;
+    }
+    const parsed = new Date(startTimeStr);
+    if (Number.isNaN(parsed.getTime())) {
+      return `${formatDateDdMmYyyy(startTimeStr)} · ${timePart}`;
+    }
+    try {
+      const weekday = new Intl.DateTimeFormat(localeTag, { weekday: 'short' })
+        .format(parsed)
+        .replace(/\.$/, '');
+      const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+      const month = new Intl.DateTimeFormat(localeTag, { month: 'short' })
+        .format(parsed)
+        .replace(/\.$/, '');
+      return `${capWeekday}, ${parsed.getDate()} ${month} · ${timePart}`;
+    } catch {
+      return `${formatDateDdMmYyyy(startTimeStr)} · ${timePart}`;
+    }
+  };
+
+  const renderWhiteLabelMatchCard = (m: OpenMatch, origin: 'inicio' | 'partidos') => {
+    const freeSpots = Math.max(0, 4 - m.players.length);
+    const joined = m.players.some((p) => cleanPerson(p.name) === normalizedName);
+    const { memberPrice, nonMemberPrice } = getMatchPrices(m);
+    const courtDisplay = cleanCourtDisplayName(m.courtName, adminLanguage);
+    const venueLabel = shortVenueChipLabel(
+      resolveVenueLabel(m.venueId, m.venueShortName, m.venueName)
+    );
+    const genderLabel =
+      m.gender === 'female' ? 'Femenina' : m.gender === 'mixed' ? 'Mixta' : 'Masculina';
+    const durationMin = m.durationMinutes || 90;
+
+    return (
+      <div
+        key={`${origin}-${m.id}`}
+        role="button"
+        tabIndex={0}
+        onClick={() => openDetail({ kind: 'match', id: m.id, origin })}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openDetail({ kind: 'match', id: m.id, origin });
+          }
+        }}
+        className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-white/30 shadow-xs hover:shadow-md transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between text-left cursor-pointer group gap-3.5 min-w-0"
+      >
+        {/* 1. Fecha/hora + Badge plazas libres */}
+        <div className="space-y-2 min-w-0">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B1A2D] dark:text-white min-w-0">
+              <Clock className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+              <span className="truncate tabular-nums">
+                {formatMatchCardDateTime(m.startTime)}
+              </span>
+            </div>
+
+            <span
+              className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 tabular-nums border ${
+                freeSpots > 0
+                  ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-accent)]'
+                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+              }`}
+            >
+              {freeSpots === 0
+                ? 'Completa'
+                : freeSpots === 1
+                ? '1 plaza libre'
+                : `${freeSpots} plazas libres`}
+            </span>
+          </div>
+
+          {/* 2. Pista + Sede (si multisede) + Género y duración */}
+          <div className="space-y-1 min-w-0">
+            <h3
+              className="text-[16px] leading-[22px] font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words"
+              title={courtDisplay}
+            >
+              {courtDisplay}
+            </h3>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#64748B] dark:text-slate-300 font-medium min-w-0">
+              {showVenueSelector && venueLabel && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                  <Building2 className={`w-3 h-3 shrink-0 ${emphasisTextClass}`} />
+                  <span>{venueLabel}</span>
+                </span>
+              )}
+              <span className="whitespace-nowrap">
+                {genderLabel} · {durationMin} min
+              </span>
+              {m.creatorName && (
+                <>
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                  <span className="truncate">Org. {m.creatorName.split(' (')[0]}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Bloque Nivel + Precio Socio / No socio */}
+        <div className="space-y-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] rounded-xl text-xs border border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
+            <div className="font-medium text-[#64748B] dark:text-slate-300 flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="text-[11px] uppercase tracking-wider text-[#64748B] dark:text-slate-400 font-bold whitespace-nowrap">
+                Nivel:
+              </span>
+              <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-[12px] whitespace-nowrap tabular-nums">
+                {formatLevel(m.minLevel)} – {formatLevel(m.maxLevel)}
+              </span>
+            </div>
+
+            <div className="text-right flex flex-col items-end leading-tight space-y-0.5 shrink-0">
+              <div className="flex items-baseline gap-1 whitespace-nowrap">
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
+                  Socio:
+                </span>
+                <span className="text-[13.5px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                  {formatMoney(memberPrice)}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1 text-[11px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                <span className="font-medium">No socio:</span>
+                <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
+                  {formatMoney(nonMemberPrice)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Avatares circulares tocables D/R/A + huecos libres + acción */}
+          <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              {m.players.map((p, idx) => {
+                const posCode = p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A';
+                const posLabel =
+                  p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas';
+                const pSlug = slugifyPlayerName(p.name);
+                return (
+                  <button
+                    key={`${m.id}-p-${idx}`}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDetail({
+                        kind: 'player-profile',
+                        id: pSlug,
+                        origin,
+                        playerName: p.name,
+                        playerLevel: p.level,
+                      });
+                    }}
+                    title={`Ver perfil de ${p.name} · Nivel ${formatLevel(p.level)} (${posLabel})`}
+                    aria-label={`Ver perfil de ${p.name}`}
+                    className="relative shrink-0 rounded-full cursor-pointer transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--club-emphasis-light)] dark:focus-visible:ring-[var(--club-emphasis-dark)]"
+                  >
+                    <PlayerAvatar
+                      name={p.name}
+                      customers={customers}
+                      size="sm"
+                      className="!w-9 !h-9 !rounded-full shadow-xs border border-slate-200/80 dark:border-white/20"
+                    />
+                    <span className="absolute -bottom-0.5 -right-0.5 bg-[var(--club-brand-dark)] dark:bg-[#071220] text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-[#0E2239]">
+                      {posCode}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {Array.from({ length: freeSpots }).map((_, emptyIdx) => (
+                <span
+                  key={`${m.id}-free-${emptyIdx}`}
+                  aria-hidden="true"
+                  className="w-9 h-9 rounded-full border border-dashed border-[#64748B]/50 dark:border-[#64748B]/60 flex items-center justify-center text-[#64748B] dark:text-slate-400 bg-[#F5F7F8] dark:bg-[#071220] shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[1.75]" />
+                </span>
+              ))}
+            </div>
+
+            <span className={`text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform ${emphasisTextClass}`}>
+              <span>{joined ? 'Ver plaza' : 'Ver detalle'}</span>
+              <span aria-hidden="true">→</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const desktopPrimaryNav: { id: WhiteLabelPlayerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'overview', label: pt('nav.home'), icon: Home },
@@ -1485,6 +1714,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
               court={foundCourt}
               venue={foundVenue}
               tenant={currentTenant}
+              customers={customers}
               showVenueSelector={showVenueSelector}
               currentUserName={currentUser.name}
               currentUserLevel={currentUser.playLevel}
@@ -1495,6 +1725,16 @@ export const WhiteLabelPlayerView: React.FC = () => {
               onLeaveMatch={handleLeaveMatch}
               onCopyLink={handleCopyMatchLink}
               onJoinWaitingList={handleWaitingList}
+              onOpenPlayer={(playerSlug, playerName, playerLevel) =>
+                openDetail({
+                  kind: 'player-profile',
+                  id: playerSlug,
+                  origin: detailRoute.origin,
+                  openMatchId: detailRoute.id,
+                  playerName,
+                  playerLevel,
+                })
+              }
             />
           );
         })()}
@@ -1528,13 +1768,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   creatorName: currentUser.name,
                   creatorLevel: currentUser.playLevel,
                   startTime: `${data.date}T${data.time}:00`,
-                  durationMinutes: 90,
+                  durationMinutes: data.durationMinutes || 90,
                   minLevel: data.minLevel,
                   maxLevel: data.maxLevel,
                   pricePerPlayer: data.pricePerPlayer,
                   memberPricePerPlayer: data.memberPricePerPlayer,
                   status: 'open',
-                  mode: 'competitive',
+                  mode: data.mode || 'competitive',
                   visibility: 'public',
                   gender: data.gender,
                   paymentMode: 'split',
@@ -1680,6 +1920,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   id: playerSlug,
                   origin: detailRoute.origin,
                   tournamentId: detailRoute.id,
+                  tournamentTab: detailRoute.tab || 'resumen',
                   matchId: opts?.matchId,
                   playerName,
                   playerLevel: opts?.playerLevel,
@@ -1731,6 +1972,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
             embedded
             preferOnBack
             customers={customers}
+            openMatches={openMatches}
+            tournaments={tournaments}
             playerHint={{
               name: detailRoute.playerName,
               level: detailRoute.playerLevel,
@@ -2153,90 +2396,17 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </button>
               </div>
 
-              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                {clubOpenMatches.length === 0 ? (
-                  <div className="p-6 text-center">
-                    <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                      {pt('home.noMatches')}
-                    </p>
-                  </div>
-                ) : (
-                  clubOpenMatches.map((match) => {
-                    const freeSpots = Math.max(0, 4 - match.players.length);
-                    const userJoined = match.players.some(
-                      (p) => cleanPerson(p.name) === normalizedName
-                    );
-                    return (
-                      <div
-                        key={match.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() =>
-                          openDetail({ kind: 'match', id: match.id, origin: 'inicio' })
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            openDetail({ kind: 'match', id: match.id, origin: 'inicio' });
-                          }
-                        }}
-                        className="p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
-                      >
-                        <div className="space-y-1 min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                            <span>{match.courtName}</span>
-                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                            <span className="tabular-nums font-semibold text-[13px]">
-                              {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)}
-                            </span>
-                          </div>
-                          <div className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
-                            {showVenueSelector && (
-                              <>
-                                <span className={`inline-flex items-center gap-1 font-semibold ${emphasisTextClass}`}>
-                                  <MapPin className="w-3 h-3 shrink-0" />
-                                  <span>{shortVenueChipLabel(resolveVenueLabel(match.venueId, match.venueShortName, match.venueName))}</span>
-                                </span>
-                                <span aria-hidden="true">·</span>
-                              </>
-                            )}
-                            <span>{pt('home.levelMeta', { level: `${formatLevel(match.minLevel)}–${formatLevel(match.maxLevel)}` })}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className={`font-semibold ${emphasisTextClass}`}>
-                              {pt(freeSpots === 1 ? 'home.spotsFree' : 'home.spotsFreePlural', { count: freeSpots })}
-                            </span>
-                            <span className="sm:hidden" aria-hidden="true">·</span>
-                            <span className="sm:hidden font-bold text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap">
-                              {formatMoney(getMatchPerPlayerPrice(match))}{'\u00A0/\u00A0jug.'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <div className="text-right leading-tight hidden sm:block">
-                            <span className="block font-extrabold text-[14px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                              {formatMoney(getMatchPerPlayerPrice(match))}
-                            </span>
-                            <span className="block text-[10.5px] text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-                              {'/\u00A0jug.'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openDetail({ kind: 'match', id: match.id, origin: 'inicio' });
-                            }}
-                            className={`min-h-[38px] px-4 rounded-full text-xs font-bold shrink-0 whitespace-nowrap ${secondaryOutlineBtnClass}`}
-                          >
-                            {userJoined ? pt('home.nextMatchJoined') : pt('home.joinMatch')}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+              {clubOpenMatches.length === 0 ? (
+                <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] p-6 text-center">
+                  <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                    {pt('home.noMatches')}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {clubOpenMatches.map((match) => renderWhiteLabelMatchCard(match, 'inicio'))}
+                </div>
+              )}
             </section>
           </div>
         )}
@@ -2558,71 +2728,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                {filteredOpenMatches.map((m) => {
-                  const freeSpots = Math.max(0, 4 - m.players.length);
-                  const joined = m.players.some((p) => cleanPerson(p.name) === normalizedName);
-                  const price = getMatchPerPlayerPrice(m);
-                  return (
-                    <div
-                      key={m.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => openDetail({ kind: 'match', id: m.id, origin: 'partidos' })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openDetail({ kind: 'match', id: m.id, origin: 'partidos' });
-                        }
-                      }}
-                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition"
-                    >
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                          <span className={`font-bold ${emphasisTextClass}`}>
-                            {freeSpots === 1 ? '1 plaza libre' : `${freeSpots} plazas libres`}
-                          </span>
-                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                          <span className="text-[#64748B] dark:text-slate-400 tabular-nums">
-                            Nivel {formatLevel(m.minLevel)}–{formatLevel(m.maxLevel)}
-                          </span>
-                        </div>
-                        <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
-                          {m.courtName}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                          <span>{formatDateDdMmYyyy(m.startTime)} · {formatTime24h(m.startTime, true)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{m.durationMinutes} min</span>
-                          {showVenueSelector && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{shortVenueChipLabel(resolveVenueLabel(m.venueId, m.venueShortName, m.venueName))}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                        <div className="text-left sm:text-right leading-tight">
-                          <span className="block font-extrabold text-[15px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                            {formatMoney(price)}
-                          </span>
-                          <span className="block text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-                            {isCurrentUserMember ? 'Socio · /\u00A0jug.' : '/\u00A0jug.'}
-                          </span>
-                        </div>
-                        <span
-                          className={`min-h-[38px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center shrink-0 ${
-                            joined ? secondaryOutlineBtnClass : secondaryNavyBtnClass
-                          }`}
-                        >
-                          {joined ? 'Ver plaza' : 'Elegir plaza'}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredOpenMatches.map((m) => renderWhiteLabelMatchCard(m, 'partidos'))}
               </div>
             )}
           </div>

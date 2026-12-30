@@ -1068,6 +1068,29 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
 
   const renderStandingsTable = (rows: StandingRow[], tableLabel?: string) => {
     const catUnit = getParticipantUnitInfo(tournament.format, pairs, activeDrawCat);
+    const renderEntityLinks = (rawName: string) => {
+      const { isPlaceholder, players: sidePlayers } = splitPairPlayers(rawName);
+      if (isPlaceholder) {
+        return <span>{rawName}</span>;
+      }
+      return (
+        <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
+          {sidePlayers.map((plName, i) => (
+            <React.Fragment key={`${plName}-${i}`}>
+              {i > 0 && <span className="text-[#64748B] font-normal">/</span>}
+              <button
+                type="button"
+                onClick={() => onOpenPlayer(slugifyPlayerName(plName), plName)}
+                className="text-left hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] hover:underline underline-offset-2 cursor-pointer transition"
+              >
+                {plName}
+              </button>
+            </React.Fragment>
+          ))}
+        </span>
+      );
+    };
+
     return (
       <div className="space-y-2">
         {tableLabel && (
@@ -1087,7 +1110,7 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
                 </span>
                 <div className="min-w-0">
                   <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
-                    {row.name}
+                    {renderEntityLinks(row.name)}
                   </div>
                   <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
                     {formatIntegerEs(row.pj)} PJ · {formatIntegerEs(row.pg)} PG · Dif{' '}
@@ -1121,7 +1144,7 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
                     #{idx + 1}
                   </td>
                   <td className="py-3 px-3 font-bold text-[#0B1A2D] dark:text-white break-words">
-                    {row.name}
+                    {renderEntityLinks(row.name)}
                   </td>
                   <td className="py-3 px-2 text-center tabular-nums text-[#64748B] dark:text-slate-300">
                     {formatIntegerEs(row.pj)}

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   formatTournamentDateRangeEs,
   getTournamentFeeScopeText,
+  slugifyPlayerName,
 } from './WhiteLabelTournamentDetail';
 import {
   ArrowLeft,
@@ -31,8 +32,9 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import type { Booking, Court, OpenMatch, Product, Tenant, Tournament } from '../../types/database';
+import type { Booking, Court, CustomerItem, OpenMatch, Product, Tenant, Tournament } from '../../types/database';
 import type { ClubVenue } from '../../context/AppContext';
+import { PlayerAvatar } from '../admin/modalShared';
 import {
   formatDateDdMmYyyy,
   formatDateTimeDdMmYyyy24h,
@@ -42,6 +44,22 @@ import {
 } from '../../lib/format';
 
 export type PaymentMethodChoice = 'card' | 'wallet' | 'club';
+
+/**
+ * Single pricing criterion shared across Admin, Inicio, Partidas list, and Match Detail.
+ * Mirrors AdminOpenMatchCard.tsx and AdminMatches.tsx exactly.
+ */
+export function getMatchPrices(match: OpenMatch): {
+  memberPrice: number;
+  nonMemberPrice: number;
+} {
+  const nonMemberPrice = Number.isFinite(match.pricePerPlayer) ? match.pricePerPlayer : 0;
+  const memberPrice =
+    typeof match.memberPricePerPlayer === 'number' && match.memberPricePerPlayer > 0
+      ? match.memberPricePerPlayer
+      : Math.max(0, Number((nonMemberPrice - 1.5).toFixed(2)));
+  return { memberPrice, nonMemberPrice };
+}
 
 export interface SchoolSessionItem {
   id: string;
@@ -800,6 +818,7 @@ export interface MatchDetailViewProps {
   currentUserName: string;
   currentUserLevel: number;
   isMember: boolean;
+  customers?: CustomerItem[];
   onBack: () => void;
   onJoinMatch: (
     match: OpenMatch,
@@ -812,6 +831,7 @@ export interface MatchDetailViewProps {
   onLeaveMatch: (matchId: string) => void;
   onCopyLink: (matchId: string) => void;
   onJoinWaitingList: (match: OpenMatch) => void;
+  onOpenPlayer?: (playerSlug: string, playerName: string, playerLevel?: number) => void;
 }
 
 export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
@@ -822,12 +842,14 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
   showVenueSelector,
   currentUserName,
   isMember,
+  customers = [],
   onBack,
   onJoinMatch,
   onPayShare,
   onLeaveMatch,
   onCopyLink,
   onJoinWaitingList,
+  onOpenPlayer,
 }) => {
   const [joinPosition, setJoinPosition] = useState<'drive' | 'reves' | 'both'>('both');
   const [selectedTariff, setSelectedTariff] = useState<'member' | 'standard'>(
@@ -864,17 +886,9 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
   const isPast = !Number.isNaN(startMs) && startMs <= Date.now();
   const openSpots = Math.max(0, 4 - match.players.length);
 
-  const regularPricePerPlayer = court?.hourlyRate
-    ? (court.hourlyRate * ((match.durationMinutes || 90) / 60)) / 4
-    : match.pricePerPlayer;
-  const hasDistinctMemberPrice =
-    typeof match.memberPricePerPlayer === 'number' &&
-    match.memberPricePerPlayer > 0 &&
-    match.memberPricePerPlayer < regularPricePerPlayer;
-  const memberPricePerPlayer = hasDistinctMemberPrice
-    ? (match.memberPricePerPlayer as number)
-    : Number((regularPricePerPlayer * 0.85).toFixed(2));
-  const effectiveTariff = isMember && selectedTariff === 'member' ? 'member' : selectedTariff;
+  const { memberPrice: memberPricePerPlayer, nonMemberPrice: regularPricePerPlayer } =
+    getMatchPrices(match);
+  const effectiveTariff = selectedTariff;
   const appliedPrice =
     effectiveTariff === 'member' ? memberPricePerPlayer : regularPricePerPlayer;
   const payNow = paymentMethod !== 'club';
@@ -924,11 +938,15 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
         metaLine={
           <>
             <span className="tabular-nums">
-              {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)} ({match.durationMinutes} min)
+              {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime, true)} ({match.durationMinutes || 90} min)
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro(appliedPrice)}{'\u00A0/\u00A0jug.'}
+              Socio: {formatEuro(memberPricePerPlayer)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-semibold tabular-nums text-[#64748B] dark:text-slate-300 whitespace-nowrap">
+              No socio: {formatEuro(regularPricePerPlayer)}
             </span>
           </>
         }
@@ -972,36 +990,93 @@ export const MatchDetailView: React.FC<MatchDetailViewProps> = ({
               {match.gender === 'male' ? 'Masculina' : match.gender === 'female' ? 'Femenina' : 'Mixta'} · {match.mode === 'competitive' ? 'Competitiva' : 'Amistosa'}
             </span>
           </div>
-          <div className={`${sectionCardClass} divide-y divide-[#E5E7EB] dark:divide-[#1A314D]`}>
-            {match.players.map((p, idx) => (
-              <div key={idx} className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs flex items-center justify-center shrink-0">
-                    {p.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                      {p.name} {clean(p.name) === clean(currentUserName) ? '(Tú)' : ''}
+          <div className={`${sectionCardClass} divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden`}>
+            {match.players.map((p, idx) => {
+              const posCode = p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A';
+              const posLabel =
+                p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambos lados';
+              const isSelfRow = clean(p.name) === clean(currentUserName);
+              const content = (
+                <>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative shrink-0">
+                      <PlayerAvatar
+                        name={p.name}
+                        customers={customers}
+                        size="md"
+                        className="!w-10 !h-10 !rounded-full !border-[#E5E7EB] dark:!border-[#1A314D]"
+                      />
+                      <span
+                        title={posLabel}
+                        className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0B1A2D] dark:bg-[#071220] text-white text-[9px] font-bold flex items-center justify-center border border-white dark:border-[#0E2239]"
+                      >
+                        {posCode}
+                      </span>
                     </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                      {p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambos lados'}
+                    <div className="min-w-0">
+                      <div className="font-bold text-[13px] text-[#0B1A2D] dark:text-white leading-snug break-words">
+                        {p.name} {isSelfRow ? '(Tú)' : ''}
+                      </div>
+                      <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                        {posLabel}
+                      </div>
                     </div>
                   </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right">
+                      <div className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                        {formatLevelEs(p.level)}
+                      </div>
+                      <div
+                        className={`text-[10.5px] font-bold ${
+                          p.paid ? emphasisTextClass : 'text-amber-600 dark:text-amber-400'
+                        }`}
+                      >
+                        {p.paid ? 'Pagado' : 'Pendiente'}
+                      </div>
+                    </div>
+                    {onOpenPlayer && (
+                      <ChevronRight className="w-4 h-4 text-[#64748B] group-hover:text-[var(--club-emphasis-light)] dark:group-hover:text-[var(--club-emphasis-dark)] shrink-0 transition" />
+                    )}
+                  </div>
+                </>
+              );
+
+              if (onOpenPlayer) {
+                return (
+                  <button
+                    key={p.id || idx}
+                    type="button"
+                    onClick={() => onOpenPlayer(slugifyPlayerName(p.name), p.name, p.level)}
+                    className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer group"
+                  >
+                    {content}
+                  </button>
+                );
+              }
+              return (
+                <div
+                  key={p.id || idx}
+                  className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs"
+                >
+                  {content}
                 </div>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">
-                    {formatLevelEs(p.level)}
-                  </span>
-                  <span className={`font-bold ${p.paid ? emphasisTextClass : 'text-amber-600 dark:text-amber-400'}`}>
-                    {p.paid ? 'Pagado' : 'Pendiente'}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {Array.from({ length: openSpots }).map((_, i) => (
               <div key={`open-${i}`} className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs text-[#64748B] dark:text-slate-400">
-                <span>Plaza libre</span>
-                <span className="tabular-nums whitespace-nowrap">{formatEuro(appliedPrice)}</span>
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="w-10 h-10 rounded-full border border-dashed border-[#64748B]/50 dark:border-[#64748B]/60 flex items-center justify-center bg-[#F5F7F8] dark:bg-[#071220] shrink-0"
+                  >
+                    <Plus className="w-4 h-4 stroke-[1.75]" />
+                  </span>
+                  <span className="font-semibold">Plaza libre</span>
+                </div>
+                <span className="tabular-nums whitespace-nowrap font-bold text-[#0B1A2D] dark:text-slate-200">
+                  {formatEuro(appliedPrice)}
+                </span>
               </div>
             ))}
           </div>
@@ -2206,10 +2281,12 @@ export interface NewMatchFormViewProps {
     court: Court;
     date: string;
     time: string;
+    durationMinutes: 60 | 90 | 120;
     minLevel: number;
     maxLevel: number;
     position: 'drive' | 'reves' | 'both';
     gender: 'male' | 'female' | 'mixed';
+    mode: 'competitive' | 'friendly';
     pricePerPlayer: number;
     memberPricePerPlayer: number;
     paymentMethod: PaymentMethodChoice;
@@ -2225,19 +2302,26 @@ export const NewMatchFormView: React.FC<NewMatchFormViewProps> = ({
   onBack,
   onCreate,
 }) => {
-  const dateOptions = useMemo(() => buildDateOptions(10, 1), []);
+  const dateOptions = useMemo(() => buildDateOptions(10, 0), []);
   const [courtId, setCourtId] = useState(courts[0]?.id || '');
   const [date, setDate] = useState(dateOptions[0].iso);
   const [time, setTime] = useState('19:30');
+  const [durationMinutes, setDurationMinutes] = useState<60 | 90 | 120>(90);
   const [minLevel, setMinLevel] = useState(Math.max(1.5, Math.round((currentUserLevel - 0.5) * 4) / 4));
   const [maxLevel, setMaxLevel] = useState(Math.min(6.0, Math.round((currentUserLevel + 0.5) * 4) / 4));
   const [position, setPosition] = useState<'drive' | 'reves' | 'both'>('both');
   const [gender, setGender] = useState<'male' | 'female' | 'mixed'>('mixed');
+  const [mode, setMode] = useState<'competitive' | 'friendly'>('competitive');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodChoice>('card');
 
   const selectedCourt = courts.find((c) => c.id === courtId) || courts[0];
-  const standardPrice = selectedCourt?.hourlyRate ? (selectedCourt.hourlyRate * 1.5) / 4 : 9;
-  const memberPrice = Number((standardPrice * 0.85).toFixed(2));
+  const hourlyRate = selectedCourt?.hourlyRate && selectedCourt.hourlyRate > 0 ? selectedCourt.hourlyRate : 24;
+  const courtTotal = Number(((hourlyRate * durationMinutes) / 60).toFixed(2));
+  const exactPerPlayer = courtTotal / 4;
+  const standardPrice = Number(exactPerPlayer.toFixed(2));
+  const memberDiscount = Math.min(1.5, standardPrice);
+  const memberPrice = Number(Math.max(0, standardPrice - memberDiscount).toFixed(2));
+  const hasRoundingDiff = Math.abs(exactPerPlayer - standardPrice) > 0.0001;
   const myPrice = isMember ? memberPrice : standardPrice;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -2247,10 +2331,12 @@ export const NewMatchFormView: React.FC<NewMatchFormViewProps> = ({
       court: selectedCourt,
       date,
       time,
+      durationMinutes,
       minLevel: Math.min(minLevel, maxLevel),
       maxLevel: Math.max(minLevel, maxLevel),
       position,
       gender,
+      mode,
       pricePerPlayer: standardPrice,
       memberPricePerPlayer: memberPrice,
       paymentMethod,
@@ -2314,18 +2400,67 @@ export const NewMatchFormView: React.FC<NewMatchFormViewProps> = ({
               );
             })}
           </div>
-          <label className="block space-y-1.5 text-xs">
-            <span className="font-semibold text-[#64748B] dark:text-slate-400">Hora de inicio</span>
-            <select value={time} onChange={(e) => setTime(e.target.value)} className={inputFieldClass}>
-              {['09:00', '10:30', '12:00', '13:30', '15:30', '17:00', '18:30', '19:30', '20:00', '21:30'].map((t) => (
-                <option key={t} value={t}>{t} h</option>
-              ))}
-            </select>
-          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <label className="block space-y-1.5 text-xs">
+              <span className="font-semibold text-[#64748B] dark:text-slate-400">Hora de inicio</span>
+              <select value={time} onChange={(e) => setTime(e.target.value)} className={inputFieldClass}>
+                {['09:00', '10:30', '12:00', '13:30', '15:30', '17:00', '18:30', '19:30', '20:00', '21:30'].map((t) => (
+                  <option key={t} value={t}>{t} h</option>
+                ))}
+              </select>
+            </label>
+
+            <div className="space-y-1.5 text-xs">
+              <span className="block font-semibold text-[#64748B] dark:text-slate-400">Duración</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {([60, 90, 120] as const).map((dur) => {
+                  const active = durationMinutes === dur;
+                  return (
+                    <button
+                      key={dur}
+                      type="button"
+                      onClick={() => setDurationMinutes(dur)}
+                      className={`min-h-[44px] rounded-full text-xs font-bold tabular-nums transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
+                        active
+                          ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[var(--club-accent)] dark:border-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      <span>{dur}&apos;</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className={`${sectionCardClass} p-4 sm:p-5 space-y-4`}>
-          <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">Nivel y categoría</h2>
+          <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">Nivel, formato y categoría</h2>
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F5F7F8] dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
+            {([
+              { id: 'competitive' as const, label: 'Competitiva' },
+              { id: 'friendly' as const, label: 'Amistosa' },
+            ]).map((item) => {
+              const active = mode === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setMode(item.id)}
+                  className={`min-h-[40px] rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                    active
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] shadow-2xs'
+                      : 'text-[#64748B] dark:text-slate-400'
+                  }`}
+                >
+                  {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <label className="block space-y-1.5">
               <span className="font-semibold text-[#64748B] dark:text-slate-400">Nivel mínimo</span>
@@ -2400,13 +2535,47 @@ export const NewMatchFormView: React.FC<NewMatchFormViewProps> = ({
           </div>
         </section>
 
+        {/* Explicit price breakdown so no cents are ever unexplained */}
         <section className={`${sectionCardClass} p-4 sm:p-5 space-y-3`}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">Tu forma de pago</h2>
+            <h2 className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">Desglose de precio por jugador</h2>
             <span className={`text-xs font-bold ${emphasisTextClass}`}>
-              {isMember ? 'Tarifa socio' : 'Tarifa general'}
+              {isMember ? 'Tarifa socio' : 'Tarifa no socio'}
             </span>
           </div>
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-slate-400">
+                Pista ({formatEuro(hourlyRate)}/h × {durationMinutes} min)
+              </span>
+              <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                {formatEuro(courtTotal)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-slate-400">
+                Tarifa no socio ({formatEuro(courtTotal)} ÷ 4 jugadores)
+              </span>
+              <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                {formatEuro(standardPrice)}
+              </span>
+            </div>
+            {hasRoundingDiff && (
+              <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug">
+                Importe redondeado al céntimo más cercano desde {exactPerPlayer.toFixed(4).replace('.', ',')} €.
+              </p>
+            )}
+            <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-slate-300 font-semibold">
+                Tarifa socio (−{formatEuro(memberDiscount)} sobre no socio)
+              </span>
+              <span className={`font-extrabold tabular-nums ${emphasisTextClass}`}>
+                {formatEuro(memberPrice)}
+              </span>
+            </div>
+          </div>
+
+          <h3 className="text-xs font-bold text-[#64748B] dark:text-slate-400 pt-1">Tu forma de pago</h3>
           <div className="space-y-2">
             {PAYMENT_METHOD_OPTIONS.map((opt) => {
               const Icon = opt.icon;
@@ -2444,7 +2613,7 @@ export const NewMatchFormView: React.FC<NewMatchFormViewProps> = ({
 
       <PlayerFormFooter
         formId="wl-new-match-form"
-        summaryLeft={selectedCourt ? `${selectedCourt.name} · ${time} h` : 'Tu parte'}
+        summaryLeft={selectedCourt ? `${selectedCourt.name} · ${durationMinutes} min · ${time} h` : 'Tu parte'}
         summaryRight={formatEuro(myPrice)}
         onCancel={onBack}
         submitLabel="Publicar partida"
