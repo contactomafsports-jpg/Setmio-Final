@@ -335,18 +335,25 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           {canales.map((ch) => {
             const meta = CHANNEL_META[ch.canal];
             const Icon = meta.icon;
+            const isConnected = ch.estado === 'conectado';
+            const isEffectiveActive = isConnected && ch.activo;
             const statusLabel =
-              ch.estado === 'conectado'
+              isConnected
                 ? tt('ai.set.chConnected')
                 : ch.estado === 'error'
                 ? tt('ai.set.chError')
                 : tt('ai.set.chDisconnected');
             const statusColor =
-              ch.estado === 'conectado'
+              isConnected
                 ? 'text-[#0B1A2D] dark:text-[#B7F229]'
                 : ch.estado === 'error'
                 ? 'text-rose-600 dark:text-rose-400'
                 : 'text-[#64748B] dark:text-slate-400';
+            const toggleLabel = isEffectiveActive
+              ? tt('ai.set.chActive')
+              : isConnected
+              ? tt('ai.set.chPaused')
+              : adminT(adminLanguage, 'ai.set.chInactive', undefined, tt('ai.set.chPaused'));
 
             return (
               <div
@@ -375,23 +382,30 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pl-12 sm:pl-0 shrink-0">
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
-                    <span>{ch.activo ? tt('ai.set.chActive') : tt('ai.set.chPaused')}</span>
+                  <label
+                    className={`inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 select-none whitespace-nowrap ${
+                      !canManageSettings || !isConnected ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                    }`}
+                  >
+                    <span>{toggleLabel}</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-checked={ch.activo}
-                      disabled={!canManageSettings}
+                      aria-checked={isEffectiveActive}
+                      disabled={!canManageSettings || !isConnected}
+                      title={!isConnected ? tt('ai.set.chDisconnected') : undefined}
                       onClick={() => onToggleChannelActive(ch.canal)}
-                      className={`w-9 h-5 rounded-full transition-colors p-0.5 cursor-pointer disabled:opacity-50 shrink-0 ${
-                        ch.activo
+                      className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 disabled:opacity-50 ${
+                        !canManageSettings || !isConnected ? 'cursor-not-allowed' : 'cursor-pointer'
+                      } ${
+                        isEffectiveActive
                           ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
                           : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
                       <span
                         className={`block w-3.5 h-3.5 rounded-full transition-transform ${
-                          ch.activo ? 'translate-x-4 bg-[#B7F229]' : 'translate-x-0 bg-white dark:bg-[#64748B]'
+                          isEffectiveActive ? 'translate-x-4 bg-[#B7F229]' : 'translate-x-0 bg-white dark:bg-[#64748B]'
                         }`}
                       />
                     </button>

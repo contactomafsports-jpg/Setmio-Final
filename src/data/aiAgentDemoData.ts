@@ -45,7 +45,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       canal,
       nombre: desc.nombre,
-      activo: canal !== 'facebook',
+      activo: false,
       estado: 'sin_conectar',
       cuenta_etiqueta:
         canal === 'whatsapp'
@@ -713,8 +713,8 @@ export function buildDemoDatasetForClub(
       id: `know-${clubId}-2`,
       club_id: clubId,
       categoria: 'tarifas',
-      titulo: 'Tarifas de pista indoor 90 minutos',
-      contenido: 'Pistas Indoor Classic (90 min): 36,00 € (9,00 €/jugador). Pistas Panorámicas Pro y WPT (90 min): 42,00 € – 45,00 € (10,50 € – 11,25 €/jugador). Descuento del 10 % en tarifa para socios.',
+      titulo: 'Tarifas de pista por duración',
+      contenido: 'Las tarifas se calculan automáticamente a partir de los precios reales de cada pista y sede configuradas en el club.',
       updated_at: 'Ayer · 18:20',
       updated_by: 'Mateo (Admin Club)',
       isDemo: true,

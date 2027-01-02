@@ -762,6 +762,8 @@ export interface NotificationItem {
   actionUrl?: string;
   originSection?: string;
   originLabel?: string;
+  targetId?: string;
+  venueId?: string;
   metadata?: Record<string, string | number | undefined>;
 }
 

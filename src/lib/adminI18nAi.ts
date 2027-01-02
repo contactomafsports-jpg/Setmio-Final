@@ -188,6 +188,7 @@ export const AI_I18N: Record<AdminBaseLanguageCode, Record<string, string>> = {
     'ai.set.chDisconnected': 'Sin conectar',
     'ai.set.chActive': 'Activo',
     'ai.set.chPaused': 'En pausa',
+    'ai.set.chInactive': 'Inactivo',
     'ai.set.connect': 'Conectar',
     'ai.set.guideEyebrow': 'Pasos de conexión · {provider}',
     'ai.set.guideTitle': 'Cómo conectar {name}',

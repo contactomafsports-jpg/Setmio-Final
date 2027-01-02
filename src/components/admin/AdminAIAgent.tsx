@@ -5,6 +5,7 @@ import { checkPermission } from '../../lib/permissions';
 import { getTodayIso } from '../../lib/format';
 import { cleanVenueShortName, localizeCourtName } from '../../lib/bookingStatus';
 import { adminT, formatAdminCurrency } from '../../lib/adminI18n';
+import { computeCourtPricing } from '../../lib/clubCoherence';
 import {
   computeLiveCourtOccupancy,
   computeTodayBookingMetrics,
@@ -83,8 +84,10 @@ export function AdminAIAgent() {
   const [period, setPeriod] = useState<AiPeriodFilter>('today');
   const [channelFilter, setChannelFilter] = useState<AiChannelId | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<AiConversationStatus | 'all'>('all');
-  const [inboxVenueFilter, setInboxVenueFilter] = useState<string>('all');
-  const [inboxDateFilter, setInboxDateFilter] = useState<AiPeriodFilter | 'all'>('all');
+  const [inboxVenueFilter, setInboxVenueFilter] = useState<string>(
+    isConsolidatedView ? 'all' : selectedVenueId || 'all'
+  );
+  const [inboxDateFilter, setInboxDateFilter] = useState<AiPeriodFilter | 'all'>('today');
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
 
   // Estado aislado estrictamente por club_id (seguridad multi-club)
@@ -124,7 +127,7 @@ export function AdminAIAgent() {
     setActiveConversationId(null);
     setChannelFilter('all');
     setStatusFilter('all');
-    setInboxVenueFilter('all');
+    setInboxVenueFilter(isConsolidatedView ? 'all' : selectedVenueId || 'all');
   }, [clubId, currentTenant.name, currentTenant.shortName, primaryVenueId]);
 
   const updateClubDataset = (
@@ -171,6 +174,15 @@ export function AdminAIAgent() {
     ? tt('ai.allVenues')
     : cleanVenueShortName(selectedVenue?.shortName || selectedVenue?.name, selectedVenueId);
 
+  useEffect(() => {
+    setInboxVenueFilter(scopedVenueKey);
+  }, [scopedVenueKey]);
+
+  const handleChangePeriod = (nextPeriod: AiPeriodFilter) => {
+    setPeriod(nextPeriod);
+    setInboxDateFilter(nextPeriod);
+  };
+
   const venueScopedConversations = useMemo(
     () =>
       scopedVenueKey === 'all'
@@ -179,6 +191,27 @@ export function AdminAIAgent() {
             (c) => !c.sede_id || c.sede_id === scopedVenueKey
           ),
     [allClubConversations, scopedVenueKey]
+  );
+
+  const venueScopedConvIds = useMemo(
+    () => new Set(venueScopedConversations.map((c) => c.id)),
+    [venueScopedConversations]
+  );
+
+  const matchesPeriodBucket = (conv: AiConversacion, p: AiPeriodFilter) => {
+    if (p === 'today') return conv.fecha_bucket === 'today';
+    if (p === '7d') return conv.fecha_bucket === 'today' || conv.fecha_bucket === '7d';
+    return true;
+  };
+
+  const summaryScopedConversations = useMemo(
+    () =>
+      venueScopedConversations.filter((c) => {
+        if (!matchesPeriodBucket(c, period)) return false;
+        if (channelFilter !== 'all' && c.canal !== channelFilter) return false;
+        return true;
+      }),
+    [venueScopedConversations, period, channelFilter]
   );
 
   const waitingForHumanCount = useMemo(
@@ -266,21 +299,79 @@ export function AdminAIAgent() {
     products,
   ]);
 
-  const pendingReviewCount = useMemo(
+  const venueScopedPendingReviews = useMemo(
     () =>
       currentDataset.para_revisar.filter(
-        (r) => r.club_id === clubId && r.estado === 'pendiente'
-      ).length,
-    [currentDataset.para_revisar, clubId]
+        (r) =>
+          r.club_id === clubId &&
+          r.estado === 'pendiente' &&
+          venueScopedConvIds.has(r.conversacion_id)
+      ),
+    [currentDataset.para_revisar, clubId, venueScopedConvIds]
   );
 
-  const pendingActionsCount = useMemo(
+  const pendingReviewCount = venueScopedPendingReviews.length;
+
+  const venueScopedPendingActions = useMemo(
     () =>
       currentDataset.acciones_pendientes.filter(
-        (a) => a.club_id === clubId && a.status === 'pendiente'
-      ).length,
-    [currentDataset.acciones_pendientes, clubId]
+        (a) =>
+          a.club_id === clubId &&
+          venueScopedConvIds.has(a.conversacion_id)
+      ),
+    [currentDataset.acciones_pendientes, clubId, venueScopedConvIds]
   );
+
+  const derivedKnowledge = useMemo(() => {
+    const baseItems = currentDataset.conocimiento.filter((k) => k.club_id === clubId);
+    if (clubCourts.length === 0) return baseItems;
+
+    const doubles90 = clubCourts
+      .filter((c) => !c.isSingle)
+      .map((c) => computeCourtPricing(c, 90));
+    const singles90 = clubCourts
+      .filter((c) => c.isSingle)
+      .map((c) => computeCourtPricing(c, 90));
+    const all90 = clubCourts.map((c) => computeCourtPricing(c, 90));
+
+    const formatRange = (values: number[]) => {
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      return min === max ? fmtCurrency(min) : `${fmtCurrency(min)} – ${fmtCurrency(max)}`;
+    };
+
+    const parts: string[] = [];
+    parts.push(`${activeVenueLabel} (${clubCourts.length} ${clubCourts.length === 1 ? 'pista' : 'pistas'}).`);
+    if (doubles90.length > 0) {
+      parts.push(
+        `Dobles 90 min: ${formatRange(doubles90.map((p) => p.totalPrice))} (${formatRange(
+          doubles90.map((p) => p.pricePerPlayer)
+        )} / jugador).`
+      );
+    }
+    if (singles90.length > 0) {
+      parts.push(
+        `Individual 90 min: ${formatRange(singles90.map((p) => p.totalPrice))} (${formatRange(
+          singles90.map((p) => p.pricePerPlayer)
+        )} / jugador).`
+      );
+    }
+    if (all90.length > 0) {
+      const hourlyRates = clubCourts.map((c) => c.hourlyRate);
+      parts.push(`Tarifa por hora: ${formatRange(hourlyRates)}.`);
+    }
+
+    const dynamicTariffText = parts.join(' ');
+    return baseItems.map((k) =>
+      k.id === `know-${clubId}-2` || (k.categoria === 'tarifas' && k.isDemo)
+        ? {
+            ...k,
+            titulo: `Tarifas reales de pista · ${activeVenueLabel}`,
+            contenido: dynamicTariffText,
+          }
+        : k
+    );
+  }, [currentDataset.conocimiento, clubId, clubCourts, activeVenueLabel, adminLanguage, currentTenant.currency]);
 
   const nowTimeLabel = () => {
     const d = new Date();
@@ -494,7 +585,8 @@ export function AdminAIAgent() {
     const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     const firstCourt = clubCourts[0];
     const courtLabel = firstCourt ? localizeCourtName(firstCourt.name, adminLanguage) : '';
-    const rateLabel = firstCourt ? fmtCurrency(firstCourt.hourlyRate) : '';
+    const pricing90 = firstCourt ? computeCourtPricing(firstCourt, 90) : null;
+    const rateLabel = pricing90 ? fmtCurrency(pricing90.totalPrice) : '';
     const qLower = payload.consulta.toLowerCase();
 
     let aiReply = firstCourt
@@ -540,7 +632,7 @@ export function AdminAIAgent() {
     const newConv: AiConversacion = {
       id: convId,
       club_id: clubId,
-      sede_id: primaryVenueId,
+      sede_id: scopedVenueKey !== 'all' ? scopedVenueKey : primaryVenueId,
       canal: payload.canal,
       id_externo: payload.canal === 'whatsapp' ? '+34 611 22 33 44' : `@${payload.nombre.toLowerCase().replace(/\s+/g, '')}`,
       cliente: {
@@ -600,7 +692,7 @@ export function AdminAIAgent() {
           fecha: todayIso,
           horaInicio: '20:00',
           duracionMin: 90,
-          importe: firstCourt?.hourlyRate,
+          importe: pricing90?.totalPrice,
           status: 'pendiente',
         },
         ...ds.acciones_pendientes,
@@ -660,9 +752,19 @@ export function AdminAIAgent() {
   // Acciones de Ajustes y Conocimiento
   const handleToggleChannelActive = (canal: AiChannelId) => {
     if (!canManageSettings) return;
+    const currentChannel = currentDataset.canales.find((ch) => ch.canal === canal);
+    if (!currentChannel || currentChannel.estado !== 'conectado') {
+      triggerDemoToast(
+        tt('ai.set.chDisconnected'),
+        tt('ai.set.guideStatus'),
+        'info'
+      );
+      return;
+    }
     updateClubDataset((ds) => {
       const target = ds.canales.find((ch) => ch.canal === canal);
-      const nextActive = target ? !target.activo : true;
+      if (!target || target.estado !== 'conectado') return ds;
+      const nextActive = !target.activo;
       return {
         ...ds,
         canales: ds.canales.map((ch) =>
@@ -670,7 +772,7 @@ export function AdminAIAgent() {
         ),
         registro_actividad: appendLog(
           ds,
-          `${nextActive ? 'Activó' : 'Pausó'} canal ${target?.nombre || canal}`,
+          `${nextActive ? 'Activó' : 'Pausó'} canal ${target.nombre || canal}`,
           'Cambio en disponibilidad del canal (Demo).'
         ),
       };
@@ -894,10 +996,7 @@ export function AdminAIAgent() {
     {
       id: 'conversaciones',
       label: tt('ai.tab.conversations'),
-      count:
-        waitingForHumanCount + pendingActionsCount > 0
-          ? waitingForHumanCount + pendingActionsCount
-          : undefined,
+      count: summaryScopedConversations.length,
     },
     { id: 'ajustes', label: tt('ai.tab.settings') },
     {
@@ -974,7 +1073,7 @@ export function AdminAIAgent() {
         <AiSummaryTab
           conversaciones={venueScopedConversations}
           period={period}
-          onChangePeriod={setPeriod}
+          onChangePeriod={handleChangePeriod}
           selectedChannel={channelFilter}
           onSelectChannel={setChannelFilter}
           waitingCount={waitingForHumanCount}
@@ -982,11 +1081,15 @@ export function AdminAIAgent() {
           onOpenWaitingInbox={() => {
             setStatusFilter('esperando_persona');
             setChannelFilter('all');
+            setInboxVenueFilter(scopedVenueKey);
+            setInboxDateFilter(period);
             setActiveSubTab('conversaciones');
           }}
           onOpenChannelInInbox={(canal) => {
             setChannelFilter(canal);
             setStatusFilter('all');
+            setInboxVenueFilter(scopedVenueKey);
+            setInboxDateFilter(period);
             setActiveSubTab('conversaciones');
           }}
         />
@@ -1000,9 +1103,7 @@ export function AdminAIAgent() {
           acciones={currentDataset.acciones_del_agente.filter(
             (a) => a.club_id === clubId
           )}
-          pendingActions={currentDataset.acciones_pendientes.filter(
-            (a) => a.club_id === clubId
-          )}
+          pendingActions={venueScopedPendingActions}
           venues={venues}
           selectedChannelFilter={channelFilter}
           onChangeChannelFilter={setChannelFilter}
@@ -1044,9 +1145,7 @@ export function AdminAIAgent() {
             canManageSettings={canManageSettings}
             canales={currentDataset.canales.filter((c) => c.club_id === clubId)}
             ajustes={currentDataset.ajustes_del_agente}
-            conocimiento={currentDataset.conocimiento.filter(
-              (k) => k.club_id === clubId
-            )}
+            conocimiento={derivedKnowledge}
             onToggleChannelActive={handleToggleChannelActive}
             onUpdateAjustes={handleUpdateAjustes}
             onAddKnowledge={handleAddKnowledge}
@@ -1060,7 +1159,7 @@ export function AdminAIAgent() {
         <AiQualityTab
           canManageSettings={canManageSettings}
           paraRevisar={currentDataset.para_revisar.filter(
-            (r) => r.club_id === clubId
+            (r) => r.club_id === clubId && venueScopedConvIds.has(r.conversacion_id)
           )}
           registroActividad={currentDataset.registro_actividad.filter(
             (l) => l.club_id === clubId

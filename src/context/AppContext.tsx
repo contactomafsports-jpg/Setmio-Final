@@ -4800,16 +4800,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
     ]);
 
-    // Send notification
+    // Send notification linked to real booking
     const notifId = generateUniqueId('notif');
+    const createdStartHm = newBooking.startTime.includes('T')
+      ? newBooking.startTime.split('T')[1].slice(0, 5)
+      : '';
+    const createdEndHm = newBooking.endTime.includes('T')
+      ? newBooking.endTime.split('T')[1].slice(0, 5)
+      : '';
+    const createdVenueLabel = newBooking.venueShortName || newBooking.venueName || 'Sede';
+    const createdDatePart = newBooking.startTime.includes('T')
+      ? newBooking.startTime.split('T')[0]
+      : '';
+    const isCreatedToday = createdDatePart === getTodayIso();
     setNotifications((prev) => [
       {
         id: notifId,
-        title: '¡Reserva Confirmada!',
-        message: `Pista "${newBooking.courtName}" reservada con código de acceso privado (oculto en resumen).`,
+        targetId: newBooking.id,
+        venueId: newBooking.venueId,
+        title: `Reserva confirmada: ${newBooking.courtName.split('—')[0]?.trim() || newBooking.courtName}`,
+        message: `${newBooking.creatorName} · ${isCreatedToday ? 'hoy' : createdDatePart} ${createdStartHm}${createdEndHm ? ` - ${createdEndHm}` : ''} en ${createdVenueLabel}.`,
         type: 'booking',
-        timestamp: 'Ahora mismo',
+        timestamp: isCreatedToday && createdStartHm ? `Hoy, ${createdStartHm}` : 'Ahora mismo',
         read: false,
+        originSection: 'agenda',
+        originLabel: 'Cuadrante de Reservas',
+        metadata: {
+          Pista: newBooking.courtName,
+          Horario: `${isCreatedToday ? 'Hoy' : createdDatePart}, ${createdStartHm}${createdEndHm ? ` - ${createdEndHm}` : ''}`,
+          Titular: newBooking.creatorName,
+          Tarifa: formatEuro(newBooking.totalPrice),
+          Sede: createdVenueLabel,
+        },
       },
       ...prev.filter((n) => n.id !== notifId),
     ]);
@@ -5394,76 +5416,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [posTransactions]
   );
 
-  // Notifications state with ID deduplication guarantee and rich origin metadata
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: 'notif-1',
-      title: 'Reserva Confirmada: Pista 1 Narón',
-      message: 'Carlos Méndez ha reservado la Pista 1 para hoy a las 18:30 (90 min).',
-      type: 'booking',
-      timestamp: 'Hoy, 10:45',
-      read: false,
-      originSection: 'agenda',
-      originLabel: 'Cuadrante de Reservas',
-      metadata: {
-        'Pista': 'Pista 1 — Panorámica WPT',
-        'Horario': 'Hoy, 18:30 - 20:00 (90 min)',
-        'Titular': 'Carlos Méndez (Socio #108)',
-        'Tarifa': '28,00 € (Pago Online Confirmado)',
-        'Sede': 'Sede Narón · San Mateo',
-      },
-    },
-    {
-      id: 'notif-2',
-      title: 'Partida Abierta Play! convocada',
-      message: 'Se ha abierto una nueva partida de nivel 3,80 - 4,50 en Pista 2. Quedan 2 plazas libres.',
-      type: 'match',
-      timestamp: 'Hoy, 09:30',
-      read: false,
-      originSection: 'matches',
-      originLabel: 'Partidas Abiertas',
-      metadata: {
-        'Partida': 'Play! Dobles Masculina / Mixta',
-        'Nivel ELO': '3,80 — 4,50',
-        'Pista': 'Pista 2 — Cristal Indoor Pro',
-        'Plazas Ocupadas': '2 / 4 plazas',
-        'Precio Plaza': '7,00 € / jugador',
-      },
-    },
-    {
-      id: 'notif-3',
-      title: 'Cobro TPV Registrado en Mostrador',
-      message: 'Cobro de 42,50 € emitido en caja de cafetería y suplemento de pelotas.',
-      type: 'payment',
-      timestamp: 'Hoy, 08:50',
-      read: false,
-      originSection: 'pos_cafe',
-      originLabel: 'TPV / Caja Mostrador',
-      metadata: {
-        'Ticket': `T-${getTodayIso().slice(0, 4)}-0941`,
-        'Importe': '42,50 €',
-        'Método': 'Datáfono Banco (Manual)',
-        'Concepto': '2x Bote Head Pro S + 2x Agua + Alquiler pala',
-        'Operador': 'Recepción Turno Mañana',
-      },
-    },
-    {
-      id: 'notif-5',
-      title: 'I Open Primavera Pádel San Mateo',
-      message: 'Abiertas las inscripciones para el torneo con 1.800€ en premios oficiales.',
-      type: 'tournament',
-      timestamp: 'Hace 2 días',
-      read: true,
-      originSection: 'tournaments',
-      originLabel: 'Competiciones & Torneos',
-      metadata: {
-        'Torneo': 'I Open Primavera Pádel San Mateo',
-        'Categorías': '1ª, 2ª, 3ª Masculina / Femenina',
-        'Bolsa Premios': '1.800,00 €',
-        'Inscripción': '20,00 € / jugador',
-      },
-    },
-  ]);
+  // Dynamic session notifications (live club operational items are derived directly from visible lists)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 

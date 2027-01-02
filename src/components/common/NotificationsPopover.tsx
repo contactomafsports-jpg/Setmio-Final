@@ -5,6 +5,11 @@ import { NotificationItem } from '../../types/database';
 import { adminT, localizeAdminDemoText } from '../../lib/adminI18n';
 import { getClubThemeCssVars } from '../../lib/clubTheme';
 import { canAccessAdminTab, getAdminNavConfig } from '../../lib/adminNavigation';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
+import {
+  buildLiveClubNotifications,
+  filterVerifiedDynamicNotifications,
+} from '../../lib/clubNotifications';
 import {
   Bell,
   CheckCheck,
@@ -39,6 +44,15 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     isMultiVenue,
     getAccessibleVenues,
     isWhiteLabelPlayerPreview,
+    bookings,
+    openMatches,
+    posTransactions,
+    tournaments,
+    courts,
+    venues,
+    selectedVenueId,
+    selectedVenue,
+    isConsolidatedView,
   } = useApp();
 
   const isWlPlayer = variant === 'player' && isWhiteLabelPlayerPreview;
@@ -125,6 +139,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
   const [isOpen, setIsOpen] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'booking' | 'match' | 'system'>('all');
   const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
+  const [readLiveIds, setReadLiveIds] = useState<Record<string, boolean>>({});
   const [standaloneNotifications, setStandaloneNotifications] = useState<NotificationItem[]>([
     {
       id: 'sp-notif-1',
@@ -312,6 +327,61 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     };
   }, [isOpen]);
 
+  const scopedVenueKey =
+    variant === 'admin' || isClubStaffCoach
+      ? isConsolidatedView
+        ? 'all'
+        : selectedVenueId || 'all'
+      : 'all';
+  const activeVenueLabel = isConsolidatedView
+    ? nt('notif.allVenues', undefined, 'Todas las sedes')
+    : cleanVenueShortName(selectedVenue?.shortName || selectedVenue?.name, selectedVenueId);
+
+  const usesLiveClubFeed = variant === 'admin' || isClubStaffCoach || isWlPlayer;
+
+  const liveClubNotifications = React.useMemo(() => {
+    if (!usesLiveClubFeed) return [];
+    const generated = buildLiveClubNotifications({
+      tenantId: currentTenant.id,
+      bookings,
+      openMatches,
+      posTransactions,
+      tournaments,
+      courts,
+      venues,
+      scopedVenueKey,
+    });
+    const verifiedDynamic = filterVerifiedDynamicNotifications(notifications, {
+      bookings,
+      openMatches,
+      posTransactions,
+      tournaments,
+      scopedVenueKey,
+    });
+    const dynamicTargetIds = new Set(
+      verifiedDynamic.map((n) => n.targetId).filter(Boolean)
+    );
+    const dedupedGenerated = generated.filter(
+      (n) => !n.targetId || !dynamicTargetIds.has(n.targetId)
+    );
+    return [...verifiedDynamic, ...dedupedGenerated].map((n) => ({
+      ...n,
+      read: n.read || Boolean(readLiveIds[n.id]),
+    }));
+  }, [
+    usesLiveClubFeed,
+    currentTenant.id,
+    bookings,
+    openMatches,
+    posTransactions,
+    tournaments,
+    courts,
+    venues,
+    scopedVenueKey,
+    notifications,
+    readLiveIds,
+  ]);
+
   const sourceNotifications = isStandalonePlayer
     ? standaloneNotifications
     : isIndependentCoach
@@ -320,7 +390,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     ? athleteNotifications
     : isOrganizer
     ? organizerNotifications
-    : notifications;
+    : liveClubNotifications;
 
   const visibleNotifications = sourceNotifications
     .filter((item, index, self) => self.findIndex((n) => n.id === item.id) === index)
@@ -567,10 +637,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       setOrganizerNotifications((prev) =>
         prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
       );
-    } else if (markSingleNotificationAsRead) {
-      markSingleNotificationAsRead(notif.id);
+    } else {
+      setReadLiveIds((prev) => ({ ...prev, [notif.id]: true }));
+      if (markSingleNotificationAsRead && !notif.id.startsWith('live-')) {
+        markSingleNotificationAsRead(notif.id);
+      }
     }
-    setSelectedNotification(notif);
+    setSelectedNotification({ ...notif, read: true });
     setIsOpen(false);
   };
 
@@ -584,6 +657,13 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     } else if (isOrganizer) {
       setOrganizerNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     } else {
+      setReadLiveIds((prev) => {
+        const next = { ...prev };
+        visibleNotifications.forEach((n) => {
+          next[n.id] = true;
+        });
+        return next;
+      });
       markNotificationsAsRead();
     }
   };
@@ -728,6 +808,7 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                           count: visibleUnreadCount,
                         })
                       : nt('notif.allCaughtUp')}
+                    {variant === 'admin' && activeVenueLabel ? ` · ${activeVenueLabel}` : ''}
                   </p>
                 </div>
               </div>
