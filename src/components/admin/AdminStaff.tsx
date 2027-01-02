@@ -62,6 +62,21 @@ function resolveShiftStatus(
   if (phase === 'in_progress') return 'active';
   return 'scheduled';
 }
+
+function resolveStaffEffectiveStatus(
+  member: Pick<StaffMember, 'id' | 'status'>,
+  shiftsList: StaffShift[],
+  nowMs: number = Date.now()
+): StaffMember['status'] {
+  const hasActiveShiftToday = shiftsList.some(
+    (sh) =>
+      sh.staffId === member.id &&
+      sh.date === TODAY_SHIFT_ISO &&
+      resolveShiftStatus(sh, nowMs) === 'active'
+  );
+  if (hasActiveShiftToday) return 'active';
+  return member.status;
+}
 import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { adminT, formatAdminCurrency, formatAdminDate, formatAdminDateShort, getAdminLocaleTag, localizeRelativeTimestamp } from '../../lib/adminI18n';
 import { getInitials } from './modalShared';
@@ -136,7 +151,7 @@ export interface StaffShift {
 const TODAY_SHIFT_ISO = getRelativeIsoDate(0);
 const TOMORROW_SHIFT_ISO = getRelativeIsoDate(1);
 
-export const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v2';
+export const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v3';
 
 export function isCoachStaffRole(role?: string | null): boolean {
   return role === 'COACH' || role === 'HEAD_COACH';
@@ -164,7 +179,7 @@ export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     hourlyRate: 42.0,
     contractType: 'indefinido',
     weeklyHours: 38,
-    assignedGroupIds: ['group-1'],
+    assignedGroupIds: ['grp-1', 'grp-3', 'grp-6'],
     certifications: 'Entrenador Nacional Nivel 2 FEP / Master Pro',
   },
   {
@@ -182,7 +197,7 @@ export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     hourlyRate: 38.0,
     contractType: 'indefinido',
     weeklyHours: 32,
-    assignedGroupIds: ['group-2'],
+    assignedGroupIds: ['grp-2', 'grp-5'],
     certifications: 'Monitora Nacional FEP / Grado CCAFYD',
   },
   {
@@ -200,7 +215,7 @@ export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     hourlyRate: 32.0,
     contractType: 'autonomo',
     weeklyHours: 25,
-    assignedGroupIds: ['group-3'],
+    assignedGroupIds: ['grp-7'],
     certifications: 'Monitor Autonómico FGP',
   },
   {
@@ -231,7 +246,7 @@ export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     venueId: 'venue-santiago',
     venueIds: ['venue-santiago'],
     venueName: 'Sede Santiago',
-    status: 'break',
+    status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 15.0,
     contractType: 'indefinido',
@@ -254,7 +269,7 @@ export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     hourlyRate: 35.0,
     contractType: 'indefinido',
     weeklyHours: 30,
-    assignedGroupIds: [],
+    assignedGroupIds: ['grp-4', 'grp-8'],
     certifications: 'Nivel 1 FEP / Especialista Táctica',
   },
 ];
@@ -638,7 +653,8 @@ export const AdminStaff: React.FC<{
         roleFilter === 'all' ||
         s.role === roleFilter ||
         (roleFilter === 'COACH' && s.role === ('HEAD_COACH' as any) && teachesInSchool);
-      const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
+      const effectiveStatus = resolveStaffEffectiveStatus(s, shifts);
+      const matchesStatus = statusFilter === 'all' || effectiveStatus === statusFilter;
       const term = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !term ||
@@ -647,7 +663,7 @@ export const AdminStaff: React.FC<{
         s.roleTitle.toLowerCase().includes(term);
       return matchesVenue && matchesRole && matchesStatus && matchesSearch;
     });
-  }, [staffList, academyGroups, isAllVenuesSelected, selectedVenueId, roleFilter, statusFilter, searchQuery]);
+  }, [staffList, shifts, academyGroups, isAllVenuesSelected, selectedVenueId, roleFilter, statusFilter, searchQuery]);
 
   // Filtrado de Turnos sincronizado con selector estándar de sede
   const filteredShifts = useMemo(() => {
@@ -1083,22 +1099,26 @@ export const AdminStaff: React.FC<{
             isCoachStaffRole(selectedStaffDetail.role) || selectedStaffDetail.role === 'ACADEMY_MANAGER';
           const detailGroups = canManageSchoolGroups
             ? academyGroups.filter(
-                (g) => selectedStaffDetail.assignedGroupIds?.includes(g.id) || g.coachName === selectedStaffDetail.name
+                (g) =>
+                  selectedStaffDetail.assignedGroupIds?.includes(g.id) ||
+                  g.coachId === selectedStaffDetail.id ||
+                  g.coachName === selectedStaffDetail.name
               )
             : [];
           const detailShifts = shifts.filter((sh) => sh.staffId === selectedStaffDetail.id);
+          const effectiveDetailStatus = resolveStaffEffectiveStatus(selectedStaffDetail, shifts);
 
           const statusBadgeNode = (
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${
-                selectedStaffDetail.status === 'active'
+                effectiveDetailStatus === 'active'
                   ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                  : selectedStaffDetail.status === 'break'
+                  : effectiveDetailStatus === 'break'
                     ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
                     : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
               }`}
             >
-              {getStaffStatusLabel(selectedStaffDetail.status)}
+              {getStaffStatusLabel(effectiveDetailStatus)}
             </span>
           );
 
@@ -1183,7 +1203,7 @@ export const AdminStaff: React.FC<{
                     id: 'status-active',
                     label: tt('staff.status.active'),
                     icon: UserCheck,
-                    active: selectedStaffDetail.status === 'active',
+                    active: effectiveDetailStatus === 'active',
                     dividerBefore: true,
                     sectionTitle: tt('staff.status.section'),
                     onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'active'),
@@ -1192,14 +1212,14 @@ export const AdminStaff: React.FC<{
                     id: 'status-break',
                     label: tt('staff.status.break'),
                     icon: Clock,
-                    active: selectedStaffDetail.status === 'break',
+                    active: effectiveDetailStatus === 'break',
                     onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'break'),
                   },
                   {
                     id: 'status-off',
                     label: tt('staff.status.off'),
                     icon: Shield,
-                    active: selectedStaffDetail.status === 'off',
+                    active: effectiveDetailStatus === 'off',
                     onClick: () => handleToggleStaffStatus(selectedStaffDetail, 'off'),
                   },
                 ]}
@@ -1885,17 +1905,22 @@ export const AdminStaff: React.FC<{
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide whitespace-nowrap ${
-                        staff.status === 'active'
-                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                          : staff.status === 'break'
-                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white'
-                          : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
-                      }`}
-                    >
-                      {getStaffStatusLabel(staff.status)}
-                    </span>
+                    {(() => {
+                      const effectiveStatus = resolveStaffEffectiveStatus(staff, shifts);
+                      return (
+                        <span
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide whitespace-nowrap ${
+                            effectiveStatus === 'active'
+                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                              : effectiveStatus === 'break'
+                              ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white'
+                              : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
+                          }`}
+                        >
+                          {getStaffStatusLabel(effectiveStatus)}
+                        </span>
+                      );
+                    })()}
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors" />
                   </div>
                 </button>
@@ -2320,7 +2345,9 @@ export const AdminStaff: React.FC<{
                   (g) => isAllVenuesSelected || g.venueId === selectedVenueId
                 );
                 const assigned = venueGroups.filter((g) =>
-                  coach.assignedGroupIds?.includes(g.id) || g.coachName === coach.name
+                  coach.assignedGroupIds?.includes(g.id) ||
+                  g.coachId === coach.id ||
+                  g.coachName === coach.name
                 );
 
                 return (

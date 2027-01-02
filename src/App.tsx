@@ -346,7 +346,7 @@ export function App() {
     }
     if (currentView === 'admin') {
       if (currentTenant.type === 'PADEL_CLUB' && currentUser?.role === 'RECEPTION') {
-        const receptionPersona = currentUser?.name?.split(' (')[0] || 'Iván Gómez';
+        const receptionPersona = currentUser?.name?.split(' (')[0] || 'Marcos Soto';
         document.title = `Setmio — Recepción · ${receptionPersona} (${clubName})`;
         return;
       }

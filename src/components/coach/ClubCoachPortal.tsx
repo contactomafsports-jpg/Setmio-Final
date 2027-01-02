@@ -154,11 +154,11 @@ export const ClubCoachPortal: React.FC = () => {
   );
   const [profile, setProfile] = useState<CoachProfileInfo>(initialState.profile);
   const [directorProfile, setDirectorProfile] = useState<CoachProfileInfo>(() => ({
-    name: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.name.split(' (')[0] : 'Elena Permuy',
-    phone: '+34 629 18 53 40',
-    email: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.email : 'escuela@setmio.app',
-    specialty: 'Coordinación de escuela y programación de monitores',
-    certification: 'Dirección Técnica FEP',
+    name: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.name.split(' (')[0] : 'Mateo Varela',
+    phone: '+34 611 44 55 66',
+    email: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.email : 'mateo.varela@padelsanmateo.es',
+    specialty: 'Dirección deportiva, escuela y programación de monitores',
+    certification: 'Entrenador Nacional Nivel 2 FEP / Master Pro',
     bio: 'Supervisión académica, horarios semanales, grupos y nóminas del equipo técnico.',
   }));
 
@@ -170,10 +170,14 @@ export const ClubCoachPortal: React.FC = () => {
   }, [isDirectorView]);
 
   const activeProfile = isDirectorView ? directorProfile : profile;
-  const coachDisplayName = activeProfile.name || currentUser?.name?.split(' (')[0] || (isDirectorView ? 'Elena Permuy' : 'Laura Senra');
-  const coachFirstName = coachDisplayName.split(' ')[0] || (isDirectorView ? 'Elena' : 'Laura');
+  const coachDisplayName = activeProfile.name || currentUser?.name?.split(' (')[0] || (isDirectorView ? 'Mateo Varela' : 'Laura Senra');
+  const coachFirstName = coachDisplayName.split(' ')[0] || (isDirectorView ? 'Mateo' : 'Laura');
+  const activeMonitorAvatar = INITIAL_COACH_MONITORS.find(
+    (m) => m.name.toLowerCase() === coachDisplayName.toLowerCase()
+  )?.avatarUrl;
   const coachAvatarUrl =
-    (isDirectorView ? currentUser.avatarUrl : undefined) ||
+    currentUser.avatarUrl ||
+    activeMonitorAvatar ||
     resolvePlayerAvatarUrl(coachDisplayName, undefined, customers) ||
     null;
 
@@ -2040,7 +2044,7 @@ export const ClubCoachPortal: React.FC = () => {
 
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {monitorCards.map(({ monitor, groupsCount, studentsCount, sessionsCount, netTotal, activeDays }) => {
-                  const avatarUrl = resolvePlayerAvatarUrl(monitor.name, undefined, customers);
+                  const avatarUrl = monitor.avatarUrl || resolvePlayerAvatarUrl(monitor.name, undefined, customers);
                   return (
                     <button
                       key={monitor.id}

@@ -570,7 +570,7 @@ const ES_PAGES: PagesCopy = {
         title: 'Administrador Club',
         desc: 'Gestión integral de club con cuadrante multi-sede, reservas, TPV, domótica y app propia del club.',
         person: 'Mateo Varela · Administrador',
-        setmioRoles: 'Mateo Varela (Admin), Iván Gómez (Recepción) y Laura Senra (Profesor)',
+        setmioRoles: 'Mateo Varela (Admin), Marcos Soto (Recepción) y Laura Senra (Profesor)',
         whiteLabelRoles: 'Jugador de club',
         cta: 'Entrar a Demo Club',
       },

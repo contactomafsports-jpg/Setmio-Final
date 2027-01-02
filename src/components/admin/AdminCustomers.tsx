@@ -846,6 +846,22 @@ export const AdminCustomers: React.FC<{
     });
   }, [isAllVenues, playerGroups, realVenues, effectiveScopedVenueId]);
 
+  const venueScopedConvocatorias = React.useMemo(() => {
+    const visibleGroupIds = new Set(venueScopedGroups.map((g) => g.id));
+    return groupConvocatorias.filter((c) => visibleGroupIds.has(c.groupId));
+  }, [groupConvocatorias, venueScopedGroups]);
+
+  const uniqueGroupMemberCount = React.useMemo(() => {
+    const uniqueNames = new Set<string>();
+    venueScopedGroups.forEach((g) => {
+      (g.playerNames || []).forEach((name) => {
+        const trimmed = name.trim();
+        if (trimmed) uniqueNames.add(trimmed.toLowerCase());
+      });
+    });
+    return uniqueNames.size;
+  }, [venueScopedGroups]);
+
   // Handlers de Edición y Eliminación de Miembros / Clientes
   const handleOpenEditCustomer = (cust: CustomerItem) => {
     setEditingCustomer(cust);
@@ -1633,13 +1649,13 @@ export const AdminCustomers: React.FC<{
                   {
                     id: 'groups-members',
                     label: tt('grp.kpi.members'),
-                    value: venueScopedGroups.reduce((acc, g) => acc + g.memberCount, 0),
+                    value: uniqueGroupMemberCount,
                     icon: UserCheck,
                   },
                   {
                     id: 'groups-conv',
                     label: tt('grp.kpi.calls'),
-                    value: groupConvocatorias.length,
+                    value: venueScopedConvocatorias.length,
                     icon: Megaphone,
                     accent: true,
                   },
@@ -1752,9 +1768,10 @@ export const AdminCustomers: React.FC<{
                     const previewPlayers = group.playerNames.slice(0, 3);
                     const allGroupFemale =
                       group.playerNames.length > 0 && group.playerNames.every(isFemalePlayerName);
+                    const groupCount = group.playerNames.length;
                     const countLabel = allGroupFemale
-                      ? tt(group.memberCount === 1 ? 'grp.countF1' : 'grp.countF', { count: group.memberCount })
-                      : tt(group.memberCount === 1 ? 'grp.countM1' : 'grp.countM', { count: group.memberCount });
+                      ? tt(groupCount === 1 ? 'grp.countF1' : 'grp.countF', { count: groupCount })
+                      : tt(groupCount === 1 ? 'grp.countM1' : 'grp.countM', { count: groupCount });
 
                     return (
                       <button
@@ -1812,7 +1829,7 @@ export const AdminCustomers: React.FC<{
               )}
 
               {/* Historial de Convocatorias Realizadas */}
-              {groupConvocatorias.length > 0 && (
+              {venueScopedConvocatorias.length > 0 && (
                 <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -1820,18 +1837,19 @@ export const AdminCustomers: React.FC<{
                       <span>{tt('grp.historyTitle')}</span>
                     </div>
                     <span className="text-xs tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                      {tt('grp.historyCount', { count: groupConvocatorias.length })}
+                      {tt('grp.historyCount', { count: venueScopedConvocatorias.length })}
                     </span>
                   </div>
 
                   <div className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
-                    {groupConvocatorias.map((conv) => {
-                      const matchedGroup = playerGroups.find((g) => g.id === conv.groupId);
+                    {venueScopedConvocatorias.map((conv) => {
+                      const matchedGroup = venueScopedGroups.find((g) => g.id === conv.groupId);
                       const isTest = Boolean(conv.isTest);
+                      const currentCount = matchedGroup ? matchedGroup.playerNames.length : 0;
                       const recipientSummary = isTest
                         ? `${tt(conv.recipientsCount === 1 ? 'grp.recipientOne' : 'grp.recipientMany', { count: conv.recipientsCount })} · ${tt('grp.testBadge')}`
-                        : matchedGroup && matchedGroup.memberCount !== conv.recipientsCount
-                          ? tt('grp.sentNow', { sent: conv.recipientsCount, now: matchedGroup.memberCount })
+                        : matchedGroup && currentCount !== conv.recipientsCount
+                          ? tt('grp.sentNow', { sent: conv.recipientsCount, now: currentCount })
                           : tt(conv.recipientsCount === 1 ? 'grp.memberOne' : 'grp.memberMany', { count: conv.recipientsCount });
 
                       return (

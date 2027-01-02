@@ -1472,36 +1472,37 @@ const ROLE_PROFILES: Record<UserRole, UserSession> = {
     playLevel: 4.5,
   },
   TENANT_OWNER: {
-    id: 'user-mateo-owner',
+    id: 'staff-1',
     name: 'Mateo Varela (Propietario)',
-    email: 'mateo@padelsanmateo.es',
+    email: 'mateo.varela@padelsanmateo.es',
     role: 'TENANT_OWNER',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
     playLevel: 5.5,
   },
   TENANT_ADMIN: {
-    id: 'user-admin-01',
-    name: 'Rosa Carballo (Gerente)',
-    email: 'gerencia@padelsanmateo.es',
+    id: 'staff-1',
+    name: 'Mateo Varela (Administrador)',
+    email: 'mateo.varela@padelsanmateo.es',
     role: 'TENANT_ADMIN',
-    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
-    playLevel: 3.5,
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+    playLevel: 5.5,
   },
   RECEPTION: {
-    id: 'user-reception-01',
-    name: 'Iván Gómez (Recepción y Pistas)',
+    id: 'staff-4',
+    name: 'Marcos Soto (Recepción y Caja TPV)',
     email: 'recepcion@padelsanmateo.es',
     role: 'RECEPTION',
     assignedVenueIds: ['venue-san-mateo'],
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     playLevel: 3.0,
   },
   COACH: {
-    id: 'user-coach-laura',
-    name: 'Laura Senra (Entrenadora Pro)',
+    id: 'staff-2',
+    name: 'Laura Senra (Entrenadora)',
     email: 'laura.senra@padelsanmateo.es',
     role: 'COACH',
-    avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80',
+    assignedVenueIds: ['venue-san-mateo', 'venue-coruna'],
+    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
     playLevel: 5.0,
   },
   PLAYER: {
@@ -1513,11 +1514,12 @@ const ROLE_PROFILES: Record<UserRole, UserSession> = {
     playLevel: 3.85,
   },
   STORE_MANAGER: {
-    id: 'user-store-01',
-    name: 'Adrián Pena (Pro Shop)',
+    id: 'staff-5',
+    name: 'Carmen Lago (Tienda Pro)',
     email: 'tienda@padelsanmateo.es',
     role: 'STORE_MANAGER',
-    avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
+    assignedVenueIds: ['venue-santiago'],
+    avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80',
     playLevel: 3.2,
   },
   TOURNAMENT_ORGANIZER: {
@@ -1529,12 +1531,12 @@ const ROLE_PROFILES: Record<UserRole, UserSession> = {
     playLevel: 4.0,
   },
   ACADEMY_MANAGER: {
-    id: 'user-acad-01',
-    name: 'Elena Permuy (Coordinación Escuela)',
-    email: 'escuela@padelsanmateo.es',
+    id: 'staff-1',
+    name: 'Mateo Varela (Director de escuela)',
+    email: 'mateo.varela@padelsanmateo.es',
     role: 'ACADEMY_MANAGER',
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-    playLevel: 3.8,
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+    playLevel: 5.5,
   },
   TEAM_MANAGER: {
     id: 'user-team-01',
@@ -3941,13 +3943,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [...customUserTournaments, ...freshSeed];
   });
   const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v4', INITIAL_RANKINGS));
-  const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v3', INITIAL_PLAYER_GROUPS));
+  const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => {
+    const loaded = readDemoState('setmio_demo_player_groups_v4', INITIAL_PLAYER_GROUPS);
+    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_PLAYER_GROUPS;
+    return loaded.map((g) => ({
+      ...g,
+      memberCount: Array.isArray(g.playerNames) ? g.playerNames.length : 0,
+    }));
+  });
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => {
-    const loaded = readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS);
-    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_GROUP_CONVOCATORIAS;
+    const validGroupIds = new Set(playerGroups.map((g) => g.id));
+    const loaded = readDemoState('setmio_demo_group_convocatorias_v3', INITIAL_GROUP_CONVOCATORIAS);
+    if (!Array.isArray(loaded) || loaded.length === 0) {
+      return INITIAL_GROUP_CONVOCATORIAS.filter((c) => validGroupIds.has(c.groupId));
+    }
     const loadedIds = new Set(loaded.map((c) => c.id));
-    const missingSeed = INITIAL_GROUP_CONVOCATORIAS.filter((c) => !loadedIds.has(c.id));
-    return missingSeed.length > 0 ? [...loaded, ...missingSeed] : loaded;
+    const missingSeed = INITIAL_GROUP_CONVOCATORIAS.filter(
+      (c) => !loadedIds.has(c.id) && validGroupIds.has(c.groupId)
+    );
+    const merged = missingSeed.length > 0 ? [...loaded, ...missingSeed] : loaded;
+    return merged.filter((c) => validGroupIds.has(c.groupId));
   });
   const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
   useEffect(() => saveDemoState('setmio_demo_shop_products_v2', products), [products]);
@@ -4354,7 +4369,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.RECEPTION);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Club · Recepción', 'Panel de mostrador y cobros de hoy de San Mateo (Iván Gómez).', 'info', { isEntryNotice: true });
+          triggerDemoToast('Demo Club · Recepción', 'Panel de mostrador y cobros de hoy de San Mateo (Marcos Soto).', 'info', { isEntryNotice: true });
         } else {
           // Default: Administrador Club
           saveDemoClubRole('admin');
@@ -5137,7 +5152,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setPlayerGroups((prev) => {
       const next = [newGroup, ...prev];
-      saveDemoState('setmio_demo_player_groups_v3', next);
+      saveDemoState('setmio_demo_player_groups_v4', next);
       return next;
     });
     triggerDemoToast(
@@ -5149,8 +5164,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updatePlayerGroup = (groupId: string, data: Partial<PlayerGroup>) => {
     setPlayerGroups((prev) => {
-      const next = prev.map((g) => (g.id === groupId ? { ...g, ...data } : g));
-      saveDemoState('setmio_demo_player_groups_v3', next);
+      const next = prev.map((g) => {
+        if (g.id !== groupId) return g;
+        const merged = { ...g, ...data };
+        return {
+          ...merged,
+          memberCount: Array.isArray(merged.playerNames) ? merged.playerNames.length : merged.memberCount,
+        };
+      });
+      saveDemoState('setmio_demo_player_groups_v4', next);
       return next;
     });
     triggerDemoToast('Grupo Actualizado', 'Los cambios en la lista de distribución se han guardado.', 'success');
@@ -5159,7 +5181,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deletePlayerGroup = (groupId: string) => {
     setPlayerGroups((prev) => {
       const next = prev.filter((g) => g.id !== groupId);
-      saveDemoState('setmio_demo_player_groups_v3', next);
+      saveDemoState('setmio_demo_player_groups_v4', next);
+      return next;
+    });
+    setGroupConvocatorias((prev) => {
+      const next = prev.filter((c) => c.groupId !== groupId);
+      saveDemoState('setmio_demo_group_convocatorias_v3', next);
       return next;
     });
     triggerDemoToast('Grupo Eliminado', 'La lista de distribución ha sido retirada.', 'info');
@@ -5177,7 +5204,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setGroupConvocatorias((prev) => {
       const next = [newConv, ...prev];
-      saveDemoState('setmio_demo_group_convocatorias_v2', next);
+      saveDemoState('setmio_demo_group_convocatorias_v3', next);
       return next;
     });
     if (!convocatoria.isTest) {
@@ -5191,7 +5218,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
             : g
         );
-        saveDemoState('setmio_demo_player_groups_v3', next);
+        saveDemoState('setmio_demo_player_groups_v4', next);
         return next;
       });
     }

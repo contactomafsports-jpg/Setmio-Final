@@ -676,7 +676,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     durationLabel: 'Grupo continuo · Martes y Jueves',
     levelCategory: 'Nivel 1,50 - 2,50',
     coachName: 'Mateo Varela',
-    coachId: 'coach-1',
+    coachId: 'staff-1',
     schedule: '19:00 - 20:00',
     days: ['Martes', 'Jueves'],
     courtName: 'Pista 2 — Panorámica Pro',
@@ -719,7 +719,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     durationLabel: 'Mensual (1 mes · 8 clases)',
     levelCategory: 'Nivel 3,00 - 4,00',
     coachName: 'Laura Senra',
-    coachId: 'coach-2',
+    coachId: 'staff-2',
     schedule: '18:30 - 19:30',
     days: ['Lunes', 'Miércoles'],
     courtName: 'Pista 1 — A Grela WPT',
@@ -755,7 +755,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     durationLabel: 'Clase Suelta (90 min)',
     levelCategory: 'Nivel Abierto (3,50+)',
     coachName: 'Mateo Varela',
-    coachId: 'coach-1',
+    coachId: 'staff-1',
     startDate: getUpcomingWeekdayIso(6),
     schedule: '11:00 - 12:30',
     days: ['Sábado'],
@@ -2303,7 +2303,7 @@ export const AdminSchool: React.FC = () => {
   // Open Notification to Player Group for Class with open spots
   const handleOpenNotifyGroupForClass = (group: SchoolGroupItem) => {
     setNotifyGroupSchoolItem(group);
-    const vacantCount = Math.max(1, group.maxStudents - group.currentStudents);
+    const vacantCount = Math.max(1, group.maxStudents - group.students.length);
 
     // Auto find best matching player group by category / name
     const bestMatchingGroup =
@@ -2336,7 +2336,7 @@ export const AdminSchool: React.FC = () => {
 
     const targetGroup =
       playerGroups.find((g) => g.id === selectedGroupIdForClass) || playerGroups[0];
-    const vacantCount = Math.max(1, notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.currentStudents);
+    const vacantCount = Math.max(1, notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.students.length);
 
     const activeChannels = (Object.entries(classChannels)
       .filter(([, v]) => v)
@@ -2624,10 +2624,16 @@ export const AdminSchool: React.FC = () => {
   });
 
   const venueScopedCourses = venueScopedGroups.filter((g) => g.type !== 'single_class');
+  const venueScopedClasses = venueScopedGroups.filter((g) => g.type === 'single_class');
   const freeCourseSpotsCount = venueScopedCourses.reduce(
     (acc, g) => acc + Math.max(0, g.maxStudents - g.students.length),
     0
   );
+  const freeClassSpotsCount = venueScopedClasses.reduce(
+    (acc, g) => acc + Math.max(0, g.maxStudents - g.students.length),
+    0
+  );
+  const totalOpenSpotsCount = freeCourseSpotsCount + freeClassSpotsCount;
 
   const venueScopedCoaches = isAllVenues
     ? coachesList
@@ -2678,6 +2684,16 @@ export const AdminSchool: React.FC = () => {
     }
     return matchesSearch;
   });
+  const displayedGroups =
+    activeMainTab === 'classes'
+      ? [...filteredGroups].sort((a, b) => {
+          const infoA = getSingleClassDisplayInfo(a, adminLanguage);
+          const infoB = getSingleClassDisplayInfo(b, adminLanguage);
+          const keyA = `${infoA.isoDate || '9999-12-31'}T${(infoA.timeRange || '').slice(0, 5) || '23:59'}`;
+          const keyB = `${infoB.isoDate || '9999-12-31'}T${(infoB.timeRange || '').slice(0, 5) || '23:59'}`;
+          return keyA.localeCompare(keyB);
+        })
+      : filteredGroups;
 
   // Filter students
   const filteredStudents = venueScopedStudents.filter((st) => {
@@ -4651,7 +4667,15 @@ export const AdminSchool: React.FC = () => {
               {
                 label: tt('school.kpi.students'),
                 value: venueScopedStudents.length,
-                hint: tt(freeCourseSpotsCount === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: freeCourseSpotsCount }),
+                hint: (() => {
+                  const activeFreeSpots =
+                    activeMainTab === 'courses'
+                      ? freeCourseSpotsCount
+                      : activeMainTab === 'classes'
+                        ? freeClassSpotsCount
+                        : totalOpenSpotsCount;
+                  return tt(activeFreeSpots === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: activeFreeSpots });
+                })(),
                 icon: Users,
                 accent: true,
               },
@@ -4735,9 +4759,10 @@ export const AdminSchool: React.FC = () => {
               ===================================================================== */}
           {(activeMainTab === 'courses' || activeMainTab === 'classes') && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-8">
-              {filteredGroups.map((group) => {
-                const isFull = group.currentStudents >= group.maxStudents;
-                const openSpots = Math.max(0, group.maxStudents - group.currentStudents);
+              {displayedGroups.map((group) => {
+                const enrolledCount = group.students.length;
+                const isFull = enrolledCount >= group.maxStudents;
+                const openSpots = Math.max(0, group.maxStudents - enrolledCount);
                 const isSingleClass = group.type === 'single_class';
                 const courseTypeLabel =
                   group.type === 'group'
@@ -4834,7 +4859,7 @@ export const AdminSchool: React.FC = () => {
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-[#64748B] dark:text-slate-400 font-medium tabular-nums">
                             {tt('school.card.studentsRatio')}{' '}
-                            <strong className="text-[#0B1A2D] dark:text-white">{group.currentStudents}</strong>/{group.maxStudents}
+                            <strong className="text-[#0B1A2D] dark:text-white">{enrolledCount}</strong>/{group.maxStudents}
                           </span>
                           <span
                             className={`text-[11px] font-bold tabular-nums ${
@@ -4854,7 +4879,7 @@ export const AdminSchool: React.FC = () => {
                             className={`h-full rounded-full transition-all ${
                               isFull ? 'bg-[#0B1A2D] dark:bg-slate-400' : 'bg-[#B7F229]'
                             }`}
-                            style={{ width: `${Math.min(100, (group.currentStudents / Math.max(1, group.maxStudents)) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (enrolledCount / Math.max(1, group.maxStudents)) * 100)}%` }}
                           />
                         </div>
                       </div>
@@ -5049,7 +5074,13 @@ export const AdminSchool: React.FC = () => {
 
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                            {translateSchoolGroupName(st.groupName, adminLanguage)}
+                            {(() => {
+                              const enrolledGroups = groups.filter((g) => g.students.includes(st.name));
+                              if (enrolledGroups.length === 0) return translateSchoolGroupName(st.groupName, adminLanguage);
+                              return enrolledGroups
+                                .map((g) => translateSchoolGroupName(g.name, adminLanguage))
+                                .join(' · ');
+                            })()}
                           </span>
                           <span>
                             · {st.type === 'regular' ? tt('school.studentModalityRegular') : tt('school.studentModalitySingle')}
@@ -5159,7 +5190,13 @@ export const AdminSchool: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               <div className="text-[#0B1A2D] dark:text-white font-medium">
-                                {translateSchoolGroupName(st.groupName, adminLanguage)}
+                                {(() => {
+                                  const enrolledGroups = groups.filter((g) => g.students.includes(st.name));
+                                  if (enrolledGroups.length === 0) return translateSchoolGroupName(st.groupName, adminLanguage);
+                                  return enrolledGroups
+                                    .map((g) => translateSchoolGroupName(g.name, adminLanguage))
+                                    .join(' · ');
+                                })()}
                               </div>
                               <div className="text-[10px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span>
@@ -5920,7 +5957,7 @@ export const AdminSchool: React.FC = () => {
           inviteModalGroup
             ? tt('school.inviteModalSubtitle', {
                 name: inviteModalGroup.name,
-                spots: inviteModalGroup.maxStudents - inviteModalGroup.currentStudents,
+                spots: Math.max(0, inviteModalGroup.maxStudents - inviteModalGroup.students.length),
                 schedule:
                   inviteModalGroup.type === 'single_class'
                     ? getSingleClassDisplayInfo(inviteModalGroup, adminLanguage).fullDateTime
@@ -6028,7 +6065,7 @@ export const AdminSchool: React.FC = () => {
           confirmPublishClass
             ? tt('school.publish.desc', {
                 name: confirmPublishClass.name,
-                spots: confirmPublishClass.maxStudents - confirmPublishClass.currentStudents,
+                spots: Math.max(0, confirmPublishClass.maxStudents - confirmPublishClass.students.length),
               })
             : ''
         }
@@ -6075,7 +6112,7 @@ export const AdminSchool: React.FC = () => {
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] tabular-nums shrink-0">
                   {tt('school.notify.freeSpots', {
-                    count: notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.currentStudents,
+                    count: Math.max(0, notifyGroupSchoolItem.maxStudents - notifyGroupSchoolItem.students.length),
                   })}
                 </span>
               </div>
