@@ -37,10 +37,24 @@ import { ThemeModeSegmented } from '../common/ThemeModeSegmented';
 import {
   ACADEMY_ELITE_COURTS,
   ACADEMY_ELITE_MONITORS,
+  ACADEMY_ELITE_VENUES,
+  academyCourtFeePayerLabel,
+  academyCourtStatusLabel,
+  academyVenueTypeLabel,
+  computeAcademyGroupCourtCost,
+  computeAcademyVenueStats,
+  defaultCourtStatusForVenueType,
   formatAcademyDaysLabel,
+  formatAcademyDoubleCancellationPolicy,
   formatAcademyHoursLabel,
+  formatAcademyVenueCostSummary,
+  resolveAcademyCourtStatus,
+  resolveAcademyVenueForEntity,
+  type AcademyCourtFeePayer,
   type AcademyGroup,
   type AcademyGroupCategory,
+  type AcademyVenue,
+  type AcademyVenueType,
 } from '../../data/academyEliteData';
 import { getRelativeMonthMeta, getTodayIso } from '../../lib/format';
 import type { Tenant } from '../../types/database';
@@ -59,7 +73,6 @@ import {
   findConflictFreeGroupDefaults,
   normalizeFeeRecord,
   type AcademyDirectorSettings,
-  type AcademyExternalVenue,
   type AcademyFeeRecord,
   type AcademyFeeStatus,
   type AcademyWaitlistEntry,
@@ -88,6 +101,7 @@ interface AcademyDirectorMorePageProps {
   groupsCount: number;
   monitorsCount: number;
   venuesCount: number;
+  venues?: AcademyVenue[];
   overdueCount: number;
   pendingAmount: number;
   waitlistCount: number;
@@ -102,12 +116,25 @@ export const AcademyDirectorMorePage: React.FC<AcademyDirectorMorePageProps> = (
   groupsCount,
   monitorsCount,
   venuesCount,
+  venues,
   overdueCount,
   pendingAmount,
   waitlistCount,
   onOpenRoute,
   onOpenPublicWeb,
 }) => {
+  const venueTypeBreakdown = useMemo(() => {
+    if (!venues || venues.length === 0) return '';
+    const linked = venues.filter((v) => v.type === 'setmio_club').length;
+    const ext = venues.filter((v) => v.type === 'external_manual').length;
+    const own = venues.filter((v) => v.type === 'own_court').length;
+    const parts: string[] = [];
+    if (linked > 0) parts.push(`${linked} club Setmio`);
+    if (ext > 0) parts.push(`${ext} externa${ext === 1 ? '' : 's'}`);
+    if (own > 0) parts.push(`${own} propia${own === 1 ? '' : 's'}`);
+    return parts.join(' · ');
+  }, [venues]);
+
   const sections: Array<{
     id: string;
     title: string;
@@ -142,8 +169,10 @@ export const AcademyDirectorMorePage: React.FC<AcademyDirectorMorePageProps> = (
     },
     {
       id: 'venues',
-      title: 'Sedes externas',
-      desc: 'Centros y pistas donde imparte clase la academia.',
+      title: 'Sedes',
+      desc: venueTypeBreakdown
+        ? `${venueTypeBreakdown} · costes de pista y quién los paga.`
+        : 'Club Setmio vinculado, sedes externas manuales y pistas propias.',
       icon: Building2,
       badge: `${venuesCount} sede${venuesCount === 1 ? '' : 's'}`,
       badgeTone: 'neutral',
@@ -287,6 +316,7 @@ export const AcademyDirectorMorePage: React.FC<AcademyDirectorMorePageProps> = (
 interface AcademyDirectorWebEditorPageProps {
   tenant: Tenant;
   groups: AcademyGroup[];
+  venues?: AcademyVenue[];
   monitorsCount: number;
   onSaveTenant: (updates: Partial<Tenant>) => void;
   onOpenPublicWeb: () => void;
@@ -298,6 +328,7 @@ interface AcademyDirectorWebEditorPageProps {
 export const AcademyDirectorWebEditorPage: React.FC<AcademyDirectorWebEditorPageProps> = ({
   tenant,
   groups,
+  venues = ACADEMY_ELITE_VENUES,
   monitorsCount,
   onSaveTenant,
   onOpenPublicWeb,
@@ -543,29 +574,38 @@ export const AcademyDirectorWebEditorPage: React.FC<AcademyDirectorWebEditorPage
           </div>
         </div>
         <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-          {groups.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => onEditGroup(g.id)}
-              className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
-            >
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
-                  {g.name}
+          {groups.map((g) => {
+            const venue = resolveAcademyVenueForEntity(g, venues);
+            const courtStatus = resolveAcademyCourtStatus(g, venue);
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => onEditGroup(g.id)}
+                className="w-full px-5 py-3.5 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
+                    {g.name}
+                  </div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                    {g.levelRange} · {g.students.length}/{g.maxStudents} plazas
+                  </div>
+                  {venue && (
+                    <div className="text-xs text-[#475569] dark:text-slate-300 break-words">
+                      {venue.name} · {academyCourtStatusLabel(courtStatus)}
+                    </div>
+                  )}
                 </div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                  {g.levelRange} · {g.students.length}/{g.maxStudents} plazas
+                <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                  <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                    {g.monthlyFee} €/mes
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
                 </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                  {g.monthlyFee} €/mes
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#64748B]" />
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -824,48 +864,79 @@ export const AcademyDirectorFeesPage: React.FC<AcademyDirectorFeesPageProps> = (
    4. SEDES EXTERNAS (/director/sedes)
    ============================================================================ */
 
+const VENUE_TYPE_OPTIONS: Array<{
+  type: AcademyVenueType;
+  label: string;
+  desc: string;
+  defaultStatus: string;
+}> = [
+  {
+    type: 'setmio_club',
+    label: 'Club Setmio vinculado',
+    desc: 'Reserva directa y pista confirmada en el momento para todos sus bloques.',
+    defaultStatus: 'Pista confirmada',
+  },
+  {
+    type: 'external_manual',
+    label: 'Sede externa manual',
+    desc: 'La pista queda pendiente hasta confirmarla manualmente con la recepción del centro.',
+    defaultStatus: 'Pendiente de pista',
+  },
+  {
+    type: 'own_court',
+    label: 'Pista propia',
+    desc: 'Instalación gestionada directamente por la academia, sin intermediarios.',
+    defaultStatus: 'Pista confirmada',
+  },
+];
+
+const VENUE_PAYER_OPTIONS: Array<{ id: AcademyCourtFeePayer; label: string }> = [
+  { id: 'included', label: 'Incluida en la cuota' },
+  { id: 'academy', label: 'La paga la academia' },
+  { id: 'student', label: 'La paga el alumno' },
+];
+
+function venueTypeBadgeClass(type: AcademyVenueType): string {
+  if (type === 'setmio_club') {
+    return 'bg-[#ECFCCB] dark:bg-[#B7F229]/15 text-[#3F6212] dark:text-[#B7F229]';
+  }
+  if (type === 'own_court') {
+    return 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300';
+  }
+  return 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300';
+}
+
 interface AcademyDirectorVenuesPageProps {
   tenantName: string;
-  venues: AcademyExternalVenue[];
+  venues: AcademyVenue[];
   groups: AcademyGroup[];
-  onAddVenue: (venue: Omit<AcademyExternalVenue, 'id'>) => void;
-  onRemoveVenue: (venueId: string) => void;
+  onOpenVenue: (venueId: string) => void;
+  onCreateVenue: () => void;
 }
 
 export const AcademyDirectorVenuesPage: React.FC<AcademyDirectorVenuesPageProps> = ({
   tenantName,
   venues,
   groups,
-  onAddVenue,
-  onRemoveVenue,
+  onOpenVenue,
+  onCreateVenue,
 }) => {
-  const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [city, setCity] = useState('Narón');
-  const [courtsText, setCourtsText] = useState('');
-  const [phone, setPhone] = useState('');
+  const countsByType = useMemo(() => {
+    return {
+      setmio_club: venues.filter((v) => v.type === 'setmio_club').length,
+      external_manual: venues.filter((v) => v.type === 'external_manual').length,
+      own_court: venues.filter((v) => v.type === 'own_court').length,
+    };
+  }, [venues]);
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !address.trim()) return;
-    const courts = courtsText
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean);
-    onAddVenue({
-      name: name.trim(),
-      address: address.trim(),
-      city: city.trim() || 'Narón',
-      courts: courts.length > 0 ? courts : ['Pista principal'],
-      contactPhone: phone.trim(),
-    });
-    setName('');
-    setAddress('');
-    setCourtsText('');
-    setPhone('');
-    setShowForm(false);
-  };
+  const totalWeeklyCourtCost = useMemo(
+    () =>
+      venues.reduce(
+        (sum, v) => sum + computeAcademyVenueStats(v, groups, venues).weeklyCourtCost,
+        0
+      ),
+    [venues, groups]
+  );
 
   return (
     <section
@@ -873,159 +944,679 @@ export const AcademyDirectorVenuesPage: React.FC<AcademyDirectorVenuesPageProps>
       className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
     >
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 min-w-0">
           <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
-            {tenantName} · Instalaciones colaboradoras
+            {tenantName} · Instalaciones donde imparte clase la academia
           </p>
           <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-            Sedes externas
+            Sedes
           </h1>
         </div>
         <button
           type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className={`${ADMIN_BTN_PRIMARY} min-h-[42px] px-4 text-xs`}
+          onClick={onCreateVenue}
+          className={`${ADMIN_BTN_PRIMARY} min-h-[42px] px-4 text-xs whitespace-nowrap`}
         >
           <Plus className="w-4 h-4 shrink-0" />
-          <span>{showForm ? 'Cerrar formulario' : 'Añadir sede'}</span>
+          <span>Añadir sede</span>
         </button>
       </header>
 
-      {showForm && (
-        <form onSubmit={handleAdd} className={`${ADMIN_CARD_CLASS} p-5 space-y-3.5`}>
-          <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
-            Nueva sede externa
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1 block">
-              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-                Nombre del centro
-              </span>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ej. Polideportivo Municipal"
-                className={ADMIN_INPUT_CLASS}
-              />
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-                Ciudad
-              </span>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </label>
-            <label className="space-y-1 block sm:col-span-2">
-              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-                Dirección completa
-              </span>
-              <input
-                type="text"
-                required
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Rúa, número y código postal"
-                className={ADMIN_INPUT_CLASS}
-              />
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-                Pistas (separadas por coma)
-              </span>
-              <input
-                type="text"
-                value={courtsText}
-                onChange={(e) => setCourtsText(e.target.value)}
-                placeholder="Pista 5 Indoor, Pista 6 Exterior"
-                className={ADMIN_INPUT_CLASS}
-              />
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-                Teléfono de recepción
-              </span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className={ADMIN_INPUT_CLASS}
-              />
-            </label>
+      {/* Derived summary strip */}
+      <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white px-4 py-3.5 grid grid-cols-3 gap-2">
+        <div className="text-center min-w-0">
+          <div className="text-lg font-extrabold tabular-nums leading-none">{venues.length}</div>
+          <div className="text-[11px] font-medium text-slate-300 mt-1">Sedes</div>
+        </div>
+        <div className="text-center min-w-0 border-x border-white/12">
+          <div className="text-lg font-extrabold tabular-nums text-[#B7F229] leading-none">
+            {groups.length}
           </div>
-          <div className="flex justify-end">
-            <button type="submit" className={`${ADMIN_BTN_PRIMARY} min-h-[42px] px-5 text-xs`}>
-              Guardar sede
-            </button>
+          <div className="text-[11px] font-medium text-slate-300 mt-1">Grupos</div>
+        </div>
+        <div className="text-center min-w-0">
+          <div className="text-lg font-extrabold tabular-nums leading-none">
+            {formatCompactFee(totalWeeklyCourtCost)}
           </div>
-        </form>
-      )}
+          <div className="text-[11px] font-medium text-slate-300 mt-1">Pistas/sem</div>
+        </div>
+      </div>
+
+      {/* Type legend breakdown */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        <div className={`${ADMIN_CARD_CLASS} px-3.5 py-2.5 flex items-center justify-between gap-2`}>
+          <span className="font-semibold text-[#0B1A2D] dark:text-white leading-snug">
+            Club Setmio vinculado
+          </span>
+          <span className="font-extrabold tabular-nums text-[#3F6212] dark:text-[#B7F229]">
+            {countsByType.setmio_club}
+          </span>
+        </div>
+        <div className={`${ADMIN_CARD_CLASS} px-3.5 py-2.5 flex items-center justify-between gap-2`}>
+          <span className="font-semibold text-[#0B1A2D] dark:text-white leading-snug">
+            Sede externa manual
+          </span>
+          <span className="font-extrabold tabular-nums text-amber-700 dark:text-amber-300">
+            {countsByType.external_manual}
+          </span>
+        </div>
+        <div className={`${ADMIN_CARD_CLASS} px-3.5 py-2.5 flex items-center justify-between gap-2`}>
+          <span className="font-semibold text-[#0B1A2D] dark:text-white leading-snug">
+            Pista propia
+          </span>
+          <span className="font-extrabold tabular-nums text-sky-700 dark:text-sky-300">
+            {countsByType.own_court}
+          </span>
+        </div>
+      </div>
 
       <div className="space-y-3">
-        {venues.map((venue, idx) => {
-          const matchingGroups = groups.filter((g) =>
-            venue.courts.some((c) => g.courtName.toLowerCase().includes(c.toLowerCase().split(' ')[0]))
-          );
+        {venues.map((venue) => {
+          const stats = computeAcademyVenueStats(venue, groups, venues);
           return (
-            <article key={venue.id} className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+            <button
+              key={venue.id}
+              type="button"
+              onClick={() => onOpenVenue(venue.id)}
+              className={`w-full text-left ${ADMIN_CARD_CLASS} p-4 sm:p-5 space-y-3 hover:border-[#0B1A2D]/30 dark:hover:border-slate-500 transition cursor-pointer`}
+            >
               <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-extrabold text-[#0B1A2D] dark:text-white break-words">
-                      {venue.name}
-                    </h2>
-                    {idx === 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#ECFCCB] dark:bg-[#B7F229]/15 text-[#3F6212] dark:text-[#B7F229] text-[10.5px] font-bold">
-                        Principal
-                      </span>
-                    )}
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-normal leading-snug ${venueTypeBadgeClass(venue.type)}`}
+                    >
+                      {academyVenueTypeLabel(venue.type)}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                      {venue.type === 'external_manual'
+                        ? 'Requiere confirmación'
+                        : 'Confirmación automática'}
+                    </span>
                   </div>
+                  <h2 className="text-base font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                    {venue.name}
+                  </h2>
                   <div className="text-xs text-[#64748B] dark:text-slate-400 flex items-start gap-1.5 break-words">
                     <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>{venue.address}</span>
+                    <span className="break-words">{venue.address}</span>
                   </div>
-                  {venue.contactPhone && (
-                    <div className="text-xs text-[#64748B] dark:text-slate-400 flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 shrink-0" />
-                      <span>{venue.contactPhone}</span>
-                    </div>
-                  )}
                 </div>
-                {idx > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveVenue(venue.id)}
-                    aria-label="Eliminar sede"
-                    className="w-9 h-9 rounded-full bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
+                <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-1" />
               </div>
 
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {venue.courts.map((c) => (
-                  <span
-                    key={c}
-                    className="px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200"
-                  >
-                    {c}
-                  </span>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+                <div className="space-y-0.5">
+                  <div className="text-[#64748B] dark:text-slate-400">Coste de pista</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white break-words">
+                    {formatAcademyVenueCostSummary(venue)}
+                  </div>
+                </div>
+                <div className="space-y-0.5 sm:text-right">
+                  <div className="text-[#64748B] dark:text-slate-400">Grupos y pistas</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums break-words">
+                    {stats.groupsCount} grupo{stats.groupsCount === 1 ? '' : 's'} · {venue.courts.length} pista{venue.courts.length === 1 ? '' : 's'} · {stats.totalEnrolled}/{stats.totalCapacity} plazas
+                  </div>
+                </div>
               </div>
-              <div className="text-xs text-[#64748B] dark:text-slate-400 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                {matchingGroups.length} grupo{matchingGroups.length === 1 ? '' : 's'} operando en esta sede
-              </div>
-            </article>
+            </button>
           );
         })}
       </div>
     </section>
+  );
+};
+
+/* ============================================================================
+   4B. DETALLE DE SEDE (/director/sedes/:id)
+   ============================================================================ */
+
+interface AcademyVenueDetailPageProps {
+  venue: AcademyVenue;
+  allVenues: AcademyVenue[];
+  groups: AcademyGroup[];
+  recoveryNoticeHours: number;
+  onEdit: () => void;
+  onDelete: () => void;
+  onOpenGroup: (groupId: string) => void;
+  onBack: () => void;
+}
+
+export const AcademyVenueDetailPage: React.FC<AcademyVenueDetailPageProps> = ({
+  venue,
+  allVenues,
+  groups,
+  recoveryNoticeHours,
+  onEdit,
+  onDelete,
+  onOpenGroup,
+  onBack,
+}) => {
+  const linkedGroups = useMemo(
+    () => groups.filter((g) => resolveAcademyVenueForEntity(g, allVenues)?.id === venue.id),
+    [groups, allVenues, venue.id]
+  );
+  const stats = useMemo(
+    () => computeAcademyVenueStats(venue, groups, allVenues),
+    [venue, groups, allVenues]
+  );
+  const policy = useMemo(
+    () => formatAcademyDoubleCancellationPolicy(recoveryNoticeHours, venue),
+    [recoveryNoticeHours, venue]
+  );
+  const canDelete = linkedGroups.length === 0;
+
+  return (
+    <section
+      data-director-page="venue-detail"
+      className="max-w-3xl mx-auto space-y-5 pb-24 md:pb-8 animate-in fade-in duration-150 motion-reduce:animate-none"
+    >
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold leading-snug ${venueTypeBadgeClass(venue.type)}`}
+          >
+            {academyVenueTypeLabel(venue.type)}
+          </span>
+          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+            {venue.city}
+          </span>
+        </div>
+        <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
+          {venue.name}
+        </h1>
+        <div className="space-y-1 text-sm text-[#475569] dark:text-slate-300">
+          <div className="flex items-start gap-2">
+            <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+            <span className="break-words">{venue.address}</span>
+          </div>
+          {venue.contactPhone && (
+            <div className="flex items-center gap-2">
+              <Phone className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <span className="tabular-nums">{venue.contactPhone}</span>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onEdit}
+            className={`${ADMIN_BTN_PRIMARY} min-h-[42px] px-5 text-xs`}
+          >
+            <span>Editar sede</span>
+          </button>
+          <button
+            type="button"
+            disabled={!canDelete}
+            onClick={() => {
+              if (canDelete) onDelete();
+            }}
+            className={`min-h-[42px] px-4 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 ${
+              canDelete
+                ? 'border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 cursor-pointer'
+                : 'border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-[#94A3B8] cursor-not-allowed'
+            }`}
+          >
+            <Trash2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Eliminar sede</span>
+          </button>
+        </div>
+        {!canDelete && (
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
+            Para eliminar esta sede, reasigna primero sus {linkedGroups.length} grupo{linkedGroups.length === 1 ? '' : 's'} a otra instalación.
+          </p>
+        )}
+      </header>
+
+      {/* Navy derived KPI card */}
+      <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white space-y-4">
+        <div className="text-xs font-semibold text-slate-300 break-words">
+          Coste de pista: <span className="text-white font-bold">{formatAcademyVenueCostSummary(venue)}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-white/12 text-center">
+          <div>
+            <div className="text-xl font-extrabold tabular-nums">{stats.groupsCount}</div>
+            <div className="text-[11px] text-slate-300 mt-0.5">Grupos</div>
+          </div>
+          <div>
+            <div className="text-xl font-extrabold tabular-nums text-[#B7F229]">
+              {stats.totalEnrolled}/{stats.totalCapacity}
+            </div>
+            <div className="text-[11px] text-slate-300 mt-0.5">Plazas</div>
+          </div>
+          <div>
+            <div className="text-xl font-extrabold tabular-nums">
+              {stats.weeklySessions}
+            </div>
+            <div className="text-[11px] text-slate-300 mt-0.5">Sesiones/sem</div>
+          </div>
+          <div>
+            <div className="text-xl font-extrabold tabular-nums">
+              {formatCompactFee(stats.monthlyCourtCostApprox)}
+            </div>
+            <div className="text-[11px] text-slate-300 mt-0.5">Coste mes aprox.</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Courts list */}
+      <section className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Pistas disponibles ({venue.courts.length})
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {venue.courts.map((c) => (
+            <span
+              key={c}
+              className="px-3 py-1.5 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 break-words"
+            >
+              {c}
+            </span>
+          ))}
+        </div>
+        {venue.notes && (
+          <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+            {venue.notes}
+          </p>
+        )}
+      </section>
+
+      {/* Double cancellation policy */}
+      <section className={`${ADMIN_CARD_CLASS} p-5 space-y-2.5`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Política de cancelación (clase y pista)
+        </h2>
+        <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
+          <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+            {policy.classPolicy}
+          </div>
+          <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+            {policy.courtPolicy}
+          </div>
+        </div>
+      </section>
+
+      {/* Linked groups with recurring seasonal blocks */}
+      <section className="space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2 px-1">
+          <h2 className="text-[16px] font-bold text-[#0B1A2D] dark:text-white">
+            Bloques recurrentes por grupo ({linkedGroups.length})
+          </h2>
+        </div>
+        {linkedGroups.length === 0 ? (
+          <div className={`${ADMIN_CARD_CLASS} p-5 text-center text-xs text-[#64748B] dark:text-slate-400`}>
+            Ningún grupo asignado a esta sede todavía.
+          </div>
+        ) : (
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {linkedGroups.map((grp) => {
+              const status = resolveAcademyCourtStatus(grp, venue);
+              const cost = computeAcademyGroupCourtCost(grp, venue);
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => onOpenGroup(grp.id)}
+                  className="w-full px-4 py-4 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                          status === 'confirmed'
+                            ? 'bg-[#ECFCCB] dark:bg-[#B7F229]/15 text-[#3F6212] dark:text-[#B7F229]'
+                            : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                        }`}
+                      >
+                        {academyCourtStatusLabel(status)}
+                      </span>
+                      <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {grp.students.length}/{grp.maxStudents} plazas
+                      </span>
+                    </div>
+                    <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
+                      {grp.name}
+                    </div>
+                    <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums break-words">
+                      {formatAcademyDaysLabel(grp.days)} · {grp.schedule} · {grp.courtName}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                      Coste pista del grupo: {formatCompactFee(cost.weekly)}/sem · {academyCourtFeePayerLabel(venue.courtCostPayer)}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-1" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <div className="fixed bottom-0 inset-x-0 z-40 md:static bg-white/95 dark:bg-[#0E2239]/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] md:border-0 px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:p-0">
+        <div className="max-w-3xl mx-auto flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[46px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+          >
+            Volver a sedes
+          </button>
+          <button
+            type="button"
+            onClick={onEdit}
+            className={`${ADMIN_BTN_PRIMARY} flex-1 min-h-[46px]`}
+          >
+            Editar sede
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ============================================================================
+   4C. FORMULARIO MAESTRO DE SEDE (/director/sedes/nueva y /:id/editar)
+   ============================================================================ */
+
+interface AcademyVenueFormPageProps {
+  initialVenue?: AcademyVenue | null;
+  onSubmitVenue: (venue: AcademyVenue, isEdit: boolean) => void;
+  onCancel: () => void;
+}
+
+export const AcademyVenueFormPage: React.FC<AcademyVenueFormPageProps> = ({
+  initialVenue,
+  onSubmitVenue,
+  onCancel,
+}) => {
+  const isEdit = Boolean(initialVenue);
+  const [type, setType] = useState<AcademyVenueType>(initialVenue?.type || 'external_manual');
+  const [name, setName] = useState(initialVenue?.name || '');
+  const [city, setCity] = useState(initialVenue?.city || 'Narón');
+  const [address, setAddress] = useState(initialVenue?.address || '');
+  const [contactPhone, setContactPhone] = useState(initialVenue?.contactPhone || '');
+  const [courtsText, setCourtsText] = useState(initialVenue?.courts.join('\n') || '');
+  const [courtCost, setCourtCost] = useState(String(initialVenue?.courtCostPerSession ?? 14));
+  const [courtCostPayer, setCourtCostPayer] = useState<AcademyCourtFeePayer>(
+    initialVenue?.courtCostPayer || 'student'
+  );
+  const [cancelHours, setCancelHours] = useState(String(initialVenue?.courtCancellationHours ?? 24));
+  const [linkedClubSlug, setLinkedClubSlug] = useState(initialVenue?.linkedClubSlug || '');
+  const [notes, setNotes] = useState(initialVenue?.notes || '');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleTypeChange = (nextType: AcademyVenueType) => {
+    setType(nextType);
+    if (nextType === 'own_court' && Number(courtCost) > 0 && !isEdit) {
+      setCourtCost('0');
+      setCourtCostPayer('included');
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError('Introduce el nombre de la sede.');
+      return;
+    }
+    if (!address.trim()) {
+      setError('Introduce la dirección de la sede.');
+      return;
+    }
+    const courts = courtsText
+      .split(/[\n,]/)
+      .map((c) => c.trim())
+      .filter(Boolean);
+    if (courts.length === 0) {
+      setError('Añade al menos una pista para esta sede.');
+      return;
+    }
+    setError(null);
+    const saved: AcademyVenue = {
+      id: initialVenue?.id || `venue-${Date.now()}`,
+      name: name.trim(),
+      type,
+      address: address.trim(),
+      city: city.trim() || 'Narón',
+      courts,
+      contactPhone: contactPhone.trim(),
+      courtCostPerSession: Math.max(0, Number(courtCost) || 0),
+      courtCostPayer,
+      courtCancellationHours: Math.max(1, Number(cancelHours) || 24),
+      linkedClubSlug: type === 'setmio_club' ? linkedClubSlug.trim() || undefined : undefined,
+      notes: notes.trim() || undefined,
+    };
+    onSubmitVenue(saved, isEdit);
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="max-w-3xl mx-auto space-y-5 pb-24 md:pb-8 animate-in fade-in duration-150 motion-reduce:animate-none"
+    >
+      <header className="space-y-1">
+        <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
+          Sedes · Formulario maestro
+        </p>
+        <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+          {isEdit ? 'Editar sede' : 'Nueva sede'}
+        </h1>
+      </header>
+
+      {error && (
+        <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Wrapped radio cards selector for venue type (never truncates on mobile) */}
+      <section className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Tipo de sede
+        </h2>
+        <div className="grid grid-cols-1 gap-2.5">
+          {VENUE_TYPE_OPTIONS.map((opt) => {
+            const active = type === opt.type;
+            return (
+              <button
+                key={opt.type}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleTypeChange(opt.type)}
+                className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer space-y-1 ${
+                  active
+                    ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-[#F5F7F8] dark:bg-[#132A45]'
+                    : 'border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                    {opt.label}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${venueTypeBadgeClass(opt.type)}`}
+                  >
+                    {opt.defaultStatus}
+                  </span>
+                </div>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed break-words">
+                  {opt.desc}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={`${ADMIN_CARD_CLASS} p-5 space-y-4`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Datos y pistas
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <label className="space-y-1.5 block sm:col-span-2">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Nombre de la sede *
+            </span>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Club Externo Cristal Norte"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </label>
+          <label className="space-y-1.5 block sm:col-span-2">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Dirección *
+            </span>
+            <input
+              type="text"
+              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Calle, número y localidad"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </label>
+          <label className="space-y-1.5 block">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Ciudad
+            </span>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </label>
+          <label className="space-y-1.5 block">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Teléfono de contacto
+            </span>
+            <input
+              type="tel"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </label>
+          {type === 'setmio_club' && (
+            <label className="space-y-1.5 block sm:col-span-2">
+              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+                Identificador del club Setmio vinculado (opcional)
+              </span>
+              <input
+                type="text"
+                value={linkedClubSlug}
+                onChange={(e) => setLinkedClubSlug(e.target.value)}
+                placeholder="Ej. padel-naron"
+                className={ADMIN_INPUT_CLASS}
+              />
+            </label>
+          )}
+          <label className="space-y-1.5 block sm:col-span-2">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Pistas de esta sede (una por línea o separadas por coma) *
+            </span>
+            <textarea
+              rows={3}
+              value={courtsText}
+              onChange={(e) => setCourtsText(e.target.value)}
+              placeholder={'Pista 1 — Indoor\nPista 2 — Central'}
+              className={`${ADMIN_INPUT_CLASS} resize-y min-h-[84px]`}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className={`${ADMIN_CARD_CLASS} p-5 space-y-4`}>
+        <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+          Coste de pista y cancelación
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <label className="space-y-1.5 block">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Coste de pista por sesión (€)
+            </span>
+            <input
+              type="number"
+              min={0}
+              step="0.5"
+              value={courtCost}
+              onChange={(e) => setCourtCost(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </label>
+          <label className="space-y-1.5 block">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+              Plazo cancelación de pista (horas)
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={168}
+              value={cancelHours}
+              onChange={(e) => setCancelHours(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </label>
+        </div>
+        <div className="space-y-1.5">
+          <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 block">
+            Quién paga la pista
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {VENUE_PAYER_OPTIONS.map((opt) => {
+              const active = courtCostPayer === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCourtCostPayer(opt.id)}
+                  className={`min-h-[40px] px-4 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    active
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#475569] dark:text-slate-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <label className="space-y-1.5 block">
+          <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+            Notas operativas (opcional)
+          </span>
+          <textarea
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className={`${ADMIN_INPUT_CLASS} resize-y min-h-[72px]`}
+          />
+        </label>
+      </section>
+
+      <div className="fixed bottom-0 inset-x-0 z-40 md:static bg-white/95 dark:bg-[#0E2239]/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] md:border-0 px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:p-0">
+        <div className="max-w-3xl mx-auto flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-[46px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button type="submit" className={`${ADMIN_BTN_PRIMARY} flex-1 min-h-[46px]`}>
+            <Save className="w-4 h-4 shrink-0" />
+            <span>{isEdit ? 'Guardar cambios' : 'Crear sede'}</span>
+          </button>
+        </div>
+      </div>
+    </form>
   );
 };
 
@@ -1596,6 +2187,7 @@ interface AcademyGroupFormPageProps {
   allGroups: AcademyGroup[];
   allStudents: ClubCoachStudent[];
   availableCourts?: string[];
+  venues?: AcademyVenue[];
   onSubmitGroup: (group: AcademyGroup, isEdit: boolean) => void;
   onBack: () => void;
 }
@@ -1605,6 +2197,7 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
   allGroups,
   allStudents,
   availableCourts = ACADEMY_ELITE_COURTS,
+  venues = ACADEMY_ELITE_VENUES,
   onSubmitGroup,
   onBack,
 }) => {
@@ -1615,7 +2208,15 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
   };
   const initTimes = parseInitTimes(initialGroup?.schedule);
   const [initialDefaults] = useState(() =>
-    initialGroup ? null : findConflictFreeGroupDefaults(allGroups, availableCourts)
+    initialGroup ? null : findConflictFreeGroupDefaults(allGroups, availableCourts, venues)
+  );
+  const initialVenue = useMemo(
+    () =>
+      initialGroup
+        ? resolveAcademyVenueForEntity(initialGroup, venues)
+        : venues.find((v) => v.id === initialDefaults?.venueId) || venues[0] || null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
   );
 
   const [name, setName] = useState(initialGroup?.name || '');
@@ -1639,8 +2240,17 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
   const [endTime, setEndTime] = useState(
     initialGroup ? initTimes.end : initialDefaults?.endTime || '17:15'
   );
+  const [venueId, setVenueId] = useState(initialVenue?.id || venues[0]?.id || '');
+  const selectedVenue = useMemo(
+    () => venues.find((v) => v.id === venueId) || venues[0] || null,
+    [venues, venueId]
+  );
+  const venueCourts = useMemo(() => {
+    if (selectedVenue && selectedVenue.courts.length > 0) return selectedVenue.courts;
+    return availableCourts;
+  }, [selectedVenue, availableCourts]);
   const [courtName, setCourtName] = useState(
-    initialGroup?.courtName || initialDefaults?.courtName || availableCourts[0]
+    initialGroup?.courtName || initialDefaults?.courtName || venueCourts[0] || availableCourts[0]
   );
   const [maxStudents, setMaxStudents] = useState(String(initialGroup?.maxStudents ?? 4));
   const [monthlyFee, setMonthlyFee] = useState(String(initialGroup?.monthlyFee ?? 70));
@@ -1648,6 +2258,16 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
   const [nextTopic, setNextTopic] = useState(initialGroup?.nextTopic || '');
   const [assignedNames, setAssignedNames] = useState<string[]>(initialGroup?.students || []);
   const [error, setError] = useState<string | null>(null);
+
+  const computedCourtStatus = useMemo(
+    () =>
+      selectedVenue
+        ? initialGroup && initialGroup.venueId === selectedVenue.id
+          ? resolveAcademyCourtStatus(initialGroup, selectedVenue)
+          : defaultCourtStatusForVenueType(selectedVenue.type)
+        : 'confirmed',
+    [selectedVenue, initialGroup]
+  );
 
   const scheduleStr = `${startTime} - ${endTime}`;
   const durationMinutes = useMemo(() => {
@@ -1661,16 +2281,24 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
     () =>
       checkMonitorScheduleOverlap(
         allGroups,
-        { coachId, courtName, days, schedule: scheduleStr, durationMinutes },
-        initialGroup?.id || null
+        { coachId, venueId: selectedVenue?.id, courtName, days, schedule: scheduleStr, durationMinutes },
+        initialGroup?.id || null,
+        venues
       ),
-    [allGroups, coachId, courtName, days, scheduleStr, durationMinutes, initialGroup?.id]
+    [allGroups, coachId, selectedVenue?.id, courtName, days, scheduleStr, durationMinutes, initialGroup?.id, venues]
   );
 
   const levelIssues = useMemo(
     () => checkStudentsLevelCompatibility(allStudents, assignedNames, levelRange),
     [allStudents, assignedNames, levelRange]
   );
+
+  const handleSelectVenue = (nextVenue: AcademyVenue) => {
+    setVenueId(nextVenue.id);
+    if (!nextVenue.courts.includes(courtName)) {
+      setCourtName(nextVenue.courts[0] || availableCourts[0]);
+    }
+  };
 
   const toggleDay = (day: string) => {
     setDays((prev) =>
@@ -1702,7 +2330,7 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
       setError(
         overlapConflict.conflictType === 'monitor'
           ? `${overlapConflict.coachName} ya tiene el grupo «${overlapConflict.groupName}» (${overlapConflict.sharedDays.join(', ')} · ${overlapConflict.existingSchedule}). Cambia el horario o el monitor.`
-          : `La pista «${overlapConflict.courtName}» ya está ocupada por «${overlapConflict.groupName}» (${overlapConflict.sharedDays.join(', ')} · ${overlapConflict.existingSchedule}). Cambia el horario o la pista.`
+          : `La pista «${overlapConflict.courtName}»${overlapConflict.venueName ? ` en ${overlapConflict.venueName}` : ''} ya está ocupada por «${overlapConflict.groupName}» (${overlapConflict.sharedDays.join(', ')} · ${overlapConflict.existingSchedule}). Cambia el horario, la sede o la pista.`
       );
       return;
     }
@@ -1737,6 +2365,8 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
       hoursLabel: formatAcademyHoursLabel(scheduleStr),
       durationLabel: `${durationMinutes} min`,
       courtName,
+      venueId: selectedVenue?.id,
+      courtStatus: computedCourtStatus,
       maxStudents: maxCap,
       students: assignedNames,
       currentStudents: assignedNames.length,
@@ -1916,23 +2546,100 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
             />
           </label>
 
-          <label className="space-y-1.5 block sm:col-span-2">
-            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-              Pista asignada
+          <div className="sm:col-span-2 space-y-2">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 block">
+              Sede donde se juega este grupo
             </span>
-            <select
-              value={courtName}
-              onChange={(e) => setCourtName(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            >
-              {availableCourts.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div className="grid grid-cols-1 gap-2">
+              {venues.map((v) => {
+                const active = selectedVenue?.id === v.id;
+                const status =
+                  initialGroup && initialGroup.venueId === v.id
+                    ? resolveAcademyCourtStatus(initialGroup, v)
+                    : defaultCourtStatusForVenueType(v.type);
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleSelectVenue(v)}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer space-y-1 ${
+                      active
+                        ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-[#F5F7F8] dark:bg-[#132A45]'
+                        : 'border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                        {v.name}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold whitespace-normal leading-snug ${venueTypeBadgeClass(v.type)}`}
+                      >
+                        {academyVenueTypeLabel(v.type)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                      {academyCourtStatusLabel(status)} · {formatAcademyVenueCostSummary(v)}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-2 space-y-2">
+            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 block">
+              Pista asignada en {selectedVenue?.name || 'la sede'}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {venueCourts.map((c) => {
+                const active = courtName === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCourtName(c)}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold border transition text-left whitespace-normal leading-snug cursor-pointer ${
+                      active
+                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#475569] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
+
+        {/* Seasonal recurring block summary */}
+        {selectedVenue && (
+          <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#0B1A2D] dark:text-white">
+                Bloque recurrente de temporada
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                  computedCourtStatus === 'confirmed'
+                    ? 'bg-[#ECFCCB] dark:bg-[#B7F229]/15 text-[#3F6212] dark:text-[#B7F229]'
+                    : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {academyCourtStatusLabel(computedCourtStatus)}
+              </span>
+            </div>
+            <div className="text-[#475569] dark:text-slate-300 break-words">
+              {selectedVenue.name} · {courtName} · {days.length > 0 ? formatAcademyDaysLabel(days) : 'Sin días'} · {scheduleStr}
+            </div>
+            <div className="text-[#64748B] dark:text-slate-400 break-words">
+              Coste derivado: {formatCompactFee(computeAcademyGroupCourtCost({ days, venueId: selectedVenue.id, courtName }, selectedVenue).weekly)}/semana · {academyCourtFeePayerLabel(selectedVenue.courtCostPayer)}
+            </div>
+          </div>
+        )}
 
         {overlapConflict ? (
           <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
@@ -1944,7 +2651,7 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
                 </>
               ) : (
                 <>
-                  Solape detectado: la pista <strong>{overlapConflict.courtName}</strong> ya está ocupada por «{overlapConflict.groupName}» ({overlapConflict.sharedDays.join(', ')} · {overlapConflict.existingSchedule}).
+                  Solape detectado: la pista <strong>{overlapConflict.courtName}</strong>{overlapConflict.venueName ? ` (${overlapConflict.venueName})` : ''} ya está ocupada por «{overlapConflict.groupName}» ({overlapConflict.sharedDays.join(', ')} · {overlapConflict.existingSchedule}).
                 </>
               )}
             </span>
@@ -1952,7 +2659,7 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
         ) : (
           <div className="p-3 rounded-2xl bg-[#ECFCCB]/70 dark:bg-[#B7F229]/10 text-xs font-semibold text-[#3F6212] dark:text-[#B7F229] flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
-            <span>Sin solapes de horario para el monitor ni la pista seleccionados.</span>
+            <span>Sin solapes de horario para el monitor, sede ni pista seleccionados.</span>
           </div>
         )}
       </section>

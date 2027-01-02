@@ -3,17 +3,26 @@ import { useApp } from '../../context/AppContext';
 import academyHeroImg from '../../assets/images/academy_group_lesson_1796926783605.jpg';
 import academyIndoorImg from '../../assets/images/padel_indoor_green_1797854926670.jpg';
 import { RolePublicShell, RoleHeroMedia } from './RolePublicShell';
-import { Check, MessageCircle, Send } from 'lucide-react';
+import { Check, MapPin, MessageCircle, Send } from 'lucide-react';
 import {
   ACADEMY_ELITE_MONITORS,
+  ACADEMY_ELITE_VENUES,
   ACADEMY_STATE_EVENT,
   ACADEMY_STORAGE_KEY,
+  academyPublicCourtStatusLabel,
+  academyVenueTypeLabel,
   buildAcademyMonitorNameById,
   buildAcademyPrograms,
   computeAcademyMetrics,
+  formatAcademyDoubleCancellationPolicy,
+  formatAcademyVenueCostSummary,
   loadPersistedAcademyState,
+  resolveAcademyCourtStatus,
+  resolveAcademyRecoveryNoticeHours,
+  resolveAcademyVenueForEntity,
   type AcademyGroupCategory,
 } from '../../data/academyEliteData';
+import { ACADEMY_DIRECTOR_EXTRAS_EVENT } from '../coach/academyDirectorModel';
 
 type GroupCategory = 'all' | AcademyGroupCategory;
 
@@ -32,6 +41,9 @@ function formatMonitorCountPhrase(count: number): string {
 export const AcademyPublicLanding: React.FC = () => {
   const { currentTenant, triggerDemoToast } = useApp();
   const [academyState, setAcademyState] = useState(() => loadPersistedAcademyState());
+  const [recoveryNoticeHours, setRecoveryNoticeHours] = useState(() =>
+    resolveAcademyRecoveryNoticeHours()
+  );
   const [groupFilter, setGroupFilter] = useState<GroupCategory>('all');
   const [selectedGroupLabel, setSelectedGroupLabel] = useState<string>('Prueba de nivel gratuita');
   const [studentName, setStudentName] = useState('');
@@ -43,34 +55,79 @@ export const AcademyPublicLanding: React.FC = () => {
   const [secondaryImgFailed, setSecondaryImgFailed] = useState(false);
 
   useEffect(() => {
-    const sync = () => setAcademyState(loadPersistedAcademyState());
+    const sync = () => {
+      setAcademyState(loadPersistedAcademyState());
+      setRecoveryNoticeHours(resolveAcademyRecoveryNoticeHours());
+    };
     const handleStorage = (e: StorageEvent) => {
       if (!e.key || e.key === ACADEMY_STORAGE_KEY) sync();
     };
     window.addEventListener(ACADEMY_STATE_EVENT, sync);
+    window.addEventListener(ACADEMY_DIRECTOR_EXTRAS_EVENT, sync);
     window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener(ACADEMY_STATE_EVENT, sync);
+      window.removeEventListener(ACADEMY_DIRECTOR_EXTRAS_EVENT, sync);
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
+  const academyVenues = useMemo(
+    () => (academyState.venues?.length ? academyState.venues : ACADEMY_ELITE_VENUES),
+    [academyState.venues]
+  );
+
   const academyGroups = useMemo(
     () =>
-      academyState.groups.map((g) => ({
-        id: g.id,
-        name: g.name,
-        category: g.category,
-        categoryLabel: g.categoryLabel,
-        coachName: buildAcademyMonitorNameById(g.coachId, ACADEMY_ELITE_MONITORS),
-        days: g.daysLabel,
-        hours: g.hoursLabel,
-        levelRange: g.levelRange,
-        enrolled: g.students.length,
-        capacity: g.maxStudents,
-        monthlyFee: g.monthlyFee,
-      })),
-    [academyState.groups]
+      academyState.groups.map((g) => {
+        const venue = resolveAcademyVenueForEntity(g, academyVenues) || null;
+        const courtStatus = resolveAcademyCourtStatus(g, venue);
+        const policy = formatAcademyDoubleCancellationPolicy(
+          recoveryNoticeHours,
+          venue || ACADEMY_ELITE_VENUES[0]
+        );
+        return {
+          id: g.id,
+          name: g.name,
+          category: g.category,
+          categoryLabel: g.categoryLabel,
+          coachName: buildAcademyMonitorNameById(g.coachId, ACADEMY_ELITE_MONITORS),
+          days: g.daysLabel,
+          hours: g.hoursLabel,
+          courtName: g.courtName,
+          venue,
+          venueName: venue?.name || 'Sede de la academia',
+          venueTypeLabel: venue ? academyVenueTypeLabel(venue.type) : 'Pista propia',
+          venueAddress: venue
+            ? `${venue.address}${venue.city ? `, ${venue.city}` : ''}`
+            : currentTenant.address,
+          courtStatus,
+          courtStatusLabel: academyPublicCourtStatusLabel(courtStatus),
+          costSummary: venue ? formatAcademyVenueCostSummary(venue) : 'Incluida en la cuota',
+          cancellationPolicy: policy,
+          levelRange: g.levelRange,
+          enrolled: g.students.length,
+          capacity: g.maxStudents,
+          monthlyFee: g.monthlyFee,
+        };
+      }),
+    [academyState.groups, academyVenues, recoveryNoticeHours, currentTenant.address]
+  );
+
+  const selectedGroup = useMemo(
+    () => academyGroups.find((g) => g.name === selectedGroupLabel) || null,
+    [academyGroups, selectedGroupLabel]
+  );
+  const selectedGroupIsFull = selectedGroup
+    ? selectedGroup.enrolled >= selectedGroup.capacity
+    : false;
+  const generalPolicy = useMemo(
+    () =>
+      formatAcademyDoubleCancellationPolicy(
+        recoveryNoticeHours,
+        academyVenues[0] || ACADEMY_ELITE_VENUES[0]
+      ),
+    [academyVenues, recoveryNoticeHours]
   );
 
   const academyPrograms = useMemo(
@@ -101,6 +158,14 @@ export const AcademyPublicLanding: React.FC = () => {
     e.preventDefault();
     if (!studentName.trim() || !studentPhone.trim()) return;
     setSubmitted(true);
+    if (selectedGroup && selectedGroupIsFull) {
+      triggerDemoToast(
+        'Añadido a lista de espera',
+        `Hemos registrado tu solicitud de lista de espera para "${selectedGroup.name}" (${selectedGroup.venueName}). Te avisaremos si queda una plaza libre.`,
+        'info'
+      );
+      return;
+    }
     triggerDemoToast(
       'Solicitud registrada',
       `Hemos recibido tu consulta para "${selectedGroupLabel}". El equipo técnico de ${currentTenant.shortName} contactará contigo.`,
@@ -326,7 +391,7 @@ export const AcademyPublicLanding: React.FC = () => {
                   key={group.id}
                   className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       <span>{group.categoryLabel}</span>
                       <span aria-hidden="true"> · </span>
@@ -334,11 +399,35 @@ export const AcademyPublicLanding: React.FC = () => {
                       <span aria-hidden="true"> · </span>
                       <span>Monitor: {group.coachName}</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                    <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                       {group.name}
                     </h3>
                     <div className="text-sm text-slate-600 dark:text-slate-300 tabular-nums">
                       {group.days} · {group.hours}
+                    </div>
+                    <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300 pt-0.5">
+                      <span className="inline-flex items-start gap-1.5 break-words leading-snug">
+                        <MapPin className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0 mt-0.5" />
+                        <span className="break-words">
+                          <strong className="text-[#0B1A2D] dark:text-white">{group.venueName}</strong>
+                          {' · '}
+                          {group.venueTypeLabel}
+                          {' · '}
+                          {group.courtName}
+                        </span>
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          group.courtStatus === 'confirmed'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                            : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                        }`}
+                      >
+                        {group.courtStatusLabel}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 break-words leading-snug">
+                      {group.venueAddress} · Pista: {group.costSummary}
                     </div>
                   </div>
 
@@ -457,12 +546,29 @@ export const AcademyPublicLanding: React.FC = () => {
               {submitted ? (
                 <div className="rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#0E2239] p-6 sm:p-8 space-y-4">
                   <div className="text-lg font-bold text-[#0B1A2D] dark:text-white">
-                    Solicitud recibida correctamente
+                    {selectedGroup && selectedGroupIsFull
+                      ? 'Anotado en lista de espera'
+                      : 'Solicitud recibida correctamente'}
                   </div>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Hemos anotado la solicitud de <strong>{studentName}</strong> para{' '}
-                    <strong>{selectedGroupLabel}</strong>. Te llamaremos al{' '}
-                    <span className="tabular-nums font-medium">{studentPhone}</span> para confirmar horario de prueba.
+                    {selectedGroup && selectedGroupIsFull ? (
+                      <>
+                        El grupo <strong>{selectedGroup.name}</strong> ({selectedGroup.venueName}) está completo ({selectedGroup.enrolled}/{selectedGroup.capacity}). Hemos guardado a <strong>{studentName}</strong> en la lista de espera y te avisaremos al{' '}
+                        <span className="tabular-nums font-medium">{studentPhone}</span> si se libera una plaza.
+                      </>
+                    ) : (
+                      <>
+                        Hemos anotado la solicitud de <strong>{studentName}</strong> para{' '}
+                        <strong>{selectedGroupLabel}</strong>
+                        {selectedGroup ? (
+                          <>
+                            {' '}en <strong>{selectedGroup.venueName}</strong> ({selectedGroup.courtName} · {selectedGroup.courtStatusLabel})
+                          </>
+                        ) : null}
+                        . Te llamaremos al{' '}
+                        <span className="tabular-nums font-medium">{studentPhone}</span> para confirmar horario de prueba.
+                      </>
+                    )}
                   </p>
                   <button
                     type="button"
@@ -483,23 +589,94 @@ export const AcademyPublicLanding: React.FC = () => {
                   onSubmit={handleSubmit}
                   className="rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#0E2239] p-6 sm:p-8 space-y-4"
                 >
-                  <div className="space-y-1">
-                    <label htmlFor="acad-group" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Programa o grupo de interés
-                    </label>
-                    <select
-                      id="acad-group"
-                      value={selectedGroupLabel}
-                      onChange={(e) => setSelectedGroupLabel(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)]"
-                    >
-                      <option value="Prueba de nivel gratuita">Prueba de nivel gratuita</option>
-                      {academyGroups.map((g) => (
-                        <option key={g.id} value={g.name}>
-                          {g.name} ({g.days})
-                        </option>
-                      ))}
-                    </select>
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Programa o grupo de interés (sede, horario y estado de pista)
+                    </span>
+                    <div role="radiogroup" aria-label="Programa o grupo de interés" className="grid grid-cols-1 gap-2">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={selectedGroupLabel === 'Prueba de nivel gratuita'}
+                        onClick={() => setSelectedGroupLabel('Prueba de nivel gratuita')}
+                        className={`w-full p-3.5 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-3 ${
+                          selectedGroupLabel === 'Prueba de nivel gratuita'
+                            ? 'bg-white dark:bg-[#132A45] border-[var(--club-primary)] dark:border-[var(--club-accent)] ring-1 ring-[var(--club-primary)]/20 dark:ring-[var(--club-accent)]/30'
+                            : 'bg-white/70 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
+                            Prueba de nivel gratuita
+                          </div>
+                          <div className="text-xs text-slate-600 dark:text-slate-300 break-words leading-snug">
+                            Sesión orientativa de 20 min para asignarte grupo y sede adecuados.
+                          </div>
+                        </div>
+                        {selectedGroupLabel === 'Prueba de nivel gratuita' && (
+                          <Check className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0 mt-0.5" />
+                        )}
+                      </button>
+
+                      {academyGroups.map((g) => {
+                        const isSelected = selectedGroupLabel === g.name;
+                        const free = Math.max(0, g.capacity - g.enrolled);
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => setSelectedGroupLabel(g.name)}
+                            className={`w-full p-3.5 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-3 ${
+                              isSelected
+                                ? 'bg-white dark:bg-[#132A45] border-[var(--club-primary)] dark:border-[var(--club-accent)] ring-1 ring-[var(--club-primary)]/20 dark:ring-[var(--club-accent)]/30'
+                                : 'bg-white/70 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                                <span className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
+                                  {g.name}
+                                </span>
+                                <span className="text-xs font-extrabold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+                                  {g.monthlyFee} €/mes
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-600 dark:text-slate-300 break-words leading-snug">
+                                {g.venueName} ({g.venueTypeLabel}) · {g.courtName}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px]">
+                                <span className="text-slate-600 dark:text-slate-300 tabular-nums">
+                                  {g.days} · {g.hours}
+                                </span>
+                                <span
+                                  className={`font-bold ${
+                                    g.courtStatus === 'confirmed'
+                                      ? 'text-emerald-700 dark:text-emerald-300'
+                                      : 'text-amber-800 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {g.courtStatusLabel}
+                                </span>
+                                <span
+                                  className={`font-semibold tabular-nums ${
+                                    free > 0
+                                      ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                  }`}
+                                >
+                                  {free > 0 ? `${free} ${free === 1 ? 'plaza libre' : 'plazas libres'}` : `Completo (${g.enrolled}/${g.capacity})`}
+                                </span>
+                              </div>
+                            </div>
+                            {isSelected && (
+                              <Check className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0 mt-0.5" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -578,12 +755,84 @@ export const AcademyPublicLanding: React.FC = () => {
                     />
                   </div>
 
+                  {/* Resumen previo a la inscripción y doble política de cancelación */}
+                  <div className="rounded-xl bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Resumen antes de enviar
+                      </div>
+                      {selectedGroup && (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            selectedGroup.courtStatus === 'confirmed'
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                          }`}
+                        >
+                          {selectedGroup.courtStatusLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    {selectedGroup ? (
+                      <div className="space-y-1 text-xs text-slate-700 dark:text-slate-200 leading-snug">
+                        <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
+                          {selectedGroup.name} · {selectedGroup.monthlyFee} €/mes
+                        </div>
+                        <div className="break-words">
+                          <strong>Sede:</strong> {selectedGroup.venueName} ({selectedGroup.venueTypeLabel}) · {selectedGroup.courtName}
+                        </div>
+                        <div className="break-words text-slate-600 dark:text-slate-300">
+                          {selectedGroup.venueAddress}
+                        </div>
+                        <div className="tabular-nums">
+                          <strong>Horario:</strong> {selectedGroup.days} · {selectedGroup.hours} · <strong>Plazas:</strong>{' '}
+                          {selectedGroupIsFull
+                            ? `Completo (${selectedGroup.enrolled}/${selectedGroup.capacity}) — inscripción en lista de espera`
+                            : `${selectedGroup.capacity - selectedGroup.enrolled} libre(s) (${selectedGroup.enrolled}/${selectedGroup.capacity})`}
+                        </div>
+                        <div className="break-words">
+                          <strong>Coste de pista:</strong> {selectedGroup.costSummary}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-1 text-xs text-slate-700 dark:text-slate-200 leading-snug">
+                        <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">
+                          Prueba de nivel gratuita
+                        </div>
+                        <div className="break-words text-slate-600 dark:text-slate-300">
+                          Sedes activas de la academia: {academyVenues.map((v) => `${v.name} (${academyVenueTypeLabel(v.type)})`).join(' · ')}.
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1 text-[11.5px] text-slate-600 dark:text-slate-300 leading-snug">
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">
+                        Doble política de cancelación
+                      </div>
+                      <p className="break-words">
+                        {(selectedGroup?.cancellationPolicy || generalPolicy).classPolicy}
+                      </p>
+                      <p className="break-words">
+                        {(selectedGroup?.cancellationPolicy || generalPolicy).courtPolicy}
+                      </p>
+                    </div>
+                  </div>
+
                   <button
                     type="submit"
-                    className="w-full sm:w-auto min-h-[46px] px-7 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className={`w-full sm:w-auto min-h-[46px] px-7 py-3 rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+                      selectedGroupIsFull
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-white border border-slate-300 dark:border-[#1A314D] hover:opacity-90'
+                        : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                    }`}
                   >
                     <Send className="w-4 h-4 shrink-0" />
-                    <span>Enviar solicitud de inscripción</span>
+                    <span>
+                      {selectedGroupIsFull
+                        ? 'Unirme a lista de espera'
+                        : 'Enviar solicitud de inscripción'}
+                    </span>
                   </button>
                 </form>
               )}

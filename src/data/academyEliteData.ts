@@ -19,6 +19,82 @@ import type { SchoolGroupItem, SchoolSessionItem } from '../components/player/Wh
 
 export type AcademyGroupCategory = 'menores' | 'adultos' | 'competicion';
 
+export type AcademyVenueType = 'setmio_club' | 'external_manual' | 'own_court';
+export type AcademyCourtFeePayer = 'student' | 'academy' | 'included';
+export type AcademyCourtStatus = 'confirmed' | 'pending_court';
+
+export interface AcademyVenue {
+  id: string;
+  name: string;
+  type: AcademyVenueType;
+  address: string;
+  city: string;
+  courts: string[];
+  contactPhone: string;
+  courtCostPerSession: number;
+  courtCostPayer: AcademyCourtFeePayer;
+  courtCancellationHours: number;
+  linkedClubSlug?: string;
+  notes?: string;
+}
+
+export function academyVenueTypeLabel(type: AcademyVenueType): string {
+  switch (type) {
+    case 'setmio_club':
+      return 'Club Setmio vinculado';
+    case 'external_manual':
+      return 'Sede externa manual';
+    case 'own_court':
+      return 'Pista propia';
+  }
+}
+
+export function academyCourtFeePayerLabel(payer: AcademyCourtFeePayer): string {
+  switch (payer) {
+    case 'student':
+      return 'La paga el alumno';
+    case 'academy':
+      return 'La paga la academia';
+    case 'included':
+      return 'Incluida en la cuota';
+  }
+}
+
+export function academyCourtStatusLabel(status: AcademyCourtStatus): string {
+  return status === 'confirmed' ? 'Pista confirmada' : 'Pendiente de pista';
+}
+
+export function academyPublicCourtStatusLabel(status: AcademyCourtStatus): string {
+  return status === 'confirmed' ? 'Pista confirmada' : 'Pendiente de pista en la sede';
+}
+
+export function defaultCourtStatusForVenueType(type: AcademyVenueType): AcademyCourtStatus {
+  return type === 'external_manual' ? 'pending_court' : 'confirmed';
+}
+
+export function formatAcademyVenueCostSummary(venue: Pick<AcademyVenue, 'courtCostPerSession' | 'courtCostPayer'>): string {
+  if (venue.courtCostPerSession <= 0) {
+    return venue.courtCostPayer === 'included' ? 'Incluida en la cuota (0 €/sesión)' : 'Sin coste adicional';
+  }
+  const formatted = `${venue.courtCostPerSession.toFixed(venue.courtCostPerSession % 1 === 0 ? 0 : 2).replace('.', ',')} €/sesión`;
+  return `${formatted} · ${academyCourtFeePayerLabel(venue.courtCostPayer)}`;
+}
+
+export function formatAcademyDoubleCancellationPolicy(
+  recoveryNoticeHours: number,
+  venue: Pick<AcademyVenue, 'type' | 'courtCancellationHours' | 'name'>
+): { classPolicy: string; courtPolicy: string } {
+  const classPolicy = `Clase: avisa con al menos ${recoveryNoticeHours} h de antelación para justificar la ausencia y poder recuperarla en un grupo compatible con tu nivel.`;
+  const courtHours = venue.courtCancellationHours || 24;
+  const courtPolicy =
+    venue.type === 'setmio_club'
+      ? `Pista (${venue.name}): club Setmio vinculado con reserva directa; cancelación o cambio de pista hasta ${courtHours} h antes.`
+      : venue.type === 'own_court'
+        ? `Pista (${venue.name}): pista propia de la academia; reprogramación o cancelación hasta ${courtHours} h antes.`
+        : `Pista (${venue.name}): sede externa manual sujeta a confirmación del centro; cambios o bajas de pista según su plazo de ${courtHours} h.`;
+  return { classPolicy, courtPolicy };
+}
+
 export interface AcademyMonitor extends CoachMonitor {
   initials: string;
   certification: string;
@@ -49,6 +125,7 @@ export interface AcademyProgramItem {
 export interface PersistedAcademyState {
   scope: CoachScope;
   selectedMonitorId: string;
+  venues: AcademyVenue[];
   sessions: ClubCoachSession[];
   groups: AcademyGroup[];
   students: ClubCoachStudent[];
@@ -70,6 +147,175 @@ export const ACADEMY_ELITE_COURTS: string[] = [
   'Pista 3 — Cristal Norte',
   'Pista 4 — Polivalente Sur',
 ];
+
+export const ACADEMY_ELITE_VENUES: AcademyVenue[] = [
+  {
+    id: 'venue-ctd-naron',
+    name: 'Centro de Tecnificación Deportiva',
+    type: 'setmio_club',
+    address: 'Rúa do Pádel 10, Narón',
+    city: 'Narón',
+    courts: [ACADEMY_ELITE_COURTS[0], ACADEMY_ELITE_COURTS[1]],
+    contactPhone: '+34 981 39 10 20',
+    courtCostPerSession: 14,
+    courtCostPayer: 'included',
+    courtCancellationHours: 12,
+    linkedClubSlug: 'padel-naron',
+    notes: 'Club Setmio vinculado con reserva directa de bloques semanales para la escuela.',
+  },
+  {
+    id: 'venue-cristal-norte',
+    name: 'Club Externo Cristal Norte',
+    type: 'external_manual',
+    address: 'Av. de Castelao 88, Ferrol',
+    city: 'Ferrol',
+    courts: [ACADEMY_ELITE_COURTS[2]],
+    contactPhone: '+34 981 35 44 10',
+    courtCostPerSession: 16,
+    courtCostPayer: 'student',
+    courtCancellationHours: 24,
+    notes: 'Sede externa con confirmación manual de pista por parte de la recepción del club.',
+  },
+  {
+    id: 'venue-pista-sur',
+    name: 'Pista Propia Polivalente Sur',
+    type: 'own_court',
+    address: 'Estrada de Castilla 142, Narón',
+    city: 'Narón',
+    courts: [ACADEMY_ELITE_COURTS[3]],
+    contactPhone: '+34 622 39 40 50',
+    courtCostPerSession: 0,
+    courtCostPayer: 'included',
+    courtCancellationHours: 24,
+    notes: 'Instalación propia de la academia reservada para sesiones tácticas y por parejas.',
+  },
+];
+
+export function resolveAcademyVenueById(
+  venueId: string | undefined,
+  venues: AcademyVenue[] = ACADEMY_ELITE_VENUES
+): AcademyVenue | null {
+  if (!venueId) return null;
+  return venues.find((v) => v.id === venueId) || null;
+}
+
+function normCourtLookup(name?: string): string {
+  return (name || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+export function resolveAcademyVenueForEntity(
+  entity: { venueId?: string; courtName?: string } | undefined | null,
+  venues: AcademyVenue[] = ACADEMY_ELITE_VENUES
+): AcademyVenue | null {
+  if (!entity || venues.length === 0) return null;
+  if (entity.venueId) {
+    const byId = venues.find((v) => v.id === entity.venueId);
+    if (byId) return byId;
+  }
+  const targetCourt = normCourtLookup(entity.courtName);
+  if (targetCourt) {
+    const byCourt = venues.find((v) =>
+      v.courts.some((c) => normCourtLookup(c) === targetCourt)
+    );
+    if (byCourt) return byCourt;
+    const byPartial = venues.find((v) =>
+      v.courts.some((c) => {
+        const nc = normCourtLookup(c);
+        return nc && (nc.includes(targetCourt) || targetCourt.includes(nc));
+      })
+    );
+    if (byPartial) return byPartial;
+  }
+  return venues[0] || null;
+}
+
+export function resolveAcademyCourtStatus(
+  entity: { courtStatus?: AcademyCourtStatus; venueId?: string; courtName?: string } | undefined | null,
+  venue: AcademyVenue | null
+): AcademyCourtStatus {
+  if (!venue) return entity?.courtStatus === 'pending_court' ? 'pending_court' : 'confirmed';
+  if (venue.type === 'external_manual') {
+    return entity?.courtStatus === 'confirmed' ? 'confirmed' : 'pending_court';
+  }
+  return 'confirmed';
+}
+
+export function resolveAcademyRecoveryNoticeHours(): number {
+  if (typeof window === 'undefined') return 24;
+  try {
+    const raw = window.localStorage.getItem('setmio_academy_director_extras_v1');
+    if (!raw) return 24;
+    const parsed = JSON.parse(raw) as { settings?: { recoveryNoticeHours?: number } };
+    const hours = Number(parsed?.settings?.recoveryNoticeHours);
+    return Number.isFinite(hours) && hours > 0 ? hours : 24;
+  } catch {
+    return 24;
+  }
+}
+
+export interface AcademyVenueStats {
+  groupsCount: number;
+  totalEnrolled: number;
+  totalCapacity: number;
+  openSpots: number;
+  weeklySessions: number;
+  weeklyCourtCost: number;
+  monthlyCourtCostApprox: number;
+}
+
+export function computeAcademyVenueStats(
+  venue: AcademyVenue,
+  groups: AssignedSchoolGroup[],
+  allVenues: AcademyVenue[] = ACADEMY_ELITE_VENUES
+): AcademyVenueStats {
+  const linked = groups.filter((g) => resolveAcademyVenueForEntity(g, allVenues)?.id === venue.id);
+  const totalEnrolled = linked.reduce((sum, g) => sum + g.students.length, 0);
+  const totalCapacity = linked.reduce((sum, g) => sum + g.maxStudents, 0);
+  const weeklySessions = linked.reduce((sum, g) => sum + Math.max(1, g.days.length), 0);
+  const weeklyCourtCost = Math.round(weeklySessions * Math.max(0, venue.courtCostPerSession) * 100) / 100;
+  return {
+    groupsCount: linked.length,
+    totalEnrolled,
+    totalCapacity,
+    openSpots: Math.max(0, totalCapacity - totalEnrolled),
+    weeklySessions,
+    weeklyCourtCost,
+    monthlyCourtCostApprox: Math.round(weeklyCourtCost * 4 * 100) / 100,
+  };
+}
+
+export function computeAcademyGroupCourtCost(
+  group: Pick<AssignedSchoolGroup, 'days' | 'venueId' | 'courtName'>,
+  venue: AcademyVenue | null
+): { perSession: number; weekly: number; monthlyApprox: number } {
+  const perSession = venue ? Math.max(0, venue.courtCostPerSession) : 0;
+  const sessionsPerWeek = Math.max(1, group.days.length);
+  const weekly = Math.round(perSession * sessionsPerWeek * 100) / 100;
+  return {
+    perSession,
+    weekly,
+    monthlyApprox: Math.round(weekly * 4 * 100) / 100,
+  };
+}
+
+export function getAllAcademyCourtsFromVenues(venues: AcademyVenue[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const v of venues) {
+    for (const c of v.courts) {
+      const clean = c.trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+      }
+    }
+  }
+  return out.length > 0 ? out : [...ACADEMY_ELITE_COURTS];
+}
 
 export const ACADEMY_ELITE_MONITORS: AcademyMonitor[] = [
   {
@@ -381,6 +627,8 @@ export const ACADEMY_ELITE_GROUPS: AcademyGroup[] = [
     hoursLabel: '17:30 – 18:30',
     durationLabel: '60 min',
     courtName: ACADEMY_ELITE_COURTS[2],
+    venueId: 'venue-cristal-norte',
+    courtStatus: 'pending_court',
     maxStudents: 4,
     students: studentsInGroup('ag-1'),
     currentStudents: studentsInGroup('ag-1').length,
@@ -404,6 +652,8 @@ export const ACADEMY_ELITE_GROUPS: AcademyGroup[] = [
     hoursLabel: '17:30 – 18:45',
     durationLabel: '75 min',
     courtName: ACADEMY_ELITE_COURTS[0],
+    venueId: 'venue-ctd-naron',
+    courtStatus: 'confirmed',
     maxStudents: 6,
     students: studentsInGroup('ag-2'),
     currentStudents: studentsInGroup('ag-2').length,
@@ -427,6 +677,8 @@ export const ACADEMY_ELITE_GROUPS: AcademyGroup[] = [
     hoursLabel: '10:00 – 11:00',
     durationLabel: '60 min',
     courtName: ACADEMY_ELITE_COURTS[1],
+    venueId: 'venue-ctd-naron',
+    courtStatus: 'confirmed',
     maxStudents: 4,
     students: studentsInGroup('ag-3'),
     currentStudents: studentsInGroup('ag-3').length,
@@ -450,6 +702,8 @@ export const ACADEMY_ELITE_GROUPS: AcademyGroup[] = [
     hoursLabel: '19:30 – 20:45',
     durationLabel: '75 min',
     courtName: ACADEMY_ELITE_COURTS[1],
+    venueId: 'venue-ctd-naron',
+    courtStatus: 'confirmed',
     maxStudents: 4,
     students: studentsInGroup('ag-4'),
     currentStudents: studentsInGroup('ag-4').length,
@@ -473,6 +727,8 @@ export const ACADEMY_ELITE_GROUPS: AcademyGroup[] = [
     hoursLabel: '18:00 – 19:30',
     durationLabel: '90 min',
     courtName: ACADEMY_ELITE_COURTS[3],
+    venueId: 'venue-pista-sur',
+    courtStatus: 'confirmed',
     maxStudents: 4,
     students: studentsInGroup('ag-5'),
     currentStudents: studentsInGroup('ag-5').length,
@@ -496,6 +752,8 @@ export const ACADEMY_ELITE_GROUPS: AcademyGroup[] = [
     hoursLabel: '19:00 – 20:30',
     durationLabel: '90 min',
     courtName: ACADEMY_ELITE_COURTS[0],
+    venueId: 'venue-ctd-naron',
+    courtStatus: 'confirmed',
     maxStudents: 4,
     students: studentsInGroup('ag-6'),
     currentStudents: studentsInGroup('ag-6').length,
@@ -554,6 +812,8 @@ export function buildInitialAcademySessions(groups: AcademyGroup[] = ACADEMY_ELI
         studentName: grp.name,
         studentPhone: phone,
         courtName: grp.courtName,
+        venueId: grp.venueId,
+        courtStatus: grp.courtStatus,
         date: iso,
         time: grp.schedule,
         durationMinutes,
@@ -732,7 +992,49 @@ function normalizeScheduleList(raw: unknown, fallback: CoachScheduleDay[]): Coac
   });
 }
 
+function normalizeAcademyVenue(raw: Partial<AcademyVenue>, fallbackIdx: number): AcademyVenue {
+  const validTypes: AcademyVenueType[] = ['setmio_club', 'external_manual', 'own_court'];
+  const validPayers: AcademyCourtFeePayer[] = ['student', 'academy', 'included'];
+  const type: AcademyVenueType =
+    raw.type && validTypes.includes(raw.type) ? raw.type : 'external_manual';
+  const courtCostPayer: AcademyCourtFeePayer =
+    raw.courtCostPayer && validPayers.includes(raw.courtCostPayer)
+      ? raw.courtCostPayer
+      : type === 'own_court'
+        ? 'included'
+        : 'student';
+  const courts =
+    Array.isArray(raw.courts) && raw.courts.length > 0
+      ? raw.courts.map((c) => normalizeCoachCourtName(String(c))).filter(Boolean)
+      : ['Pista principal'];
+  const cost =
+    typeof raw.courtCostPerSession === 'number' && Number.isFinite(raw.courtCostPerSession)
+      ? Math.max(0, raw.courtCostPerSession)
+      : type === 'own_court'
+        ? 0
+        : 14;
+  const cancelHours =
+    typeof raw.courtCancellationHours === 'number' && Number.isFinite(raw.courtCancellationHours)
+      ? Math.max(1, raw.courtCancellationHours)
+      : 24;
+  return {
+    id: raw.id || `venue-${fallbackIdx + 1}`,
+    name: raw.name?.trim() || 'Sede de la academia',
+    type,
+    address: raw.address?.trim() || 'Dirección pendiente',
+    city: raw.city?.trim() || 'Narón',
+    courts,
+    contactPhone: raw.contactPhone?.trim() || '+34 622 39 40 50',
+    courtCostPerSession: cost,
+    courtCostPayer,
+    courtCancellationHours: cancelHours,
+    linkedClubSlug: raw.linkedClubSlug?.trim() || undefined,
+    notes: raw.notes?.trim() || undefined,
+  };
+}
+
 export function getInitialAcademyState(): PersistedAcademyState {
+  const venues = ACADEMY_ELITE_VENUES.map((v) => ({ ...v, courts: [...v.courts] }));
   const groups = ACADEMY_ELITE_GROUPS.map((g) => ({
     ...g,
     students: [...g.students],
@@ -741,6 +1043,7 @@ export function getInitialAcademyState(): PersistedAcademyState {
   return {
     scope: 'director',
     selectedMonitorId: 'all',
+    venues,
     sessions: buildInitialAcademySessions(groups),
     groups,
     students: ACADEMY_ELITE_STUDENTS.map((s) => ({ ...s, coachIds: [...s.coachIds] })),
@@ -759,6 +1062,14 @@ export function loadPersistedAcademyState(): PersistedAcademyState {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PersistedAcademyState>;
 
+    const hasTypedVenues =
+      Array.isArray(parsed.venues) &&
+      parsed.venues.length > 0 &&
+      parsed.venues.some((v) => v && typeof v.type === 'string');
+    const venues: AcademyVenue[] = hasTypedVenues
+      ? parsed.venues!.map((v, idx) => normalizeAcademyVenue(v, idx))
+      : fallback.venues;
+
     const baseGroupById = new Map(ACADEMY_ELITE_GROUPS.map((g) => [g.id, g]));
     const groups: AcademyGroup[] =
       Array.isArray(parsed.groups) && parsed.groups.length > 0
@@ -767,11 +1078,26 @@ export function loadPersistedAcademyState(): PersistedAcademyState {
             const studentsList = Array.isArray(g.students) ? g.students : base?.students || [];
             const days = Array.isArray(g.days) && g.days.length > 0 ? g.days : base?.days || [];
             const schedule = g.schedule || base?.schedule || '17:30 - 18:30';
+            const courtName = normalizeCoachCourtName(g.courtName || base?.courtName || ACADEMY_ELITE_COURTS[0]);
+            const resolvedVenue = resolveAcademyVenueForEntity(
+              { venueId: g.venueId || base?.venueId, courtName },
+              venues
+            );
+            const resolvedStatus = resolveAcademyCourtStatus(
+              {
+                venueId: resolvedVenue?.id,
+                courtName,
+                courtStatus: g.courtStatus || base?.courtStatus,
+              },
+              resolvedVenue
+            );
             return {
               ...base,
               ...g,
               coachId: g.coachId || base?.coachId || ACADEMY_DEFAULT_DIRECTOR_ID,
-              courtName: normalizeCoachCourtName(g.courtName || base?.courtName || ACADEMY_ELITE_COURTS[0]),
+              courtName,
+              venueId: resolvedVenue?.id,
+              courtStatus: resolvedStatus,
               days,
               daysLabel: g.daysLabel || base?.daysLabel || formatAcademyDaysLabel(days),
               schedule,
@@ -788,13 +1114,30 @@ export function loadPersistedAcademyState(): PersistedAcademyState {
           })
         : fallback.groups;
 
+    const groupById = new Map(groups.map((g) => [g.id, g]));
     const sessions: ClubCoachSession[] =
       Array.isArray(parsed.sessions) && parsed.sessions.length > 0
         ? parsed.sessions.map((s) => {
+            const courtName = normalizeCoachCourtName(s.courtName || ACADEMY_ELITE_COURTS[0]);
+            const linkedGroup = s.groupId ? groupById.get(s.groupId) : undefined;
+            const resolvedVenue = resolveAcademyVenueForEntity(
+              { venueId: s.venueId || linkedGroup?.venueId, courtName },
+              venues
+            );
+            const resolvedStatus = resolveAcademyCourtStatus(
+              {
+                venueId: resolvedVenue?.id,
+                courtName,
+                courtStatus: s.courtStatus || linkedGroup?.courtStatus,
+              },
+              resolvedVenue
+            );
             const normalized: ClubCoachSession = {
               ...s,
               coachId: s.coachId || ACADEMY_DEFAULT_DIRECTOR_ID,
-              courtName: normalizeCoachCourtName(s.courtName || ACADEMY_ELITE_COURTS[0]),
+              courtName,
+              venueId: resolvedVenue?.id,
+              courtStatus: resolvedStatus,
             };
             return isSessionPast(normalized) ? { ...normalized, status: 'completed' } : normalized;
           })
@@ -843,6 +1186,7 @@ export function loadPersistedAcademyState(): PersistedAcademyState {
     return {
       scope,
       selectedMonitorId,
+      venues,
       sessions,
       groups,
       students,

@@ -142,15 +142,37 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
 
           <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-start gap-3 sm:col-span-2">
             <MapPin className={`w-4 h-4 mt-0.5 shrink-0 ${EMPHASIS_TEXT}`} />
-            <div className="min-w-0">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Sede y pista donde se juega
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Sede y pista donde se juega
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    session.courtStatus === 'confirmed'
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                  }`}
+                >
+                  {session.courtStatusLabel}
+                </span>
               </div>
-              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                {session.courtName}
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
+                {session.venueName}
               </div>
-              <div className="text-xs text-[#64748B] dark:text-slate-400">
+              <div className="text-xs font-semibold text-[#475569] dark:text-slate-300 break-words leading-snug">
+                {session.venueTypeLabel} · {session.courtName}
+              </div>
+              <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
                 {session.venueAddress}
+              </div>
+              <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] break-words leading-snug">
+                Cancelación de pista: {session.courtCancellationHours} h en la sede.{' '}
+                {session.courtCostPayer === 'student' && session.courtCostPerSession > 0
+                  ? `Coste de pista (${session.courtCostPerSession} €/sesión) a cargo del alumno.`
+                  : session.courtCostPayer === 'academy'
+                    ? 'Coste de pista asumido por la academia.'
+                    : 'Pista incluida en tu cuota mensual.'}
               </div>
             </div>
           </div>
@@ -407,8 +429,19 @@ export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
                   <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
                     {ses.title} · {ses.attendanceLabel}
                   </div>
-                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 break-words">
-                    {ses.coachName} · {ses.courtName}
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 break-words leading-snug flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span>
+                      {ses.coachName} · {ses.venueName} · {ses.courtName}
+                    </span>
+                    <span
+                      className={`font-bold ${
+                        ses.courtStatus === 'confirmed'
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-amber-800 dark:text-amber-300'
+                      }`}
+                    >
+                      {ses.courtStatusLabel}
+                    </span>
                   </div>
                 </div>
                 {active && <Check className={`w-4 h-4 shrink-0 mt-0.5 ${EMPHASIS_TEXT}`} />}
@@ -452,8 +485,19 @@ export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
                     <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
                       {opt.levelRange} · {opt.coachName}
                     </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
-                      {opt.courtName} · {opt.spotsLabel}
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>
+                        {opt.venueName} ({opt.venueTypeLabel}) · {opt.courtName} · {opt.spotsLabel}
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          opt.courtStatus === 'confirmed'
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-amber-800 dark:text-amber-300'
+                        }`}
+                      >
+                        {opt.courtStatusLabel}
+                      </span>
                     </div>
                   </div>
                   {active && <Check className={`w-4 h-4 shrink-0 mt-0.5 ${EMPHASIS_TEXT}`} />}

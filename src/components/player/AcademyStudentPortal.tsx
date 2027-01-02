@@ -753,9 +753,14 @@ export const AcademyStudentPortal: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
                     <div className="flex items-start gap-2 opacity-90">
                       <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[var(--club-accent)]" />
-                      <div className="min-w-0">
-                        <div className="font-bold break-words">{data.nextSession.courtName}</div>
-                        <div className="opacity-80 break-words leading-snug">{data.venueAddress}</div>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-bold break-words leading-snug">
+                          {data.nextSession.venueName} · {data.nextSession.courtName}
+                        </div>
+                        <div className="opacity-85 break-words leading-snug">
+                          {data.nextSession.venueTypeLabel} · {data.nextSession.courtStatusLabel}
+                        </div>
+                        <div className="opacity-75 break-words leading-snug">{data.nextSession.venueAddress}</div>
                       </div>
                     </div>
                     <div className="flex items-start gap-2 opacity-90">
@@ -1086,7 +1091,20 @@ export const AcademyStudentPortal: React.FC = () => {
                           </div>
                           <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 flex items-start gap-1.5">
                             <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                            <span className="break-words leading-snug">{ses.courtName}</span>
+                            <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
+                              <span className="break-words">
+                                {ses.venueName} · {ses.courtName}
+                              </span>
+                              <span
+                                className={`font-bold ${
+                                  ses.courtStatus === 'confirmed'
+                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                    : 'text-amber-800 dark:text-amber-300'
+                                }`}
+                              >
+                                {ses.courtStatusLabel}
+                              </span>
+                            </div>
                           </div>
                         </div>
                         <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-500 shrink-0" />
@@ -1161,15 +1179,39 @@ export const AcademyStudentPortal: React.FC = () => {
                         : `${maxSpots - occupancyCount} plaza libre`}
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] sm:col-span-2">
-                    <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                      Sede y pista
+                  <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] sm:col-span-2 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                        Sede y pista
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          data.groupCourtStatus === 'confirmed'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                            : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                        }`}
+                      >
+                        {data.groupCourtStatusLabel}
+                      </span>
                     </div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-white mt-0.5">
-                      {data.group.courtName}
+                    <div className="font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
+                      {data.groupVenue?.name || 'Sede de la academia'}
                     </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400">
+                    <div className="text-xs font-semibold text-[#475569] dark:text-slate-300 break-words leading-snug">
+                      {data.groupVenue
+                        ? `${data.groupVenue.type === 'setmio_club' ? 'Club Setmio vinculado' : data.groupVenue.type === 'external_manual' ? 'Sede externa manual' : 'Pista propia'} · ${data.group.courtName}`
+                        : data.group.courtName}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
                       {data.venueAddress}
+                    </div>
+                    <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-1 text-[11.5px] text-[#64748B] dark:text-slate-400 leading-snug">
+                      <div className="break-words">
+                        {data.cancellationPolicy.classPolicy}
+                      </div>
+                      <div className="break-words">
+                        {data.cancellationPolicy.courtPolicy}
+                      </div>
                     </div>
                   </div>
                 </div>

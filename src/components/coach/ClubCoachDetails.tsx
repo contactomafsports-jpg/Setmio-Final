@@ -72,6 +72,16 @@ import {
   type CoachScheduleDay,
   type CoachScope,
 } from './clubCoachData';
+import {
+  academyCourtStatusLabel,
+  academyVenueTypeLabel,
+  defaultCourtStatusForVenueType,
+  formatAcademyVenueCostSummary,
+  resolveAcademyCourtStatus,
+  resolveAcademyVenueForEntity,
+  type AcademyCourtStatus,
+  type AcademyVenue,
+} from '../../data/academyEliteData';
 
 export interface CoachHeaderSyncPayload {
   stickyTitle: string;
@@ -429,6 +439,7 @@ interface CoachSessionDetailProps {
   customers: CustomerItem[];
   monitors: CoachMonitor[];
   scope: CoachScope;
+  venues?: AcademyVenue[];
   onToggleCompleted: (s: ClubCoachSession, note?: string) => void;
   onSaveNote: (sessionId: string, note: string) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
@@ -442,11 +453,20 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
   customers,
   monitors,
   scope,
+  venues,
   onToggleCompleted,
   onSaveNote,
   onOpenRoute,
   onSyncHeader,
 }) => {
+  const sessionVenue = useMemo(
+    () => (venues && venues.length > 0 ? resolveAcademyVenueForEntity(session, venues) : null),
+    [venues, session]
+  );
+  const sessionCourtStatus = useMemo(
+    () => (sessionVenue ? resolveAcademyCourtStatus(session, sessionVenue) : null),
+    [session, sessionVenue]
+  );
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState(session.groupNote || '');
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -708,7 +728,30 @@ export const CoachSessionDetail: React.FC<CoachSessionDetailProps> = ({
         </div>
         <div className="flex items-start gap-2.5 text-[13.5px] font-medium text-slate-200">
           <MapPin className="w-4 h-4 text-[#B7F229] shrink-0 mt-0.5" />
-          <span className="break-words">{session.courtName}</span>
+          <div className="min-w-0 space-y-1">
+            {sessionVenue && (
+              <div className="font-bold text-white leading-snug break-words">
+                {sessionVenue.name}
+              </div>
+            )}
+            <div className="break-words">{session.courtName}</div>
+            {sessionVenue && sessionCourtStatus && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11.5px]">
+                <span className="px-2 py-0.5 rounded-full bg-white/12 text-white font-semibold leading-snug">
+                  {academyVenueTypeLabel(sessionVenue.type)}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full font-bold leading-snug ${
+                    sessionCourtStatus === 'confirmed'
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
+                      : 'bg-amber-300 text-[#0B1A2D]'
+                  }`}
+                >
+                  {academyCourtStatusLabel(sessionCourtStatus)}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
         <div className="pt-3 border-t border-white/12 grid grid-cols-2 gap-3 text-center">
           <div>
@@ -857,12 +900,14 @@ interface CoachGroupDetailProps {
   students: ClubCoachStudent[];
   sessions: ClubCoachSession[];
   customers: CustomerItem[];
+  venues?: AcademyVenue[];
   onSaveGroupNote: (groupId: string, note: string) => void;
   onScheduleForGroup: (group: AssignedSchoolGroup) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
   onCopyList: (group: AssignedSchoolGroup) => void;
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
   onEditGroup?: (group: AssignedSchoolGroup) => void;
+  onToggleGroupCourtStatus?: (group: AssignedSchoolGroup) => void;
   extraSection?: React.ReactNode;
 }
 
@@ -871,14 +916,24 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
   students,
   sessions,
   customers,
+  venues,
   onSaveGroupNote,
   onScheduleForGroup,
   onOpenRoute,
   onCopyList,
   onSyncHeader,
   onEditGroup,
+  onToggleGroupCourtStatus,
   extraSection,
 }) => {
+  const groupVenue = useMemo(
+    () => (venues && venues.length > 0 ? resolveAcademyVenueForEntity(group, venues) : null),
+    [venues, group]
+  );
+  const groupCourtStatus = useMemo(
+    () => (groupVenue ? resolveAcademyCourtStatus(group, groupVenue) : null),
+    [group, groupVenue]
+  );
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState(group.lastNote || '');
 
@@ -975,7 +1030,46 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
       <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] space-y-4">
         <div className="flex items-start gap-2.5 text-[14px] font-medium text-slate-200">
           <MapPin className="w-4 h-4 text-[#B7F229] shrink-0 mt-0.5" />
-          <span className="break-words">{group.courtName}</span>
+          <div className="min-w-0 space-y-1.5 flex-1">
+            {groupVenue && (
+              <div className="font-bold text-white leading-snug break-words">
+                {groupVenue.name}
+              </div>
+            )}
+            <div className="break-words">{group.courtName}</div>
+            {groupVenue && groupCourtStatus && (
+              <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+                <span className="px-2 py-0.5 rounded-full bg-white/12 text-white font-semibold leading-snug">
+                  {academyVenueTypeLabel(groupVenue.type)}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full font-bold leading-snug ${
+                    groupCourtStatus === 'confirmed'
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
+                      : 'bg-amber-300 text-[#0B1A2D]'
+                  }`}
+                >
+                  {academyCourtStatusLabel(groupCourtStatus)}
+                </span>
+              </div>
+            )}
+            {groupVenue && (
+              <div className="text-xs text-slate-300 break-words">
+                {formatAcademyVenueCostSummary(groupVenue)}
+              </div>
+            )}
+            {groupVenue && groupVenue.type === 'external_manual' && onToggleGroupCourtStatus && (
+              <button
+                type="button"
+                onClick={() => onToggleGroupCourtStatus(group)}
+                className="mt-1 min-h-[34px] px-3 rounded-full bg-white/14 hover:bg-white/22 text-white text-[11.5px] font-bold transition cursor-pointer"
+              >
+                {groupCourtStatus === 'confirmed'
+                  ? 'Marcar pendiente de pista'
+                  : 'Confirmar pista manualmente'}
+              </button>
+            )}
+          </div>
         </div>
         <div className="pt-3 border-t border-white/12 grid grid-cols-3 gap-2 text-center">
           <div>
@@ -1141,6 +1235,7 @@ interface CoachStudentDetailProps {
   sessions: ClubCoachSession[];
   groups: AssignedSchoolGroup[];
   customers: CustomerItem[];
+  venues?: AcademyVenue[];
   onSaveStudentNote: (student: ClubCoachStudent, note: string) => void;
   onScheduleForStudent: (student: ClubCoachStudent) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
@@ -1153,6 +1248,7 @@ export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
   sessions,
   groups,
   customers,
+  venues,
   onSaveStudentNote,
   onScheduleForStudent,
   onOpenRoute,
@@ -1355,38 +1451,49 @@ export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
           </div>
         ) : (
           <div className={ADMIN_DIVIDER_LIST_CLASS}>
-            {studentSessions.map((cls) => (
-              <button
-                key={cls.id}
-                type="button"
-                onClick={() => onOpenRoute({ view: 'session_detail', id: cls.id })}
-                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[62px]"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {sessionTypeLabel(cls.type)} · {formatSessionDate(cls.date)} · {cls.time}
+            {studentSessions.map((cls) => {
+              const clsVenue =
+                venues && venues.length > 0 ? resolveAcademyVenueForEntity(cls, venues) : null;
+              const clsStatus = clsVenue ? resolveAcademyCourtStatus(cls, clsVenue) : null;
+              return (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => onOpenRoute({ view: 'session_detail', id: cls.id })}
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[62px]"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {sessionTypeLabel(cls.type)} · {formatSessionDate(cls.date)} · {cls.time}
+                    </div>
+                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
+                      {cls.type === 'group_monthly' ? cls.studentName : cls.courtName}
+                    </div>
+                    {clsVenue && (
+                      <div className="text-xs text-[#475569] dark:text-slate-300 break-words">
+                        {clsVenue.name}
+                        {clsStatus ? ` · ${academyCourtStatusLabel(clsStatus)}` : ''}
+                      </div>
+                    )}
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                      {cls.type === 'group_monthly' ? `${cls.courtName} · ${cls.focusTopic}` : cls.focusTopic}
+                    </div>
                   </div>
-                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
-                    {cls.type === 'group_monthly' ? cls.studentName : cls.courtName}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[11px] font-bold ${
+                        cls.status === 'completed'
+                          ? 'text-[#3F6212] dark:text-[#B7F229]'
+                          : 'text-[#64748B] dark:text-slate-300'
+                      }`}
+                    >
+                      {cls.status === 'completed' ? 'Impartida' : 'Programada'}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
                   </div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                    {cls.type === 'group_monthly' ? `${cls.courtName} · ${cls.focusTopic}` : cls.focusTopic}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={`text-[11px] font-bold ${
-                      cls.status === 'completed'
-                        ? 'text-[#3F6212] dark:text-[#B7F229]'
-                        : 'text-[#64748B] dark:text-slate-300'
-                    }`}
-                  >
-                    {cls.status === 'completed' ? 'Impartida' : 'Programada'}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
@@ -1620,6 +1727,8 @@ export interface CoachSessionFormValues {
   time: string;
   durationMinutes: number;
   courtName: string;
+  venueId?: string;
+  courtStatus?: AcademyCourtStatus;
   focusTopic: string;
   groupNote?: string;
   groupId?: string;
@@ -1635,6 +1744,7 @@ interface CoachSessionFormPageProps {
   sessions: ClubCoachSession[];
   defaultCoachId: string;
   courts?: string[];
+  venues?: AcademyVenue[];
   initialSession?: ClubCoachSession;
   initialDraft?: Partial<CoachSessionFormValues>;
   onSubmit: (values: CoachSessionFormValues) => void;
@@ -1654,6 +1764,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   sessions,
   defaultCoachId,
   courts,
+  venues,
   initialSession,
   initialDraft,
   onSubmit,
@@ -1732,6 +1843,21 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState(defaultFreeSlot.time);
   const [durationMinutes, setDurationMinutes] = useState(initialDuration);
+  const [venueId, setVenueId] = useState<string>(() => {
+    if (!venues || venues.length === 0) return '';
+    const matched = resolveAcademyVenueForEntity(
+      {
+        venueId: initialSession?.venueId || initialDraft?.venueId,
+        courtName: defaultFreeSlot.courtName,
+      },
+      venues
+    );
+    return matched?.id || venues[0].id;
+  });
+  const selectedVenue = useMemo(
+    () => (venues && venues.length > 0 ? venues.find((v) => v.id === venueId) || venues[0] : null),
+    [venues, venueId]
+  );
   const [courtName, setCourtName] = useState(defaultFreeSlot.courtName);
   const [focusTopic, setFocusTopic] = useState(
     initialSession?.focusTopic || initialDraft?.focusTopic || ''
@@ -1769,7 +1895,12 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   const uniqueCourts = useMemo(() => {
     const seen = new Set<string>();
     const list: string[] = [];
-    const sourceCourts = courts && courts.length > 0 ? courts : CLUB_COACH_COURTS;
+    const sourceCourts =
+      selectedVenue && selectedVenue.courts.length > 0
+        ? selectedVenue.courts
+        : courts && courts.length > 0
+          ? courts
+          : CLUB_COACH_COURTS;
     for (const raw of sourceCourts) {
       const norm = normalizeCoachCourtName(raw);
       if (!seen.has(norm)) {
@@ -1778,7 +1909,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       }
     }
     return list;
-  }, [courts]);
+  }, [courts, selectedVenue]);
 
   const courtConflict = useMemo(
     () =>
@@ -1851,6 +1982,10 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       if (grp) {
         setGroupId(grp.id);
         setCourtName(normalizeCoachCourtName(grp.courtName));
+        if (venues && venues.length > 0) {
+          const matchedV = resolveAcademyVenueForEntity(grp, venues);
+          if (matchedV) setVenueId(matchedV.id);
+        }
         if (COACH_TIME_SLOTS.includes(grp.schedule)) {
           setTime(grp.schedule);
         }
@@ -1905,6 +2040,12 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
 
     if (hasError) return;
 
+    const resolvedCourtStatus = selectedVenue
+      ? initialSession && initialSession.venueId === selectedVenue.id
+        ? resolveAcademyCourtStatus(initialSession, selectedVenue)
+        : defaultCourtStatusForVenueType(selectedVenue.type)
+      : undefined;
+
     onSubmit({
       coachId,
       type,
@@ -1914,6 +2055,8 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       time,
       durationMinutes,
       courtName: normalizeCoachCourtName(courtName),
+      venueId: selectedVenue?.id,
+      courtStatus: resolvedCourtStatus,
       focusTopic: focusTopic.trim() || 'Tecnificación general y táctica en pista.',
       groupNote: groupNote.trim() || undefined,
       groupId: type === 'group_monthly' ? groupId : undefined,
@@ -2145,6 +2288,49 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
               </select>
             </div>
           </div>
+
+          {venues && venues.length > 0 && (
+            <div className="space-y-2">
+              <span className={ADMIN_FORM_LABEL_CLASS}>Sede</span>
+              <div className="grid grid-cols-1 gap-2">
+                {venues.map((v) => {
+                  const active = selectedVenue?.id === v.id;
+                  const status = defaultCourtStatusForVenueType(v.type);
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setVenueId(v.id);
+                        setCourtError(null);
+                        if (v.courts.length > 0 && !v.courts.includes(courtName)) {
+                          setCourtName(normalizeCoachCourtName(v.courts[0]));
+                        }
+                      }}
+                      className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer space-y-1 ${
+                        active
+                          ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-[#F5F7F8] dark:bg-[#132A45]'
+                          : 'border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                          {v.name}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#ECFCCB] dark:bg-[#B7F229]/15 text-[#3F6212] dark:text-[#B7F229] whitespace-normal leading-snug">
+                          {academyVenueTypeLabel(v.type)}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                        {academyCourtStatusLabel(status)} · {formatAcademyVenueCostSummary(v)}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
@@ -2504,6 +2690,7 @@ interface CoachMonitorDetailProps {
   payrolls: CoachPayrollRecord[];
   scheduleDays: CoachScheduleDay[];
   customers: CustomerItem[];
+  venues?: AcademyVenue[];
   onFilterByMonitor: (monitorId: string, target: 'calendar' | 'availability' | 'payrolls') => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
@@ -2518,6 +2705,7 @@ export const CoachMonitorDetail: React.FC<CoachMonitorDetailProps> = ({
   payrolls,
   scheduleDays,
   customers,
+  venues,
   onFilterByMonitor,
   onOpenRoute,
   onSyncHeader,
@@ -2758,6 +2946,11 @@ export const CoachMonitorDetail: React.FC<CoachMonitorDetailProps> = ({
                   </div>
                   <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                     {cls.courtName}
+                    {venues && venues.length > 0 && (() => {
+                      const v = resolveAcademyVenueForEntity(cls, venues);
+                      const st = v ? resolveAcademyCourtStatus(cls, v) : null;
+                      return v ? ` · ${v.name}${st ? ` · ${academyCourtStatusLabel(st)}` : ''}` : '';
+                    })()}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">

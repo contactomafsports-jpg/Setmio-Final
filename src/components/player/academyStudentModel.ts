@@ -2,10 +2,21 @@ import {
   ACADEMY_DEFAULT_STUDENT_GROUP_ID,
   ACADEMY_DEFAULT_STUDENT_ID,
   ACADEMY_ELITE_MONITORS,
+  ACADEMY_ELITE_VENUES,
+  academyCourtStatusLabel,
+  academyVenueTypeLabel,
   buildAcademyMonitorNameById,
   buildInitialAcademySessions,
+  formatAcademyDoubleCancellationPolicy,
+  resolveAcademyCourtStatus,
+  resolveAcademyRecoveryNoticeHours,
+  resolveAcademyVenueForEntity,
+  type AcademyCourtFeePayer,
+  type AcademyCourtStatus,
   type AcademyGroup,
   type AcademyMonitor,
+  type AcademyVenue,
+  type AcademyVenueType,
   type PersistedAcademyState,
 } from '../../data/academyEliteData';
 import {
@@ -32,7 +43,15 @@ export interface AcademyStudentSessionView {
   coachName: string;
   coachId: string;
   courtName: string;
+  venueName: string;
+  venueType: AcademyVenueType;
+  venueTypeLabel: string;
   venueAddress: string;
+  courtStatus: AcademyCourtStatus;
+  courtStatusLabel: string;
+  courtCancellationHours: number;
+  courtCostPerSession: number;
+  courtCostPayer: AcademyCourtFeePayer;
   groupName: string;
   groupId: string;
   isPast: boolean;
@@ -79,6 +98,10 @@ export interface AcademyMakeupOption {
   dateLabel: string;
   timeRange: string;
   courtName: string;
+  venueName: string;
+  venueTypeLabel: string;
+  courtStatus: AcademyCourtStatus;
+  courtStatusLabel: string;
   spotsLabel: string;
 }
 
@@ -187,6 +210,14 @@ export interface AcademyStudentDashboardData {
   group: AcademyGroup;
   monitor: AcademyMonitor;
   venueAddress: string;
+  groupVenue: AcademyVenue | null;
+  groupCourtStatus: AcademyCourtStatus;
+  groupCourtStatusLabel: string;
+  recoveryNoticeHours: number;
+  cancellationPolicy: {
+    classPolicy: string;
+    courtPolicy: string;
+  };
   classmates: AcademyClassmateView[];
   allSessions: AcademyStudentSessionView[];
   upcomingSessions: AcademyStudentSessionView[];
@@ -293,6 +324,17 @@ export function buildAcademyStudentDashboardData(
     ACADEMY_ELITE_MONITORS.find((m) => m.id === studentGroup.coachId) ||
     ACADEMY_ELITE_MONITORS[0];
 
+  const allVenues: AcademyVenue[] =
+    state.venues && state.venues.length > 0 ? state.venues : ACADEMY_ELITE_VENUES;
+  const groupVenue = resolveAcademyVenueForEntity(studentGroup, allVenues) || null;
+  const groupCourtStatus = resolveAcademyCourtStatus(studentGroup, groupVenue);
+  const groupCourtStatusLabel = academyCourtStatusLabel(groupCourtStatus);
+  const recoveryNoticeHours = resolveAcademyRecoveryNoticeHours();
+  const cancellationPolicy = formatAcademyDoubleCancellationPolicy(
+    recoveryNoticeHours,
+    groupVenue || ACADEMY_ELITE_VENUES[0]
+  );
+
   // 2. Build classmates directly from the group's live roster
   const classmates: AcademyClassmateView[] = studentGroup.students.map((memberName) => {
     const matched = state.students.find(
@@ -361,6 +403,8 @@ export function buildAcademyStudentDashboardData(
         studentName: studentGroup.name,
         studentPhone: monitor.phone,
         courtName: studentGroup.courtName,
+        venueId: studentGroup.venueId,
+        courtStatus: groupCourtStatus,
         date: iso,
         time: studentGroup.schedule,
         durationMinutes: durMatch ? Number(durMatch[1]) : 75,
@@ -407,6 +451,18 @@ export function buildAcademyStudentDashboardData(
 
     const startTime = getSessionStartHm(ses);
     const coachName = buildAcademyMonitorNameById(ses.coachId, ACADEMY_ELITE_MONITORS);
+    const sesVenue =
+      resolveAcademyVenueForEntity(
+        { venueId: ses.venueId || studentGroup.venueId, courtName: ses.courtName },
+        allVenues
+      ) || groupVenue;
+    const sesCourtStatus = resolveAcademyCourtStatus(
+      { courtStatus: ses.courtStatus || studentGroup.courtStatus },
+      sesVenue
+    );
+    const sesAddress = sesVenue
+      ? `${sesVenue.address}${sesVenue.city ? `, ${sesVenue.city}` : ''}`
+      : venueAddress;
 
     return {
       id: ses.id,
@@ -420,7 +476,15 @@ export function buildAcademyStudentDashboardData(
       coachName,
       coachId: ses.coachId,
       courtName: ses.courtName,
-      venueAddress,
+      venueName: sesVenue?.name || 'Sede de la academia',
+      venueType: sesVenue?.type || 'own_court',
+      venueTypeLabel: sesVenue ? academyVenueTypeLabel(sesVenue.type) : 'Pista propia',
+      venueAddress: sesAddress,
+      courtStatus: sesCourtStatus,
+      courtStatusLabel: academyCourtStatusLabel(sesCourtStatus),
+      courtCancellationHours: sesVenue?.courtCancellationHours ?? 24,
+      courtCostPerSession: sesVenue?.courtCostPerSession ?? 0,
+      courtCostPayer: sesVenue?.courtCostPayer ?? 'included',
       groupName: studentGroup.name,
       groupId: studentGroup.id,
       isPast: past,
@@ -507,7 +571,7 @@ export function buildAcademyStudentDashboardData(
     notices.push({
       id: `acad-notice-next-${nextSession.id}`,
       title: `Próxima clase con ${monitor.name}`,
-      message: `${nextSession.dateLabel} · ${nextSession.courtName}. Trabajaremos: ${nextSession.objective}`,
+      message: `${nextSession.dateLabel} · ${nextSession.venueName} (${nextSession.courtName} · ${nextSession.courtStatusLabel}). Trabajaremos: ${nextSession.objective}`,
       timestamp: 'Hoy',
       author: monitor.name,
       read: readSet.has(`acad-notice-next-${nextSession.id}`),
@@ -611,6 +675,14 @@ export function buildAcademyStudentDashboardData(
 
     for (const s of nextGrpSessions.slice(0, 3)) {
       const startHm = getSessionStartHm(s);
+      const optVenue = resolveAcademyVenueForEntity(
+        { venueId: s.venueId || grp.venueId, courtName: s.courtName },
+        allVenues
+      );
+      const optCourtStatus = resolveAcademyCourtStatus(
+        { courtStatus: s.courtStatus || grp.courtStatus },
+        optVenue
+      );
       makeupOptions.push({
         id: s.id,
         groupId: grp.id,
@@ -621,6 +693,10 @@ export function buildAcademyStudentDashboardData(
         dateLabel: `${formatSessionDate(s.date)} · ${startHm} h`,
         timeRange: s.time.replace(/\s*-\s*/, ' – '),
         courtName: s.courtName,
+        venueName: optVenue?.name || 'Sede de la academia',
+        venueTypeLabel: optVenue ? academyVenueTypeLabel(optVenue.type) : 'Pista propia',
+        courtStatus: optCourtStatus,
+        courtStatusLabel: academyCourtStatusLabel(optCourtStatus),
         spotsLabel: free === 1 ? '1 plaza libre' : `${free} plazas libres`,
       });
     }
@@ -638,7 +714,14 @@ export function buildAcademyStudentDashboardData(
     },
     group: studentGroup,
     monitor,
-    venueAddress,
+    venueAddress: groupVenue
+      ? `${groupVenue.address}${groupVenue.city ? `, ${groupVenue.city}` : ''}`
+      : venueAddress,
+    groupVenue,
+    groupCourtStatus,
+    groupCourtStatusLabel,
+    recoveryNoticeHours,
+    cancellationPolicy,
     classmates,
     allSessions,
     upcomingSessions,

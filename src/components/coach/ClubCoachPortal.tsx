@@ -79,13 +79,20 @@ import {
   ACADEMY_DEFAULT_DIRECTOR_ID,
   ACADEMY_DEFAULT_WEEKLY_SCHEDULE,
   ACADEMY_DIRECTOR_PROFILE,
-  ACADEMY_ELITE_COURTS,
   ACADEMY_ELITE_MONITORS,
+  ACADEMY_ELITE_VENUES,
+  academyCourtStatusLabel,
+  academyVenueTypeLabel,
+  defaultCourtStatusForVenueType,
   deriveAcademySchedulesFromGroups,
   formatAcademyDaysLabel,
+  getAllAcademyCourtsFromVenues,
   loadPersistedAcademyState,
+  resolveAcademyCourtStatus,
+  resolveAcademyVenueForEntity,
   savePersistedAcademyState,
   type AcademyGroup,
+  type AcademyVenue,
 } from '../../data/academyEliteData';
 import {
   ACADEMY_DIRECTOR_EXTRAS_EVENT,
@@ -98,7 +105,6 @@ import {
   resolveEffectiveFeeStatus,
   saveDirectorExtras,
   type AcademyDirectorSettings,
-  type AcademyExternalVenue,
   type AcademyFeeRecord,
   type AcademyFeeStatus,
   type AcademyWaitlistEntry,
@@ -114,6 +120,8 @@ import {
   AcademyGroupWaitlistSection,
   AcademyStudentDirectorMetaSection,
   AcademyStudentFormPage,
+  AcademyVenueDetailPage,
+  AcademyVenueFormPage,
 } from './AcademyDirectorPages';
 import {
   CoachGroupDetail,
@@ -150,6 +158,11 @@ function defaultParentRouteFor(route: ClubCoachRoute): ClubCoachRoute {
       return { view: 'matches' };
     case 'payroll_detail':
       return { view: 'payrolls' };
+    case 'new_venue':
+    case 'venue_detail':
+      return { view: 'venues' };
+    case 'edit_venue':
+      return { view: 'venue_detail', id: route.id };
     case 'fees':
     case 'venues':
     case 'web_editor':
@@ -198,7 +211,6 @@ export const ClubCoachPortal: React.FC = () => {
   const defaultWeeklySchedule = isAcademy
     ? ACADEMY_DEFAULT_WEEKLY_SCHEDULE
     : INITIAL_WEEKLY_SCHEDULE;
-  const activeCourts = isAcademy ? ACADEMY_ELITE_COURTS : undefined;
   const resolveMonitorName = useCallback(
     (coachId: string) => getMonitorNameById(coachId, activeMonitors),
     [activeMonitors]
@@ -211,6 +223,15 @@ export const ClubCoachPortal: React.FC = () => {
   );
   const [selectedMonitorId, setSelectedMonitorId] = useState<string>(
     isDirectorView ? initialState.selectedMonitorId : 'all'
+  );
+  const [venues, setVenues] = useState<AcademyVenue[]>(() => {
+    if (!isAcademy) return [];
+    const acadState = initialState as ReturnType<typeof loadPersistedAcademyState>;
+    return acadState.venues?.length ? acadState.venues : ACADEMY_ELITE_VENUES;
+  });
+  const activeCourts = useMemo(
+    () => (isAcademy ? getAllAcademyCourtsFromVenues(venues) : undefined),
+    [isAcademy, venues]
   );
   const [sessions, setSessions] = useState<ClubCoachSession[]>(() =>
     initialState.sessions.map((s) =>
@@ -350,6 +371,7 @@ export const ClubCoachPortal: React.FC = () => {
         schedulesByCoach,
         profile,
         directorProfile,
+        venues,
       });
     } else {
       savePersistedCoachState({
@@ -375,6 +397,7 @@ export const ClubCoachPortal: React.FC = () => {
     schedulesByCoach,
     profile,
     directorProfile,
+    venues,
   ]);
 
   const getRouteTitle = useCallback(
@@ -426,6 +449,9 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'web_editor' ||
     route.view === 'settings' ||
     route.view === 'venues' ||
+    route.view === 'venue_detail' ||
+    route.view === 'new_venue' ||
+    route.view === 'edit_venue' ||
     route.view === 'fees';
   const isFormView =
     route.view === 'new_session' ||
@@ -433,6 +459,8 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'new_student' ||
     route.view === 'new_group' ||
     route.view === 'edit_group' ||
+    route.view === 'new_venue' ||
+    route.view === 'edit_venue' ||
     route.view === 'web_editor' ||
     route.view === 'settings';
   const isSubPageWithBack =
@@ -677,6 +705,12 @@ export const ClubCoachPortal: React.FC = () => {
 
   const handleCreateSession = useCallback(
     (values: CoachSessionFormValues) => {
+      const resolvedVenue = isAcademy
+        ? resolveAcademyVenueForEntity(
+            { venueId: values.venueId, courtName: values.courtName },
+            venues
+          )
+        : undefined;
       const created: ClubCoachSession = {
         id: `cc-${Date.now()}`,
         coachId: values.coachId || defaultCoachId,
@@ -684,6 +718,11 @@ export const ClubCoachPortal: React.FC = () => {
         studentName: values.studentName,
         studentPhone: values.studentPhone,
         courtName: values.courtName,
+        venueId: isAcademy ? (values.venueId || resolvedVenue?.id) : values.venueId,
+        courtStatus: isAcademy
+          ? values.courtStatus ||
+            (resolvedVenue ? defaultCourtStatusForVenueType(resolvedVenue.type) : undefined)
+          : values.courtStatus,
         date: values.date,
         time: values.time,
         durationMinutes: values.durationMinutes,
@@ -696,16 +735,22 @@ export const ClubCoachPortal: React.FC = () => {
       setFormDraft(undefined);
       triggerDemoToast(
         'Clase programada',
-        `Se añadió ${created.studentName} en ${created.courtName}.`,
+        `Se añadió ${created.studentName} en ${resolvedVenue ? `${resolvedVenue.name} · ` : ''}${created.courtName}.`,
         'success'
       );
       navigateRoute({ view: 'session_detail', id: created.id }, { replace: true });
     },
-    [navigateRoute, triggerDemoToast]
+    [defaultCoachId, isAcademy, navigateRoute, triggerDemoToast, venues]
   );
 
   const handleUpdateSession = useCallback(
     (sessionId: string, values: CoachSessionFormValues) => {
+      const resolvedVenue = isAcademy
+        ? resolveAcademyVenueForEntity(
+            { venueId: values.venueId, courtName: values.courtName },
+            venues
+          )
+        : undefined;
       setSessions((prev) =>
         prev.map((s) =>
           s.id === sessionId
@@ -716,6 +761,13 @@ export const ClubCoachPortal: React.FC = () => {
                 studentName: values.studentName,
                 studentPhone: values.studentPhone,
                 courtName: values.courtName,
+                venueId: isAcademy ? (values.venueId || resolvedVenue?.id) : s.venueId,
+                courtStatus: isAcademy
+                  ? values.courtStatus ||
+                    (resolvedVenue
+                      ? defaultCourtStatusForVenueType(resolvedVenue.type)
+                      : s.courtStatus)
+                  : s.courtStatus,
                 date: values.date,
                 time: values.time,
                 durationMinutes: values.durationMinutes,
@@ -729,7 +781,7 @@ export const ClubCoachPortal: React.FC = () => {
       triggerDemoToast('Clase actualizada', 'Cambios guardados en tu agenda.', 'success');
       navigateRoute({ view: 'session_detail', id: sessionId }, { replace: true });
     },
-    [navigateRoute, triggerDemoToast]
+    [isAcademy, navigateRoute, triggerDemoToast, venues]
   );
 
   const handleSaveProfile = useCallback(
@@ -913,30 +965,83 @@ export const ClubCoachPortal: React.FC = () => {
     [directorExtras.guardiansByStudentId, updateDirectorExtras, triggerDemoToast]
   );
 
-  const handleAddVenue = useCallback(
-    (venue: Omit<AcademyExternalVenue, 'id'>) => {
-      const newVenue: AcademyExternalVenue = {
-        ...venue,
-        id: `venue-${Date.now()}`,
-      };
-      updateDirectorExtras((prev) => ({
-        ...prev,
-        venues: [...prev.venues, newVenue],
-      }));
-      triggerDemoToast('Sede añadida', `${newVenue.name} ya figura en tus sedes externas.`, 'success');
+  const handleSubmitVenue = useCallback(
+    (savedVenue: AcademyVenue, isEdit: boolean) => {
+      setVenues((prev) =>
+        isEdit
+          ? prev.map((v) => (v.id === savedVenue.id ? savedVenue : v))
+          : [...prev, savedVenue]
+      );
+      const nextStatus = defaultCourtStatusForVenueType(savedVenue.type);
+      if (isEdit) {
+        setGroups((prev) =>
+          prev.map((g) => {
+            if (g.venueId !== savedVenue.id) return g;
+            return {
+              ...g,
+              courtStatus: savedVenue.type === 'external_manual' ? g.courtStatus || 'pending_court' : 'confirmed',
+            };
+          })
+        );
+        setSessions((prev) =>
+          prev.map((s) => {
+            if (s.venueId !== savedVenue.id) return s;
+            return {
+              ...s,
+              courtStatus: savedVenue.type === 'external_manual' ? s.courtStatus || nextStatus : 'confirmed',
+            };
+          })
+        );
+      }
+      triggerDemoToast(
+        isEdit ? 'Sede actualizada' : 'Sede añadida',
+        `${savedVenue.name} (${academyVenueTypeLabel(savedVenue.type)}) guardada y sincronizada.`,
+        'success'
+      );
+      navigateRoute({ view: 'venue_detail', id: savedVenue.id }, { replace: true });
     },
-    [updateDirectorExtras, triggerDemoToast]
+    [navigateRoute, triggerDemoToast]
   );
 
-  const handleRemoveVenue = useCallback(
+  const handleDeleteVenue = useCallback(
     (venueId: string) => {
-      updateDirectorExtras((prev) => ({
-        ...prev,
-        venues: prev.venues.filter((v) => v.id !== venueId),
-      }));
-      triggerDemoToast('Sede eliminada', 'La sede externa se ha quitado del listado.', 'info');
+      const linkedGroups = groups.filter(
+        (g) => resolveAcademyVenueForEntity(g, venues)?.id === venueId
+      );
+      if (linkedGroups.length > 0) {
+        triggerDemoToast(
+          'No se puede eliminar',
+          `Esta sede tiene ${linkedGroups.length} ${linkedGroups.length === 1 ? 'grupo asignado' : 'grupos asignados'}. Reasígnalos antes.`,
+          'warning'
+        );
+        return;
+      }
+      setVenues((prev) => prev.filter((v) => v.id !== venueId));
+      triggerDemoToast('Sede eliminada', 'La sede se ha retirado del listado.', 'info');
+      navigateRoute({ view: 'venues' }, { replace: true });
     },
-    [updateDirectorExtras, triggerDemoToast]
+    [groups, venues, navigateRoute, triggerDemoToast]
+  );
+
+  const handleToggleGroupCourtStatus = useCallback(
+    (group: AssignedSchoolGroup) => {
+      const venue = resolveAcademyVenueForEntity(group, venues);
+      const current = resolveAcademyCourtStatus(group, venue);
+      const next: 'confirmed' | 'pending_court' =
+        current === 'confirmed' ? 'pending_court' : 'confirmed';
+      setGroups((prev) =>
+        prev.map((g) => (g.id === group.id ? { ...g, courtStatus: next } : g))
+      );
+      setSessions((prev) =>
+        prev.map((s) => (s.groupId === group.id ? { ...s, courtStatus: next } : s))
+      );
+      triggerDemoToast(
+        academyCourtStatusLabel(next),
+        `Estado de pista de ${group.name} actualizado en clases y web.`,
+        'success'
+      );
+    },
+    [venues, triggerDemoToast]
   );
 
   const handleSaveAcademySettings = useCallback(
@@ -1625,6 +1730,11 @@ export const ClubCoachPortal: React.FC = () => {
     rawSelectedPayroll && !isDirectorView && rawSelectedPayroll.coachId !== defaultCoachId
   );
 
+  const selectedVenue =
+    (route.view === 'venue_detail' || route.view === 'edit_venue') && isAcademy && isDirectorView
+      ? venues.find((v) => v.id === route.id) || null
+      : null;
+
   const scopeLabel = isDirectorView ? 'Director de escuela' : 'Profesor';
 
   const handleFilterByMonitor = useCallback(
@@ -1996,11 +2106,32 @@ export const ClubCoachPortal: React.FC = () => {
                     <ChevronRight className="w-5 h-5 text-slate-300 shrink-0 mt-1" />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-200">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                      <span className="break-words">{nextUpcomingSession.courtName}</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-200">
+                    <span className="inline-flex items-start gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#B7F229] shrink-0 mt-0.5" />
+                      <span className="break-words">
+                        {(() => {
+                          if (!isAcademy) return nextUpcomingSession.courtName;
+                          const v = resolveAcademyVenueForEntity(nextUpcomingSession, venues);
+                          return v ? `${v.name} · ${nextUpcomingSession.courtName}` : nextUpcomingSession.courtName;
+                        })()}
+                      </span>
                     </span>
+                    {isAcademy && (() => {
+                      const v = resolveAcademyVenueForEntity(nextUpcomingSession, venues);
+                      const status = resolveAcademyCourtStatus(nextUpcomingSession, v);
+                      return (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                            status === 'confirmed'
+                              ? 'bg-[#B7F229]/20 text-[#B7F229]'
+                              : 'bg-amber-400/20 text-amber-200'
+                          }`}
+                        >
+                          {academyCourtStatusLabel(status)}
+                        </span>
+                      );
+                    })()}
                     <span className="tabular-nums text-slate-300">
                       {nextUpcomingSession.durationMinutes} min
                     </span>
@@ -2180,8 +2311,28 @@ export const ClubCoachPortal: React.FC = () => {
                             <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                               {cls.studentName}
                             </div>
-                            <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                              {cls.courtName}
+                            <div className="text-xs text-[#64748B] dark:text-slate-400 break-words flex flex-wrap items-center gap-x-2 gap-y-1">
+                              {(() => {
+                                if (!isAcademy) return <span>{cls.courtName}</span>;
+                                const v = resolveAcademyVenueForEntity(cls, venues);
+                                const st = resolveAcademyCourtStatus(cls, v);
+                                return (
+                                  <>
+                                    <span className="break-words">
+                                      {v ? `${v.name} · ${cls.courtName}` : cls.courtName}
+                                    </span>
+                                    <span
+                                      className={`font-bold ${
+                                        st === 'confirmed'
+                                          ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                          : 'text-amber-700 dark:text-amber-300'
+                                      }`}
+                                    >
+                                      {academyCourtStatusLabel(st)}
+                                    </span>
+                                  </>
+                                );
+                              })()}
                             </div>
                           </div>
                         </div>
@@ -2239,6 +2390,24 @@ export const ClubCoachPortal: React.FC = () => {
                       <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
                         {formatAcademyDaysLabel(grp.days)} · {grp.schedule}
                       </div>
+                      {isAcademy && (() => {
+                        const v = resolveAcademyVenueForEntity(grp, venues);
+                        const st = resolveAcademyCourtStatus(grp, v);
+                        return (
+                          <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 break-words flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>{v ? `${v.name} · ${grp.courtName}` : grp.courtName}</span>
+                            <span
+                              className={`font-bold ${
+                                st === 'confirmed'
+                                  ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {academyCourtStatusLabel(st)}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
                       <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
@@ -2362,9 +2531,29 @@ export const ClubCoachPortal: React.FC = () => {
                                 <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                                   {cls.studentName}
                                 </h3>
-                                <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                                  {cls.courtName}
-                                </p>
+                                <div className="text-xs text-[#64748B] dark:text-slate-400 break-words flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                  {(() => {
+                                    if (!isAcademy) return <span>{cls.courtName}</span>;
+                                    const v = resolveAcademyVenueForEntity(cls, venues);
+                                    const st = resolveAcademyCourtStatus(cls, v);
+                                    return (
+                                      <>
+                                        <span className="break-words">
+                                          {v ? `${v.name} · ${cls.courtName}` : cls.courtName}
+                                        </span>
+                                        <span
+                                          className={`font-bold ${
+                                            st === 'confirmed'
+                                              ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                              : 'text-amber-700 dark:text-amber-300'
+                                          }`}
+                                        >
+                                          {academyCourtStatusLabel(st)}
+                                        </span>
+                                      </>
+                                    );
+                                  })()}
+                                </div>
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -2485,10 +2674,37 @@ export const ClubCoachPortal: React.FC = () => {
                           <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                             {cls.studentName}
                           </h3>
-                          <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                            {cls.courtName}
-                            {coachScope === 'director' ? ` · ${resolveMonitorName(cls.coachId)}` : ''}
-                          </p>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 break-words flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            {(() => {
+                              if (!isAcademy) {
+                                return (
+                                  <span>
+                                    {cls.courtName}
+                                    {coachScope === 'director' ? ` · ${resolveMonitorName(cls.coachId)}` : ''}
+                                  </span>
+                                );
+                              }
+                              const v = resolveAcademyVenueForEntity(cls, venues);
+                              const st = resolveAcademyCourtStatus(cls, v);
+                              return (
+                                <>
+                                  <span className="break-words">
+                                    {v ? `${v.name} · ${cls.courtName}` : cls.courtName}
+                                    {coachScope === 'director' ? ` · ${resolveMonitorName(cls.coachId)}` : ''}
+                                  </span>
+                                  <span
+                                    className={`font-bold ${
+                                      st === 'confirmed'
+                                        ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                        : 'text-amber-700 dark:text-amber-300'
+                                    }`}
+                                  >
+                                    {academyCourtStatusLabel(st)}
+                                  </span>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </div>
                       </div>
 
@@ -2601,8 +2817,28 @@ export const ClubCoachPortal: React.FC = () => {
                       <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
                         {formatAcademyDaysLabel(grp.days)} · {grp.schedule} · {grp.durationLabel}
                       </div>
-                      <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                        {grp.courtName}
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 break-words flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {(() => {
+                          if (!isAcademy) return <span>{grp.courtName}</span>;
+                          const v = resolveAcademyVenueForEntity(grp, venues);
+                          const st = resolveAcademyCourtStatus(grp, v);
+                          return (
+                            <>
+                              <span className="break-words">
+                                {v ? `${v.name} (${academyVenueTypeLabel(v.type)}) · ${grp.courtName}` : grp.courtName}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                                  st === 'confirmed'
+                                    ? 'bg-[#B7F229]/25 text-[#3F6212] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                                    : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                                }`}
+                              >
+                                {academyCourtStatusLabel(st)}
+                              </span>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1.5 shrink-0 pt-0.5">
@@ -3414,6 +3650,7 @@ export const ClubCoachPortal: React.FC = () => {
               customers={customers}
               monitors={activeMonitors}
               scope={coachScope}
+              venues={isAcademy ? venues : undefined}
               onToggleCompleted={handleToggleCompleted}
               onSaveNote={handleSaveSessionNote}
               onOpenRoute={openDetail}
@@ -3440,6 +3677,8 @@ export const ClubCoachPortal: React.FC = () => {
               students={students}
               sessions={sessions}
               customers={customers}
+              venues={isAcademy ? venues : undefined}
+              onToggleGroupCourtStatus={isAcademy ? handleToggleGroupCourtStatus : undefined}
               onSaveGroupNote={handleSaveGroupNote}
               onEditGroup={
                 isAcademy && isDirectorView
@@ -3452,6 +3691,7 @@ export const ClubCoachPortal: React.FC = () => {
                   type: 'group_monthly',
                   studentName: grp.name,
                   courtName: grp.courtName,
+                  venueId: grp.venueId,
                   time: grp.schedule,
                   groupId: grp.id,
                   date: getTodayIso(),
@@ -3493,6 +3733,7 @@ export const ClubCoachPortal: React.FC = () => {
               sessions={sessions}
               groups={groups}
               customers={customers}
+              venues={isAcademy ? venues : undefined}
               onSaveStudentNote={handleSaveStudentNote}
               onScheduleForStudent={(st) =>
                 openCreateFormWithDraft({
@@ -3542,6 +3783,7 @@ export const ClubCoachPortal: React.FC = () => {
               payrolls={payrolls}
               scheduleDays={schedulesByCoach[selectedMonitor.id] || defaultWeeklySchedule}
               customers={customers}
+              venues={isAcademy ? venues : undefined}
               onFilterByMonitor={handleFilterByMonitor}
               onOpenRoute={openDetail}
               onSyncHeader={handleSyncHeader}
@@ -3649,6 +3891,7 @@ export const ClubCoachPortal: React.FC = () => {
             groups={isDirectorView ? groups : scopedGroups}
             sessions={sessions}
             courts={activeCourts}
+            venues={isAcademy ? venues : undefined}
             defaultCoachId={
               isDirectorView && selectedMonitorId !== 'all'
                 ? selectedMonitorId
@@ -3674,6 +3917,7 @@ export const ClubCoachPortal: React.FC = () => {
               groups={isDirectorView ? groups : scopedGroups}
               sessions={sessions}
               courts={activeCourts}
+              venues={isAcademy ? venues : undefined}
               defaultCoachId={selectedSession.coachId}
               initialSession={selectedSession}
               onSubmit={(vals) => handleUpdateSession(selectedSession.id, vals)}
@@ -3705,7 +3949,8 @@ export const ClubCoachPortal: React.FC = () => {
               directorEmail={activeProfile.email}
               groupsCount={groups.length}
               monitorsCount={activeMonitors.length}
-              venuesCount={directorExtras.venues.length}
+              venuesCount={venues.length}
+              venues={venues}
               overdueCount={currentMonthFeeTotals.overdueCount}
               pendingAmount={currentMonthFeeTotals.pending + currentMonthFeeTotals.overdue}
               waitlistCount={directorExtras.waitlist.length}
@@ -3727,6 +3972,7 @@ export const ClubCoachPortal: React.FC = () => {
             <AcademyDirectorWebEditorPage
               tenant={currentTenant}
               groups={groups as AcademyGroup[]}
+              venues={venues}
               monitorsCount={activeMonitors.length}
               onSaveTenant={handleSaveAcademyTenant}
               onOpenPublicWeb={handleOpenAcademyPublicWeb}
@@ -3767,15 +4013,90 @@ export const ClubCoachPortal: React.FC = () => {
           (isAcademy && isDirectorView ? (
             <AcademyDirectorVenuesPage
               tenantName={currentTenant.shortName}
-              venues={directorExtras.venues}
+              venues={venues}
               groups={groups as AcademyGroup[]}
-              onAddVenue={handleAddVenue}
-              onRemoveVenue={handleRemoveVenue}
+              onOpenVenue={(venueId) => openDetail({ view: 'venue_detail', id: venueId })}
+              onCreateVenue={() => openDetail({ view: 'new_venue' })}
             />
           ) : (
             <CoachNotFoundCard
               title="Acceso restringido"
-              description="La gestión de sedes externas solo está disponible para el director."
+              description="La gestión de sedes solo está disponible para el director."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'venue_detail' &&
+          (isAcademy && isDirectorView ? (
+            selectedVenue ? (
+              <AcademyVenueDetailPage
+                venue={selectedVenue}
+                allVenues={venues}
+                groups={groups as AcademyGroup[]}
+                recoveryNoticeHours={directorExtras.settings.recoveryNoticeHours}
+                onEdit={() => openDetail({ view: 'edit_venue', id: selectedVenue.id })}
+                onDelete={() => handleDeleteVenue(selectedVenue.id)}
+                onOpenGroup={(groupId) => openDetail({ view: 'group_detail', id: groupId })}
+                onBack={handleBack}
+              />
+            ) : (
+              <CoachNotFoundCard
+                title="Sede no encontrada"
+                description="No encontramos esta sede en el listado de la academia."
+                actionLabel="Volver a sedes"
+                onAction={() => navigateRoute({ view: 'venues' }, { replace: true })}
+                onSyncHeader={handleSyncHeader}
+              />
+            )
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="El detalle de sede solo está disponible para el director."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'new_venue' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyVenueFormPage
+              onSubmitVenue={handleSubmitVenue}
+              onCancel={handleBack}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="Solo el director puede añadir nuevas sedes."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'edit_venue' &&
+          (isAcademy && isDirectorView ? (
+            selectedVenue ? (
+              <AcademyVenueFormPage
+                initialVenue={selectedVenue}
+                onSubmitVenue={handleSubmitVenue}
+                onCancel={handleBack}
+              />
+            ) : (
+              <CoachNotFoundCard
+                title="Sede no encontrada"
+                description="No encontramos la sede que intentas editar."
+                actionLabel="Volver a sedes"
+                onAction={() => navigateRoute({ view: 'venues' }, { replace: true })}
+                onSyncHeader={handleSyncHeader}
+              />
+            )
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="Solo el director puede editar sedes."
               actionLabel="Ir a inicio"
               onAction={() => navigateTab('home')}
               onSyncHeader={handleSyncHeader}
@@ -3823,6 +4144,7 @@ export const ClubCoachPortal: React.FC = () => {
               allGroups={groups as AcademyGroup[]}
               allStudents={students}
               availableCourts={activeCourts}
+              venues={venues}
               onSubmitGroup={handleSubmitGroup}
               onBack={handleBack}
             />
@@ -3844,6 +4166,7 @@ export const ClubCoachPortal: React.FC = () => {
                 allGroups={groups as AcademyGroup[]}
                 allStudents={students}
                 availableCourts={activeCourts}
+                venues={venues}
                 onSubmitGroup={handleSubmitGroup}
                 onBack={handleBack}
               />

@@ -41,6 +41,8 @@ export interface ClubCoachSession {
   focusTopic: string;
   groupNote?: string;
   groupId?: string;
+  venueId?: string;
+  courtStatus?: 'confirmed' | 'pending_court';
 }
 
 export interface ClubCoachStudent {
@@ -80,6 +82,8 @@ export interface AssignedSchoolGroup {
   category?: 'menores' | 'adultos' | 'competicion';
   categoryLabel?: string;
   levelRange?: string;
+  venueId?: string;
+  courtStatus?: 'confirmed' | 'pending_court';
 }
 
 export interface CoachScheduleDay {
@@ -175,6 +179,9 @@ export type ClubCoachRoute =
   | { view: 'payroll_detail'; id: string }
   | { view: 'fees' }
   | { view: 'venues' }
+  | { view: 'new_venue' }
+  | { view: 'venue_detail'; id: string }
+  | { view: 'edit_venue'; id: string }
   | { view: 'web_editor' }
   | { view: 'settings' }
   | { view: 'more' }
@@ -230,7 +237,10 @@ export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   payrolls: 'Nóminas y pagos',
   payroll_detail: 'Detalle de nómina',
   fees: 'Cuotas y facturación',
-  venues: 'Sedes externas',
+  venues: 'Sedes',
+  new_venue: 'Nueva sede',
+  venue_detail: 'Detalle de sede',
+  edit_venue: 'Editar sede',
   web_editor: 'Web de la academia',
   settings: 'Ajustes y apariencia',
   more: 'Más',
@@ -1104,6 +1114,12 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
       return `${basePath}/cuotas`;
     case 'venues':
       return `${basePath}/sedes`;
+    case 'new_venue':
+      return `${basePath}/sedes/nueva`;
+    case 'venue_detail':
+      return `${basePath}/sedes/${encodeURIComponent(route.id)}`;
+    case 'edit_venue':
+      return `${basePath}/sedes/${encodeURIComponent(route.id)}/editar`;
     case 'web_editor':
       return `${basePath}/web`;
     case 'settings':
@@ -1179,7 +1195,10 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
     return { view: 'fees' };
   }
   if (seg0 === 'sedes') {
-    return { view: 'venues' };
+    if (!seg1) return { view: 'venues' };
+    if (seg1.toLowerCase() === 'nueva') return { view: 'new_venue' };
+    if (seg2 === 'editar') return { view: 'edit_venue', id: seg1 };
+    return { view: 'venue_detail', id: seg1 };
   }
   if (seg0 === 'web' || seg0 === 'editor-web') {
     return { view: 'web_editor' };
@@ -1256,6 +1275,9 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
     case 'fees':
       return 'fees';
     case 'venues':
+    case 'new_venue':
+    case 'venue_detail':
+    case 'edit_venue':
     case 'web_editor':
     case 'settings':
     case 'more':

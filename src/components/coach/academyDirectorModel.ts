@@ -2,7 +2,10 @@ import { getRelativeMonthMeta, getTodayIso } from '../../lib/format';
 import {
   ACADEMY_ELITE_COURTS,
   ACADEMY_ELITE_MONITORS,
+  ACADEMY_ELITE_VENUES,
+  resolveAcademyVenueForEntity,
   type AcademyGroup,
+  type AcademyVenue,
 } from '../../data/academyEliteData';
 import {
   parseTimeRangeMinutes,
@@ -43,15 +46,7 @@ export interface AcademyWaitlistEntry {
   createdAt: string; // ISO string for arrival order
 }
 
-export interface AcademyExternalVenue {
-  id: string;
-  name: string;
-  address: string;
-  city: string;
-  courts: string[];
-  contactPhone: string;
-  notes?: string;
-}
+export type AcademyExternalVenue = AcademyVenue;
 
 export interface AcademyDirectorSettings {
   recoveryNoticeHours: number;
@@ -312,17 +307,17 @@ export function getInitialDirectorExtras(
   defaultEmail: string
 ): PersistedAcademyDirectorExtras {
   const today = getTodayIso();
-  const baseVenues: AcademyExternalVenue[] = [
-    {
-      id: 'venue-ctd-naron',
-      name: 'Centro de Tecnificación Deportiva',
-      address: defaultAddress || 'Centro de Tecnificación Deportiva, Rúa do Pádel 10, Narón',
-      city: defaultCity || 'Narón',
-      courts: [...ACADEMY_ELITE_COURTS],
-      contactPhone: defaultPhone || '+34 622 39 40 50',
-      notes: 'Sede externa principal donde se imparten las sesiones de lunes a sábado.',
-    },
-  ];
+  const baseVenues: AcademyVenue[] = ACADEMY_ELITE_VENUES.map((v, idx) =>
+    idx === 0
+      ? {
+          ...v,
+          address: defaultAddress || v.address,
+          city: defaultCity || v.city,
+          contactPhone: defaultPhone || v.contactPhone,
+          courts: [...v.courts],
+        }
+      : { ...v, courts: [...v.courts] }
+  );
 
   const waitlist: AcademyWaitlistEntry[] = [
     {
@@ -547,6 +542,8 @@ export interface GroupOverlapConflict {
   groupName: string;
   coachName: string;
   courtName: string;
+  venueId?: string;
+  venueName?: string;
   sharedDays: string[];
   existingSchedule: string;
 }
@@ -571,23 +568,33 @@ export function checkMonitorScheduleOverlap(
   groups: AcademyGroup[],
   candidate: {
     coachId: string;
+    venueId?: string;
     courtName?: string;
     days: string[];
     schedule: string;
     durationMinutes: number;
   },
-  excludeGroupId?: string | null
+  excludeGroupId?: string | null,
+  venues: AcademyVenue[] = ACADEMY_ELITE_VENUES
 ): GroupOverlapConflict | null {
   if (!candidate.coachId || candidate.days.length === 0) return null;
   const candRange = parseTimeRangeMinutes(candidate.schedule, candidate.durationMinutes);
   const candDays = new Set(candidate.days.map(normDay));
   const candCourt = normCourt(candidate.courtName);
+  const candVenue = resolveAcademyVenueForEntity(
+    { venueId: candidate.venueId, courtName: candidate.courtName },
+    venues
+  );
 
   for (const existing of groups) {
     if (excludeGroupId && existing.id === excludeGroupId) continue;
 
+    const existingVenue = resolveAcademyVenueForEntity(existing, venues);
     const sameCoach = existing.coachId === candidate.coachId;
-    const sameCourt = Boolean(candCourt) && normCourt(existing.courtName) === candCourt;
+    const sameCourtName = Boolean(candCourt) && normCourt(existing.courtName) === candCourt;
+    const sameVenue =
+      !candVenue || !existingVenue ? true : candVenue.id === existingVenue.id;
+    const sameCourt = sameCourtName && sameVenue;
     if (!sameCoach && !sameCourt) continue;
 
     const sharedDays = existing.days.filter((d) => candDays.has(normDay(d)));
@@ -607,6 +614,8 @@ export function checkMonitorScheduleOverlap(
         groupName: existing.name,
         coachName,
         courtName: existing.courtName,
+        venueId: existingVenue?.id,
+        venueName: existingVenue?.name,
         sharedDays,
         existingSchedule: existing.schedule,
       };
@@ -617,12 +626,14 @@ export function checkMonitorScheduleOverlap(
 
 export function findConflictFreeGroupDefaults(
   groups: AcademyGroup[],
-  availableCourts: string[] = ACADEMY_ELITE_COURTS
+  availableCourts: string[] = ACADEMY_ELITE_COURTS,
+  venues: AcademyVenue[] = ACADEMY_ELITE_VENUES
 ): {
   coachId: string;
   days: string[];
   startTime: string;
   endTime: string;
+  venueId: string;
   courtName: string;
 } {
   const courts = availableCourts.length > 0 ? availableCourts : ACADEMY_ELITE_COURTS;
@@ -650,19 +661,27 @@ export function findConflictFreeGroupDefaults(
     for (const slot of slotOptions) {
       for (const monitor of ACADEMY_ELITE_MONITORS) {
         for (const courtName of courts) {
-          const conflict = checkMonitorScheduleOverlap(groups, {
-            coachId: monitor.id,
-            courtName,
-            days,
-            schedule: `${slot.start} - ${slot.end}`,
-            durationMinutes: slot.duration,
-          });
+          const venue = resolveAcademyVenueForEntity({ courtName }, venues);
+          const conflict = checkMonitorScheduleOverlap(
+            groups,
+            {
+              coachId: monitor.id,
+              venueId: venue?.id,
+              courtName,
+              days,
+              schedule: `${slot.start} - ${slot.end}`,
+              durationMinutes: slot.duration,
+            },
+            null,
+            venues
+          );
           if (!conflict) {
             return {
               coachId: monitor.id,
               days,
               startTime: slot.start,
               endTime: slot.end,
+              venueId: venue?.id || venues[0]?.id || '',
               courtName,
             };
           }
@@ -671,11 +690,13 @@ export function findConflictFreeGroupDefaults(
     }
   }
 
+  const fallbackVenue = resolveAcademyVenueForEntity({ courtName: courts[0] }, venues);
   return {
     coachId: ACADEMY_ELITE_MONITORS[0].id,
     days: ['Viernes'],
     startTime: '15:00',
     endTime: '16:15',
+    venueId: fallbackVenue?.id || venues[0]?.id || '',
     courtName: courts[0],
   };
 }
