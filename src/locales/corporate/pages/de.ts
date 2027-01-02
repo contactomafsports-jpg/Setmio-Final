@@ -147,7 +147,7 @@ export const DE_PAGES: PagesCopy = {
         tag: 'Akademie & Schule',
         title: 'Akademie / Schule',
         desc: 'Schulverwaltung nach Spielstärke, Trainerteam, Kurse, Anmeldungen und Schülerbewertungen.',
-        person: 'Elena Permuy · Koordinatorin',
+        person: 'Iago Barreiro · Schulleiter',
         setmioRoles: 'Schulverwaltung',
         whiteLabelRoles: 'Schüler',
         cta: 'Zur Akademie-Demo',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getClubFontStack, getClubMonogram, getClubThemeCssVars } from '../../lib/clubTheme';
 import { Menu, X, Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
@@ -40,6 +40,9 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
 }) => {
   const { currentTenant } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
 
   const fontStack = getClubFontStack(currentTenant.branding?.fontFamily);
   const monogram = getClubMonogram(brandName, currentTenant.shortName);
@@ -50,13 +53,38 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
 
   useEffect(() => {
     if (mobileMenuOpen) {
+      wasOpenRef.current = true;
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+      closeButtonRef.current?.focus();
+
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setMobileMenuOpen(false);
+        }
+      };
+
+      const handleResize = () => {
+        if (window.innerWidth >= 1024) {
+          setMobileMenuOpen(false);
+        }
+      };
+
+      document.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('resize', handleResize);
+      return () => {
+        document.body.style.overflow = '';
+        document.removeEventListener('keydown', handleKeyDown);
+        window.removeEventListener('resize', handleResize);
+      };
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
+
+    document.body.style.overflow = '';
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      menuButtonRef.current?.focus();
+    }
+    return undefined;
   }, [mobileMenuOpen]);
 
   const scrollToSection = (sectionId: string) => {
@@ -149,56 +177,121 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
             </button>
 
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={mobileMenuOpen}
+              aria-controls="role-mobile-menu-dialog"
               className="lg:hidden w-10 h-10 rounded-full flex items-center justify-center text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer shrink-0"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile menu sheet */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-x-0 top-16 bottom-0 z-50 bg-white dark:bg-[#0B1A2D] border-t border-slate-200 dark:border-[#1A314D] overflow-y-auto px-4 py-6 flex flex-col justify-between gap-6">
-            <nav aria-label="Navegación móvil" className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
-              {navLinks.map((link) => (
-                <button
-                  key={link.id}
-                  type="button"
-                  onClick={() => scrollToSection(link.id)}
-                  className="w-full min-h-[52px] flex items-center justify-between text-left text-base font-semibold text-[#0B1A2D] dark:text-white hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition-colors cursor-pointer"
-                >
-                  <span>{link.label}</span>
-                </button>
-              ))}
-            </nav>
-
-            <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-[#1A314D]">
+      {/* Mobile menu sheet rendered outside backdrop-blur header so fixed positioning sits above hero & TopBarDemo */}
+      {mobileMenuOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-[999] bg-black/45 dark:bg-black/65 flex flex-col"
+          onClick={() => setMobileMenuOpen(false)}
+          role="presentation"
+        >
+          <div
+            id="role-mobile-menu-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Menú de ${brandName}`}
+            className="w-full max-h-[100dvh] bg-white dark:bg-[#0B1A2D] border-b border-slate-200 dark:border-[#1A314D] shadow-2xl flex flex-col overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-16 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-slate-200/80 dark:border-[#1A314D] shrink-0">
               <button
                 type="button"
-                onClick={handlePrimaryCta}
-                className="w-full min-h-[48px] px-6 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold transition-opacity cursor-pointer"
+                onClick={() => scrollToSection('top')}
+                className="flex items-center gap-2.5 min-w-0 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--club-accent)] rounded-lg py-1"
+                aria-label={brandName}
               >
-                {ctaLabel}
-              </button>
-              {whatsappHref && (
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full min-h-[48px] px-6 py-3 rounded-full border border-slate-300 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-slate-50 dark:hover:bg-[#132A45]"
+                <span
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-extrabold tracking-tight shrink-0"
+                  style={{
+                    backgroundColor: 'var(--club-primary)',
+                    color: 'var(--club-primary-ink)',
+                  }}
                 >
-                  <MessageCircle className="w-4 h-4 shrink-0" />
-                  <span>Contactar por WhatsApp</span>
-                </a>
-              )}
+                  {monogram}
+                </span>
+                <span
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-[15px] sm:text-base font-bold tracking-tight text-[#0B1A2D] dark:text-white whitespace-nowrap truncate max-w-[200px]"
+                >
+                  {brandName}
+                </span>
+              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <ThemeMenuButton
+                  buttonClassName="w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer shrink-0"
+                  iconClassName="w-[18px] h-[18px]"
+                />
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Cerrar menú"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="px-4 sm:px-6 py-5 flex flex-col gap-6">
+              <nav aria-label="Navegación móvil" className="divide-y divide-slate-200/80 dark:divide-[#1A314D]">
+                {navLinks.map((link) => (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() => scrollToSection(link.id)}
+                    className="w-full min-h-[52px] flex items-center justify-between text-left text-base font-semibold text-[#0B1A2D] dark:text-white hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition-colors cursor-pointer"
+                  >
+                    <span>{link.label}</span>
+                  </button>
+                ))}
+              </nav>
+
+              <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-[#1A314D]">
+                <button
+                  type="button"
+                  onClick={handlePrimaryCta}
+                  className="w-full min-h-[48px] px-6 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold transition-opacity cursor-pointer"
+                >
+                  {ctaLabel}
+                </button>
+                {whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full min-h-[48px] px-6 py-3 rounded-full border border-slate-300 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-slate-50 dark:hover:bg-[#132A45]"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Contactar por WhatsApp</span>
+                  </a>
+                )}
+              </div>
             </div>
           </div>
-        )}
-      </header>
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex-1 w-full cursor-pointer"
+          />
+        </div>
+      )}
 
       {/* Main page content */}
       <main id="top" className="flex-1">

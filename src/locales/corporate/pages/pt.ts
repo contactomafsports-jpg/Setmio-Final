@@ -147,7 +147,7 @@ export const PT_PAGES: PagesCopy = {
         tag: 'Academia e escola',
         title: 'Academia / Escola',
         desc: 'Gestão de escola por níveis, equipa técnica, cursos, inscrições e avaliações de alunos.',
-        person: 'Elena Permuy · Coordenadora',
+        person: 'Iago Barreiro · Diretor da escola',
         setmioRoles: 'Administração da escola',
         whiteLabelRoles: 'Aluno',
         cta: 'Entrar na Demo Academia',

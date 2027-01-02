@@ -147,7 +147,7 @@ export const FR_PAGES: PagesCopy = {
         tag: 'Académie et école',
         title: 'Académie / École',
         desc: 'Gestion d’école par niveaux, équipe pédagogique, cours, inscriptions et évaluations élèves.',
-        person: 'Elena Permuy · Coordinatrice',
+        person: 'Iago Barreiro · Directeur d’école',
         setmioRoles: 'Administration de l’école',
         whiteLabelRoles: 'Élève',
         cta: 'Ouvrir la Démo Académie',

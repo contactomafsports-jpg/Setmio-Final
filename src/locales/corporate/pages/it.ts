@@ -147,7 +147,7 @@ export const IT_PAGES: PagesCopy = {
         tag: 'Accademia e scuola',
         title: 'Accademia / Scuola',
         desc: 'Gestione scuola per livelli, staff maestri, corsi, iscrizioni e valutazioni allievi.',
-        person: 'Elena Permuy · Coordinatrice',
+        person: 'Iago Barreiro · Direttore della scuola',
         setmioRoles: 'Amministrazione scuola',
         whiteLabelRoles: 'Allievo',
         cta: 'Apri Demo Accademia',

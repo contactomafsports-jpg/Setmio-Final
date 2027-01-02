@@ -147,7 +147,7 @@ export const GL_PAGES: PagesCopy = {
         tag: 'Academia e escola',
         title: 'Academia / Escola',
         desc: 'Xestión de escola por niveis, equipo docente, cursos, matrículas e avaliacións de alumnos.',
-        person: 'Elena Permuy · Coordinadora',
+        person: 'Iago Barreiro · Director de escola',
         setmioRoles: 'Administración de escola',
         whiteLabelRoles: 'Alumno',
         cta: 'Entrar a Demo Academia',

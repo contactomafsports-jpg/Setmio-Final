@@ -1,11 +1,10 @@
-import { getRelativeMonthMeta } from '../lib/format';
+import { getRelativeMonthMeta, getTodayIso } from '../lib/format';
 import {
   formatScheduleHoursSummary,
   formatSessionDate,
-  getPrevIsoForWeekdays,
-  getUpcomingIsoForWeekdays,
   isSessionPast,
   normalizeCoachCourtName,
+  parseTimeRangeMinutes,
   slugifyStudentKey,
   type AssignedSchoolGroup,
   type ClubCoachSession,
@@ -62,7 +61,7 @@ export interface PersistedAcademyState {
 export const ACADEMY_DEFAULT_DIRECTOR_ID = 'mon-1';
 export const ACADEMY_DEFAULT_COACH_ID = 'mon-2';
 
-export const ACADEMY_STORAGE_KEY = 'setmio_academy_elite_state_v1';
+export const ACADEMY_STORAGE_KEY = 'setmio_academy_elite_state_v2';
 export const ACADEMY_STATE_EVENT = 'setmio_academy_state_updated';
 
 export const ACADEMY_ELITE_COURTS: string[] = [
@@ -141,6 +140,24 @@ export const ACADEMY_COACH_PROFILE: CoachProfileInfo = {
   bio: 'Responsable de cantera e iniciación por edades con seguimiento trimestral para familias.',
 };
 
+export const ACADEMY_DIRECTOR_USER_PROFILE = {
+  id: 'mon-1',
+  name: 'Iago Barreiro (Director de escuela)',
+  email: 'iago.barreiro@academiapadelelite.es',
+  role: 'ACADEMY_MANAGER' as const,
+  avatarUrl: '',
+  playLevel: 5.5,
+};
+
+export const ACADEMY_COACH_USER_PROFILE = {
+  id: 'mon-2',
+  name: 'Sabela Vázquez (Profesor)',
+  email: 'sabela.vazquez@academiapadelelite.es',
+  role: 'COACH' as const,
+  avatarUrl: '',
+  playLevel: 4.5,
+};
+
 function buildDay(
   day: string,
   active: boolean,
@@ -174,44 +191,102 @@ export const ACADEMY_DEFAULT_WEEKLY_SCHEDULE: CoachScheduleDay[] = [
   buildDay('Domingo', false, '10:00', '13:00', false, '16:00', '19:00'),
 ];
 
-export const ACADEMY_SCHEDULES_BY_COACH: Record<string, CoachScheduleDay[]> = {
-  'mon-1': [
-    buildDay('Lunes', true, '10:00', '13:00', true, '18:30', '21:00'),
-    buildDay('Martes', true, '10:00', '13:00', true, '17:00', '19:30'),
-    buildDay('Miércoles', true, '10:00', '13:00', true, '18:30', '21:00'),
-    buildDay('Jueves', true, '10:00', '13:00', true, '17:00', '19:30'),
-    buildDay('Viernes', true, '10:00', '13:30', true, '18:30', '21:00'),
-    buildDay('Sábado', true, '10:00', '13:30', false, '16:00', '19:00'),
-    buildDay('Domingo', false, '10:00', '13:00', false, '16:00', '19:00'),
-  ],
-  'mon-2': [
-    buildDay('Lunes', true, '10:00', '12:30', true, '17:00', '19:00'),
-    buildDay('Martes', true, '10:00', '12:30', false, '17:00', '19:00'),
-    buildDay('Miércoles', true, '10:00', '12:30', true, '17:00', '19:00'),
-    buildDay('Jueves', true, '10:00', '12:30', false, '17:00', '19:00'),
-    buildDay('Viernes', true, '10:00', '13:00', false, '17:00', '19:00'),
-    buildDay('Sábado', true, '10:00', '13:00', false, '16:00', '19:00'),
-    buildDay('Domingo', false, '10:00', '13:00', false, '16:00', '19:00'),
-  ],
-  'mon-3': [
-    buildDay('Lunes', false, '10:00', '13:00', false, '18:00', '21:00'),
-    buildDay('Martes', true, '10:00', '13:00', true, '18:30', '21:15'),
-    buildDay('Miércoles', true, '10:00', '13:00', false, '18:00', '21:00'),
-    buildDay('Jueves', true, '10:00', '13:00', true, '18:30', '21:15'),
-    buildDay('Viernes', true, '10:00', '13:30', false, '18:00', '20:30'),
-    buildDay('Sábado', true, '10:00', '13:30', false, '16:00', '19:00'),
-    buildDay('Domingo', false, '10:00', '13:00', false, '16:00', '19:00'),
-  ],
-  'mon-4': [
-    buildDay('Lunes', true, '09:30', '12:30', false, '17:30', '20:00'),
-    buildDay('Martes', true, '09:30', '12:30', false, '17:30', '20:00'),
-    buildDay('Miércoles', true, '09:30', '12:30', false, '17:30', '20:00'),
-    buildDay('Jueves', true, '09:30', '12:30', false, '17:30', '20:00'),
-    buildDay('Viernes', true, '09:30', '12:30', true, '17:30', '20:00'),
-    buildDay('Sábado', false, '10:00', '13:00', false, '16:00', '19:00'),
-    buildDay('Domingo', false, '10:00', '13:00', false, '16:00', '19:00'),
-  ],
-};
+const SPANISH_WEEKDAYS_ORDER = [
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+  'Domingo',
+] as const;
+
+const JS_DAY_TO_SPANISH_WEEKDAY = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+] as const;
+
+function normalizeWeekdayKey(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function formatMinutesHm(minutes: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function deriveAcademySchedulesFromGroups(
+  groups: AssignedSchoolGroup[],
+  monitors: CoachMonitor[] = ACADEMY_ELITE_MONITORS
+): Record<string, CoachScheduleDay[]> {
+  const result: Record<string, CoachScheduleDay[]> = {};
+
+  for (const monitor of monitors) {
+    const assigned = groups.filter((g) => g.coachId === monitor.id);
+    result[monitor.id] = SPANISH_WEEKDAYS_ORDER.map((dayName) => {
+      const targetKey = normalizeWeekdayKey(dayName);
+      const ranges = assigned
+        .filter((g) => g.days.some((d) => normalizeWeekdayKey(d) === targetKey))
+        .map((g) => parseTimeRangeMinutes(g.schedule, parseDurationMinutes(g.durationLabel)))
+        .sort((a, b) => a.start - b.start);
+
+      if (ranges.length === 0) {
+        return buildDay(dayName, false, '09:30', '13:00', false, '17:00', '20:00');
+      }
+
+      if (ranges.length === 1) {
+        return buildDay(
+          dayName,
+          true,
+          formatMinutesHm(ranges[0].start),
+          formatMinutesHm(ranges[0].end),
+          false,
+          '17:00',
+          '20:00'
+        );
+      }
+
+      const morning = ranges.filter((r) => r.start < 14 * 60);
+      const afternoon = ranges.filter((r) => r.start >= 14 * 60);
+      if (morning.length > 0 && afternoon.length > 0) {
+        return buildDay(
+          dayName,
+          true,
+          formatMinutesHm(morning[0].start),
+          formatMinutesHm(Math.max(...morning.map((r) => r.end))),
+          true,
+          formatMinutesHm(afternoon[0].start),
+          formatMinutesHm(Math.max(...afternoon.map((r) => r.end)))
+        );
+      }
+
+      const first = ranges[0];
+      const rest = ranges.slice(1);
+      return buildDay(
+        dayName,
+        true,
+        formatMinutesHm(first.start),
+        formatMinutesHm(first.end),
+        true,
+        formatMinutesHm(rest[0].start),
+        formatMinutesHm(Math.max(...rest.map((r) => r.end)))
+      );
+    });
+  }
+
+  return result;
+}
 
 interface RawAcademyStudentSeed {
   groupId: string;
@@ -433,52 +508,64 @@ const SESSION_PREV_TOPICS: Record<string, string> = {
   'ag-6': 'Análisis en vídeo de primera volea y bandeja profunda.',
 };
 
+export const ACADEMY_SCHEDULES_BY_COACH: Record<string, CoachScheduleDay[]> =
+  deriveAcademySchedulesFromGroups(ACADEMY_ELITE_GROUPS, ACADEMY_ELITE_MONITORS);
+
 export function buildInitialAcademySessions(groups: AcademyGroup[] = ACADEMY_ELITE_GROUPS): ClubCoachSession[] {
+  const todayIso = getTodayIso();
+  const [yearStr, monthStr] = todayIso.split('-');
+  const year = Number(yearStr) || new Date().getFullYear();
+  const monthIdx = (Number(monthStr) || new Date().getMonth() + 1) - 1;
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+  const monthPadded = String(monthIdx + 1).padStart(2, '0');
+
   const list: ClubCoachSession[] = [];
-  for (const grp of groups) {
-    const monitor = ACADEMY_ELITE_MONITORS.find((m) => m.id === grp.coachId);
-    const phone = monitor?.phone || '+34 622 39 40 50';
-    const durationMinutes = parseDurationMinutes(grp.durationLabel);
 
-    const prevIso = getPrevIsoForWeekdays(grp.days);
-    list.push({
-      id: `acad-ses-prev-${grp.id}`,
-      coachId: grp.coachId,
-      type: 'group_monthly',
-      studentName: grp.name,
-      studentPhone: phone,
-      courtName: grp.courtName,
-      date: prevIso,
-      time: grp.schedule,
-      durationMinutes,
-      status: 'completed',
-      focusTopic: SESSION_PREV_TOPICS[grp.id] || grp.nextTopic,
-      groupNote: grp.lastNote,
-      groupId: grp.id,
-    });
+  for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+    const iso = `${year}-${monthPadded}-${String(dayNum).padStart(2, '0')}`;
+    const weekdayKey = normalizeWeekdayKey(
+      JS_DAY_TO_SPANISH_WEEKDAY[new Date(year, monthIdx, dayNum).getDay()]
+    );
 
-    const nextIso = getUpcomingIsoForWeekdays(grp.days, true);
-    const upcomingSession: ClubCoachSession = {
-      id: `acad-ses-next-${grp.id}`,
-      coachId: grp.coachId,
-      type: 'group_monthly',
-      studentName: grp.name,
-      studentPhone: phone,
-      courtName: grp.courtName,
-      date: nextIso,
-      time: grp.schedule,
-      durationMinutes,
-      status: 'confirmed',
-      focusTopic: grp.nextTopic,
-      groupNote: grp.lastNote,
-      groupId: grp.id,
-    };
-    if (isSessionPast(upcomingSession)) {
-      upcomingSession.status = 'completed';
+    for (const grp of groups) {
+      const hasDay = grp.days.some((d) => normalizeWeekdayKey(d) === weekdayKey);
+      if (!hasDay) continue;
+
+      const monitor = ACADEMY_ELITE_MONITORS.find((m) => m.id === grp.coachId);
+      const phone = monitor?.phone || '+34 622 39 40 50';
+      const durationMinutes = parseDurationMinutes(grp.durationLabel);
+
+      const session: ClubCoachSession = {
+        id: `acad-ses-${grp.id}-${iso}`,
+        coachId: grp.coachId,
+        type: 'group_monthly',
+        studentName: grp.name,
+        studentPhone: phone,
+        courtName: grp.courtName,
+        date: iso,
+        time: grp.schedule,
+        durationMinutes,
+        status: 'confirmed',
+        focusTopic: grp.nextTopic,
+        groupNote: grp.lastNote,
+        groupId: grp.id,
+      };
+      if (isSessionPast(session)) {
+        session.status = 'completed';
+        session.focusTopic = SESSION_PREV_TOPICS[grp.id] || grp.nextTopic;
+      }
+      list.push(session);
     }
-    list.push(upcomingSession);
   }
-  return list;
+
+  return list.sort((a, b) => {
+    const byDate = a.date.localeCompare(b.date);
+    if (byDate !== 0) return byDate;
+    return (
+      parseTimeRangeMinutes(a.time, a.durationMinutes).start -
+      parseTimeRangeMinutes(b.time, b.durationMinutes).start
+    );
+  });
 }
 
 const ACAD_M0 = getRelativeMonthMeta(0);
@@ -646,9 +733,7 @@ export function getInitialAcademyState(): PersistedAcademyState {
     groups,
     students: ACADEMY_ELITE_STUDENTS.map((s) => ({ ...s, coachIds: [...s.coachIds] })),
     payrolls: ACADEMY_ELITE_PAYROLLS.map((p) => ({ ...p })),
-    schedulesByCoach: Object.fromEntries(
-      Object.entries(ACADEMY_SCHEDULES_BY_COACH).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
-    ),
+    schedulesByCoach: deriveAcademySchedulesFromGroups(groups, ACADEMY_ELITE_MONITORS),
     profile: { ...ACADEMY_COACH_PROFILE },
     directorProfile: { ...ACADEMY_DIRECTOR_PROFILE },
   };
@@ -719,15 +804,16 @@ export function loadPersistedAcademyState(): PersistedAcademyState {
         ? parsed.payrolls
         : fallback.payrolls;
 
+    const derivedSchedules = deriveAcademySchedulesFromGroups(groups, ACADEMY_ELITE_MONITORS);
     const schedulesByCoach: Record<string, CoachScheduleDay[]> = {
-      ...fallback.schedulesByCoach,
+      ...derivedSchedules,
     };
     if (parsed.schedulesByCoach && typeof parsed.schedulesByCoach === 'object') {
       for (const monitor of ACADEMY_ELITE_MONITORS) {
         if (parsed.schedulesByCoach[monitor.id]) {
           schedulesByCoach[monitor.id] = normalizeScheduleList(
             parsed.schedulesByCoach[monitor.id],
-            ACADEMY_SCHEDULES_BY_COACH[monitor.id] || ACADEMY_DEFAULT_WEEKLY_SCHEDULE
+            derivedSchedules[monitor.id] || ACADEMY_DEFAULT_WEEKLY_SCHEDULE
           );
         }
       }

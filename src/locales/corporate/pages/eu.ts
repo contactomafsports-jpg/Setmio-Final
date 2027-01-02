@@ -147,7 +147,7 @@ export const EU_PAGES: PagesCopy = {
         tag: 'Akademia eta eskola',
         title: 'Akademia / Eskola',
         desc: 'Mailakako eskolaren kudeaketa, irakasle taldea, ikastaroak, matrikulak eta ikasleen ebaluazioak.',
-        person: 'Elena Permuy · Koordinatzailea',
+        person: 'Iago Barreiro · Eskola zuzendaria',
         setmioRoles: 'Eskolako administrazioa',
         whiteLabelRoles: 'Ikaslea',
         cta: 'Sartu Akademia Demoan',

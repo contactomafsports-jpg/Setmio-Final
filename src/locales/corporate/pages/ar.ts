@@ -147,7 +147,7 @@ export const AR_PAGES: PagesCopy = {
         tag: 'أكاديمية ومدرسة',
         title: 'أكاديمية / مدرسة',
         desc: 'إدارة المدرسة حسب المستوى والطاقم التدريبي والدورات والتسجيلات وتقييمات الطلاب.',
-        person: 'Elena Permuy · منسقة المدرسة',
+        person: 'Iago Barreiro · مدير المدرسة',
         setmioRoles: 'إدارة المدرسة',
         whiteLabelRoles: 'الطالب',
         cta: 'دخول عرض الأكاديمية',

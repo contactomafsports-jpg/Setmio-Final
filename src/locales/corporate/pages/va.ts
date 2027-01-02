@@ -147,7 +147,7 @@ export const VA_PAGES: PagesCopy = {
         tag: 'Acadèmia i escola',
         title: 'Acadèmia / Escola',
         desc: 'Gestió d’escola per nivells, equip docent, cursos, matrícules i avaluacions d’alumnes.',
-        person: 'Elena Permuy · Coordinadora',
+        person: 'Iago Barreiro · Director d’escola',
         setmioRoles: 'Administració d’escola',
         whiteLabelRoles: 'Alumne',
         cta: 'Entrar a Demo Acadèmia',

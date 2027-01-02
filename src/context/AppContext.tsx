@@ -78,6 +78,10 @@ import {
   VERIFACTU_DEFAULT_RECEPTOR_NIF,
   VERIFACTU_EMITTER_NIF,
 } from '../lib/verifactu';
+import {
+  ACADEMY_COACH_USER_PROFILE,
+  ACADEMY_DIRECTOR_USER_PROFILE,
+} from '../data/academyEliteData';
 
 export type MainView = 'public' | 'admin' | 'player' | 'coach' | 'hq';
 
@@ -1971,12 +1975,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (initialRoute.view === 'coach') {
       if (initialRoute.clubSlug === 'varelacoach') return INDEPENDENT_COACH_PROFILE;
+      if (initialRoute.clubSlug === 'academiaelite') {
+        if ('coachRole' in initialRoute && initialRoute.coachRole === 'director') {
+          return ACADEMY_DIRECTOR_USER_PROFILE;
+        }
+        return ACADEMY_COACH_USER_PROFILE;
+      }
       if ('coachRole' in initialRoute && initialRoute.coachRole === 'director') {
         return ROLE_PROFILES.ACADEMY_MANAGER;
       }
       return ROLE_PROFILES.COACH;
     }
-    if (initialRoute.clubSlug === 'academiaelite') return ROLE_PROFILES.ACADEMY_MANAGER;
+    if (initialRoute.clubSlug === 'academiaelite') return ACADEMY_DIRECTOR_USER_PROFILE;
     if (initialRoute.clubSlug === 'martinsanchez') return ROLE_PROFILES.PROFESSIONAL_PLAYER;
     if (initialRoute.clubSlug === 'circuitonorte' || initialRoute.clubSlug === 'circuitogalegopadel') return ROLE_PROFILES.TOURNAMENT_ORGANIZER;
     if (initialRoute.clubSlug === 'varelacoach') return INDEPENDENT_COACH_PROFILE;
@@ -2658,6 +2668,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           if (target?.type === 'COACH' || route.clubSlug === 'varelacoach') {
             setCurrentUser(INDEPENDENT_COACH_PROFILE);
+          } else if (target?.type === 'ACADEMY' || route.clubSlug === 'academiaelite') {
+            if ('coachRole' in route && route.coachRole === 'director') {
+              setCurrentUser(ACADEMY_DIRECTOR_USER_PROFILE);
+            } else {
+              setCurrentUser(ACADEMY_COACH_USER_PROFILE);
+            }
           } else if ('coachRole' in route && route.coachRole === 'director') {
             setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           } else {
@@ -2666,7 +2682,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else if (route.view === 'admin') {
           setIsWhiteLabelPlayerPreview(false);
           if (target?.type === 'ACADEMY' || route.clubSlug === 'academiaelite') {
-            setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+            setCurrentUser(ACADEMY_DIRECTOR_USER_PROFILE);
           } else if (target?.type === 'PRO_PLAYER' || route.clubSlug === 'martinsanchez') {
             setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
           } else if (target?.type === 'TOURNAMENT_ORGANIZER' || route.clubSlug === 'circuitonorte' || route.clubSlug === 'circuitogalegopadel') {
@@ -4192,8 +4208,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setCurrentUser(INDEPENDENT_COACH_PROFILE);
         }
       } else if (currentTenant.type === 'ACADEMY') {
-        if (currentUser.role !== 'ACADEMY_MANAGER' && currentUser.role !== 'SUPERADMIN') {
-          setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+        if (
+          currentUser.id !== ACADEMY_DIRECTOR_USER_PROFILE.id &&
+          currentUser.role !== 'SUPERADMIN'
+        ) {
+          setCurrentUser(ACADEMY_DIRECTOR_USER_PROFILE);
         }
       } else if (currentTenant.type === 'PRO_PLAYER') {
         if (currentUser.role !== 'PROFESSIONAL_PLAYER' && currentUser.role !== 'SUPERADMIN') {
@@ -4214,7 +4233,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           'TEAM_MANAGER',
           'SUPERADMIN',
         ];
-        if (!validClubAdminRoles.includes(currentUser.role) || currentUser.id === INDEPENDENT_COACH_PROFILE.id) {
+        if (
+          !validClubAdminRoles.includes(currentUser.role) ||
+          currentUser.id === INDEPENDENT_COACH_PROFILE.id ||
+          currentUser.id === ACADEMY_DIRECTOR_USER_PROFILE.id ||
+          currentUser.id === ACADEMY_COACH_USER_PROFILE.id
+        ) {
           setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
         }
       }
@@ -4226,15 +4250,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (currentUser.id !== INDEPENDENT_COACH_PROFILE.id) {
           setCurrentUser(INDEPENDENT_COACH_PROFILE);
         }
-      } else if (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') {
+      } else if (currentTenant.type === 'ACADEMY') {
+        const isDirectorUrl =
+          typeof window !== 'undefined' &&
+          window.location.pathname.toLowerCase().includes('/director');
+        const expected =
+          isDirectorUrl || currentUser.role === 'ACADEMY_MANAGER'
+            ? ACADEMY_DIRECTOR_USER_PROFILE
+            : ACADEMY_COACH_USER_PROFILE;
+        if (currentUser.id !== expected.id || currentUser.role !== expected.role) {
+          setCurrentUser(expected);
+        }
+      } else if (currentTenant.type === 'PADEL_CLUB') {
         if (
           (currentUser.role !== 'COACH' && currentUser.role !== 'ACADEMY_MANAGER') ||
-          currentUser.id === INDEPENDENT_COACH_PROFILE.id
+          currentUser.id === INDEPENDENT_COACH_PROFILE.id ||
+          currentUser.id === ACADEMY_DIRECTOR_USER_PROFILE.id ||
+          currentUser.id === ACADEMY_COACH_USER_PROFILE.id
         ) {
           const isDirectorUrl =
             typeof window !== 'undefined' &&
             window.location.pathname.toLowerCase().includes('/director');
-          setCurrentUser(isDirectorUrl ? ROLE_PROFILES.ACADEMY_MANAGER : ROLE_PROFILES.COACH);
+          setCurrentUser(
+            isDirectorUrl || currentUser.role === 'ACADEMY_MANAGER'
+              ? ROLE_PROFILES.ACADEMY_MANAGER
+              : ROLE_PROFILES.COACH
+          );
         }
       }
     }
@@ -4397,14 +4438,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else if (subRole === 'coach' || subRole === 'profesor') {
           pushDemoRoute(`${acadPrefix}/profesor`);
           setIsWhiteLabelPlayerPreview(false);
-          setCurrentUser(ROLE_PROFILES.COACH);
+          setCurrentUser(ACADEMY_COACH_USER_PROFILE);
           setCurrentViewState('coach');
           triggerDemoToast('Demo Academia · Profesor', 'Vista de profesor con únicamente tus clases, grupos, calendario y horarios.', 'info', { isEntryNotice: true });
         } else {
           // Default: Director de escuela
           pushDemoRoute(`${acadPrefix}/director`);
           setIsWhiteLabelPlayerPreview(false);
-          setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
+          setCurrentUser(ACADEMY_DIRECTOR_USER_PROFILE);
           setCurrentViewState('coach');
           triggerDemoToast('Demo Academia · Director de escuela', 'Dirección de escuela con calendario de clases, monitores, alumnos y nóminas.', 'success', { isEntryNotice: true });
         }
