@@ -3927,7 +3927,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const nowMs = Date.now();
     const isSeedStale =
-      (storedSeedDate !== null && storedSeedDate !== todayIso) ||
+      storedSeedDate !== todayIso ||
       freshSeed.some((st) => {
         const existing = loaded.find((lt) => lt.id === st.id);
         if (!existing) return true;

@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { formatDateDdMmYyyy, formatEuro, formatTime24h } from '../../lib/format';
+import { computeCourtPricing } from '../../lib/clubCoherence';
 import { usePublicSelectedVenue } from '../../lib/publicVenue';
 
 const WEEKDAYS_SHORT_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -402,9 +403,11 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
   ];
 
   // Calculate pricing
-  const multiplier = duration === 90 ? 1.5 : 1.0;
-  const totalPrice = selectedCourt ? selectedCourt.hourlyRate * multiplier : 42.0;
-  const pricePerPlayer = totalPrice / 4;
+  const selectedPricing = selectedCourt
+    ? computeCourtPricing(selectedCourt, duration)
+    : { hourlyRate: 28, divider: 4, durationMinutes: duration, totalPrice: 42.0, pricePerPlayer: 10.5, pricePerHourPerPlayer: 7.0 };
+  const totalPrice = selectedPricing.totalPrice;
+  const pricePerPlayer = selectedPricing.pricePerPlayer;
 
   // Check if slot is taken on this date for this court
   const isSlotTaken = (slotTime: string) => {
@@ -428,12 +431,17 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
     const endISO = `${selectedDate}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`;
 
     const participants = isSplitPayment
-      ? [
-          { name: currentUser.name || 'Tú (Titular)', paid: true, amount: pricePerPlayer },
-          { name: player2 || 'Jugador 2 (Invitado)', paid: false, amount: pricePerPlayer },
-          { name: player3 || 'Jugador 3 (Invitado)', paid: false, amount: pricePerPlayer },
-          { name: player4 || 'Jugador 4 (Invitado)', paid: false, amount: pricePerPlayer },
-        ]
+      ? selectedCourt?.isSingle
+        ? [
+            { name: currentUser.name || 'Tú (Titular)', paid: true, amount: pricePerPlayer },
+            { name: player2 || 'Jugador 2 (Invitado)', paid: false, amount: pricePerPlayer },
+          ]
+        : [
+            { name: currentUser.name || 'Tú (Titular)', paid: true, amount: pricePerPlayer },
+            { name: player2 || 'Jugador 2 (Invitado)', paid: false, amount: pricePerPlayer },
+            { name: player3 || 'Jugador 3 (Invitado)', paid: false, amount: pricePerPlayer },
+            { name: player4 || 'Jugador 4 (Invitado)', paid: false, amount: pricePerPlayer },
+          ]
       : [{ name: `${currentUser.name || 'Titular'} (Pago Completo)`, paid: true, amount: totalPrice }];
 
     if (!selectedCourt) return;
@@ -794,12 +802,19 @@ export const BookingFlow: React.FC<BookingFlowProps> = ({
                             )}
                           </div>
                           <div className="text-right shrink-0">
-                            <div className={`text-[13.5px] tabular-nums font-extrabold whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
-                              {formatEuro(playerFriendly ? (court.hourlyRate * multiplier) / 4 : court.hourlyRate * multiplier)}
-                            </div>
-                            <div className={`text-[10.5px] tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
-                              {playerFriendly ? '/\u00A0jug.' : `${duration} min`}
-                            </div>
+                            {(() => {
+                              const courtPricing = computeCourtPricing(court, duration);
+                              return (
+                                <>
+                                  <div className={`text-[13.5px] tabular-nums font-extrabold whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
+                                    {formatEuro(playerFriendly ? courtPricing.pricePerPlayer : courtPricing.totalPrice)}
+                                  </div>
+                                  <div className={`text-[10.5px] tabular-nums whitespace-nowrap ${playerFriendly ? '' : 'font-mono'} ${isSelected ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                                    {playerFriendly ? '/\u00A0jug.' : `${duration} min`}
+                                  </div>
+                                </>
+                              );
+                            })()}
                           </div>
                         </button>
                       );

@@ -42,6 +42,7 @@ import {
   formatLevelEs,
   formatTime24h,
 } from '../../lib/format';
+import { computeCourtPricing, getProductPublicPrice } from '../../lib/clubCoherence';
 
 export type PaymentMethodChoice = 'card' | 'wallet' | 'club';
 
@@ -731,7 +732,7 @@ export const CourtDetailView: React.FC<CourtDetailViewProps> = ({
         metaLine={
           <>
             <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro((court.hourlyRate * 1.5) / 4)}{'\u00A0/\u00A0jug. (90 min)'}
+              {formatEuro(computeCourtPricing(court, 90).pricePerPlayer)}{'\u00A0/\u00A0jug. (90 min)'}
             </span>
             <span aria-hidden="true">·</span>
             <span>{court.isPanoramic ? 'Cristal panorámico' : 'Cristal estándar'}</span>
@@ -771,19 +772,19 @@ export const CourtDetailView: React.FC<CourtDetailViewProps> = ({
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Tarifa 60 min (pista completa)</span>
             <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro(court.hourlyRate)}
+              {formatEuro(computeCourtPricing(court, 60).totalPrice)}
             </span>
           </div>
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Tarifa 90 min (pista completa)</span>
             <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro(court.hourlyRate * 1.5)}
+              {formatEuro(computeCourtPricing(court, 90).totalPrice)}
             </span>
           </div>
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-medium">Por jugador (90 min)</span>
             <span className={`font-extrabold tabular-nums whitespace-nowrap ${emphasisTextClass}`}>
-              {formatEuro((court.hourlyRate * 1.5) / 4)}
+              {formatEuro(computeCourtPricing(court, 90).pricePerPlayer)}
             </span>
           </div>
         </section>
@@ -1564,7 +1565,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     );
   }
 
-  const memberPrice = Number((product.price * 0.85).toFixed(2));
+  const publicPrice = getProductPublicPrice(product);
 
   return (
     <div className="space-y-6 pb-28 animate-in fade-in duration-150">
@@ -1591,15 +1592,17 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <span>{product.brand}</span>
             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
             <span>{categoryLabel}</span>
-            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-            <span className={emphasisTextClass}>{memberPriceBadge}</span>
           </>
         }
         metaLine={
           <>
-            <span className="line-through tabular-nums whitespace-nowrap">{formatEuro(product.price)}</span>
+            {product.compareAtPrice && product.compareAtPrice > publicPrice && (
+              <span className="line-through tabular-nums whitespace-nowrap">
+                {formatEuro(product.compareAtPrice)}
+              </span>
+            )}
             <span className="font-extrabold text-[18px] tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
-              {formatEuro(memberPrice)}
+              {formatEuro(publicPrice)}
             </span>
           </>
         }
@@ -1653,12 +1656,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => onAddToCart(product, qty, memberPrice)}
+          onClick={() => onAddToCart(product, qty, publicPrice)}
           className={`flex-1 max-w-sm ${primaryPillClass}`}
         >
           <ShoppingBag className="w-4 h-4 shrink-0" />
           <span className="tabular-nums">
-            {addLabel} · {formatEuro(memberPrice * qty)}
+            {addLabel} · {formatEuro(publicPrice * qty)}
           </span>
         </button>
       </PlayerDetailBottomBar>
@@ -2070,9 +2073,9 @@ export const CourtBookingFormView: React.FC<CourtBookingFormViewProps> = ({
     );
   }
 
-  const multiplier = duration === 90 ? 1.5 : 1;
-  const totalPrice = court.hourlyRate * multiplier;
-  const perPlayerPrice = totalPrice / 4;
+  const courtPricing = computeCourtPricing(court, duration);
+  const totalPrice = courtPricing.totalPrice;
+  const perPlayerPrice = courtPricing.pricePerPlayer;
   const amountToPay = isSplitPayment ? perPlayerPrice : totalPrice;
   const timeSlots = ['09:00', '10:30', '12:00', '13:30', '15:30', '17:00', '18:30', '20:00', '21:30'];
 
@@ -2111,12 +2114,17 @@ export const CourtBookingFormView: React.FC<CourtBookingFormViewProps> = ({
       paymentStatus: payNow ? (isSplitPayment ? 'partially_paid' : 'paid') : 'pending',
       isSplitPayment,
       participants: isSplitPayment
-        ? [
-            { name: currentUserName, paid: payNow, amount: perPlayerPrice },
-            { name: 'Jugador 2 (Invitado)', paid: false, amount: perPlayerPrice },
-            { name: 'Jugador 3 (Invitado)', paid: false, amount: perPlayerPrice },
-            { name: 'Jugador 4 (Invitado)', paid: false, amount: perPlayerPrice },
-          ]
+        ? court.isSingle
+          ? [
+              { name: currentUserName, paid: payNow, amount: perPlayerPrice },
+              { name: 'Jugador 2 (Invitado)', paid: false, amount: perPlayerPrice },
+            ]
+          : [
+              { name: currentUserName, paid: payNow, amount: perPlayerPrice },
+              { name: 'Jugador 2 (Invitado)', paid: false, amount: perPlayerPrice },
+              { name: 'Jugador 3 (Invitado)', paid: false, amount: perPlayerPrice },
+              { name: 'Jugador 4 (Invitado)', paid: false, amount: perPlayerPrice },
+            ]
         : [{ name: `${currentUserName} (Pista completa)`, paid: payNow, amount: totalPrice }],
     });
     onCreated(created.id);
@@ -2330,9 +2338,13 @@ export const NewMatchFormView: React.FC<NewMatchFormViewProps> = ({
 
   const selectedCourt = courts.find((c) => c.id === courtId) || courts[0];
   const hourlyRate = selectedCourt?.hourlyRate && selectedCourt.hourlyRate > 0 ? selectedCourt.hourlyRate : 24;
-  const courtTotal = Number(((hourlyRate * durationMinutes) / 60).toFixed(2));
-  const exactPerPlayer = courtTotal / 4;
-  const standardPrice = Number(exactPerPlayer.toFixed(2));
+  const matchPricing = computeCourtPricing(
+    { hourlyRate, isSingle: Boolean(selectedCourt?.isSingle) },
+    durationMinutes
+  );
+  const courtTotal = matchPricing.totalPrice;
+  const exactPerPlayer = courtTotal / matchPricing.divider;
+  const standardPrice = matchPricing.pricePerPlayer;
   const memberDiscount = Math.min(1.5, standardPrice);
   const memberPrice = Number(Math.max(0, standardPrice - memberDiscount).toFixed(2));
   const hasRoundingDiff = Math.abs(exactPerPlayer - standardPrice) > 0.0001;

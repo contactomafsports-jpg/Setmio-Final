@@ -88,7 +88,11 @@ import {
   formatUpcomingWeekdayTimeEs,
   getTodayIso,
 } from '../../lib/format';
-import { resolveTournamentTemporalStatus } from '../../lib/demoMetrics';
+import {
+  filterTournamentsForTenantAndVenue,
+  getEffectiveTournamentStatus,
+  getProductPublicPrice,
+} from '../../lib/clubCoherence';
 import { getAdminLocaleTag } from '../../lib/adminI18n';
 import {
   ACADEMY_ELITE_MONITORS,
@@ -1212,33 +1216,33 @@ export const WhiteLabelPlayerView: React.FC = () => {
     [products, currentTenant.id]
   );
 
+  const scopedTournaments = useMemo(
+    () =>
+      filterTournamentsForTenantAndVenue(
+        tournaments,
+        currentTenant.id,
+        showVenueSelector,
+        effectiveVenueFilter,
+        primaryVenueId
+      ),
+    [tournaments, currentTenant.id, showVenueSelector, effectiveVenueFilter, primaryVenueId]
+  );
+
   const enrolledTournaments = useMemo(
     () =>
-      tournaments.filter(
-        (tr, idx) => idx === 0 || enrolledTournamentIds.includes(tr.id)
+      scopedTournaments.filter(
+        (tr) => tr.id === 't-2027-01' || enrolledTournamentIds.includes(tr.id)
       ),
-    [tournaments, enrolledTournamentIds]
+    [scopedTournaments, enrolledTournamentIds]
   );
-  const getEffectiveTournamentStatus = (tr: Tournament): Tournament['status'] => {
-    const scheduled = (tr.brackets || [])
-      .map((m) => (m.scheduledAt || '').slice(0, 10))
-      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
-      .sort();
-    return resolveTournamentTemporalStatus({
-      status: tr.status,
-      startDate: scheduled[0],
-      endDate: scheduled[scheduled.length - 1],
-      registrationDeadline: tr.registrationDeadline,
-    }) as Tournament['status'];
-  };
-  const inProgressTournaments = tournaments.filter(
+  const inProgressTournaments = scopedTournaments.filter(
     (tr) => getEffectiveTournamentStatus(tr) === 'in_progress'
   );
-  const upcomingTournaments = tournaments.filter((tr) => {
+  const upcomingTournaments = scopedTournaments.filter((tr) => {
     const st = getEffectiveTournamentStatus(tr);
     return st === 'registration_open' || st === 'upcoming';
   });
-  const completedTournaments = tournaments.filter(
+  const completedTournaments = scopedTournaments.filter(
     (tr) => getEffectiveTournamentStatus(tr) === 'completed'
   );
 
@@ -2084,7 +2088,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     )
                   : ''
               }
-              memberPriceBadge={pt('shop.memberPrice')}
+              memberPriceBadge="Recogida gratis en club"
               addLabel={pt('shop.reserve')}
               clubName={currentTenant.shortName || clubName}
               onBack={navigateBackFromDetail}
@@ -3065,13 +3069,13 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 </p>
               </div>
               <span className={`text-xs font-bold shrink-0 ${emphasisTextClass}`}>
-                {pt('shop.memberPrice')}
+                Recogida gratis en club
               </span>
             </header>
 
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
               {clubProducts.map((product) => {
-                const memberPrice = product.price * 0.85;
+                const publicPrice = getProductPublicPrice(product);
                 const imgFailed = Boolean(failedProductIds[product.id]);
                 return (
                   <article
@@ -3119,16 +3123,18 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     <div className="px-2.5 sm:px-3.5 py-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-baseline gap-1.5 sm:block leading-tight">
                         <div className={`font-extrabold text-[15px] sm:text-[16px] tabular-nums whitespace-nowrap ${emphasisTextClass}`}>
-                          {formatMoney(memberPrice)}
+                          {formatMoney(publicPrice)}
                         </div>
-                        <div className="text-[10.5px] text-[#64748B] dark:text-slate-400 line-through tabular-nums whitespace-nowrap">
-                          {formatMoney(product.price)}
-                        </div>
+                        {product.compareAtPrice && product.compareAtPrice > publicPrice && (
+                          <div className="text-[10.5px] text-[#64748B] dark:text-slate-400 line-through tabular-nums whitespace-nowrap">
+                            {formatMoney(product.compareAtPrice)}
+                          </div>
+                        )}
                       </div>
                       <button
                         type="button"
                         onClick={() => {
-                          addToCart({ ...product, price: Number(memberPrice.toFixed(2)) }, 1);
+                          addToCart({ ...product, price: publicPrice }, 1);
                           triggerDemoToast(
                             pt('shop.addedTitle'),
                             pt('shop.addedDesc', { name: product.name }),
@@ -3151,7 +3157,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         {!detailRoute && unknownRoutePath === null && activeTab === 'tournaments' && (() => {
           const displayedTournaments =
             tournamentFilter === 'all'
-              ? tournaments
+              ? scopedTournaments
               : tournamentFilter === 'inscribed'
                 ? enrolledTournaments
                 : tournamentFilter === 'in_progress'
@@ -3161,7 +3167,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                     : upcomingTournaments;
 
           const filterTabs = [
-            { id: 'all' as const, label: `Todas (${tournaments.length})` },
+            { id: 'all' as const, label: `Todas (${scopedTournaments.length})` },
             { id: 'inscribed' as const, label: `Inscrito (${enrolledTournaments.length})` },
             { id: 'in_progress' as const, label: `En juego (${inProgressTournaments.length})` },
             { id: 'upcoming' as const, label: `Próximas (${upcomingTournaments.length})` },
@@ -3219,7 +3225,9 @@ export const WhiteLabelPlayerView: React.FC = () => {
                   {displayedTournaments.map((tr) => {
                     const isEnrolled = enrolledTournaments.some((e) => e.id === tr.id);
                     const effectiveStatus = getEffectiveTournamentStatus(tr);
-                    const statusMeta = getTournamentStatusMeta(effectiveStatus);
+                    const statusMeta = getTournamentStatusMeta(
+                      effectiveStatus === 'draft' ? 'upcoming' : effectiveStatus
+                    );
                     const bannerSrc = resolveTournamentBannerUrl(tr.bannerUrl);
                     const totalEntries = tr.registeredPairs?.length || 0;
                     const maxEntries = tr.categories.reduce((acc, c) => acc + c.maxTeams, 0);

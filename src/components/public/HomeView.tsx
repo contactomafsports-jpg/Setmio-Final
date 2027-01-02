@@ -3,6 +3,14 @@ import { useApp } from '../../context/AppContext';
 import { SAN_MATEO_MEDIA } from '../../data/initialData';
 import { DEMO_TEAMS } from './TeamsView';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
+import {
+  computeCourtPricing,
+  filterTournamentsForTenantAndVenue,
+  formatTournamentDateRangeEs,
+  getEffectiveTournamentStatus,
+  getTournamentFeeScopeTextEs,
+  getTournamentStatusLabelEs,
+} from '../../lib/clubCoherence';
 import { getContrastTextColor, hexToRgba, getClubFontStack, getClubThemeCssVars } from '../../lib/clubTheme';
 import { usePublicSelectedVenue, resolvePublicVenueDetails } from '../../lib/publicVenue';
 import { PageBlock } from '../../types/database';
@@ -911,14 +919,15 @@ export const HomeView: React.FC = () => {
     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
     .slice(0, 4);
 
-  const activeTournaments = tournaments.filter((tItem) => {
-    if (!showVenueUI && tItem.venueId && tItem.venueId !== primaryVenueId) return false;
-    if (tItem.status === 'completed') return false;
-    if (tItem.registrationDeadline) {
-      const deadlineTs = new Date(tItem.registrationDeadline).getTime();
-      if (!isNaN(deadlineTs) && deadlineTs < nowTs) return false;
-    }
-    return true;
+  const activeTournaments = filterTournamentsForTenantAndVenue(
+    tournaments,
+    currentTenant.id,
+    showVenueUI,
+    [],
+    primaryVenueId
+  ).filter((tItem) => {
+    const effective = getEffectiveTournamentStatus(tItem, nowTs);
+    return effective !== 'completed' && effective !== 'draft';
   });
 
   const clubProducts = products.filter((p) => {
@@ -1987,6 +1996,9 @@ export const HomeView: React.FC = () => {
                     const totalPairs = tItem.categories.reduce((acc, c) => acc + c.teamsCount, 0);
                     const maxPairs = tItem.categories.reduce((acc, c) => acc + c.maxTeams, 0);
                     const pct = maxPairs > 0 ? Math.round((totalPairs / maxPairs) * 100) : 0;
+                    const effectiveStatus = getEffectiveTournamentStatus(tItem, nowTs);
+                    const statusLabel = getTournamentStatusLabelEs(effectiveStatus);
+                    const feeScopeLabel = getTournamentFeeScopeTextEs(tItem.entryFeeScope);
 
                     return (
                       <div
@@ -2002,13 +2014,17 @@ export const HomeView: React.FC = () => {
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-transparent to-transparent" />
                           <span
                             className="absolute top-4 left-4 px-3 py-1 rounded-full text-[11px] font-bold"
-                            style={{ backgroundColor: accentHex, color: accentInk }}
+                            style={
+                              effectiveStatus === 'in_progress'
+                                ? { backgroundColor: '#8B5CF6', color: '#FFFFFF' }
+                                : { backgroundColor: accentHex, color: accentInk }
+                            }
                           >
-                            {tItem.status === 'registration_open' ? 'Inscripción Abierta' : 'Próximamente'}
+                            {statusLabel}
                           </span>
                           <div className="absolute bottom-4 left-4 text-white text-xs font-mono tabular-nums flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5" style={{ color: accentHex }} />
-                            <span>{tItem.dates}</span>
+                            <span>{formatTournamentDateRangeEs(tItem.dates)}</span>
                           </div>
                         </div>
 
@@ -2019,7 +2035,7 @@ export const HomeView: React.FC = () => {
                                 {tItem.categories.map((c) => c.name).join(' · ')}
                               </span>
                               <span className="font-mono tabular-nums text-sm font-extrabold text-[#0B1A2D] dark:text-white">
-                                {formatEuro(tItem.entryFee)} / jugador
+                                {tItem.entryFee > 0 ? `${formatEuro(tItem.entryFee)} ${feeScopeLabel}` : 'Gratuita'}
                               </span>
                             </div>
 
@@ -2489,16 +2505,22 @@ export const HomeView: React.FC = () => {
               a.label.localeCompare(b.label) ||
               a.surface.localeCompare(b.surface)
           )
-          .map((g) => ({
-            key: `${g.label}-${g.hourlyRate}-${g.surface}`,
-            label: `${g.label} (${g.count}\u00A0${g.count === 1 ? 'pista' : 'pistas'})`,
-            detail:
-              showVenueUI && effectiveCourtVenueId === 'all' && g.venueLabels.size > 0
-                ? `${Array.from(g.venueLabels).join(' · ')} · ${g.surface}`
-                : g.surface,
-            hourly: `${formatEuro(g.hourlyRate)}\u00A0/\u00A0h`,
-            perPlayer: `${formatEuro(g.hourlyRate / g.divider)}\u00A0/\u00A0jug.`,
-          }));
+          .map((g) => {
+            const p90 = computeCourtPricing(
+              { hourlyRate: g.hourlyRate, isSingle: g.divider === 2 },
+              90
+            );
+            return {
+              key: `${g.label}-${g.hourlyRate}-${g.surface}`,
+              label: `${g.label} (${g.count}\u00A0${g.count === 1 ? 'pista' : 'pistas'})`,
+              detail:
+                showVenueUI && effectiveCourtVenueId === 'all' && g.venueLabels.size > 0
+                  ? `${Array.from(g.venueLabels).join(' · ')} · ${g.surface}`
+                  : g.surface,
+              hourly: `${formatEuro(p90.hourlyRate)}\u00A0/\u00A0h`,
+              perPlayer: `90 min: ${formatEuro(p90.totalPrice)} (${formatEuro(p90.pricePerPlayer)}\u00A0/\u00A0jug.)`,
+            };
+          });
 
         // Per-venue rate summary (only when viewing all venues and rates actually differ)
         const venueRateSummaries = showVenueUI
@@ -2526,9 +2548,12 @@ export const HomeView: React.FC = () => {
         const scopedAcademyFees = academyGroups
           .filter((g) => matchVenueFilter(g.venueId))
           .map((g) => g.monthlyFee);
-        const scopedTournaments = tournaments.filter(
-          (tItem) => matchVenueFilter(tItem.venueId) && tItem.status !== 'completed'
-        );
+        const scopedTournaments = tournaments.filter((tItem) => {
+          if (tItem.tenantId && tItem.tenantId !== currentTenant.id) return false;
+          if (!matchVenueFilter(tItem.venueId)) return false;
+          const eff = getEffectiveTournamentStatus(tItem, nowTs);
+          return eff !== 'completed' && eff !== 'draft';
+        });
         const playerTournamentFees = scopedTournaments
           .filter((tItem) => (tItem.entryFeeScope ?? 'player') === 'player')
           .map((tItem) => tItem.entryFee);

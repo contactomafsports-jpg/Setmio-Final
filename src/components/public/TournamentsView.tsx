@@ -10,9 +10,39 @@ import {
   X,
 } from 'lucide-react';
 import { formatEuro } from '../../lib/format';
+import {
+  filterTournamentsForTenantAndVenue,
+  formatTournamentDateRangeEs,
+  getEffectiveTournamentStatus,
+  getTournamentFeeScopeTextEs,
+  getTournamentStatusLabelEs,
+} from '../../lib/clubCoherence';
+import type { Tournament, TournamentFormat } from '../../types/database';
+
+const FORMAT_LABELS_ES: Record<TournamentFormat, string> = {
+  elimination: 'Eliminación directa',
+  consolation: 'Eliminación + consolación',
+  league_and_elimination: 'Grupos + eliminatorias',
+  league: 'Liga',
+  americano: 'Americano',
+  mexicano: 'Mexicano',
+  club_ranking: 'Ranking club',
+  teams: 'Por equipos',
+  pozo: 'Pozo',
+};
+
+const getStatusBadgeClasses = (status: ReturnType<typeof getEffectiveTournamentStatus>) => {
+  if (status === 'registration_open') {
+    return 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]';
+  }
+  if (status === 'in_progress') {
+    return 'bg-[#8B5CF6] text-white';
+  }
+  return 'bg-[var(--club-secondary)] text-[var(--club-secondary-ink)]';
+};
 
 export const TournamentsView: React.FC = () => {
-  const { tournaments, registerTournamentTeam, currentTenant, isMultiVenue, t } = useApp();
+  const { tournaments, venues, registerTournamentTeam, currentTenant, isMultiVenue, t } = useApp();
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'bracket' | 'categories'>('info');
 
@@ -23,11 +53,36 @@ export const TournamentsView: React.FC = () => {
   const [player2Name, setPlayer2Name] = useState('');
   const [regCategory, setRegCategory] = useState('');
 
-  const selectedTournament = tournaments.find((tItem) => tItem.id === selectedTournamentId) || tournaments[0];
+  const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
+  const primaryVenue = concreteVenues.find((v) => v.isMain) || concreteVenues[0];
+  const primaryVenueId = primaryVenue?.id || 'venue-san-mateo';
+  const showVenueUI = isMultiVenue && concreteVenues.length > 1;
+
+  const visibleTournaments = filterTournamentsForTenantAndVenue(
+    tournaments,
+    currentTenant.id,
+    showVenueUI,
+    [],
+    primaryVenueId
+  );
+
+  const resolveVenueLabel = (tItem: Tournament) => {
+    if (tItem.venueId) {
+      const found = concreteVenues.find((v) => v.id === tItem.venueId);
+      if (found) return found.shortName || found.name;
+    }
+    return tItem.venueName || currentTenant.name;
+  };
+
+  const selectedTournament =
+    visibleTournaments.find((tItem) => tItem.id === selectedTournamentId) || visibleTournaments[0];
+  const selectedEffectiveStatus = selectedTournament
+    ? getEffectiveTournamentStatus(selectedTournament)
+    : 'upcoming';
 
   const handleRegisterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedTournament) {
+    if (selectedTournament && selectedEffectiveStatus === 'registration_open') {
       registerTournamentTeam(selectedTournament.id, regCategory, teamName || `${player1Name} / ${player2Name}`);
       setShowRegisterModal(false);
       setTeamName('');
@@ -59,10 +114,16 @@ export const TournamentsView: React.FC = () => {
 
           {/* Vertical Cards List */}
           <div className="flex flex-col space-y-6">
-            {tournaments.map((tItem) => {
+            {visibleTournaments.map((tItem) => {
               const totalPairs = tItem.categories.reduce((acc, cat) => acc + cat.teamsCount, 0);
               const maxPairs = tItem.categories.reduce((acc, cat) => acc + cat.maxTeams, 0);
-              const percentFilled = maxPairs > 0 ? Math.round((totalPairs / maxPairs) * 100) : 75;
+              const percentFilled = maxPairs > 0 ? Math.round((totalPairs / maxPairs) * 100) : 0;
+              const effectiveStatus = getEffectiveTournamentStatus(tItem);
+              const statusLabel = getTournamentStatusLabelEs(effectiveStatus);
+              const feeScopeLabel = getTournamentFeeScopeTextEs(tItem.entryFeeScope);
+              const formattedRange = formatTournamentDateRangeEs(tItem.dates);
+              const prizeText = (tItem.prizes || '').trim() || 'Sin dotación económica';
+              const formatLabel = FORMAT_LABELS_ES[tItem.format || 'elimination'] || 'Eliminación directa';
 
               return (
                 <div
@@ -84,19 +145,17 @@ export const TournamentsView: React.FC = () => {
 
                     <div className="absolute top-4 left-4">
                       <span
-                        className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          tItem.status === 'registration_open'
-                            ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
-                            : 'bg-[var(--club-secondary)] text-[var(--club-secondary-ink)]'
-                        }`}
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusBadgeClasses(
+                          effectiveStatus
+                        )}`}
                       >
-                        {tItem.status === 'registration_open' ? 'Inscripción Abierta' : 'En Juego'}
+                        {statusLabel}
                       </span>
                     </div>
 
                     <div className="absolute bottom-4 left-4 text-white text-xs font-mono tabular-nums font-semibold flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" />
-                      <span>{tItem.dates}</span>
+                      <span>{formattedRange}</span>
                     </div>
                   </div>
 
@@ -109,13 +168,18 @@ export const TournamentsView: React.FC = () => {
                         </span>
 
                         <span className="text-xs font-bold font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
-                          {formatEuro(tItem.entryFee)} / jugador
+                          {tItem.entryFee > 0 ? `${formatEuro(tItem.entryFee)} ${feeScopeLabel}` : 'Gratuita'}
                         </span>
                       </div>
 
                       <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                         {tItem.title}
                       </h2>
+                      {showVenueUI && (
+                        <div className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
+                          {resolveVenueLabel(tItem)}
+                        </div>
+                      )}
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
                         {tItem.description}
                       </p>
@@ -138,8 +202,8 @@ export const TournamentsView: React.FC = () => {
 
                       <div>
                         <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Formato</span>
-                        <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 capitalize block mt-1">
-                          {tItem.format || 'Eliminación Directa'}
+                        <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 block mt-1">
+                          {formatLabel}
                         </span>
                       </div>
 
@@ -152,8 +216,8 @@ export const TournamentsView: React.FC = () => {
 
                       <div>
                         <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Premios</span>
-                        <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums block mt-1">
-                          1.500 € + Trofeos
+                        <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] block mt-1 line-clamp-2">
+                          {prizeText}
                         </span>
                       </div>
                     </div>
@@ -190,17 +254,19 @@ export const TournamentsView: React.FC = () => {
               <span>{t('tournaments.btn_back', 'Volver al Listado de Torneos')}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setRegCategory(selectedTournament?.categories?.[0]?.name || '');
-                setShowRegisterModal(true);
-              }}
-              className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-2 cursor-pointer self-start sm:self-auto"
-            >
-              <Trophy className="w-4 h-4" />
-              <span>Inscribir Pareja Ahora</span>
-            </button>
+            {selectedEffectiveStatus === 'registration_open' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRegCategory(selectedTournament?.categories?.[0]?.name || '');
+                  setShowRegisterModal(true);
+                }}
+                className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+              >
+                <Trophy className="w-4 h-4" />
+                <span>Inscribir Pareja Ahora</span>
+              </button>
+            )}
           </div>
 
           {/* Tournament Detail Header Card */}
@@ -217,8 +283,12 @@ export const TournamentsView: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#071220]/70 via-transparent to-transparent" />
               <div className="absolute top-4 left-4 flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] text-[10px] font-bold uppercase tracking-wider">
-                  {selectedTournament.status === 'registration_open' ? 'Inscripción Abierta' : 'En Curso'}
+                <span
+                  className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusBadgeClasses(
+                    selectedEffectiveStatus
+                  )}`}
+                >
+                  {getTournamentStatusLabelEs(selectedEffectiveStatus)}
                 </span>
                 <span className="px-3 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-white text-[10px] font-semibold border border-white/15">
                   {selectedTournament.rankingCategory || 'Circuito Oficial'}
@@ -230,10 +300,10 @@ export const TournamentsView: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                   <Calendar className="w-4 h-4 shrink-0" />
-                  <span>{selectedTournament.dates}</span>
+                  <span>{formatTournamentDateRangeEs(selectedTournament.dates)}</span>
                   <span className="text-slate-400">·</span>
                   <span className="text-slate-500 dark:text-slate-400 font-sans">
-                    {isMultiVenue ? `Sede Oficial ${currentTenant.name}` : currentTenant.name}
+                    {showVenueUI ? resolveVenueLabel(selectedTournament) : currentTenant.name}
                   </span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -248,9 +318,13 @@ export const TournamentsView: React.FC = () => {
                 <div>
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Inscripción</span>
                   <span className="font-mono tabular-nums font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-base mt-1 block">
-                    {formatEuro(selectedTournament.entryFee)}
+                    {selectedTournament.entryFee > 0 ? formatEuro(selectedTournament.entryFee) : 'Gratuita'}
                   </span>
-                  <span className="text-[11px] text-slate-500">por jugador</span>
+                  <span className="text-[11px] text-slate-500">
+                    {selectedTournament.entryFee > 0
+                      ? getTournamentFeeScopeTextEs(selectedTournament.entryFeeScope)
+                      : 'sin coste'}
+                  </span>
                 </div>
 
                 <div>
@@ -263,10 +337,9 @@ export const TournamentsView: React.FC = () => {
 
                 <div className="col-span-2 sm:col-span-1">
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Premios</span>
-                  <span className="font-mono tabular-nums font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-sm mt-1 block">
-                    1.500 € + Trofeos
+                  <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-sm mt-1 block leading-snug">
+                    {(selectedTournament.prizes || '').trim() || 'Sin dotación económica'}
                   </span>
-                  <span className="text-[11px] text-slate-500">y welcome pack</span>
                 </div>
               </div>
             </div>
@@ -320,7 +393,7 @@ export const TournamentsView: React.FC = () => {
                           <span>Premios & Trofeos</span>
                         </span>
                         <p className="text-slate-500 dark:text-slate-400 text-xs">
-                          1.500 € en dotación económica para 1ª categoría y trofeos artesanos.
+                          {(selectedTournament.prizes || '').trim() || 'Sin dotación económica'}
                         </p>
                       </div>
                     </div>
@@ -330,11 +403,13 @@ export const TournamentsView: React.FC = () => {
                     <h4 className="font-bold text-[#0B1A2D] dark:text-white">Detalles Rápidos</h4>
                     <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
                       <div>
-                        {isMultiVenue ? 'Sede:' : 'Club:'}{' '}
-                        <strong className="text-[#0B1A2D] dark:text-white">{currentTenant.name}</strong>
+                        {showVenueUI ? 'Sede:' : 'Club:'}{' '}
+                        <strong className="text-[#0B1A2D] dark:text-white">
+                          {showVenueUI ? resolveVenueLabel(selectedTournament) : currentTenant.name}
+                        </strong>
                       </div>
                       <div>Superficie: <strong className="text-[#0B1A2D] dark:text-white">Mondo Supercourt WPT</strong></div>
-                      <div>Bola Oficial: <strong className="text-[#0B1A2D] dark:text-white">Bullpadel Next Pro</strong></div>
+                      <div>Bola Oficial: <strong className="text-[#0B1A2D] dark:text-white">{selectedTournament.officialBall || 'Bullpadel Next Pro'}</strong></div>
                       <div>Pago: <strong className="text-[#0B1A2D] dark:text-white">Online o en Recepción</strong></div>
                     </div>
                   </div>
@@ -457,7 +532,13 @@ export const TournamentsView: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-[11px] text-slate-600 dark:text-slate-400">
-                Importe de inscripción: <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{formatEuro(selectedTournament.entryFee)}/jugador</strong>. Podrás abonarlo online o en recepción.
+                Importe de inscripción:{' '}
+                <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">
+                  {selectedTournament.entryFee > 0
+                    ? `${formatEuro(selectedTournament.entryFee)} ${getTournamentFeeScopeTextEs(selectedTournament.entryFeeScope)}`
+                    : 'Gratuita'}
+                </strong>
+                . Podrás abonarlo online o en recepción.
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2.5">

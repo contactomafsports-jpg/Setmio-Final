@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Court } from '../../types/database';
+import { formatEuro } from '../../lib/format';
+import { computeCourtPricing } from '../../lib/clubCoherence';
 import heroPadelImg from '../../assets/images/hero_padel_club_1794872242820.jpg';
 import {
   Zap,
@@ -208,7 +210,7 @@ export const CourtsView: React.FC = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-transparent to-transparent" />
                   <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-xs font-mono tabular-nums font-bold text-[var(--club-emphasis-dark)] border border-[var(--club-brand-border)]">
-                    {court.hourlyRate.toFixed(2)} €/h
+                    {formatEuro(court.hourlyRate)}{'\u00A0/\u00A0h'}
                   </div>
                   <div className="absolute bottom-3 left-3 text-xs font-semibold text-white">
                     {court.courtType === 'indoor' ? 'Indoor Climatizada' : 'Cubierta Exterior'}
@@ -256,12 +258,20 @@ export const CourtsView: React.FC = () => {
                   </div>
 
                   <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                      90 min:{' '}
-                      <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                        {(court.hourlyRate * 1.5).toFixed(2)} €
-                      </strong>
-                    </span>
+                    {(() => {
+                      const p90 = computeCourtPricing(court, 90);
+                      return (
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                          90 min:{' '}
+                          <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                            {formatEuro(p90.totalPrice)}
+                          </strong>
+                          <span className="block text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            {formatEuro(p90.pricePerPlayer)}{'\u00A0/\u00A0jug.'}
+                          </span>
+                        </span>
+                      );
+                    })()}
 
                     <div className="flex items-center gap-2">
                       <button
@@ -417,16 +427,25 @@ export const CourtsView: React.FC = () => {
               </div>
 
               <div className="mt-6 pt-5 border-t border-slate-200/80 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Tarifas de Alquiler</div>
-                  <div className="text-lg font-bold text-[#0B1A2D] dark:text-white mt-0.5 font-mono tabular-nums">
-                    {(selectedCourt.hourlyRate * 1.5).toFixed(2)} €{' '}
-                    <span className="text-xs font-sans font-normal text-slate-500">/ 90 min (Hora Punta)</span>
-                  </div>
-                  <div className="text-xs text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-medium">
-                    {selectedCourt.hourlyRate.toFixed(2)} € / 60 min · {(selectedCourt.hourlyRate * 2).toFixed(2)} € / 120 min
-                  </div>
-                </div>
+                {(() => {
+                  const p60 = computeCourtPricing(selectedCourt, 60);
+                  const p90 = computeCourtPricing(selectedCourt, 90);
+                  const p120 = computeCourtPricing(selectedCourt, 120);
+                  return (
+                    <div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Tarifas de Alquiler</div>
+                      <div className="text-lg font-bold text-[#0B1A2D] dark:text-white mt-0.5 font-mono tabular-nums">
+                        {formatEuro(p90.totalPrice)}{' '}
+                        <span className="text-xs font-sans font-normal text-slate-500">
+                          / 90 min ({formatEuro(p90.pricePerPlayer)}{'\u00A0/\u00A0jug.'})
+                        </span>
+                      </div>
+                      <div className="text-xs text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-medium">
+                        {formatEuro(p60.totalPrice)} / 60 min · {formatEuro(p120.totalPrice)} / 120 min
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex items-center gap-3">
                   <button

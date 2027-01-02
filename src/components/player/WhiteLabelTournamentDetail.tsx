@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { resolveTournamentTemporalStatus } from '../../lib/demoMetrics';
+import { getEffectiveTournamentStatus } from '../../lib/clubCoherence';
 import {
   ArrowLeft,
   Award,
@@ -704,17 +704,8 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
   const unitInfo = getParticipantUnitInfo(tournament?.format, pairs);
   const feeScopeText = getTournamentFeeScopeText(tournament?.entryFeeScope);
   const formatLabel = getFormatLabelEs(tournament?.format);
-  const scheduledDates = matches
-    .map((m) => (m.scheduledAt || '').slice(0, 10))
-    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
-    .sort();
   const effectiveStatus = (tournament
-    ? resolveTournamentTemporalStatus({
-        status: tournament.status,
-        startDate: scheduledDates[0],
-        endDate: scheduledDates[scheduledDates.length - 1],
-        registrationDeadline: tournament.registrationDeadline,
-      })
+    ? getEffectiveTournamentStatus(tournament)
     : 'upcoming') as Tournament['status'];
   const statusMeta = getTournamentStatusMeta(effectiveStatus);
   const bannerUrl = resolveTournamentBannerUrl(tournament?.bannerUrl);
@@ -734,8 +725,8 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
       ? categories[0].name
       : `${categories.length} categorías`;
   const isRegistrationOpen =
-    tournament?.status === 'registration_open' || tournament?.status === 'upcoming';
-  const canRegister = !isEnrolled && tournament?.status === 'registration_open';
+    effectiveStatus === 'registration_open' || effectiveStatus === 'upcoming';
+  const canRegister = !isEnrolled && effectiveStatus === 'registration_open';
 
   const prizesPresent = hasTournamentPrizes(tournament?.prizes);
   const welcomePackPresent = hasTournamentWelcomePack(tournament?.welcomePack);
