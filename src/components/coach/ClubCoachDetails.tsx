@@ -14,6 +14,7 @@ import {
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  Pencil,
   Phone,
   Plus,
   Printer,
@@ -861,6 +862,8 @@ interface CoachGroupDetailProps {
   onOpenRoute: (route: ClubCoachRoute) => void;
   onCopyList: (group: AssignedSchoolGroup) => void;
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
+  onEditGroup?: (group: AssignedSchoolGroup) => void;
+  extraSection?: React.ReactNode;
 }
 
 export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
@@ -873,6 +876,8 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
   onOpenRoute,
   onCopyList,
   onSyncHeader,
+  onEditGroup,
+  extraSection,
 }) => {
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState(group.lastNote || '');
@@ -931,6 +936,17 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
             variant: 'primary',
             onClick: () => onScheduleForGroup(group),
           },
+          ...(onEditGroup
+            ? [
+                {
+                  id: 'edit-group',
+                  label: 'Editar grupo',
+                  icon: Pencil,
+                  variant: 'secondary' as const,
+                  onClick: () => onEditGroup(group),
+                },
+              ]
+            : []),
         ]}
         menuItems={[
           {
@@ -1111,6 +1127,7 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
           </div>
         </section>
       )}
+      {extraSection}
     </article>
   );
 };
@@ -1128,6 +1145,7 @@ interface CoachStudentDetailProps {
   onScheduleForStudent: (student: ClubCoachStudent) => void;
   onOpenRoute: (route: ClubCoachRoute) => void;
   onSyncHeader: (next: CoachHeaderSyncPayload) => void;
+  extraSection?: React.ReactNode;
 }
 
 export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
@@ -1139,6 +1157,7 @@ export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
   onScheduleForStudent,
   onOpenRoute,
   onSyncHeader,
+  extraSection,
 }) => {
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState(student.notes || '');
@@ -1400,6 +1419,7 @@ export const CoachStudentDetail: React.FC<CoachStudentDetailProps> = ({
           </div>
         </section>
       )}
+      {extraSection}
     </article>
   );
 };

@@ -1,0 +1,558 @@
+import { getRelativeMonthMeta, getTodayIso } from '../../lib/format';
+import {
+  ACADEMY_ELITE_COURTS,
+  ACADEMY_ELITE_MONITORS,
+  type AcademyGroup,
+} from '../../data/academyEliteData';
+import {
+  parseTimeRangeMinutes,
+  slugifyStudentKey,
+  type ClubCoachStudent,
+} from './clubCoachData';
+
+export type AcademyFeeStatus = 'paid' | 'pending' | 'overdue';
+
+export interface AcademyFeeRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  groupId: string;
+  groupName: string;
+  monthKey: string; // YYYY-MM
+  periodLabel: string;
+  amount: number;
+  status: AcademyFeeStatus;
+  dueDate: string; // YYYY-MM-DD
+  paidDate?: string;
+  method: string;
+  lastReminderAt?: string;
+  remindersCount: number;
+}
+
+export interface AcademyWaitlistEntry {
+  id: string;
+  groupId: string;
+  studentName: string;
+  level: number;
+  phone: string;
+  email: string;
+  isMinor: boolean;
+  guardianName?: string;
+  guardianPhone?: string;
+  notes?: string;
+  createdAt: string; // ISO string for arrival order
+}
+
+export interface AcademyExternalVenue {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  courts: string[];
+  contactPhone: string;
+  notes?: string;
+}
+
+export interface AcademyDirectorSettings {
+  recoveryNoticeHours: number;
+  autoFeeReminders: boolean;
+  admissionsOpen: boolean;
+  admissionsEmail: string;
+  invoicePrefix: string;
+}
+
+export interface AcademyStudentGuardianSeed {
+  isMinor: boolean;
+  birthDate?: string;
+  guardianName?: string;
+  guardianRelation?: string;
+  guardianPhone?: string;
+  guardianEmail?: string;
+}
+
+export interface PersistedAcademyDirectorExtras {
+  feeRecords: AcademyFeeRecord[];
+  waitlist: AcademyWaitlistEntry[];
+  venues: AcademyExternalVenue[];
+  settings: AcademyDirectorSettings;
+  guardiansByStudentId: Record<string, AcademyStudentGuardianSeed>;
+}
+
+export const ACADEMY_DIRECTOR_EXTRAS_KEY = 'setmio_academy_director_extras_v1';
+export const ACADEMY_DIRECTOR_EXTRAS_EVENT = 'setmio_academy_director_updated';
+
+const DEFAULT_GUARDIAN_SEEDS: Record<string, AcademyStudentGuardianSeed> = {
+  // ag-1: Cantera iniciación (8–12 años)
+  'lucia-penedo': {
+    isMinor: true,
+    birthDate: '2016-04-12',
+    guardianName: 'Marta Penedo',
+    guardianRelation: 'Madre',
+    guardianPhone: '+34 610 21 01 01',
+    guardianEmail: 'familia.penedo@correo.es',
+  },
+  'mateo-cacheda': {
+    isMinor: true,
+    birthDate: '2015-09-23',
+    guardianName: 'Carlos Cacheda',
+    guardianRelation: 'Padre',
+    guardianPhone: '+34 610 21 01 02',
+    guardianEmail: 'familia.cacheda@correo.es',
+  },
+  'aroa-seoane': {
+    isMinor: true,
+    birthDate: '2016-11-05',
+    guardianName: 'Beatriz Seoane',
+    guardianRelation: 'Madre',
+    guardianPhone: '+34 610 21 01 03',
+    guardianEmail: 'familia.seoane@correo.es',
+  },
+  'biel-dopico': {
+    isMinor: true,
+    birthDate: '2017-02-19',
+    guardianName: 'Óscar Dopico',
+    guardianRelation: 'Padre',
+    guardianPhone: '+34 610 21 01 04',
+    guardianEmail: 'familia.dopico@correo.es',
+  },
+  // ag-2: Escuela juvenil competición (13–17 años)
+  'xiana-bouza': {
+    isMinor: true,
+    birthDate: '2011-06-14',
+    guardianName: 'Silvia Bouza',
+    guardianRelation: 'Madre',
+    guardianPhone: '+34 610 22 02 11',
+    guardianEmail: 'familia.bouza@correo.es',
+  },
+  'anton-regueira': {
+    isMinor: true,
+    birthDate: '2010-03-08',
+    guardianName: 'Xosé Regueira',
+    guardianRelation: 'Padre',
+    guardianPhone: '+34 610 22 02 12',
+    guardianEmail: 'familia.regueira@correo.es',
+  },
+  'martin-lema': {
+    isMinor: true,
+    birthDate: '2011-10-27',
+    guardianName: 'Ana Lema',
+    guardianRelation: 'Madre',
+    guardianPhone: '+34 610 22 02 13',
+    guardianEmail: 'familia.lema@correo.es',
+  },
+  'uxia-calvo': {
+    isMinor: true,
+    birthDate: '2012-01-30',
+    guardianName: 'Manuel Calvo',
+    guardianRelation: 'Padre',
+    guardianPhone: '+34 610 22 02 14',
+    guardianEmail: 'familia.calvo@correo.es',
+  },
+  'leo-fraga': {
+    isMinor: true,
+    birthDate: '2012-07-11',
+    guardianName: 'Laura Fraga',
+    guardianRelation: 'Madre',
+    guardianPhone: '+34 610 22 02 15',
+    guardianEmail: 'familia.fraga@correo.es',
+  },
+};
+
+export function capitalizeLabel(text: string): string {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
+export function buildInitialFeeRecords(
+  groups: AcademyGroup[],
+  students: ClubCoachStudent[]
+): AcademyFeeRecord[] {
+  const m0 = getRelativeMonthMeta(0);
+  const m1 = getRelativeMonthMeta(-1);
+  const studentByName = new Map(students.map((s) => [s.name.toLowerCase(), s]));
+  const records: AcademyFeeRecord[] = [];
+  let seq = 0;
+
+  for (const grp of groups) {
+    const fee = typeof grp.monthlyFee === 'number' ? grp.monthlyFee : 65;
+    for (const memberName of grp.students) {
+      const matched = studentByName.get(memberName.toLowerCase());
+      const stId = matched?.id || slugifyStudentKey(memberName);
+      seq += 1;
+
+      // Keep Marcos Pardo paid (matches the student area 100%)
+      const isCurrentOverdue =
+        stId === 'diego-carballo' || stId === 'hugo-manso';
+      const isCurrentPending =
+        stId === 'aroa-seoane' || stId === 'clara-bermudez';
+
+      const status0: AcademyFeeStatus = isCurrentOverdue
+        ? 'overdue'
+        : isCurrentPending
+          ? 'pending'
+          : 'paid';
+
+      const methods = [
+        'Domiciliación SEPA',
+        'Tarjeta bancaria',
+        'Bizum',
+        'Transferencia',
+      ];
+      const method = stId === 'marcos-pardo' ? 'Domiciliación SEPA' : methods[seq % methods.length];
+
+      records.push({
+        id: `fee-${grp.id}-${stId}-${m0.isoPrefix}`,
+        studentId: stId,
+        studentName: matched?.name || memberName,
+        groupId: grp.id,
+        groupName: grp.name,
+        monthKey: m0.isoPrefix,
+        periodLabel: capitalizeLabel(m0.labelEs),
+        amount: fee,
+        status: status0,
+        dueDate: `${m0.isoPrefix}-05`,
+        paidDate: status0 === 'paid' ? `${m0.isoPrefix}-02` : undefined,
+        method,
+        remindersCount: status0 === 'overdue' ? 1 : 0,
+        lastReminderAt: status0 === 'overdue' ? `${m0.isoPrefix}-06` : undefined,
+      });
+
+      const status1: AcademyFeeStatus = stId === 'diego-carballo' ? 'pending' : 'paid';
+      records.push({
+        id: `fee-${grp.id}-${stId}-${m1.isoPrefix}`,
+        studentId: stId,
+        studentName: matched?.name || memberName,
+        groupId: grp.id,
+        groupName: grp.name,
+        monthKey: m1.isoPrefix,
+        periodLabel: capitalizeLabel(m1.labelEs),
+        amount: fee,
+        status: status1,
+        dueDate: `${m1.isoPrefix}-05`,
+        paidDate: status1 === 'paid' ? `${m1.isoPrefix}-03` : undefined,
+        method,
+        remindersCount: 0,
+      });
+    }
+  }
+
+  return records;
+}
+
+export function getInitialDirectorExtras(
+  groups: AcademyGroup[],
+  students: ClubCoachStudent[],
+  defaultAddress: string,
+  defaultCity: string,
+  defaultPhone: string,
+  defaultEmail: string
+): PersistedAcademyDirectorExtras {
+  const today = getTodayIso();
+  const baseVenues: AcademyExternalVenue[] = [
+    {
+      id: 'venue-ctd-naron',
+      name: 'Centro de Tecnificación Deportiva',
+      address: defaultAddress || 'Centro de Tecnificación Deportiva, Rúa do Pádel 10, Narón',
+      city: defaultCity || 'Narón',
+      courts: [...ACADEMY_ELITE_COURTS],
+      contactPhone: defaultPhone || '+34 622 39 40 50',
+      notes: 'Sede externa principal donde se imparten las sesiones de lunes a sábado.',
+    },
+  ];
+
+  const waitlist: AcademyWaitlistEntry[] = [
+    {
+      id: 'wl-1',
+      groupId: 'ag-4',
+      studentName: 'Sonia Míguez',
+      level: 3.4,
+      phone: '+34 644 12 31 01',
+      email: 'sonia.miguez@correo.es',
+      isMinor: false,
+      notes: 'Disponible martes y jueves a partir de las 19:00.',
+      createdAt: `${today}T09:15:00.000Z`,
+    },
+    {
+      id: 'wl-2',
+      groupId: 'ag-4',
+      studentName: 'Rubén Prieto',
+      level: 3.6,
+      phone: '+34 644 12 31 02',
+      email: 'ruben.prieto@correo.es',
+      isMinor: false,
+      notes: 'Prueba de nivel ya completada con Noelia Ferreiro.',
+      createdAt: `${today}T10:40:00.000Z`,
+    },
+    {
+      id: 'wl-3',
+      groupId: 'ag-1',
+      studentName: 'Vera Salgado',
+      level: 1.4,
+      phone: '+34 644 12 31 03',
+      email: 'familia.salgado@correo.es',
+      isMinor: true,
+      guardianName: 'Cristina Salgado',
+      guardianPhone: '+34 644 12 31 03',
+      notes: '10 años. Busca plaza para empezar con su hermana.',
+      createdAt: `${today}T11:20:00.000Z`,
+    },
+  ];
+
+  return {
+    feeRecords: buildInitialFeeRecords(groups, students),
+    waitlist,
+    venues: baseVenues,
+    settings: {
+      recoveryNoticeHours: 24,
+      autoFeeReminders: true,
+      admissionsOpen: true,
+      admissionsEmail: defaultEmail || 'hola@academiapadelelite.es',
+      invoicePrefix: 'APE',
+    },
+    guardiansByStudentId: { ...DEFAULT_GUARDIAN_SEEDS },
+  };
+}
+
+export function loadDirectorExtras(
+  groups: AcademyGroup[],
+  students: ClubCoachStudent[],
+  defaultAddress: string,
+  defaultCity: string,
+  defaultPhone: string,
+  defaultEmail: string
+): PersistedAcademyDirectorExtras {
+  const fallback = getInitialDirectorExtras(
+    groups,
+    students,
+    defaultAddress,
+    defaultCity,
+    defaultPhone,
+    defaultEmail
+  );
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(ACADEMY_DIRECTOR_EXTRAS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PersistedAcademyDirectorExtras>;
+    return {
+      feeRecords:
+        Array.isArray(parsed.feeRecords) && parsed.feeRecords.length > 0
+          ? parsed.feeRecords
+          : fallback.feeRecords,
+      waitlist: Array.isArray(parsed.waitlist) ? parsed.waitlist : fallback.waitlist,
+      venues:
+        Array.isArray(parsed.venues) && parsed.venues.length > 0
+          ? parsed.venues
+          : fallback.venues,
+      settings: parsed.settings
+        ? { ...fallback.settings, ...parsed.settings }
+        : fallback.settings,
+      guardiansByStudentId: parsed.guardiansByStudentId
+        ? { ...DEFAULT_GUARDIAN_SEEDS, ...parsed.guardiansByStudentId }
+        : fallback.guardiansByStudentId,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveDirectorExtras(extras: PersistedAcademyDirectorExtras): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ACADEMY_DIRECTOR_EXTRAS_KEY, JSON.stringify(extras));
+    window.dispatchEvent(new CustomEvent(ACADEMY_DIRECTOR_EXTRAS_EVENT));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function enrichStudentWithGuardian(
+  student: ClubCoachStudent,
+  guardiansByStudentId: Record<string, AcademyStudentGuardianSeed>
+): ClubCoachStudent {
+  const seed = guardiansByStudentId[student.id];
+  if (!seed) return student;
+  return {
+    ...student,
+    isMinor: student.isMinor ?? seed.isMinor,
+    birthDate: student.birthDate || seed.birthDate,
+    guardianName: student.guardianName || seed.guardianName,
+    guardianRelation: student.guardianRelation || seed.guardianRelation,
+    guardianPhone: student.guardianPhone || seed.guardianPhone,
+    guardianEmail: student.guardianEmail || seed.guardianEmail,
+  };
+}
+
+export function deriveStudentFeeStatus(
+  feeRecords: AcademyFeeRecord[],
+  studentId: string,
+  monthKey?: string
+): {
+  status: AcademyFeeStatus | 'none';
+  label: string;
+  record: AcademyFeeRecord | null;
+} {
+  const targetMonth = monthKey || getRelativeMonthMeta(0).isoPrefix;
+  const record =
+    feeRecords.find((r) => r.studentId === studentId && r.monthKey === targetMonth) || null;
+  if (!record) {
+    return { status: 'none', label: 'Sin cuota', record: null };
+  }
+  const label =
+    record.status === 'paid'
+      ? 'Al día'
+      : record.status === 'overdue'
+        ? 'Impagada'
+        : 'Pendiente';
+  return { status: record.status, label, record };
+}
+
+export function computeMonthlyFeeTotals(
+  feeRecords: AcademyFeeRecord[],
+  monthKey: string
+): {
+  collected: number;
+  pending: number;
+  overdue: number;
+  expected: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  records: AcademyFeeRecord[];
+} {
+  const records = feeRecords.filter((r) => r.monthKey === monthKey);
+  let collected = 0;
+  let pending = 0;
+  let overdue = 0;
+  let paidCount = 0;
+  let pendingCount = 0;
+  let overdueCount = 0;
+
+  for (const r of records) {
+    if (r.status === 'paid') {
+      collected += r.amount;
+      paidCount += 1;
+    } else if (r.status === 'overdue') {
+      overdue += r.amount;
+      overdueCount += 1;
+    } else {
+      pending += r.amount;
+      pendingCount += 1;
+    }
+  }
+
+  return {
+    collected,
+    pending,
+    overdue,
+    expected: collected + pending + overdue,
+    paidCount,
+    pendingCount,
+    overdueCount,
+    records,
+  };
+}
+
+export function parseNumericLevelRange(
+  levelRange?: string
+): { min: number; max: number } | null {
+  if (!levelRange) return null;
+  const norm = levelRange.replace(/,/g, '.');
+  const plusMatch = norm.match(/(\d+(?:\.\d+)?)\s*\+/);
+  if (plusMatch) {
+    return { min: Number(plusMatch[1]), max: 7 };
+  }
+  const rangeMatch = norm.match(/(\d+(?:\.\d+)?)\s*[–—-]\s*(\d+(?:\.\d+)?)/);
+  if (rangeMatch) {
+    const a = Number(rangeMatch[1]);
+    const b = Number(rangeMatch[2]);
+    return { min: Math.min(a, b), max: Math.max(a, b) };
+  }
+  return null;
+}
+
+export interface GroupOverlapConflict {
+  groupId: string;
+  groupName: string;
+  coachName: string;
+  sharedDays: string[];
+  existingSchedule: string;
+}
+
+function normDay(day: string): string {
+  return day
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+export function checkMonitorScheduleOverlap(
+  groups: AcademyGroup[],
+  candidate: {
+    coachId: string;
+    days: string[];
+    schedule: string;
+    durationMinutes: number;
+  },
+  excludeGroupId?: string | null
+): GroupOverlapConflict | null {
+  if (!candidate.coachId || candidate.days.length === 0) return null;
+  const candRange = parseTimeRangeMinutes(candidate.schedule, candidate.durationMinutes);
+  const candDays = new Set(candidate.days.map(normDay));
+
+  for (const existing of groups) {
+    if (excludeGroupId && existing.id === excludeGroupId) continue;
+    if (existing.coachId !== candidate.coachId) continue;
+
+    const sharedDays = existing.days.filter((d) => candDays.has(normDay(d)));
+    if (sharedDays.length === 0) continue;
+
+    const durMatch = existing.durationLabel?.match(/(\d+)/);
+    const existingDur = durMatch ? Number(durMatch[1]) : 60;
+    const existRange = parseTimeRangeMinutes(existing.schedule, existingDur);
+
+    const overlaps = candRange.start < existRange.end && existRange.start < candRange.end;
+    if (overlaps) {
+      const coachName =
+        ACADEMY_ELITE_MONITORS.find((m) => m.id === existing.coachId)?.name || 'Monitor';
+      return {
+        groupId: existing.id,
+        groupName: existing.name,
+        coachName,
+        sharedDays,
+        existingSchedule: existing.schedule,
+      };
+    }
+  }
+  return null;
+}
+
+export interface LevelCompatibilityIssue {
+  studentName: string;
+  studentLevel: number;
+  rangeLabel: string;
+}
+
+export function checkStudentsLevelCompatibility(
+  allStudents: ClubCoachStudent[],
+  assignedStudentNames: string[],
+  levelRangeLabel: string
+): LevelCompatibilityIssue[] {
+  const range = parseNumericLevelRange(levelRangeLabel);
+  if (!range) return [];
+  const byName = new Map(allStudents.map((s) => [s.name.toLowerCase(), s]));
+  const issues: LevelCompatibilityIssue[] = [];
+
+  for (const name of assignedStudentNames) {
+    const st = byName.get(name.toLowerCase());
+    if (!st) continue;
+    if (st.level < range.min || st.level > range.max) {
+      issues.push({
+        studentName: st.name,
+        studentLevel: st.level,
+        rangeLabel: levelRangeLabel,
+      });
+    }
+  }
+  return issues;
+}

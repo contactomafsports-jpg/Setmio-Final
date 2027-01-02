@@ -116,7 +116,7 @@ export const TopBarDemo: React.FC = () => {
       color: 'text-indigo-400',
       desc: 'Gestión de escuela independiente con vistas separadas para Director, Profesor y Alumno.',
       nestedRoles: [
-        { id: 'director', label: 'Director de escuela', badge: 'Setmio', view: 'Director' },
+        { id: 'director', label: 'Director de escuela · Iago Barreiro', badge: 'Setmio', view: 'Director' },
         { id: 'coach', label: 'Profesor', badge: 'Setmio', view: 'Coach' },
         { id: 'student', label: 'Vista Alumno · Marcos Pardo', badge: 'Marca Blanca', view: 'Player' },
       ],
@@ -397,9 +397,9 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
-                  title="Director de escuela (Setmio)"
+                  title="Director de escuela · Iago Barreiro (Setmio)"
                 >
-                  Director
+                  Director · Iago
                 </button>
                 <button
                   type="button"

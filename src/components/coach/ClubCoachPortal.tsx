@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatDateDdMmYyyy, getTodayIso } from '../../lib/format';
+import { formatDateDdMmYyyy, getRelativeMonthMeta, getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName } from '../../lib/bookingStatus';
+import type { Tenant } from '../../types/database';
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,10 +12,13 @@ import {
   CalendarDays,
   ChevronRight,
   Clock,
+  Globe,
   GraduationCap,
   Home,
   MapPin,
+  MoreHorizontal,
   Plus,
+  Receipt,
   Search,
   Trophy,
   UserCheck,
@@ -77,11 +81,38 @@ import {
   ACADEMY_DIRECTOR_PROFILE,
   ACADEMY_ELITE_COURTS,
   ACADEMY_ELITE_MONITORS,
+  deriveAcademySchedulesFromGroups,
   formatAcademyDaysLabel,
   loadPersistedAcademyState,
   savePersistedAcademyState,
   type AcademyGroup,
 } from '../../data/academyEliteData';
+import {
+  ACADEMY_DIRECTOR_EXTRAS_EVENT,
+  capitalizeLabel,
+  computeMonthlyFeeTotals,
+  deriveStudentFeeStatus,
+  enrichStudentWithGuardian,
+  loadDirectorExtras,
+  saveDirectorExtras,
+  type AcademyDirectorSettings,
+  type AcademyExternalVenue,
+  type AcademyFeeRecord,
+  type AcademyFeeStatus,
+  type AcademyWaitlistEntry,
+  type PersistedAcademyDirectorExtras,
+} from './academyDirectorModel';
+import {
+  AcademyDirectorFeesPage,
+  AcademyDirectorMorePage,
+  AcademyDirectorSettingsPage,
+  AcademyDirectorVenuesPage,
+  AcademyDirectorWebEditorPage,
+  AcademyGroupFormPage,
+  AcademyGroupWaitlistSection,
+  AcademyStudentDirectorMetaSection,
+  AcademyStudentFormPage,
+} from './AcademyDirectorPages';
 import {
   CoachGroupDetail,
   CoachMatchDetail,
@@ -104,8 +135,12 @@ function defaultParentRouteFor(route: ClubCoachRoute): ClubCoachRoute {
     case 'edit_session':
       return { view: 'session_detail', id: route.id };
     case 'group_detail':
+    case 'new_group':
       return { view: 'groups' };
+    case 'edit_group':
+      return { view: 'group_detail', id: route.id };
     case 'student_detail':
+    case 'new_student':
       return { view: 'students' };
     case 'monitor_detail':
       return { view: 'monitors' };
@@ -113,11 +148,17 @@ function defaultParentRouteFor(route: ClubCoachRoute): ClubCoachRoute {
       return { view: 'matches' };
     case 'payroll_detail':
       return { view: 'payrolls' };
+    case 'fees':
+    case 'venues':
+    case 'web_editor':
+    case 'settings':
+      return { view: 'more' };
     case 'calendar':
     case 'monitors':
     case 'payrolls':
     case 'availability':
     case 'profile':
+    case 'more':
       return { view: 'home' };
     default:
       return { view: 'home' };
@@ -132,6 +173,8 @@ export const ClubCoachPortal: React.FC = () => {
     language,
     openMatches,
     triggerDemoToast,
+    updateCurrentTenant,
+    navigateToEntityWeb,
   } = useApp();
 
   const isRtl = language === 'ar';
@@ -193,6 +236,60 @@ export const ClubCoachPortal: React.FC = () => {
       bio: 'Supervisión académica, horarios semanales, grupos y nóminas del equipo técnico.',
     };
   });
+
+  // Academy Director extras (fees, waitlist, external venues, settings, minor guardians)
+  const [directorExtras, setDirectorExtras] = useState<PersistedAcademyDirectorExtras>(() =>
+    loadDirectorExtras(
+      (initialState.groups as AcademyGroup[]) || [],
+      initialState.students || [],
+      currentTenant.address || 'Polígono Río do Pozo, Av. da Industria 18',
+      currentTenant.city || 'Narón',
+      currentTenant.contactPhone || '+34 981 39 10 20',
+      currentTenant.contactEmail || 'hola@academiapadelelite.es'
+    )
+  );
+
+  useEffect(() => {
+    if (!(isAcademy && isDirectorView) || typeof window === 'undefined') return;
+    const syncExtras = () => {
+      setDirectorExtras(
+        loadDirectorExtras(
+          groups as AcademyGroup[],
+          students,
+          currentTenant.address || 'Polígono Río do Pozo, Av. da Industria 18',
+          currentTenant.city || 'Narón',
+          currentTenant.contactPhone || '+34 981 39 10 20',
+          currentTenant.contactEmail || 'hola@academiapadelelite.es'
+        )
+      );
+    };
+    window.addEventListener(ACADEMY_DIRECTOR_EXTRAS_EVENT, syncExtras);
+    window.addEventListener('storage', syncExtras);
+    return () => {
+      window.removeEventListener(ACADEMY_DIRECTOR_EXTRAS_EVENT, syncExtras);
+      window.removeEventListener('storage', syncExtras);
+    };
+  }, [
+    isAcademy,
+    isDirectorView,
+    groups,
+    students,
+    currentTenant.address,
+    currentTenant.city,
+    currentTenant.contactPhone,
+    currentTenant.contactEmail,
+  ]);
+
+  const updateDirectorExtras = useCallback(
+    (updater: (prev: PersistedAcademyDirectorExtras) => PersistedAcademyDirectorExtras) => {
+      setDirectorExtras((prev) => {
+        const next = updater(prev);
+        saveDirectorExtras(next);
+        return next;
+      });
+    },
+    []
+  );
 
   // Reset monitor filter when switching out of Director view
   useEffect(() => {
@@ -292,6 +389,9 @@ export const ClubCoachPortal: React.FC = () => {
   const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
   const [calendarDayFilter, setCalendarDayFilter] = useState<string>('all');
   const [payrollFilter, setPayrollFilter] = useState<'all' | 'paid' | 'pending'>('all');
+  const [studentFilter, setStudentFilter] = useState<
+    'all' | 'minors' | 'paid' | 'pending_overdue'
+  >('all');
   const [searchStudent, setSearchStudent] = useState('');
 
   // Sticky header state
@@ -317,8 +417,22 @@ export const ClubCoachPortal: React.FC = () => {
     route.view === 'payroll_detail' ||
     route.view === 'profile' ||
     route.view === 'new_session' ||
-    route.view === 'edit_session';
-  const isFormView = route.view === 'new_session' || route.view === 'edit_session';
+    route.view === 'edit_session' ||
+    route.view === 'new_student' ||
+    route.view === 'new_group' ||
+    route.view === 'edit_group' ||
+    route.view === 'web_editor' ||
+    route.view === 'settings' ||
+    route.view === 'venues' ||
+    route.view === 'fees';
+  const isFormView =
+    route.view === 'new_session' ||
+    route.view === 'edit_session' ||
+    route.view === 'new_student' ||
+    route.view === 'new_group' ||
+    route.view === 'edit_group' ||
+    route.view === 'web_editor' ||
+    route.view === 'settings';
   const isSubPageWithBack =
     isDetailOrFormView ||
     route.view === 'availability' ||
@@ -423,13 +537,14 @@ export const ClubCoachPortal: React.FC = () => {
       const lastSeg = (segments[segments.length - 1] || '').toLowerCase();
 
       if (
-        RESTRICTED_CLUB_COACH_SEGMENTS.includes(lastSeg) ||
-        path.includes('/tarifas') ||
-        path.includes('/ajustes') ||
-        path.includes('/configuracion') ||
-        path.includes('/facturacion') ||
-        path.includes('/ingresos') ||
-        path.includes('/suscripcion')
+        !(isDirectorView && isAcademy) &&
+        (RESTRICTED_CLUB_COACH_SEGMENTS.includes(lastSeg) ||
+          path.includes('/tarifas') ||
+          path.includes('/ajustes') ||
+          path.includes('/configuracion') ||
+          path.includes('/facturacion') ||
+          path.includes('/ingresos') ||
+          path.includes('/suscripcion'))
       ) {
         setRoute({ view: 'home' });
         if (path !== coachBasePath) {
@@ -457,7 +572,7 @@ export const ClubCoachPortal: React.FC = () => {
     handleUrlSync();
     window.addEventListener('popstate', handleUrlSync);
     return () => window.removeEventListener('popstate', handleUrlSync);
-  }, [coachBasePath, triggerDemoToast]);
+  }, [coachBasePath, triggerDemoToast, isDirectorView, isAcademy]);
 
   // Document title
   useEffect(() => {
@@ -710,6 +825,426 @@ export const ClubCoachPortal: React.FC = () => {
     [coachBasePath, triggerDemoToast]
   );
 
+  // Academy Director handlers
+  const handleOpenAcademyPublicWeb = useCallback(() => {
+    navigateToEntityWeb(currentTenant.slug);
+  }, [navigateToEntityWeb, currentTenant.slug]);
+
+  const handleCopyAcademyWebLink = useCallback(() => {
+    const url =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/p/${currentTenant.slug}`
+        : `https://setmio.app/p/${currentTenant.slug}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    triggerDemoToast(
+      'Enlace copiado',
+      'Ya puedes compartir la web de la academia con alumnos y familias.',
+      'success'
+    );
+  }, [currentTenant.slug, triggerDemoToast]);
+
+  const handleSaveAcademyTenant = useCallback(
+    (updates: Partial<Tenant>) => {
+      updateCurrentTenant(updates);
+      triggerDemoToast(
+        'Web actualizada',
+        'Los cambios de la web de la academia se han publicado con los datos del panel.',
+        'success'
+      );
+    },
+    [updateCurrentTenant, triggerDemoToast]
+  );
+
+  const handleMarkFeePaid = useCallback(
+    (recordId: string) => {
+      const todayIso = getTodayIso();
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        feeRecords: prev.feeRecords.map((r) =>
+          r.id === recordId ? { ...r, status: 'paid', paidDate: todayIso } : r
+        ),
+      }));
+      triggerDemoToast('Cuota cobrada', 'El pago ha quedado registrado en la lista mensual.', 'success');
+    },
+    [updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handleSendFeeReminder = useCallback(
+    (record: AcademyFeeRecord) => {
+      const guardian = directorExtras.guardiansByStudentId[record.studentId];
+      const targetName =
+        guardian?.isMinor && guardian.guardianName ? guardian.guardianName : record.studentName;
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        feeRecords: prev.feeRecords.map((r) =>
+          r.id === record.id
+            ? {
+                ...r,
+                lastReminderAt: getTodayIso(),
+                remindersCount: (r.remindersCount || 0) + 1,
+              }
+            : r
+        ),
+      }));
+      triggerDemoToast(
+        'Recordatorio enviado',
+        `Aviso de cuota (${record.amount} € · ${record.periodLabel}) enviado a ${targetName}.`,
+        'info'
+      );
+    },
+    [directorExtras.guardiansByStudentId, updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handleAddVenue = useCallback(
+    (venue: Omit<AcademyExternalVenue, 'id'>) => {
+      const newVenue: AcademyExternalVenue = {
+        ...venue,
+        id: `venue-${Date.now()}`,
+      };
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        venues: [...prev.venues, newVenue],
+      }));
+      triggerDemoToast('Sede añadida', `${newVenue.name} ya figura en tus sedes externas.`, 'success');
+    },
+    [updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handleRemoveVenue = useCallback(
+    (venueId: string) => {
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        venues: prev.venues.filter((v) => v.id !== venueId),
+      }));
+      triggerDemoToast('Sede eliminada', 'La sede externa se ha quitado del listado.', 'info');
+    },
+    [updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handleSaveAcademySettings = useCallback(
+    (next: AcademyDirectorSettings) => {
+      updateDirectorExtras((prev) => ({ ...prev, settings: next }));
+      triggerDemoToast(
+        'Ajustes guardados',
+        'La configuración operativa de la academia se ha actualizado.',
+        'success'
+      );
+    },
+    [updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handleSubmitNewStudent = useCallback(
+    (payload: {
+      student: ClubCoachStudent;
+      groupId: string | null;
+      addToWaitlistIfFull: boolean;
+      initialFeeStatus: AcademyFeeStatus;
+    }) => {
+      const { student, groupId, addToWaitlistIfFull, initialFeeStatus } = payload;
+      const targetGroup = groupId ? (groups as AcademyGroup[]).find((g) => g.id === groupId) : null;
+      const isFull = targetGroup ? targetGroup.students.length >= targetGroup.maxStudents : false;
+
+      const enrichedStudent: ClubCoachStudent = {
+        ...student,
+        coachIds:
+          targetGroup && !isFull
+            ? Array.from(new Set([...(student.coachIds || []), targetGroup.coachId]))
+            : student.coachIds?.length
+              ? student.coachIds
+              : [ACADEMY_DEFAULT_DIRECTOR_ID],
+      };
+
+      setStudents((prev) => [enrichedStudent, ...prev]);
+
+      const m0 = getRelativeMonthMeta(0);
+      const periodLabel = `${capitalizeLabel(m0.monthNameEs)} ${m0.year}`;
+
+      if (targetGroup && !isFull) {
+        setGroups((prev) => {
+          const next = prev.map((g) => {
+            if (g.id !== targetGroup.id) return g;
+            const nextStudents = g.students.includes(enrichedStudent.name)
+              ? g.students
+              : [...g.students, enrichedStudent.name];
+            return { ...g, students: nextStudents, currentStudents: nextStudents.length };
+          });
+          if (isAcademy) {
+            setSchedulesByCoach(
+              deriveAcademySchedulesFromGroups(next as AcademyGroup[], ACADEMY_ELITE_MONITORS)
+            );
+          }
+          return next;
+        });
+      }
+
+      updateDirectorExtras((prev) => {
+        const nextGuardians = enrichedStudent.isMinor
+          ? {
+              ...prev.guardiansByStudentId,
+              [enrichedStudent.id]: {
+                isMinor: true,
+                birthDate: enrichedStudent.birthDate,
+                guardianName: enrichedStudent.guardianName,
+                guardianRelation: enrichedStudent.guardianRelation,
+                guardianPhone: enrichedStudent.guardianPhone,
+                guardianEmail: enrichedStudent.guardianEmail,
+              },
+            }
+          : prev.guardiansByStudentId;
+
+        const nextWaitlist =
+          targetGroup && isFull && addToWaitlistIfFull
+            ? [
+                ...prev.waitlist,
+                {
+                  id: `wl-${Date.now()}`,
+                  groupId: targetGroup.id,
+                  studentName: enrichedStudent.name,
+                  level: enrichedStudent.level,
+                  phone: enrichedStudent.phone,
+                  email: enrichedStudent.email || '',
+                  isMinor: Boolean(enrichedStudent.isMinor),
+                  guardianName: enrichedStudent.guardianName,
+                  guardianPhone: enrichedStudent.guardianPhone,
+                  createdAt: new Date().toISOString(),
+                  notes: 'Alta desde formulario de alumno (grupo completo)',
+                },
+              ]
+            : prev.waitlist;
+
+        const nextFees: AcademyFeeRecord[] =
+          targetGroup && !isFull && typeof targetGroup.monthlyFee === 'number'
+            ? [
+                {
+                  id: `fee-${m0.isoPrefix}-${enrichedStudent.id}`,
+                  studentId: enrichedStudent.id,
+                  studentName: enrichedStudent.name,
+                  groupId: targetGroup.id,
+                  groupName: targetGroup.name,
+                  monthKey: m0.isoPrefix,
+                  periodLabel,
+                  amount: targetGroup.monthlyFee,
+                  status: initialFeeStatus,
+                  dueDate: `${m0.isoPrefix}-05`,
+                  paidDate: initialFeeStatus === 'paid' ? getTodayIso() : undefined,
+                  method: 'Domiciliación bancaria',
+                  remindersCount: 0,
+                },
+                ...prev.feeRecords,
+              ]
+            : prev.feeRecords;
+
+        return {
+          ...prev,
+          guardiansByStudentId: nextGuardians,
+          waitlist: nextWaitlist,
+          feeRecords: nextFees,
+        };
+      });
+
+      if (targetGroup && isFull && addToWaitlistIfFull) {
+        triggerDemoToast(
+          'Registrado en lista de espera',
+          `${enrichedStudent.name} ha sido añadido por orden de llegada a ${targetGroup.name}.`,
+          'info'
+        );
+      } else {
+        triggerDemoToast(
+          'Alumno dado de alta',
+          targetGroup
+            ? `${enrichedStudent.name} matriculado en ${targetGroup.name}.`
+            : `${enrichedStudent.name} añadido al directorio de alumnos.`,
+          'success'
+        );
+      }
+      navigateRoute({ view: 'student_detail', id: enrichedStudent.id }, { clearOrigin: false, replace: true });
+    },
+    [groups, isAcademy, updateDirectorExtras, triggerDemoToast, navigateRoute]
+  );
+
+  const handleSubmitGroup = useCallback(
+    (savedGroup: AcademyGroup, isEdit: boolean) => {
+      const nextGroups = isEdit
+        ? (groups as AcademyGroup[]).map((g) => (g.id === savedGroup.id ? savedGroup : g))
+        : [savedGroup, ...(groups as AcademyGroup[])];
+
+      setGroups(nextGroups);
+      if (isAcademy) {
+        setSchedulesByCoach(deriveAcademySchedulesFromGroups(nextGroups, ACADEMY_ELITE_MONITORS));
+      }
+
+      // Keep student coachIds aligned with assigned group members
+      setStudents((prev) =>
+        prev.map((st) => {
+          const isInGroup = savedGroup.students.includes(st.name);
+          if (!isInGroup) return st;
+          if (st.coachIds.includes(savedGroup.coachId)) return st;
+          return { ...st, coachIds: [...st.coachIds, savedGroup.coachId] };
+        })
+      );
+
+      // Update current-month unpaid fee records if group name or fee changed
+      if (isEdit && typeof savedGroup.monthlyFee === 'number') {
+        const currentMonth = getRelativeMonthMeta(0).isoPrefix;
+        updateDirectorExtras((prev) => ({
+          ...prev,
+          feeRecords: prev.feeRecords.map((r) =>
+            r.groupId === savedGroup.id && r.monthKey === currentMonth && r.status !== 'paid'
+              ? { ...r, groupName: savedGroup.name, amount: savedGroup.monthlyFee! }
+              : r
+          ),
+        }));
+      }
+
+      triggerDemoToast(
+        isEdit ? 'Grupo actualizado' : 'Grupo creado',
+        `${savedGroup.name} guardado y sincronizado con horarios y web.`,
+        'success'
+      );
+      navigateRoute({ view: 'group_detail', id: savedGroup.id }, { replace: true });
+    },
+    [groups, isAcademy, updateDirectorExtras, triggerDemoToast, navigateRoute]
+  );
+
+  const handleAddWaitlistEntry = useCallback(
+    (entry: Omit<AcademyWaitlistEntry, 'id' | 'createdAt'>) => {
+      const newEntry: AcademyWaitlistEntry = {
+        ...entry,
+        id: `wl-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+      };
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        waitlist: [...prev.waitlist, newEntry],
+      }));
+      triggerDemoToast(
+        'Añadido a lista de espera',
+        `${newEntry.studentName} queda en espera por orden de llegada.`,
+        'success'
+      );
+    },
+    [updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handlePromoteWaitlistEntry = useCallback(
+    (entry: AcademyWaitlistEntry) => {
+      const targetGroup = (groups as AcademyGroup[]).find((g) => g.id === entry.groupId);
+      if (!targetGroup) return;
+      if (targetGroup.students.length >= targetGroup.maxStudents) {
+        triggerDemoToast(
+          'Grupo completo',
+          'Libera una plaza o amplía la capacidad antes de promover desde lista de espera.',
+          'warning'
+        );
+        return;
+      }
+
+      const existingStudent = students.find(
+        (s) => s.name.toLowerCase() === entry.studentName.toLowerCase()
+      );
+      const studentId =
+        existingStudent?.id ||
+        entry.studentName
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') ||
+        `alumno-${Date.now()}`;
+
+      if (!existingStudent) {
+        setStudents((prev) => [
+          {
+            id: studentId,
+            name: entry.studentName,
+            level: entry.level,
+            hand: 'Diestro/a',
+            position: 'Drive',
+            phone: entry.phone,
+            email: entry.email || `${studentId}@academiapadelelite.es`,
+            sessionsCount: 0,
+            notes: entry.notes || 'Promovido desde lista de espera.',
+            coachIds: [targetGroup.coachId],
+            isMinor: entry.isMinor,
+            guardianName: entry.guardianName,
+            guardianPhone: entry.guardianPhone,
+          },
+          ...prev,
+        ]);
+      }
+
+      const nextGroups = (groups as AcademyGroup[]).map((g) => {
+        if (g.id !== targetGroup.id) return g;
+        const nextStudents = g.students.includes(entry.studentName)
+          ? g.students
+          : [...g.students, entry.studentName];
+        return { ...g, students: nextStudents, currentStudents: nextStudents.length };
+      });
+      setGroups(nextGroups);
+      if (isAcademy) {
+        setSchedulesByCoach(deriveAcademySchedulesFromGroups(nextGroups, ACADEMY_ELITE_MONITORS));
+      }
+
+      const m0 = getRelativeMonthMeta(0);
+      const promotedPeriodLabel = `${capitalizeLabel(m0.monthNameEs)} ${m0.year}`;
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        waitlist: prev.waitlist.filter((w) => w.id !== entry.id),
+        guardiansByStudentId: entry.isMinor
+          ? {
+              ...prev.guardiansByStudentId,
+              [studentId]: {
+                isMinor: true,
+                guardianName: entry.guardianName,
+                guardianPhone: entry.guardianPhone,
+              },
+            }
+          : prev.guardiansByStudentId,
+        feeRecords:
+          typeof targetGroup.monthlyFee === 'number' &&
+          !prev.feeRecords.some((r) => r.studentId === studentId && r.monthKey === m0.isoPrefix)
+            ? [
+                {
+                  id: `fee-${m0.isoPrefix}-${studentId}`,
+                  studentId,
+                  studentName: entry.studentName,
+                  groupId: targetGroup.id,
+                  groupName: targetGroup.name,
+                  monthKey: m0.isoPrefix,
+                  periodLabel: promotedPeriodLabel,
+                  amount: targetGroup.monthlyFee,
+                  status: 'pending',
+                  dueDate: `${m0.isoPrefix}-05`,
+                  method: 'Domiciliación bancaria',
+                  remindersCount: 0,
+                },
+                ...prev.feeRecords,
+              ]
+            : prev.feeRecords,
+      }));
+
+      triggerDemoToast(
+        'Plaza asignada',
+        `${entry.studentName} ha pasado de la lista de espera a ${targetGroup.name}.`,
+        'success'
+      );
+    },
+    [groups, students, isAcademy, updateDirectorExtras, triggerDemoToast]
+  );
+
+  const handleRemoveWaitlistEntry = useCallback(
+    (entryId: string) => {
+      updateDirectorExtras((prev) => ({
+        ...prev,
+        waitlist: prev.waitlist.filter((w) => w.id !== entryId),
+      }));
+      triggerDemoToast('Eliminado de espera', 'La solicitud ha sido retirada de la lista de espera.', 'info');
+    },
+    [updateDirectorExtras, triggerDemoToast]
+  );
+
   // Effective monitor filter: professor ALWAYS sees only their own coachId
   const effectiveMonitorFilter = isDirectorView ? selectedMonitorId : defaultCoachId;
 
@@ -729,12 +1264,20 @@ export const ClubCoachPortal: React.FC = () => {
     [groups, effectiveMonitorFilter]
   );
 
-  const scopedStudents = useMemo(
-    () =>
+  const scopedStudents = useMemo(() => {
+    const base =
       effectiveMonitorFilter === 'all'
         ? students
-        : students.filter((st) => st.coachIds.includes(effectiveMonitorFilter)),
-    [students, effectiveMonitorFilter]
+        : students.filter((st) => st.coachIds.includes(effectiveMonitorFilter));
+    if (isAcademy && isDirectorView) {
+      return base.map((st) => enrichStudentWithGuardian(st, directorExtras.guardiansByStudentId));
+    }
+    return base;
+  }, [students, effectiveMonitorFilter, isAcademy, isDirectorView, directorExtras.guardiansByStudentId]);
+
+  const currentMonthFeeTotals = useMemo(
+    () => computeMonthlyFeeTotals(directorExtras.feeRecords, getRelativeMonthMeta(0).isoPrefix),
+    [directorExtras.feeRecords]
   );
 
   const scopedPayrolls = useMemo(() => {
@@ -820,11 +1363,29 @@ export const ClubCoachPortal: React.FC = () => {
 
   const filteredStudents = useMemo(() => {
     const q = searchStudent.trim().toLowerCase();
-    if (!q) return scopedStudents;
-    return scopedStudents.filter(
-      (s) => s.name.toLowerCase().includes(q) || s.notes.toLowerCase().includes(q)
-    );
-  }, [scopedStudents, searchStudent]);
+    return scopedStudents.filter((s) => {
+      if (isAcademy && isDirectorView && studentFilter !== 'all') {
+        if (studentFilter === 'minors' && !s.isMinor) return false;
+        if (studentFilter === 'paid' || studentFilter === 'pending_overdue') {
+          const feeInfo = deriveStudentFeeStatus(directorExtras.feeRecords, s.id);
+          if (studentFilter === 'paid' && feeInfo.status !== 'paid') return false;
+          if (
+            studentFilter === 'pending_overdue' &&
+            feeInfo.status !== 'pending' &&
+            feeInfo.status !== 'overdue'
+          ) {
+            return false;
+          }
+        }
+      }
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.notes.toLowerCase().includes(q) ||
+        (s.guardianName || '').toLowerCase().includes(q)
+      );
+    });
+  }, [scopedStudents, searchStudent, isAcademy, isDirectorView, studentFilter, directorExtras.feeRecords]);
 
   const clubMatches = useMemo(
     () => openMatches.filter((m) => m.status !== 'canceled').slice(0, 12),
@@ -899,64 +1460,85 @@ export const ClubCoachPortal: React.FC = () => {
     id: ClubCoachNavTab;
     label: string;
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  }[] = isDirectorView
-    ? [
-        { id: 'home', label: 'Inicio', icon: Home },
-        { id: 'calendar', label: 'Calendario', icon: CalendarDays },
-        { id: 'groups', label: 'Grupos', icon: GraduationCap },
-        { id: 'students', label: 'Alumnos', icon: Users },
-        { id: 'monitors', label: 'Monitores', icon: UserCheck },
-      ]
-    : isAcademy
+  }[] =
+    isAcademy && isDirectorView
       ? [
           { id: 'home', label: 'Inicio', icon: Home },
           { id: 'calendar', label: 'Calendario', icon: CalendarDays },
           { id: 'groups', label: 'Grupos', icon: GraduationCap },
           { id: 'students', label: 'Alumnos', icon: Users },
-          { id: 'availability', label: 'Horarios', icon: Clock },
+          { id: 'more', label: 'Más', icon: MoreHorizontal },
         ]
-      : [
-          { id: 'home', label: 'Inicio', icon: Home },
-          { id: 'agenda', label: 'Agenda', icon: Calendar },
-          { id: 'groups', label: 'Grupos', icon: GraduationCap },
-          { id: 'students', label: 'Alumnos', icon: Users },
-          { id: 'matches', label: 'Partidas', icon: Trophy },
-        ];
+      : isDirectorView
+        ? [
+            { id: 'home', label: 'Inicio', icon: Home },
+            { id: 'calendar', label: 'Calendario', icon: CalendarDays },
+            { id: 'groups', label: 'Grupos', icon: GraduationCap },
+            { id: 'students', label: 'Alumnos', icon: Users },
+            { id: 'monitors', label: 'Monitores', icon: UserCheck },
+          ]
+        : isAcademy
+          ? [
+              { id: 'home', label: 'Inicio', icon: Home },
+              { id: 'calendar', label: 'Calendario', icon: CalendarDays },
+              { id: 'groups', label: 'Grupos', icon: GraduationCap },
+              { id: 'students', label: 'Alumnos', icon: Users },
+              { id: 'availability', label: 'Horarios', icon: Clock },
+            ]
+          : [
+              { id: 'home', label: 'Inicio', icon: Home },
+              { id: 'agenda', label: 'Agenda', icon: Calendar },
+              { id: 'groups', label: 'Grupos', icon: GraduationCap },
+              { id: 'students', label: 'Alumnos', icon: Users },
+              { id: 'matches', label: 'Partidas', icon: Trophy },
+            ];
 
   const desktopTabs: {
     id: ClubCoachNavTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-  }[] = isDirectorView
-    ? [
-        { id: 'home', label: 'Inicio', icon: Home },
-        { id: 'calendar', label: 'Calendario de clases', icon: CalendarDays },
-        { id: 'agenda', label: 'Clases', icon: Calendar },
-        { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
-        { id: 'students', label: 'Alumnos', icon: Users },
-        { id: 'monitors', label: 'Monitores', icon: UserCheck },
-        { id: 'payrolls', label: 'Nóminas', icon: Banknote },
-        { id: 'availability', label: 'Horarios', icon: Clock },
-      ]
-    : isAcademy
+  }[] =
+    isAcademy && isDirectorView
       ? [
           { id: 'home', label: 'Inicio', icon: Home },
           { id: 'calendar', label: 'Calendario de clases', icon: CalendarDays },
           { id: 'agenda', label: 'Clases', icon: Calendar },
           { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
           { id: 'students', label: 'Alumnos', icon: Users },
-          { id: 'payrolls', label: 'Nóminas', icon: Banknote },
-          { id: 'availability', label: 'Horarios', icon: Clock },
+          { id: 'fees', label: 'Cuotas', icon: Receipt },
+          { id: 'monitors', label: 'Monitores', icon: UserCheck },
+          { id: 'more', label: 'Más', icon: MoreHorizontal },
         ]
-      : [
-          { id: 'home', label: 'Inicio', icon: Home },
-          { id: 'agenda', label: 'Agenda y clases', icon: Calendar },
-          { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
-          { id: 'students', label: 'Alumnos', icon: Users },
-          { id: 'matches', label: 'Partidas', icon: Trophy },
-          { id: 'payrolls', label: 'Nóminas', icon: Banknote },
-          { id: 'availability', label: 'Horarios', icon: Clock },
-        ];
+      : isDirectorView
+        ? [
+            { id: 'home', label: 'Inicio', icon: Home },
+            { id: 'calendar', label: 'Calendario de clases', icon: CalendarDays },
+            { id: 'agenda', label: 'Clases', icon: Calendar },
+            { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
+            { id: 'students', label: 'Alumnos', icon: Users },
+            { id: 'monitors', label: 'Monitores', icon: UserCheck },
+            { id: 'payrolls', label: 'Nóminas', icon: Banknote },
+            { id: 'availability', label: 'Horarios', icon: Clock },
+          ]
+        : isAcademy
+          ? [
+              { id: 'home', label: 'Inicio', icon: Home },
+              { id: 'calendar', label: 'Calendario de clases', icon: CalendarDays },
+              { id: 'agenda', label: 'Clases', icon: Calendar },
+              { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
+              { id: 'students', label: 'Alumnos', icon: Users },
+              { id: 'payrolls', label: 'Nóminas', icon: Banknote },
+              { id: 'availability', label: 'Horarios', icon: Clock },
+            ]
+          : [
+              { id: 'home', label: 'Inicio', icon: Home },
+              { id: 'agenda', label: 'Agenda y clases', icon: Calendar },
+              { id: 'groups', label: 'Grupos de escuela', icon: GraduationCap },
+              { id: 'students', label: 'Alumnos', icon: Users },
+              { id: 'matches', label: 'Partidas', icon: Trophy },
+              { id: 'payrolls', label: 'Nóminas', icon: Banknote },
+              { id: 'availability', label: 'Horarios', icon: Clock },
+            ];
 
   const matchedDockIndex = activeNavTab
     ? dockItems.findIndex((i) => i.id === activeNavTab)
@@ -978,7 +1560,9 @@ export const ClubCoachPortal: React.FC = () => {
   );
 
   const rawSelectedGroup =
-    route.view === 'group_detail' ? groups.find((g) => g.id === route.id) || null : null;
+    route.view === 'group_detail' || route.view === 'edit_group'
+      ? groups.find((g) => g.id === route.id) || null
+      : null;
   const selectedGroup =
     rawSelectedGroup && (isDirectorView || rawSelectedGroup.coachId === defaultCoachId)
       ? rawSelectedGroup
@@ -993,7 +1577,9 @@ export const ClubCoachPortal: React.FC = () => {
       : null;
   const selectedStudent =
     rawSelectedStudent && (isDirectorView || rawSelectedStudent.coachIds.includes(defaultCoachId))
-      ? rawSelectedStudent
+      ? isAcademy && isDirectorView
+        ? enrichStudentWithGuardian(rawSelectedStudent, directorExtras.guardiansByStudentId)
+        : rawSelectedStudent
       : null;
   const studentForbidden = Boolean(
     rawSelectedStudent &&
@@ -1294,31 +1880,41 @@ export const ClubCoachPortal: React.FC = () => {
 
               <div
                 className={
-                  isDirectorView
-                    ? 'grid grid-cols-2 gap-3 text-center pt-1 max-w-xs mx-auto'
-                    : 'grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1'
+                  isAcademy && isDirectorView
+                    ? 'grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1'
+                    : isDirectorView
+                      ? 'grid grid-cols-2 gap-3 text-center pt-1 max-w-xs mx-auto'
+                      : 'grid grid-cols-5 gap-1.5 sm:gap-3 text-center pt-1'
                 }
               >
-                {(isDirectorView
+                {(isAcademy && isDirectorView
                   ? [
+                      { id: 'fees' as const, label: 'Cuotas', icon: Receipt },
+                      { id: 'web_editor' as const, label: 'Web', icon: Globe },
                       { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
                       { id: 'availability' as const, label: 'Horarios', icon: Clock },
+                      { id: 'more' as const, label: 'Más', icon: MoreHorizontal },
                     ]
-                  : isAcademy
+                  : isDirectorView
                     ? [
-                        { id: 'calendar' as const, label: 'Calendario', icon: CalendarDays },
-                        { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
-                        { id: 'students' as const, label: 'Alumnos', icon: Users },
                         { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
                         { id: 'availability' as const, label: 'Horarios', icon: Clock },
                       ]
-                    : [
-                        { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
-                        { id: 'students' as const, label: 'Alumnos', icon: Users },
-                        { id: 'matches' as const, label: 'Partidas', icon: Trophy },
-                        { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
-                        { id: 'availability' as const, label: 'Horarios', icon: Clock },
-                      ]
+                    : isAcademy
+                      ? [
+                          { id: 'calendar' as const, label: 'Calendario', icon: CalendarDays },
+                          { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
+                          { id: 'students' as const, label: 'Alumnos', icon: Users },
+                          { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
+                          { id: 'availability' as const, label: 'Horarios', icon: Clock },
+                        ]
+                      : [
+                          { id: 'groups' as const, label: 'Grupos', icon: GraduationCap },
+                          { id: 'students' as const, label: 'Alumnos', icon: Users },
+                          { id: 'matches' as const, label: 'Partidas', icon: Trophy },
+                          { id: 'payrolls' as const, label: 'Nóminas', icon: Banknote },
+                          { id: 'availability' as const, label: 'Horarios', icon: Clock },
+                        ]
                 ).map((item) => {
                   const Icon = item.icon;
                   return (
@@ -1326,7 +1922,10 @@ export const ClubCoachPortal: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() =>
-                        item.id === 'availability' || item.id === 'payrolls'
+                        item.id === 'availability' ||
+                        item.id === 'payrolls' ||
+                        item.id === 'fees' ||
+                        item.id === 'web_editor'
                           ? navigateRoute({ view: item.id }, { pushOrigin: true })
                           : navigateTab(item.id)
                       }
@@ -1906,7 +2505,7 @@ export const ClubCoachPortal: React.FC = () => {
             className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
           >
             <header className="space-y-3">
-              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0 flex-wrap">
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                     {currentTenant.shortName} · {coachScope === 'director' ? 'Dirección de escuela' : 'Escuela'}
@@ -1915,9 +2514,21 @@ export const ClubCoachPortal: React.FC = () => {
                     Grupos de escuela
                   </h1>
                 </div>
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {pluralizeEs(scopedGroups.length, 'grupo', 'grupos')}
-                </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {pluralizeEs(scopedGroups.length, 'grupo', 'grupos')}
+                  </span>
+                  {isAcademy && isDirectorView && (
+                    <button
+                      type="button"
+                      onClick={() => openDetail({ view: 'new_group' })}
+                      className={`${ADMIN_BTN_PRIMARY} min-h-[40px] px-3.5 text-xs whitespace-nowrap`}
+                    >
+                      <Plus className="w-4 h-4 shrink-0" />
+                      <span>Nuevo grupo</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {renderMonitorSelector()}
@@ -1945,41 +2556,52 @@ export const ClubCoachPortal: React.FC = () => {
             </header>
 
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
-              {scopedGroups.map((grp) => (
-                <button
-                  key={grp.id}
-                  type="button"
-                  onClick={() => openDetail({ view: 'group_detail', id: grp.id })}
-                  className="w-full px-4 py-4 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
-                >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
-                      {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
-                      {coachScope === 'director' ? ` · ${resolveMonitorName(grp.coachId)}` : ''}
+              {scopedGroups.map((grp) => {
+                const wlCount =
+                  isAcademy && isDirectorView
+                    ? directorExtras.waitlist.filter((w) => w.groupId === grp.id).length
+                    : 0;
+                return (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    onClick={() => openDetail({ view: 'group_detail', id: grp.id })}
+                    className="w-full px-4 py-4 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                        {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
+                        {coachScope === 'director' ? ` · ${resolveMonitorName(grp.coachId)}` : ''}
+                      </div>
+                      <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                        {grp.name}
+                      </h3>
+                      <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
+                        {formatAcademyDaysLabel(grp.days)} · {grp.schedule} · {grp.durationLabel}
+                      </div>
+                      <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                        {grp.courtName}
+                      </div>
                     </div>
-                    <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
-                      {grp.name}
-                    </h3>
-                    <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
-                      {formatAcademyDaysLabel(grp.days)} · {grp.schedule} · {grp.durationLabel}
-                    </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                      {grp.courtName}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1.5 shrink-0 pt-0.5">
-                    <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                      {grp.currentStudents}/{grp.maxStudents} {grp.maxStudents === 1 ? 'plaza' : 'plazas'}
-                    </span>
-                    {typeof grp.monthlyFee === 'number' && (
-                      <span className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-slate-400 whitespace-nowrap">
-                        {grp.monthlyFee} €/mes
+                    <div className="flex flex-col items-end gap-1.5 shrink-0 pt-0.5">
+                      <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                        {grp.currentStudents}/{grp.maxStudents} {grp.maxStudents === 1 ? 'plaza' : 'plazas'}
                       </span>
-                    )}
-                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
-                  </div>
-                </button>
-              ))}
+                      {typeof grp.monthlyFee === 'number' && (
+                        <span className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                          {grp.monthlyFee} €/mes
+                        </span>
+                      )}
+                      {wlCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                          {wlCount} en espera
+                        </span>
+                      )}
+                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </section>
         )}
@@ -1993,7 +2615,7 @@ export const ClubCoachPortal: React.FC = () => {
             className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none"
           >
             <header className="space-y-3">
-              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0">
+              <div ref={titleSentinelRef} className="flex items-end justify-between gap-3 min-w-0 flex-wrap">
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                     {currentTenant.shortName} · Seguimiento técnico
@@ -2002,22 +2624,67 @@ export const ClubCoachPortal: React.FC = () => {
                     Alumnos
                   </h1>
                 </div>
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                  {filteredStudents.length} de {scopedStudents.length}
-                </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {filteredStudents.length} de {scopedStudents.length}
+                  </span>
+                  {isAcademy && isDirectorView && (
+                    <button
+                      type="button"
+                      onClick={() => openDetail({ view: 'new_student' })}
+                      className={`${ADMIN_BTN_PRIMARY} min-h-[40px] px-3.5 text-xs whitespace-nowrap`}
+                    >
+                      <Plus className="w-4 h-4 shrink-0" />
+                      <span>Nuevo alumno</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {renderMonitorSelector()}
 
-              <div className="relative w-full sm:max-w-sm">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Buscar alumno o nota técnica..."
-                  value={searchStudent}
-                  onChange={(e) => setSearchStudent(e.target.value)}
-                  className="w-full min-h-[44px] pl-10 pr-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
-                />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div className="relative w-full sm:max-w-sm">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder={
+                      isAcademy && isDirectorView
+                        ? 'Buscar alumno, tutor o nota técnica...'
+                        : 'Buscar alumno o nota técnica...'
+                    }
+                    value={searchStudent}
+                    onChange={(e) => setSearchStudent(e.target.value)}
+                    className="w-full min-h-[44px] pl-10 pr-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  />
+                </div>
+
+                {isAcademy && isDirectorView && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: 'Todos' },
+                        { id: 'paid', label: 'Al día' },
+                        { id: 'pending_overdue', label: 'Pend./Impag.' },
+                        { id: 'minors', label: 'Menores' },
+                      ] as const
+                    ).map((chip) => (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => setStudentFilter(chip.id)}
+                        aria-pressed={studentFilter === chip.id}
+                        className={`min-h-[38px] px-3 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                          studentFilter === chip.id
+                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                            : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </header>
 
@@ -2034,6 +2701,10 @@ export const ClubCoachPortal: React.FC = () => {
                     scopedSessions,
                     scopedGroups
                   ).length;
+                  const feeInfo =
+                    isAcademy && isDirectorView
+                      ? deriveStudentFeeStatus(directorExtras.feeRecords, st.id)
+                      : null;
                   return (
                     <button
                       key={st.id}
@@ -2054,13 +2725,40 @@ export const ClubCoachPortal: React.FC = () => {
                             {getInitials(st.name)}
                           </div>
                         )}
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
-                            {st.name}
-                          </h3>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                              {st.name}
+                            </h3>
+                            {isAcademy && isDirectorView && feeInfo && feeInfo.status !== 'none' && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${
+                                  feeInfo.status === 'paid'
+                                    ? 'bg-[#ECFCCB] dark:bg-[#B7F229]/15 text-[#3F6212] dark:text-[#B7F229]'
+                                    : feeInfo.status === 'overdue'
+                                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                      : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                }`}
+                              >
+                                {feeInfo.label}
+                              </span>
+                            )}
+                            {isAcademy && isDirectorView && st.isMinor && (
+                              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 whitespace-nowrap">
+                                Menor
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
                             Nivel {formatCoachLevel(st.level)} · {st.hand} · {st.position} · {sessionTotal} en agenda
                           </p>
+                          {isAcademy && isDirectorView && st.isMinor && st.guardianName && (
+                            <p className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug break-words">
+                              Tutor: {st.guardianName}
+                              {st.guardianRelation ? ` (${st.guardianRelation})` : ''}
+                              {st.guardianPhone ? ` · ${st.guardianPhone}` : ''}
+                            </p>
+                          )}
                           <p className="text-xs text-[#475569] dark:text-slate-300 leading-snug line-clamp-1">
                             {st.notes}
                           </p>
@@ -2721,6 +3419,11 @@ export const ClubCoachPortal: React.FC = () => {
               sessions={sessions}
               customers={customers}
               onSaveGroupNote={handleSaveGroupNote}
+              onEditGroup={
+                isAcademy && isDirectorView
+                  ? (grp) => openDetail({ view: 'edit_group', id: grp.id })
+                  : undefined
+              }
               onScheduleForGroup={(grp) =>
                 openCreateFormWithDraft({
                   coachId: grp.coachId,
@@ -2735,6 +3438,17 @@ export const ClubCoachPortal: React.FC = () => {
               onOpenRoute={openDetail}
               onCopyList={handleCopyGroupList}
               onSyncHeader={handleSyncHeader}
+              extraSection={
+                isAcademy && isDirectorView ? (
+                  <AcademyGroupWaitlistSection
+                    group={selectedGroup as AcademyGroup}
+                    entries={directorExtras.waitlist.filter((w) => w.groupId === selectedGroup.id)}
+                    onAddEntry={handleAddWaitlistEntry}
+                    onPromoteEntry={handlePromoteWaitlistEntry}
+                    onRemoveEntry={handleRemoveWaitlistEntry}
+                  />
+                ) : undefined
+              }
             />
           ) : (
             <CoachNotFoundCard
@@ -2769,6 +3483,17 @@ export const ClubCoachPortal: React.FC = () => {
               }
               onOpenRoute={openDetail}
               onSyncHeader={handleSyncHeader}
+              extraSection={
+                isAcademy && isDirectorView ? (
+                  <AcademyStudentDirectorMetaSection
+                    student={selectedStudent}
+                    feeRecord={deriveStudentFeeStatus(directorExtras.feeRecords, selectedStudent.id).record}
+                    onMarkPaid={handleMarkFeePaid}
+                    onSendReminder={handleSendFeeReminder}
+                    onOpenFees={() => openDetail({ view: 'fees' })}
+                  />
+                ) : undefined
+              }
             />
           ) : (
             <CoachNotFoundCard
@@ -2943,6 +3668,178 @@ export const ClubCoachPortal: React.FC = () => {
               }
               actionLabel={isDirectorView || isAcademy ? 'Ir al calendario' : 'Volver a agenda'}
               onAction={() => navigateTab(isDirectorView || isAcademy ? 'calendar' : 'agenda')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {/* ==================================================================
+            PÁGINAS EXCLUSIVAS DIRECTOR DE ACADEMIA
+            ================================================================== */}
+        {route.view === 'more' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyDirectorMorePage
+              tenant={currentTenant}
+              directorName={coachDisplayName}
+              directorEmail={activeProfile.email}
+              groupsCount={groups.length}
+              monitorsCount={activeMonitors.length}
+              venuesCount={directorExtras.venues.length}
+              overdueCount={currentMonthFeeTotals.overdueCount}
+              pendingAmount={currentMonthFeeTotals.pending + currentMonthFeeTotals.overdue}
+              waitlistCount={directorExtras.waitlist.length}
+              onOpenRoute={(next) => openDetail(next)}
+              onOpenPublicWeb={handleOpenAcademyPublicWeb}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="La sección Más está disponible únicamente en la vista Director de la academia."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'web_editor' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyDirectorWebEditorPage
+              tenant={currentTenant}
+              groups={groups as AcademyGroup[]}
+              monitorsCount={activeMonitors.length}
+              onSaveTenant={handleSaveAcademyTenant}
+              onOpenPublicWeb={handleOpenAcademyPublicWeb}
+              onCopyWebLink={handleCopyAcademyWebLink}
+              onEditGroup={(groupId) => openDetail({ view: 'edit_group', id: groupId })}
+              onBack={handleBack}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="El editor de la web de la academia solo está disponible para el director."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'fees' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyDirectorFeesPage
+              tenantName={currentTenant.shortName}
+              feeRecords={directorExtras.feeRecords}
+              onMarkPaid={handleMarkFeePaid}
+              onSendReminder={handleSendFeeReminder}
+              onOpenStudent={(studentId) => openDetail({ view: 'student_detail', id: studentId })}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="El panel de cuotas y facturación solo está disponible para el director."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'venues' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyDirectorVenuesPage
+              tenantName={currentTenant.shortName}
+              venues={directorExtras.venues}
+              groups={groups as AcademyGroup[]}
+              onAddVenue={handleAddVenue}
+              onRemoveVenue={handleRemoveVenue}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="La gestión de sedes externas solo está disponible para el director."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'settings' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyDirectorSettingsPage
+              tenantName={currentTenant.shortName}
+              settings={directorExtras.settings}
+              onSave={handleSaveAcademySettings}
+              onBack={handleBack}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="Los ajustes y apariencia solo están disponibles para el director."
+              actionLabel="Ir a inicio"
+              onAction={() => navigateTab('home')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'new_student' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyStudentFormPage
+              groups={groups as AcademyGroup[]}
+              onSubmitStudent={handleSubmitNewStudent}
+              onBack={handleBack}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="El alta de alumnos solo está disponible en Dirección de academia."
+              actionLabel="Volver a alumnos"
+              onAction={() => navigateTab('students')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'new_group' &&
+          (isAcademy && isDirectorView ? (
+            <AcademyGroupFormPage
+              allGroups={groups as AcademyGroup[]}
+              allStudents={students}
+              availableCourts={activeCourts}
+              onSubmitGroup={handleSubmitGroup}
+              onBack={handleBack}
+            />
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="La creación de grupos solo está disponible en Dirección de academia."
+              actionLabel="Volver a grupos"
+              onAction={() => navigateTab('groups')}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'edit_group' &&
+          (isAcademy && isDirectorView ? (
+            selectedGroup ? (
+              <AcademyGroupFormPage
+                initialGroup={selectedGroup as AcademyGroup}
+                allGroups={groups as AcademyGroup[]}
+                allStudents={students}
+                availableCourts={activeCourts}
+                onSubmitGroup={handleSubmitGroup}
+                onBack={handleBack}
+              />
+            ) : (
+              <CoachNotFoundCard
+                title="Grupo no encontrado"
+                description="No encontramos el grupo que intentas editar."
+                actionLabel="Volver a grupos"
+                onAction={() => navigateTab('groups')}
+                onSyncHeader={handleSyncHeader}
+              />
+            )
+          ) : (
+            <CoachNotFoundCard
+              title="Acceso restringido"
+              description="La edición de grupos solo está disponible en Dirección de academia."
+              actionLabel="Volver a grupos"
+              onAction={() => navigateTab('groups')}
               onSyncHeader={handleSyncHeader}
             />
           ))}

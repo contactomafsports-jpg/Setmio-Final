@@ -54,6 +54,12 @@ export interface ClubCoachStudent {
   phone: string;
   email?: string;
   notes: string;
+  isMinor?: boolean;
+  birthDate?: string;
+  guardianName?: string;
+  guardianRelation?: string;
+  guardianPhone?: string;
+  guardianEmail?: string;
 }
 
 export interface AssignedSchoolGroup {
@@ -155,8 +161,11 @@ export type ClubCoachRoute =
   | { view: 'session_detail'; id: string }
   | { view: 'edit_session'; id: string }
   | { view: 'groups' }
+  | { view: 'new_group' }
+  | { view: 'edit_group'; id: string }
   | { view: 'group_detail'; id: string }
   | { view: 'students' }
+  | { view: 'new_student' }
   | { view: 'student_detail'; id: string }
   | { view: 'monitors' }
   | { view: 'monitor_detail'; id: string }
@@ -164,6 +173,11 @@ export type ClubCoachRoute =
   | { view: 'match_detail'; id: string }
   | { view: 'payrolls' }
   | { view: 'payroll_detail'; id: string }
+  | { view: 'fees' }
+  | { view: 'venues' }
+  | { view: 'web_editor' }
+  | { view: 'settings' }
+  | { view: 'more' }
   | { view: 'availability' }
   | { view: 'profile' }
   | { view: 'not_found'; path: string };
@@ -177,6 +191,8 @@ export type ClubCoachNavTab =
   | 'monitors'
   | 'matches'
   | 'payrolls'
+  | 'fees'
+  | 'more'
   | 'availability';
 
 export const COACH_LIST_SUBPATHS: Record<ClubCoachNavTab, string> = {
@@ -188,6 +204,8 @@ export const COACH_LIST_SUBPATHS: Record<ClubCoachNavTab, string> = {
   monitors: '/monitores',
   matches: '/partidas',
   payrolls: '/nominas',
+  fees: '/cuotas',
+  more: '/mas',
   availability: '/horarios',
 };
 
@@ -199,8 +217,11 @@ export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   session_detail: 'Detalle de clase',
   edit_session: 'Editar clase',
   groups: 'Grupos de escuela',
+  new_group: 'Nuevo grupo',
+  edit_group: 'Editar grupo',
   group_detail: 'Detalle de grupo',
   students: 'Alumnos',
+  new_student: 'Alta de alumno',
   student_detail: 'Ficha de alumno',
   monitors: 'Monitores',
   monitor_detail: 'Ficha de monitor',
@@ -208,6 +229,11 @@ export const COACH_ROUTE_TITLES: Record<ClubCoachRoute['view'], string> = {
   match_detail: 'Detalle de partida',
   payrolls: 'Nóminas y pagos',
   payroll_detail: 'Detalle de nómina',
+  fees: 'Cuotas y facturación',
+  venues: 'Sedes externas',
+  web_editor: 'Web de la academia',
+  settings: 'Ajustes y apariencia',
+  more: 'Más',
   availability: 'Horarios',
   profile: 'Mi perfil',
   not_found: 'Página no encontrada',
@@ -1050,10 +1076,16 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
       return `${basePath}/${sessionsSegment}/${encodeURIComponent(route.id)}/editar`;
     case 'groups':
       return `${basePath}/grupos`;
+    case 'new_group':
+      return `${basePath}/grupos/nuevo`;
+    case 'edit_group':
+      return `${basePath}/grupos/${encodeURIComponent(route.id)}/editar`;
     case 'group_detail':
       return `${basePath}/grupos/${encodeURIComponent(route.id)}`;
     case 'students':
       return `${basePath}/alumnos`;
+    case 'new_student':
+      return `${basePath}/alumnos/nuevo`;
     case 'student_detail':
       return `${basePath}/alumnos/${encodeURIComponent(route.id)}`;
     case 'monitors':
@@ -1068,6 +1100,16 @@ export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): st
       return `${basePath}/nominas`;
     case 'payroll_detail':
       return `${basePath}/nominas/${encodeURIComponent(route.id)}`;
+    case 'fees':
+      return `${basePath}/cuotas`;
+    case 'venues':
+      return `${basePath}/sedes`;
+    case 'web_editor':
+      return `${basePath}/web`;
+    case 'settings':
+      return `${basePath}/ajustes`;
+    case 'more':
+      return `${basePath}/mas`;
     case 'availability':
       return `${basePath}/horarios`;
     case 'profile':
@@ -1112,10 +1154,13 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   }
   if (seg0 === 'grupos') {
     if (!seg1) return { view: 'groups' };
+    if (seg1.toLowerCase() === 'nuevo') return { view: 'new_group' };
+    if (seg2 === 'editar') return { view: 'edit_group', id: seg1 };
     return { view: 'group_detail', id: seg1 };
   }
   if (seg0 === 'alumnos') {
     if (!seg1) return { view: 'students' };
+    if (seg1.toLowerCase() === 'nuevo') return { view: 'new_student' };
     return { view: 'student_detail', id: seg1 };
   }
   if (seg0 === 'monitores') {
@@ -1129,6 +1174,21 @@ export function resolveCoachRouteFromPath(pathname: string): ClubCoachRoute {
   if (seg0 === 'nominas') {
     if (!seg1) return { view: 'payrolls' };
     return { view: 'payroll_detail', id: seg1 };
+  }
+  if (seg0 === 'cuotas' || seg0 === 'facturacion') {
+    return { view: 'fees' };
+  }
+  if (seg0 === 'sedes') {
+    return { view: 'venues' };
+  }
+  if (seg0 === 'web' || seg0 === 'editor-web') {
+    return { view: 'web_editor' };
+  }
+  if (seg0 === 'ajustes' || seg0 === 'configuracion') {
+    return { view: 'settings' };
+  }
+  if (seg0 === 'mas') {
+    return { view: 'more' };
   }
   if (seg0 === 'horarios') {
     return { view: 'availability' };
@@ -1169,16 +1229,19 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
     case 'calendar':
       return 'calendar';
     case 'profile':
-      return null;
+      return 'more';
     case 'agenda':
     case 'new_session':
     case 'session_detail':
     case 'edit_session':
       return 'agenda';
     case 'groups':
+    case 'new_group':
+    case 'edit_group':
     case 'group_detail':
       return 'groups';
     case 'students':
+    case 'new_student':
     case 'student_detail':
       return 'students';
     case 'monitors':
@@ -1190,6 +1253,13 @@ export function getActiveNavTabForRoute(route: ClubCoachRoute): ClubCoachNavTab 
     case 'payrolls':
     case 'payroll_detail':
       return 'payrolls';
+    case 'fees':
+      return 'fees';
+    case 'venues':
+    case 'web_editor':
+    case 'settings':
+    case 'more':
+      return 'more';
     case 'availability':
       return 'availability';
     case 'not_found':
