@@ -21,7 +21,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { getRelativeIsoDate, getTodayIso } from '../../lib/format';
+import { getRelativeIsoDate, getTemporalPhase, getTodayIso } from '../../lib/format';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
@@ -38,7 +38,11 @@ import {
   classModeLabel,
   classSortValue,
   classStatusLabel,
+  computePassSummary,
+  getStudentShareOfClassPrice,
+  isCoachClassCompleted,
   resolveCoachClassStatus,
+  roundCurrency,
   formatCoachDateFull,
   formatCoachDateShort,
   formatLevelEs,
@@ -177,6 +181,7 @@ export const IndepNotFoundCard: React.FC<{
 
 export const IndepClassDetailView: React.FC<{
   cls: IndependentCoachClass;
+  allClasses: IndependentCoachClass[];
   students: IndependentCoachStudent[];
   passes: IndependentCoachPass[];
   onToggleStatus: (id: string, nextStatus: CoachClassStatus) => void;
@@ -187,6 +192,7 @@ export const IndepClassDetailView: React.FC<{
   onSyncHeader: (next: IndependentHeaderSyncPayload) => void;
 }> = ({
   cls,
+  allClasses,
   students,
   passes,
   onToggleStatus,
@@ -213,8 +219,13 @@ export const IndepClassDetailView: React.FC<{
   );
 
   const linkedPass = cls.passId ? passes.find((p) => p.id === cls.passId) : undefined;
+  const linkedPassSummary = useMemo(
+    () => (linkedPass ? computePassSummary(linkedPass, allClasses) : undefined),
+    [linkedPass, allClasses]
+  );
   const primaryPhone = enrolledStudents[0]?.phone;
 
+  const isPastByTime = getTemporalPhase(cls.date, cls.time, cls.durationMinutes || 60) === 'completed';
   const effectiveStatus = resolveCoachClassStatus(cls);
   const statusTone =
     effectiveStatus === 'completed'
@@ -225,8 +236,8 @@ export const IndepClassDetailView: React.FC<{
 
   const paymentLabel =
     cls.paymentStatus === 'pass'
-      ? linkedPass
-        ? `Descontada de bono (${linkedPass.totalSessions - linkedPass.usedSessions} rest.)`
+      ? linkedPassSummary
+        ? `Descontada de bono (${linkedPassSummary.remainingSessions} rest.)`
         : 'Incluida en bono'
       : cls.paymentStatus === 'paid'
       ? `Cobrada · ${paymentMethodLabel(cls.paymentMethod)}`
@@ -255,7 +266,7 @@ export const IndepClassDetailView: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-2">
-          {cls.status !== 'completed' ? (
+          {effectiveStatus !== 'completed' ? (
             <button
               type="button"
               onClick={() => onToggleStatus(cls.id, 'completed')}
@@ -264,7 +275,7 @@ export const IndepClassDetailView: React.FC<{
               <Check className="w-4 h-4" />
               <span>Marcar impartida</span>
             </button>
-          ) : (
+          ) : !isPastByTime && cls.status !== 'canceled' ? (
             <button
               type="button"
               onClick={() => onToggleStatus(cls.id, 'confirmed')}
@@ -273,7 +284,7 @@ export const IndepClassDetailView: React.FC<{
               <RotateCcw className="w-4 h-4" />
               <span>Volver a programada</span>
             </button>
-          )}
+          ) : null}
 
           <button
             type="button"
@@ -528,6 +539,7 @@ export const IndepClassFormPage: React.FC<{
   mode: 'create' | 'edit';
   initialClass?: IndependentCoachClass;
   presetStudentId?: string;
+  allClasses: IndependentCoachClass[];
   students: IndependentCoachStudent[];
   passes: IndependentCoachPass[];
   settings: IndependentCoachSettings;
@@ -538,6 +550,7 @@ export const IndepClassFormPage: React.FC<{
   mode,
   initialClass,
   presetStudentId,
+  allClasses,
   students,
   passes,
   settings,
@@ -582,14 +595,19 @@ export const IndepClassFormPage: React.FC<{
   const [notes, setNotes] = useState(initialClass?.notes || '');
   const [error, setError] = useState<string | null>(null);
 
+  const passSummaryMap = useMemo(
+    () => new Map(passes.map((p) => [p.id, computePassSummary(p, allClasses)])),
+    [passes, allClasses]
+  );
+
   const availablePassesForSelected = useMemo(
     () =>
-      passes.filter(
-        (p) =>
-          studentIds.includes(p.studentId) &&
-          (p.usedSessions < p.totalSessions || p.id === initialClass?.passId)
-      ),
-    [passes, studentIds, initialClass?.passId]
+      passes.filter((p) => {
+        if (!studentIds.includes(p.studentId)) return false;
+        const summary = passSummaryMap.get(p.id);
+        return Boolean((summary && !summary.isExhausted) || p.id === initialClass?.passId);
+      }),
+    [passes, passSummaryMap, studentIds, initialClass?.passId]
   );
 
   const handleModeChange = (nextMode: CoachClassMode) => {
@@ -918,7 +936,8 @@ export const IndepClassFormPage: React.FC<{
                   <option value="">Selecciona un bono…</option>
                   {availablePassesForSelected.map((p) => {
                     const st = students.find((s) => s.id === p.studentId);
-                    const left = p.totalSessions - p.usedSessions;
+                    const summary = passSummaryMap.get(p.id);
+                    const left = summary ? summary.remainingSessions : Math.max(0, p.totalSessions - p.usedSessions);
                     return (
                       <option key={p.id} value={p.id}>
                         {p.name} · {st?.name || 'Alumno'} ({left} rest.)
@@ -1048,19 +1067,36 @@ export const IndepStudentDetailView: React.FC<{
     [passes, student.id]
   );
 
-  const activePass = studentPasses.find((p) => p.usedSessions < p.totalSessions) || null;
-  const completedClassesCount = studentClasses.filter(
-    (c) => resolveCoachClassStatus(c) === 'completed'
-  ).length;
-  const pendingAmount = useMemo(() => {
-    const passPending = studentPasses
-      .filter((p) => p.paymentStatus === 'pending')
-      .reduce((sum, p) => sum + p.price, 0);
-    const clsPending = studentClasses
-      .filter((c) => c.status !== 'canceled' && c.paymentStatus === 'pending')
-      .reduce((sum, c) => sum + c.price, 0);
-    return passPending + clsPending;
-  }, [studentPasses, studentClasses]);
+  const passSummaryMap = useMemo(
+    () => new Map(studentPasses.map((p) => [p.id, computePassSummary(p, classes)])),
+    [studentPasses, classes]
+  );
+
+  const activePass =
+    studentPasses.find((p) => {
+      const s = passSummaryMap.get(p.id);
+      return Boolean(s && !s.isExhausted);
+    }) || null;
+  const activePassSummary = activePass ? passSummaryMap.get(activePass.id) : undefined;
+  const completedClassesCount = studentClasses.filter((c) => isCoachClassCompleted(c)).length;
+  const { pendingPassAmount, pendingClassAmount, pendingAmount } = useMemo(() => {
+    const passPending = roundCurrency(
+      studentPasses.reduce((sum, p) => {
+        const s = passSummaryMap.get(p.id);
+        return sum + (s ? s.pendingAmount : 0);
+      }, 0)
+    );
+    const clsPending = roundCurrency(
+      studentClasses
+        .filter((c) => c.status !== 'canceled' && c.paymentStatus === 'pending')
+        .reduce((sum, c) => sum + getStudentShareOfClassPrice(c, student.id), 0)
+    );
+    return {
+      pendingPassAmount: passPending,
+      pendingClassAmount: clsPending,
+      pendingAmount: roundCurrency(passPending + clsPending),
+    };
+  }, [studentPasses, passSummaryMap, studentClasses, student.id]);
 
   const handleSaveNotes = () => {
     onSaveNotes(student.id, notesDraft.trim());
@@ -1130,18 +1166,29 @@ export const IndepStudentDetailView: React.FC<{
           </div>
           <div className="p-3.5 sm:p-4 text-center space-y-0.5">
             <div className="text-[20px] sm:text-[22px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-              {activePass ? `${activePass.totalSessions - activePass.usedSessions}/${activePass.totalSessions}` : '0'}
+              {activePass && activePassSummary
+                ? `${activePassSummary.remainingSessions}/${activePass.totalSessions}`
+                : '0'}
             </div>
             <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
               Bono disp.
             </div>
           </div>
           <div className="p-3.5 sm:p-4 text-center space-y-0.5">
-            <div className="text-[20px] sm:text-[22px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+            <div
+              data-student-kpi="pending"
+              className={`text-[20px] sm:text-[22px] font-extrabold tabular-nums ${
+                pendingAmount > 0
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-[#0B1A2D] dark:text-white'
+              }`}
+            >
               {formatMoneyEs(pendingAmount)}
             </div>
             <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-              Pendiente
+              {pendingAmount > 0
+                ? `Bono ${formatMoneyEs(pendingPassAmount)} · Clases ${formatMoneyEs(pendingClassAmount)}`
+                : 'Pendiente'}
             </div>
           </div>
         </div>
@@ -1225,8 +1272,7 @@ export const IndepStudentDetailView: React.FC<{
             </div>
           ) : (
             studentPasses.map((pass) => {
-              const remaining = Math.max(0, pass.totalSessions - pass.usedSessions);
-              const pct = pass.totalSessions > 0 ? Math.min(100, (pass.usedSessions / pass.totalSessions) * 100) : 0;
+              const summary = passSummaryMap.get(pass.id) || computePassSummary(pass, classes);
               return (
                 <button
                   key={pass.id}
@@ -1240,15 +1286,18 @@ export const IndepStudentDetailView: React.FC<{
                         {pass.name}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                        {remaining} restantes de {pass.totalSessions} · {formatMoneyEs(pass.price)} ·{' '}
+                        {summary.remainingSessions} restantes de {pass.totalSessions} ·{' '}
+                        Consumido {formatMoneyEs(summary.consumedAmount)} ·{' '}
                         <span
                           className={
-                            pass.paymentStatus === 'paid'
+                            summary.status === 'paid'
                               ? 'text-[#3F6212] dark:text-[#B7F229] font-semibold'
                               : 'text-amber-700 dark:text-amber-300 font-semibold'
                           }
                         >
-                          {pass.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}
+                          {summary.status === 'paid'
+                            ? `Pagado ${formatMoneyEs(summary.paidAmount)}`
+                            : `Pendiente ${formatMoneyEs(summary.pendingAmount)}`}
                         </span>
                       </div>
                     </div>
@@ -1256,8 +1305,10 @@ export const IndepStudentDetailView: React.FC<{
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-white/12 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#B7F229] transition-all duration-300"
-                      style={{ width: `${pct}%` }}
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        summary.isExhausted ? 'bg-[#64748B]' : 'bg-[#B7F229]'
+                      }`}
+                      style={{ width: `${summary.usagePct}%` }}
                     />
                   </div>
                 </button>
@@ -1318,40 +1369,52 @@ export const IndepStudentDetailView: React.FC<{
               Aún no hay clases registradas para este alumno.
             </div>
           ) : (
-            studentClasses.map((cls) => (
-              <button
-                key={cls.id}
-                type="button"
-                onClick={() => onOpenRoute({ view: 'class_detail', id: cls.id })}
-                className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[62px]"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {formatCoachDateShort(cls.date)} · {cls.time} · {classModeLabel(cls.mode)}
+            studentClasses.map((cls) => {
+              const effStatus = resolveCoachClassStatus(cls);
+              const studentShare =
+                cls.status !== 'canceled' && cls.paymentStatus === 'pending'
+                  ? getStudentShareOfClassPrice(cls, student.id)
+                  : 0;
+              return (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => onOpenRoute({ view: 'class_detail', id: cls.id })}
+                  className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[62px]"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {formatCoachDateShort(cls.date)} · {cls.time} · {classModeLabel(cls.mode)}
+                    </div>
+                    <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                      {cls.title}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 truncate tabular-nums">
+                      {cls.location}
+                      {studentShare > 0
+                        ? ` · Pendiente: ${formatMoneyEs(studentShare)}${
+                            cls.studentIds.length > 1 ? ` de ${formatMoneyEs(cls.price)}` : ''
+                          }`
+                        : ''}
+                    </div>
                   </div>
-                  <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                    {cls.title}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[11.5px] font-bold ${
+                        effStatus === 'completed'
+                          ? 'text-[#3F6212] dark:text-[#B7F229]'
+                          : cls.status === 'canceled'
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-[#64748B] dark:text-slate-300'
+                      }`}
+                    >
+                      {classStatusLabel(effStatus)}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
                   </div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                    {cls.location}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={`text-[11.5px] font-bold ${
-                      resolveCoachClassStatus(cls) === 'completed'
-                        ? 'text-[#3F6212] dark:text-[#B7F229]'
-                        : cls.status === 'canceled'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-[#64748B] dark:text-slate-300'
-                    }`}
-                  >
-                    {classStatusLabel(resolveCoachClassStatus(cls))}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
-                </div>
-              </button>
-            ))
+                </button>
+              );
+            })
           )}
         </div>
       </div>
@@ -1633,8 +1696,10 @@ export const IndepPassDetailView: React.FC<{
   const titleRef = useRef<HTMLHeadingElement>(null);
   useStickyHeaderCollapse(titleRef, pass.name, null, onSyncHeader);
 
-  const remaining = Math.max(0, pass.totalSessions - pass.usedSessions);
-  const pct = pass.totalSessions > 0 ? Math.min(100, (pass.usedSessions / pass.totalSessions) * 100) : 0;
+  const summary = useMemo(
+    () => computePassSummary(pass, linkedClasses),
+    [pass, linkedClasses]
+  );
 
   return (
     <section data-indep-page="pass_detail" className="max-w-3xl mx-auto space-y-6">
@@ -1650,17 +1715,20 @@ export const IndepPassDetailView: React.FC<{
         </h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-[#64748B] dark:text-slate-300">
           <span
+            data-pass-detail-status={summary.status}
             className={`font-bold ${
-              pass.paymentStatus === 'paid'
+              summary.status === 'paid'
                 ? 'text-[#3F6212] dark:text-[#B7F229]'
                 : 'text-amber-700 dark:text-amber-300'
             }`}
           >
-            {pass.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente de cobro'}
+            {summary.status === 'paid'
+              ? `Pagado ${formatMoneyEs(summary.paidAmount)}`
+              : `Pendiente ${formatMoneyEs(summary.pendingAmount)}`}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-            {formatMoneyEs(pass.price)}
+          <span className="tabular-nums">
+            Consumido {formatMoneyEs(summary.consumedAmount)}
           </span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">Caduca {formatCoachDateShort(pass.expiresAt)}</span>
@@ -1669,7 +1737,7 @@ export const IndepPassDetailView: React.FC<{
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="button"
-            disabled={remaining === 0}
+            disabled={summary.isExhausted}
             onClick={() => onConsumeSession(pass.id)}
             className={`${ADMIN_BTN_PRIMARY} disabled:opacity-45 disabled:cursor-not-allowed`}
           >
@@ -1678,7 +1746,7 @@ export const IndepPassDetailView: React.FC<{
           </button>
           <button
             type="button"
-            disabled={pass.usedSessions === 0}
+            disabled={summary.priorUsedSessions === 0}
             onClick={() => onRefundSession(pass.id)}
             className={`${ADMIN_BTN_SECONDARY} disabled:opacity-45 disabled:cursor-not-allowed`}
           >
@@ -1687,7 +1755,7 @@ export const IndepPassDetailView: React.FC<{
           </button>
           <button type="button" onClick={() => onTogglePaid(pass.id)} className={ADMIN_BTN_SECONDARY}>
             <Banknote className="w-4 h-4" />
-            <span>{pass.paymentStatus === 'paid' ? 'Marcar pendiente' : 'Marcar pagado'}</span>
+            <span>{summary.status === 'paid' ? 'Marcar pendiente' : 'Marcar pagado'}</span>
           </button>
         </div>
       </header>
@@ -1700,18 +1768,38 @@ export const IndepPassDetailView: React.FC<{
               Sesiones disponibles
             </div>
             <div className="text-[30px] leading-none font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1">
-              {remaining} <span className="text-base font-semibold text-[#64748B] dark:text-slate-400">de {pass.totalSessions}</span>
+              {summary.remainingSessions}{' '}
+              <span className="text-base font-semibold text-[#64748B] dark:text-slate-400">
+                de {pass.totalSessions}
+              </span>
             </div>
           </div>
           <span className="text-xs font-bold text-[#64748B] dark:text-slate-300 tabular-nums">
-            {pass.usedSessions} usadas
+            {summary.usedSessions} usadas · {formatMoneyEs(summary.unitPrice)}/clase
           </span>
         </div>
         <div className="h-2 w-full rounded-full bg-[#E5E7EB] dark:bg-white/12 overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#B7F229] transition-all duration-300"
-            style={{ width: `${pct}%` }}
+            className={`h-full rounded-full transition-all duration-300 ${
+              summary.isExhausted ? 'bg-[#64748B]' : 'bg-[#B7F229]'
+            }`}
+            style={{ width: `${summary.usagePct}%` }}
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+          <span>{summary.completedLinkedCount} en clases impartidas</span>
+          {summary.priorUsedSessions > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{summary.priorUsedSessions} previas</span>
+            </>
+          )}
+          {summary.scheduledLinkedCount > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{summary.scheduledLinkedCount} programadas</span>
+            </>
+          )}
         </div>
         {pass.notes && (
           <p className="text-[13px] text-[#64748B] dark:text-slate-300 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">

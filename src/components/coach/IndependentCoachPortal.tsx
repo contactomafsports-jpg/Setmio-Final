@@ -19,7 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getTodayIso, parseLocalDateTimeMs } from '../../lib/format';
+import { getTodayIso } from '../../lib/format';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { SetmioLogo } from '../common/SetmioLogo';
@@ -39,6 +39,9 @@ import {
   classSortValue,
   classStatusLabel,
   computeDerivedMetrics,
+  computePassSummary,
+  isCoachClassCompleted,
+  isCoachClassUpcoming,
   resolveCoachClassStatus,
   createInitialIndependentCoachState,
   formatCoachDateShort,
@@ -311,14 +314,9 @@ export const IndependentCoachPortal: React.FC = () => {
     const q = classQuery.trim().toLowerCase();
     return coachState.classes
       .filter((c) => {
-        const effStatus = resolveCoachClassStatus(c, nowMs);
-        if (classFilter === 'upcoming') {
-          if (effStatus !== 'confirmed') return false;
-          const endMs = parseLocalDateTimeMs(c.date, c.time) + (c.durationMinutes || 60) * 60_000;
-          return endMs > nowMs;
-        }
+        if (classFilter === 'upcoming') return isCoachClassUpcoming(c, nowMs);
         if (classFilter === 'group') return c.mode === 'group' || c.mode === 'pair';
-        if (classFilter === 'completed') return effStatus === 'completed';
+        if (classFilter === 'completed') return isCoachClassCompleted(c, nowMs);
         return true;
       })
       .filter((c) => {
@@ -343,9 +341,11 @@ export const IndependentCoachPortal: React.FC = () => {
       .filter((st) => {
         if (studentFilter === 'active') return st.status === 'active';
         if (studentFilter === 'with_pass') {
-          return coachState.passes.some(
-            (p) => p.studentId === st.id && p.usedSessions < p.totalSessions
-          );
+          return coachState.passes.some((p) => {
+            if (p.studentId !== st.id) return false;
+            const summary = metrics.passSummaries.get(p.id);
+            return Boolean(summary && !summary.isExhausted);
+          });
         }
         return true;
       })
@@ -358,7 +358,7 @@ export const IndependentCoachPortal: React.FC = () => {
         );
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  }, [coachState.students, coachState.passes, studentFilter, studentQuery]);
+  }, [coachState.students, coachState.passes, metrics.passSummaries, studentFilter, studentQuery]);
 
   // Actions
   const handleCreateClass = (values: IndepClassFormValues) => {
@@ -368,24 +368,10 @@ export const IndependentCoachPortal: React.FC = () => {
       ...values,
     };
 
-    setCoachState((prev) => {
-      const nextPasses =
-        values.paymentStatus === 'pass' &&
-        values.passId &&
-        values.status === 'completed' &&
-        prev.settings.autoConsumePass
-          ? prev.passes.map((p) =>
-              p.id === values.passId
-                ? { ...p, usedSessions: Math.min(p.totalSessions, p.usedSessions + 1) }
-                : p
-            )
-          : prev.passes;
-      return {
-        ...prev,
-        classes: [newClass, ...prev.classes],
-        passes: nextPasses,
-      };
-    });
+    setCoachState((prev) => ({
+      ...prev,
+      classes: [newClass, ...prev.classes],
+    }));
 
     setPresetStudentId(undefined);
     triggerDemoToast('Clase creada', `${values.title} · ${values.date} a las ${values.time}.`, 'success');
@@ -402,33 +388,10 @@ export const IndependentCoachPortal: React.FC = () => {
   };
 
   const handleToggleClassStatus = (id: string, nextStatus: CoachClassStatus) => {
-    setCoachState((prev) => {
-      const target = prev.classes.find((c) => c.id === id);
-      if (!target) return prev;
-      let nextPasses = prev.passes;
-      if (
-        prev.settings.autoConsumePass &&
-        target.paymentStatus === 'pass' &&
-        target.passId
-      ) {
-        if (target.status !== 'completed' && nextStatus === 'completed') {
-          nextPasses = prev.passes.map((p) =>
-            p.id === target.passId
-              ? { ...p, usedSessions: Math.min(p.totalSessions, p.usedSessions + 1) }
-              : p
-          );
-        } else if (target.status === 'completed' && nextStatus !== 'completed') {
-          nextPasses = prev.passes.map((p) =>
-            p.id === target.passId ? { ...p, usedSessions: Math.max(0, p.usedSessions - 1) } : p
-          );
-        }
-      }
-      return {
-        ...prev,
-        classes: prev.classes.map((c) => (c.id === id ? { ...c, status: nextStatus } : c)),
-        passes: nextPasses,
-      };
-    });
+    setCoachState((prev) => ({
+      ...prev,
+      classes: prev.classes.map((c) => (c.id === id ? { ...c, status: nextStatus } : c)),
+    }));
     triggerDemoToast('Estado actualizado', `Clase marcada como ${classStatusLabel(nextStatus).toLowerCase()}.`, 'info');
   };
 
@@ -497,6 +460,7 @@ export const IndependentCoachPortal: React.FC = () => {
     const newPass: IndependentCoachPass = {
       id,
       ...values,
+      priorUsedSessions: 0,
       usedSessions: 0,
       purchasedAt: getTodayIso(),
     };
@@ -512,20 +476,34 @@ export const IndependentCoachPortal: React.FC = () => {
   const handleConsumePassSession = (passId: string) => {
     setCoachState((prev) => ({
       ...prev,
-      passes: prev.passes.map((p) =>
-        p.id === passId
-          ? { ...p, usedSessions: Math.min(p.totalSessions, p.usedSessions + 1) }
-          : p
-      ),
+      passes: prev.passes.map((p) => {
+        if (p.id !== passId) return p;
+        const summary = computePassSummary(p, prev.classes);
+        if (summary.isExhausted) return p;
+        const nextPrior = summary.priorUsedSessions + 1;
+        return {
+          ...p,
+          priorUsedSessions: nextPrior,
+          usedSessions: Math.min(p.totalSessions, nextPrior + summary.completedLinkedCount),
+        };
+      }),
     }));
   };
 
   const handleRefundPassSession = (passId: string) => {
     setCoachState((prev) => ({
       ...prev,
-      passes: prev.passes.map((p) =>
-        p.id === passId ? { ...p, usedSessions: Math.max(0, p.usedSessions - 1) } : p
-      ),
+      passes: prev.passes.map((p) => {
+        if (p.id !== passId) return p;
+        const summary = computePassSummary(p, prev.classes);
+        if (summary.priorUsedSessions <= 0) return p;
+        const nextPrior = Math.max(0, summary.priorUsedSessions - 1);
+        return {
+          ...p,
+          priorUsedSessions: nextPrior,
+          usedSessions: Math.min(p.totalSessions, nextPrior + summary.completedLinkedCount),
+        };
+      }),
     }));
   };
 
@@ -851,7 +829,7 @@ export const IndependentCoachPortal: React.FC = () => {
                       {metrics.todayClasses.length}
                     </div>
                     <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {pluralEs(metrics.completedToday, 'impartida', 'impartidas')}
+                      {metrics.completedToday} imp. hoy · {metrics.completedClassesCount} impartidas
                     </div>
                   </button>
 
@@ -914,7 +892,8 @@ export const IndependentCoachPortal: React.FC = () => {
                       {formatMoneyEs(metrics.pendingTotal)}
                     </div>
                     <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {pluralEs(metrics.pendingCount, 'cobro', 'cobros')}
+                      {pluralEs(metrics.pendingPassCount, 'bono', 'bonos')} ·{' '}
+                      {pluralEs(metrics.pendingClassCount, 'clase', 'clases')}
                     </div>
                   </button>
                 </div>
@@ -1059,7 +1038,8 @@ export const IndependentCoachPortal: React.FC = () => {
             <header ref={titleSentinelRef} className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                  {pluralEs(filteredClasses.length, 'clase', 'clases')} en vista
+                  {pluralEs(filteredClasses.length, 'clase', 'clases')} en vista ·{' '}
+                  {metrics.completedClassesCount} impartidas · {metrics.upcomingClassesCount} próximas
                 </p>
                 <h1 className="text-[26px] sm:text-[30px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Clases
@@ -1188,7 +1168,8 @@ export const IndependentCoachPortal: React.FC = () => {
               <div className="min-w-0 space-y-0.5">
                 <p className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
                   {pluralEs(filteredStudents.length, 'alumno', 'alumnos')} ·{' '}
-                  {metrics.activeStudentsCount} activos
+                  {metrics.activeStudentsCount} activos · {metrics.totalParticipations} asistencias en{' '}
+                  {metrics.activeClassesCount} clases
                 </p>
                 <h1 className="text-[26px] sm:text-[30px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Alumnos
@@ -1252,15 +1233,23 @@ export const IndependentCoachPortal: React.FC = () => {
                 </div>
               ) : (
                 filteredStudents.map((st) => {
-                  const activePass = coachState.passes.find(
-                    (p) => p.studentId === st.id && p.usedSessions < p.totalSessions
-                  );
-                  const remaining = activePass
-                    ? activePass.totalSessions - activePass.usedSessions
-                    : 0;
-                  const classCount = coachState.classes.filter(
+                  const activePass = coachState.passes.find((p) => {
+                    if (p.studentId !== st.id) return false;
+                    const summary = metrics.passSummaries.get(p.id);
+                    return Boolean(summary && !summary.isExhausted);
+                  });
+                  const activePassSummary = activePass
+                    ? metrics.passSummaries.get(activePass.id)
+                    : undefined;
+                  const remaining = activePassSummary ? activePassSummary.remainingSessions : 0;
+                  const studentActiveClasses = coachState.classes.filter(
                     (c) => c.studentIds.includes(st.id) && c.status !== 'canceled'
+                  );
+                  const classCount = studentActiveClasses.length;
+                  const completedCount = studentActiveClasses.filter((c) =>
+                    isCoachClassCompleted(c)
                   ).length;
+                  const sharedCount = studentActiveClasses.filter((c) => c.studentIds.length > 1).length;
                   return (
                     <button
                       key={st.id}
@@ -1276,7 +1265,8 @@ export const IndependentCoachPortal: React.FC = () => {
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums truncate">
                             Nivel {formatLevelEs(st.level)} · {st.position} ·{' '}
-                            {pluralEs(classCount, 'clase', 'clases')}
+                            {pluralEs(classCount, 'clase', 'clases')} ({completedCount} imp.
+                            {sharedCount > 0 ? ` · ${sharedCount} comp.` : ''})
                           </div>
                         </div>
                       </div>
@@ -1404,11 +1394,9 @@ export const IndependentCoachPortal: React.FC = () => {
               <div className={ADMIN_DIVIDER_LIST_CLASS}>
                 {coachState.passes.map((pass) => {
                   const st = coachState.students.find((s) => s.id === pass.studentId);
-                  const remaining = Math.max(0, pass.totalSessions - pass.usedSessions);
-                  const pct =
-                    pass.totalSessions > 0
-                      ? Math.min(100, (pass.usedSessions / pass.totalSessions) * 100)
-                      : 0;
+                  const summary =
+                    metrics.passSummaries.get(pass.id) ||
+                    computePassSummary(pass, coachState.classes);
                   return (
                     <button
                       key={pass.id}
@@ -1422,7 +1410,8 @@ export const IndependentCoachPortal: React.FC = () => {
                             {pass.name}
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-slate-400 truncate tabular-nums">
-                            {st?.name || 'Alumno'} · {remaining} de {pass.totalSessions} rest. ·{' '}
+                            {st?.name || 'Alumno'} · {summary.remainingSessions} de {pass.totalSessions} rest. ·{' '}
+                            Consumido {formatMoneyEs(summary.consumedAmount)} ·{' '}
                             {paymentMethodLabel(pass.paymentMethod)}
                           </div>
                         </div>
@@ -1430,16 +1419,20 @@ export const IndependentCoachPortal: React.FC = () => {
                         <div className="flex items-center gap-2 shrink-0 text-right">
                           <div>
                             <div className="text-[14px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                              {formatMoneyEs(pass.price)}
+                              {formatMoneyEs(
+                                summary.status === 'paid'
+                                  ? summary.paidAmount
+                                  : summary.pendingAmount
+                              )}
                             </div>
                             <div
                               className={`text-[11px] font-bold ${
-                                pass.paymentStatus === 'paid'
+                                summary.status === 'paid'
                                   ? 'text-[#3F6212] dark:text-[#B7F229]'
                                   : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
-                              {pass.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}
+                              {summary.status === 'paid' ? 'Pagado' : 'Pendiente'}
                             </div>
                           </div>
                           <ChevronRight className="w-4 h-4 text-[#64748B]" />
@@ -1449,9 +1442,9 @@ export const IndependentCoachPortal: React.FC = () => {
                       <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-white/12 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
-                            remaining === 0 ? 'bg-[#64748B]' : 'bg-[#B7F229]'
+                            summary.isExhausted ? 'bg-[#64748B]' : 'bg-[#B7F229]'
                           }`}
-                          style={{ width: `${pct}%` }}
+                          style={{ width: `${summary.usagePct}%` }}
                         />
                       </div>
                     </button>
@@ -1686,6 +1679,7 @@ export const IndependentCoachPortal: React.FC = () => {
           (selectedClass ? (
             <IndepClassDetailView
               cls={selectedClass}
+              allClasses={coachState.classes}
               students={coachState.students}
               passes={coachState.passes}
               onToggleStatus={handleToggleClassStatus}
@@ -1709,6 +1703,7 @@ export const IndependentCoachPortal: React.FC = () => {
           <IndepClassFormPage
             mode="create"
             presetStudentId={presetStudentId}
+            allClasses={coachState.classes}
             students={coachState.students}
             passes={coachState.passes}
             settings={coachState.settings}
@@ -1723,6 +1718,7 @@ export const IndependentCoachPortal: React.FC = () => {
             <IndepClassFormPage
               mode="edit"
               initialClass={selectedClass}
+              allClasses={coachState.classes}
               students={coachState.students}
               passes={coachState.passes}
               settings={coachState.settings}

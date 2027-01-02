@@ -70,12 +70,30 @@ export interface IndependentCoachPass {
   name: string;
   totalSessions: number;
   usedSessions: number;
+  priorUsedSessions?: number;
   price: number;
   paymentStatus: 'paid' | 'pending';
   paymentMethod: CoachPaymentMethod;
   purchasedAt: string; // YYYY-MM-DD
   expiresAt: string; // YYYY-MM-DD
   notes?: string;
+}
+
+export interface PassDerivedSummary {
+  completedLinkedClasses: IndependentCoachClass[];
+  scheduledLinkedClasses: IndependentCoachClass[];
+  completedLinkedCount: number;
+  scheduledLinkedCount: number;
+  priorUsedSessions: number;
+  usedSessions: number;
+  remainingSessions: number;
+  unitPrice: number;
+  consumedAmount: number;
+  paidAmount: number;
+  pendingAmount: number;
+  status: 'paid' | 'pending';
+  isExhausted: boolean;
+  usagePct: number;
 }
 
 export interface CoachScheduleDay {
@@ -145,7 +163,11 @@ export interface IndependentCoachState {
   seedDate?: string;
 }
 
-export const INDEPENDENT_COACH_STORAGE_KEY = 'setmio_independent_coach_v2';
+export const INDEPENDENT_COACH_STORAGE_KEY = 'setmio_independent_coach_v3';
+
+export function roundCurrency(amount: number): number {
+  return Math.round((Number.isFinite(amount) ? amount : 0) * 100) / 100;
+}
 
 export function resolveCoachClassStatus(
   cls: Pick<IndependentCoachClass, 'status' | 'date' | 'time' | 'durationMinutes'>,
@@ -154,7 +176,23 @@ export function resolveCoachClassStatus(
   if (cls.status === 'canceled') return 'canceled';
   const phase = getTemporalPhase(cls.date, cls.time, cls.durationMinutes || 60, nowMs);
   if (phase === 'completed') return 'completed';
-  return 'confirmed';
+  return cls.status === 'completed' ? 'completed' : 'confirmed';
+}
+
+export function isCoachClassCompleted(
+  cls: Pick<IndependentCoachClass, 'status' | 'date' | 'time' | 'durationMinutes'>,
+  nowMs: number = Date.now()
+): boolean {
+  return resolveCoachClassStatus(cls, nowMs) === 'completed';
+}
+
+export function isCoachClassUpcoming(
+  cls: Pick<IndependentCoachClass, 'status' | 'date' | 'time' | 'durationMinutes'>,
+  nowMs: number = Date.now()
+): boolean {
+  if (resolveCoachClassStatus(cls, nowMs) !== 'confirmed') return false;
+  const endMs = parseLocalDateTimeMs(cls.date, cls.time) + (cls.durationMinutes || 60) * 60_000;
+  return endMs > nowMs;
 }
 
 export function isCoachClassLive(
@@ -163,6 +201,125 @@ export function isCoachClassLive(
 ): boolean {
   if (cls.status === 'canceled') return false;
   return getTemporalPhase(cls.date, cls.time, cls.durationMinutes || 60, nowMs) === 'in_progress';
+}
+
+export function getStudentShareOfClassPrice(
+  cls: Pick<IndependentCoachClass, 'price' | 'studentIds'>,
+  studentId: string
+): number {
+  const count = cls.studentIds.length;
+  const idx = cls.studentIds.indexOf(studentId);
+  if (count === 0 || idx === -1) return 0;
+  if (count === 1) return roundCurrency(cls.price);
+  const baseShare = roundCurrency(cls.price / count);
+  if (idx === count - 1) {
+    return roundCurrency(cls.price - baseShare * (count - 1));
+  }
+  return baseShare;
+}
+
+export function computePassSummary(
+  pass: IndependentCoachPass,
+  classes: IndependentCoachClass[],
+  nowMs: number = Date.now()
+): PassDerivedSummary {
+  const linkedPassClasses = classes.filter(
+    (c) => c.status !== 'canceled' && c.paymentStatus === 'pass' && c.passId === pass.id
+  );
+  const completedLinkedClasses = linkedPassClasses.filter((c) =>
+    isCoachClassCompleted(c, nowMs)
+  );
+  const scheduledLinkedClasses = linkedPassClasses.filter((c) =>
+    resolveCoachClassStatus(c, nowMs) === 'confirmed'
+  );
+  const priorUsedSessions = Math.max(
+    0,
+    pass.priorUsedSessions !== undefined
+      ? pass.priorUsedSessions
+      : Math.max(0, pass.usedSessions - completedLinkedClasses.length)
+  );
+  const usedSessions = Math.min(pass.totalSessions, priorUsedSessions + completedLinkedClasses.length);
+  const remainingSessions = Math.max(0, pass.totalSessions - usedSessions);
+  const unitPrice = pass.totalSessions > 0 ? roundCurrency(pass.price / pass.totalSessions) : 0;
+  const consumedAmount = roundCurrency(usedSessions * unitPrice);
+  const paidAmount = pass.paymentStatus === 'paid' ? roundCurrency(pass.price) : 0;
+  const pendingAmount = pass.paymentStatus === 'pending' ? roundCurrency(pass.price) : 0;
+  const usagePct =
+    pass.totalSessions > 0 ? Math.min(100, (usedSessions / pass.totalSessions) * 100) : 0;
+
+  return {
+    completedLinkedClasses,
+    scheduledLinkedClasses,
+    completedLinkedCount: completedLinkedClasses.length,
+    scheduledLinkedCount: scheduledLinkedClasses.length,
+    priorUsedSessions,
+    usedSessions,
+    remainingSessions,
+    unitPrice,
+    consumedAmount,
+    paidAmount,
+    pendingAmount,
+    status: pass.paymentStatus,
+    isExhausted: remainingSessions === 0,
+    usagePct,
+  };
+}
+
+function toLocalDateIso(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function toLocalTimeHm(date: Date): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+export function buildFutureCoachSlots(nowMs: number = Date.now()): {
+  slot1: { dateIso: string; timeHm: string };
+  slot2: { dateIso: string; timeHm: string };
+} {
+  const now = new Date(nowMs);
+  const todayIso = toLocalDateIso(now);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrowIso = toLocalDateIso(tomorrow);
+
+  // Round +120m up to the next 30-minute boundary
+  const raw1 = new Date(nowMs + 120 * 60_000);
+  raw1.setSeconds(0, 0);
+  const rem = raw1.getMinutes() % 30;
+  if (rem !== 0) {
+    raw1.setMinutes(raw1.getMinutes() + (30 - rem));
+  }
+
+  if (toLocalDateIso(raw1) !== todayIso || raw1.getHours() >= 21) {
+    return {
+      slot1: { dateIso: tomorrowIso, timeHm: '10:00' },
+      slot2: { dateIso: tomorrowIso, timeHm: '12:00' },
+    };
+  }
+
+  if (raw1.getHours() < 9) {
+    return {
+      slot1: { dateIso: todayIso, timeHm: '09:30' },
+      slot2: { dateIso: todayIso, timeHm: '11:30' },
+    };
+  }
+
+  const raw2 = new Date(raw1.getTime() + 120 * 60_000);
+  const slot1 = { dateIso: toLocalDateIso(raw1), timeHm: toLocalTimeHm(raw1) };
+  if (toLocalDateIso(raw2) !== todayIso || raw2.getHours() > 21) {
+    return {
+      slot1,
+      slot2: { dateIso: tomorrowIso, timeHm: '10:30' },
+    };
+  }
+
+  return {
+    slot1,
+    slot2: { dateIso: toLocalDateIso(raw2), timeHm: toLocalTimeHm(raw2) },
+  };
 }
 
 export const INDEPENDENT_COACH_LOCATIONS = [
@@ -443,6 +600,7 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         studentId: 'st-1',
         name: 'Bono 10 clases individuales',
         totalSessions: 10,
+        priorUsedSessions: 5,
         usedSessions: 6,
         price: 360,
         paymentStatus: 'paid',
@@ -456,7 +614,8 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         studentId: 'st-2',
         name: 'Bono 5 clases tecnificación',
         totalSessions: 5,
-        usedSessions: 2,
+        priorUsedSessions: 1,
+        usedSessions: 1,
         price: 190,
         paymentStatus: 'paid',
         paymentMethod: 'transferencia',
@@ -469,7 +628,8 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         studentId: 'st-3',
         name: 'Bono 5 clases base',
         totalSessions: 5,
-        usedSessions: 1,
+        priorUsedSessions: 0,
+        usedSessions: 0,
         price: 190,
         paymentStatus: 'pending',
         paymentMethod: 'bizum',
@@ -482,6 +642,7 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         studentId: 'st-4',
         name: 'Bono 4 sesiones pareja',
         totalSessions: 4,
+        priorUsedSessions: 4,
         usedSessions: 4,
         price: 160,
         paymentStatus: 'paid',
@@ -495,6 +656,7 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         studentId: 'st-5',
         name: 'Bono 5 clases control',
         totalSessions: 5,
+        priorUsedSessions: 2,
         usedSessions: 3,
         price: 190,
         paymentStatus: 'paid',
@@ -505,11 +667,7 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
     ],
     classes: (() => {
       const pastSlot = getRelativeTimeSlotFromNow(95);
-      const nextToday = new Date();
-      const soonStartHour = Math.min(21, Math.max(nextToday.getHours() + 2, 10));
-      const soonStart2Hour = Math.min(22, soonStartHour + 2);
-      const soonTime1 = `${String(soonStartHour).padStart(2, '0')}:30`;
-      const soonTime2 = `${String(soonStart2Hour).padStart(2, '0')}:00`;
+      const { slot1, slot2 } = buildFutureCoachSlots();
       return [
         {
           id: 'cls-1',
@@ -533,8 +691,8 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
           mode: 'individual' as const,
           studentIds: ['st-2'],
           location: 'Pista central · Centro Atlántico',
-          date: today,
-          time: soonTime1,
+          date: slot1.dateIso,
+          time: slot1.timeHm,
           durationMinutes: 60,
           price: 40,
           status: 'confirmed' as const,
@@ -548,8 +706,8 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
           mode: 'pair' as const,
           studentIds: ['st-4', 'st-5'],
           location: 'Pista 2 · Rúa do Porto',
-          date: today,
-          time: soonTime2,
+          date: slot2.dateIso,
+          time: slot2.timeHm,
           durationMinutes: 90,
           price: 58,
           status: 'confirmed' as const,
@@ -691,11 +849,21 @@ export function loadIndependentCoachState(): IndependentCoachState {
       return createInitialIndependentCoachState();
     }
     const fallback = createInitialIndependentCoachState();
-    const loadedClasses = Array.isArray(parsed.classes) ? parsed.classes : fallback.classes;
+    const rawClasses = Array.isArray(parsed.classes) ? parsed.classes : fallback.classes;
+    const normalizedClasses = rawClasses.map((c) => ({ ...c, status: resolveCoachClassStatus(c) }));
+    const rawPasses = Array.isArray(parsed.passes) ? parsed.passes : fallback.passes;
+    const normalizedPasses = rawPasses.map((p) => {
+      const summary = computePassSummary(p, normalizedClasses);
+      return {
+        ...p,
+        priorUsedSessions: summary.priorUsedSessions,
+        usedSessions: summary.usedSessions,
+      };
+    });
     return {
-      classes: loadedClasses.map((c) => ({ ...c, status: resolveCoachClassStatus(c) })),
+      classes: normalizedClasses,
       students: Array.isArray(parsed.students) ? parsed.students : fallback.students,
-      passes: Array.isArray(parsed.passes) ? parsed.passes : fallback.passes,
+      passes: normalizedPasses,
       schedule: Array.isArray(parsed.schedule) && parsed.schedule.length === 7 ? parsed.schedule : fallback.schedule,
       profile: parsed.profile ? { ...fallback.profile, ...parsed.profile } : fallback.profile,
       webConfig: parsed.webConfig ? { ...fallback.webConfig, ...parsed.webConfig } : fallback.webConfig,
@@ -814,13 +982,15 @@ export function getInitialsFromName(name: string): string {
 export function buildPaymentsLedger(
   classes: IndependentCoachClass[],
   passes: IndependentCoachPass[],
-  students: IndependentCoachStudent[]
+  students: IndependentCoachStudent[],
+  nowMs: number = Date.now()
 ): IndependentCoachPaymentRow[] {
   const studentMap = new Map(students.map((s) => [s.id, s]));
   const rows: IndependentCoachPaymentRow[] = [];
 
   for (const pass of passes) {
     const student = studentMap.get(pass.studentId);
+    const summary = computePassSummary(pass, classes, nowMs);
     rows.push({
       id: `pay-pass-${pass.id}`,
       sourceType: 'pass',
@@ -829,8 +999,8 @@ export function buildPaymentsLedger(
       studentName: student?.name || 'Alumno',
       concept: pass.name,
       date: pass.purchasedAt,
-      amount: pass.price,
-      status: pass.paymentStatus,
+      amount: summary.status === 'paid' ? summary.paidAmount : summary.pendingAmount,
+      status: summary.status,
       method: pass.paymentMethod,
     });
   }
@@ -850,7 +1020,7 @@ export function buildPaymentsLedger(
       studentName: names || 'Sin alumnos',
       concept: `${classModeLabel(cls.mode)} · ${cls.title}`,
       date: cls.date,
-      amount: cls.price,
+      amount: roundCurrency(cls.price),
       status: cls.paymentStatus === 'paid' ? 'paid' : 'pending',
       method: cls.paymentMethod,
     });
@@ -868,43 +1038,66 @@ export function computeDerivedMetrics(
   const today = getTodayIso();
   const activeClasses = classes.filter((c) => c.status !== 'canceled');
   const todayClasses = activeClasses.filter((c) => c.date === today);
-  const completedToday = todayClasses.filter(
-    (c) => resolveCoachClassStatus(c, nowMs) === 'completed'
-  ).length;
+  const completedToday = todayClasses.filter((c) => isCoachClassCompleted(c, nowMs)).length;
+  const completedClasses = activeClasses.filter((c) => isCoachClassCompleted(c, nowMs));
+  const completedClassesCount = completedClasses.length;
   const upcomingClasses = activeClasses
-    .filter((c) => {
-      if (resolveCoachClassStatus(c, nowMs) !== 'confirmed') return false;
-      const endMs = parseLocalDateTimeMs(c.date, c.time) + (c.durationMinutes || 60) * 60_000;
-      return endMs > nowMs;
-    })
+    .filter((c) => isCoachClassUpcoming(c, nowMs))
     .sort((a, b) => classSortValue(a).localeCompare(classSortValue(b)));
 
-  const activeStudents = students.filter((s) => s.status === 'active');
-  const ledger = buildPaymentsLedger(classes, passes, students);
-  const collectedTotal = ledger
-    .filter((r) => r.status === 'paid')
-    .reduce((sum, r) => sum + r.amount, 0);
-  const pendingTotal = ledger
-    .filter((r) => r.status === 'pending')
-    .reduce((sum, r) => sum + r.amount, 0);
-  const pendingCount = ledger.filter((r) => r.status === 'pending').length;
+  const totalParticipations = activeClasses.reduce((sum, c) => sum + c.studentIds.length, 0);
+  const completedParticipations = completedClasses.reduce((sum, c) => sum + c.studentIds.length, 0);
 
-  const activePasses = passes.filter((p) => p.usedSessions < p.totalSessions);
-  const remainingPassSessions = activePasses.reduce(
-    (sum, p) => sum + Math.max(0, p.totalSessions - p.usedSessions),
-    0
+  const activeStudents = students.filter((s) => s.status === 'active');
+  const passSummaries = new Map<string, PassDerivedSummary>(
+    passes.map((p) => [p.id, computePassSummary(p, classes, nowMs)])
   );
+
+  const ledger = buildPaymentsLedger(classes, passes, students, nowMs);
+  const collectedTotal = roundCurrency(
+    ledger.filter((r) => r.status === 'paid').reduce((sum, r) => sum + r.amount, 0)
+  );
+  const pendingRows = ledger.filter((r) => r.status === 'pending');
+  const pendingTotal = roundCurrency(pendingRows.reduce((sum, r) => sum + r.amount, 0));
+  const pendingPassTotal = roundCurrency(
+    pendingRows.filter((r) => r.sourceType === 'pass').reduce((sum, r) => sum + r.amount, 0)
+  );
+  const pendingClassTotal = roundCurrency(
+    pendingRows.filter((r) => r.sourceType === 'class').reduce((sum, r) => sum + r.amount, 0)
+  );
+  const pendingPassCount = pendingRows.filter((r) => r.sourceType === 'pass').length;
+  const pendingClassCount = pendingRows.filter((r) => r.sourceType === 'class').length;
+  const pendingCount = pendingRows.length;
+
+  const activePasses = passes.filter((p) => {
+    const s = passSummaries.get(p.id);
+    return Boolean(s && !s.isExhausted);
+  });
+  const remainingPassSessions = activePasses.reduce((sum, p) => {
+    const s = passSummaries.get(p.id);
+    return sum + (s ? s.remainingSessions : 0);
+  }, 0);
 
   return {
     todayClasses,
     completedToday,
+    activeClassesCount: activeClasses.length,
+    completedClassesCount,
     upcomingClasses,
+    upcomingClassesCount: upcomingClasses.length,
+    totalParticipations,
+    completedParticipations,
     nextClass: upcomingClasses[0] || null,
     activeStudentsCount: activeStudents.length,
     totalStudentsCount: students.length,
+    passSummaries,
     ledger,
     collectedTotal,
     pendingTotal,
+    pendingPassTotal,
+    pendingClassTotal,
+    pendingPassCount,
+    pendingClassCount,
     pendingCount,
     activePassesCount: activePasses.length,
     remainingPassSessions,
