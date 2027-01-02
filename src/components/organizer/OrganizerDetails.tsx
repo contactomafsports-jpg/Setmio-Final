@@ -14,11 +14,12 @@ import {
   MapPin,
   Phone,
   Plus,
+  Radio,
   Trash2,
   Trophy,
   Users,
 } from 'lucide-react';
-import { getRelativeIsoDate } from '../../lib/format';
+import { getRelativeIsoDate, getTodayIso } from '../../lib/format';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
@@ -28,18 +29,27 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
 } from '../admin/AdminUI';
 import {
   competitionStatusLabel,
+  computeCompetitionStats,
   countCompetitionRegistrations,
+  deriveCompetitionStatus,
+  formatMatchScore,
   formatOrgDateShort,
   formatOrgMoneyEs,
+  isRegistrationOpenByDate,
   orgSponsorStatusLabel,
   pluralizeOrg,
   registrationStatusLabel,
+  type CompetitionDetailTab,
   type CompetitionStatus,
   type OrgSponsorStatus,
   type OrganizerCompetition,
+  type OrganizerMatchResultEntry,
   type OrganizerProfile,
   type OrganizerRegistration,
   type OrganizerRoute,
@@ -47,6 +57,11 @@ import {
   type OrganizerWebConfig,
   type RegistrationStatus,
 } from './organizerData';
+import {
+  CompetitionBracketView,
+  CompetitionInfoSummaryBlock,
+  CompetitionScheduleView,
+} from './OrganizerBracketsAndSchedule';
 
 export interface OrganizerHeaderSync {
   stickyTitle: string;
@@ -138,6 +153,10 @@ export const OrganizerNotFound: React.FC<{
 export const OrganizerCompetitionDetail: React.FC<{
   competition: OrganizerCompetition;
   registrations: OrganizerRegistration[];
+  matchResults: Record<string, OrganizerMatchResultEntry>;
+  activeTab: CompetitionDetailTab;
+  onTabChange: (tab: CompetitionDetailTab) => void;
+  onSaveMatchResult: (matchId: string, result: OrganizerMatchResultEntry) => void;
   onEdit: (id: string) => void;
   onChangeStatus: (id: string, next: CompetitionStatus) => void;
   onDelete: (id: string) => void;
@@ -147,6 +166,10 @@ export const OrganizerCompetitionDetail: React.FC<{
 }> = ({
   competition,
   registrations,
+  matchResults,
+  activeTab,
+  onTabChange,
+  onSaveMatchResult,
   onEdit,
   onChangeStatus,
   onDelete,
@@ -156,7 +179,12 @@ export const OrganizerCompetitionDetail: React.FC<{
 }) => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [regCategoryFilter, setRegCategoryFilter] = useState<string>('all');
   useCollapseHeader(titleRef, competition.name, onSyncHeader);
+
+  const todayIso = getTodayIso();
+  const effectiveStatus = deriveCompetitionStatus(competition, todayIso);
+  const canRegister = isRegistrationOpenByDate(competition, registrations, todayIso);
 
   const compRegs = registrations.filter((r) => r.competitionId === competition.id);
   const activeCount = countCompetitionRegistrations(competition.id, registrations);
@@ -166,8 +194,36 @@ export const OrganizerCompetitionDetail: React.FC<{
     .reduce((sum, r) => sum + r.amount, 0);
   const pct = competition.maxPairs > 0 ? Math.min(100, (activeCount / competition.maxPairs) * 100) : 0;
 
+  const stats = React.useMemo(
+    () => computeCompetitionStats(competition, registrations, matchResults, todayIso),
+    [competition, registrations, matchResults, todayIso]
+  );
+
+  const liveMatches = stats.matches.filter((m) => m.status === 'live');
+  const regCategories = Array.from(new Set(compRegs.map((r) => r.category)));
+  const visibleRegs =
+    regCategoryFilter === 'all'
+      ? compRegs
+      : compRegs.filter((r) => r.category === regCategoryFilter);
+
+  const detailTabs: Array<{ id: CompetitionDetailTab; label: string; count?: number }> = [
+    { id: 'resumen', label: 'Resumen' },
+    { id: 'inscritos', label: 'Inscritos', count: activeCount },
+    { id: 'cuadros', label: 'Cuadros', count: stats.categoriesCount },
+    { id: 'partidos', label: 'Partidos', count: stats.totalMatches },
+  ];
+
+  const statusTextColor =
+    effectiveStatus === 'live'
+      ? 'text-rose-600 dark:text-rose-400'
+      : effectiveStatus === 'open'
+      ? 'text-[#3F6212] dark:text-[#B7F229]'
+      : effectiveStatus === 'finished' || effectiveStatus === 'closed'
+      ? 'text-[#64748B] dark:text-slate-400'
+      : 'text-[#6D28D9] dark:text-[#C4B5FD]';
+
   return (
-    <section data-org-page="competition_detail" className="max-w-3xl mx-auto space-y-6">
+    <section data-org-page="competition_detail" className="max-w-5xl mx-auto space-y-5">
       <header className="space-y-2.5">
         <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
           {formatOrgDateShort(competition.startDate)} – {formatOrgDateShort(competition.endDate)} · {competition.city}
@@ -179,16 +235,9 @@ export const OrganizerCompetitionDetail: React.FC<{
           {competition.name}
         </h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-[#64748B] dark:text-slate-300">
-          <span
-            className={`font-bold ${
-              competition.status === 'open'
-                ? 'text-[#3F6212] dark:text-[#B7F229]'
-                : competition.status === 'finished'
-                ? 'text-[#64748B] dark:text-slate-400'
-                : 'text-[#6D28D9] dark:text-[#C4B5FD]'
-            }`}
-          >
-            {competitionStatusLabel(competition.status)}
+          <span className={`font-bold inline-flex items-center gap-1 ${statusTextColor}`}>
+            {effectiveStatus === 'live' && <Radio className="w-3.5 h-3.5 animate-pulse" />}
+            {competitionStatusLabel(effectiveStatus)}
           </span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{formatOrgMoneyEs(competition.prizePool)} premios</span>
@@ -197,19 +246,21 @@ export const OrganizerCompetitionDetail: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => onNewRegistration(competition.id)}
-            className={ADMIN_BTN_PRIMARY}
-          >
-            <Plus className="w-4 h-4" />
-            <span>Inscribir pareja</span>
-          </button>
+          {canRegister && (
+            <button
+              type="button"
+              onClick={() => onNewRegistration(competition.id)}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Inscribir pareja</span>
+            </button>
+          )}
           <button type="button" onClick={() => onEdit(competition.id)} className={ADMIN_BTN_SECONDARY}>
             <Edit3 className="w-4 h-4" />
             <span>Editar prueba</span>
           </button>
-          {competition.status !== 'open' && (
+          {effectiveStatus !== 'open' && effectiveStatus !== 'finished' && effectiveStatus !== 'live' && (
             <button
               type="button"
               onClick={() => onChangeStatus(competition.id, 'open')}
@@ -221,161 +272,290 @@ export const OrganizerCompetitionDetail: React.FC<{
         </div>
       </header>
 
-      {/* Cifras derivadas */}
-      <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 space-y-3`}>
-        <div className="grid grid-cols-3 divide-x divide-[#E5E7EB] dark:divide-[#1A314D]">
-          <div className="pr-3 space-y-0.5">
-            <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Inscritas</div>
-            <div className="text-[20px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-              {activeCount}/{competition.maxPairs}
-            </div>
-          </div>
-          <div className="px-3 text-center space-y-0.5">
-            <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Confirmadas</div>
-            <div className="text-[20px] font-extrabold tabular-nums text-[#3F6212] dark:text-[#B7F229]">
-              {confirmedCount}
-            </div>
-          </div>
-          <div className="pl-3 text-right space-y-0.5">
-            <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Recaudado</div>
-            <div className="text-[20px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-              {formatOrgMoneyEs(collected)}
-            </div>
-          </div>
-        </div>
-        <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-white/12 overflow-hidden">
-          <div className="h-full rounded-full bg-[#B7F229]" style={{ width: `${pct}%` }} />
-        </div>
+      {/* Pestañas: Resumen | Inscritos | Cuadros | Partidos */}
+      <div role="tablist" aria-label="Secciones de la competición" className={`${ADMIN_TABS_TRACK} w-full sm:w-auto overflow-x-auto`}>
+        {detailTabs.map((t) => {
+          const isActive = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onTabChange(t.id)}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer transition inline-flex items-center gap-1.5 ${
+                isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              }`}
+            >
+              <span>{t.label}</span>
+              {typeof t.count === 'number' && (
+                <span className="tabular-nums opacity-80">{t.count}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Información general */}
-      <div className={ADMIN_DIVIDER_LIST_CLASS}>
-        <div className="px-4 py-3.5 sm:px-5 flex items-start gap-3">
-          <Calendar className="w-4.5 h-4.5 text-[#64748B] shrink-0 mt-0.5" />
-          <div>
-            <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Fechas</div>
-            <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">
-              {formatOrgDateShort(competition.startDate)} – {formatOrgDateShort(competition.endDate)}
+      {/* TAB 1: RESUMEN */}
+      {activeTab === 'resumen' && (
+        <div className="space-y-5">
+          {/* Cifras derivadas */}
+          <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 space-y-3`}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-4 divide-x divide-[#E5E7EB] dark:divide-[#1A314D]">
+              <div className="pr-3 space-y-0.5">
+                <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Parejas</div>
+                <div className="text-[20px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {activeCount}/{competition.maxPairs}
+                </div>
+                <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {confirmedCount} confirmadas
+                </div>
+              </div>
+              <div className="px-3 space-y-0.5">
+                <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Jugadores</div>
+                <div className="text-[20px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {stats.uniquePlayersCount}
+                </div>
+                <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {pluralizeOrg(stats.categoriesCount, 'categoría', 'categorías')}
+                </div>
+              </div>
+              <div className="pr-3 sm:px-3 space-y-0.5">
+                <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Partidos</div>
+                <div className="text-[20px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {stats.playedMatches}/{stats.totalMatches}
+                </div>
+                <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                  {stats.liveMatches > 0 ? `${stats.liveMatches} en directo` : 'jugados'}
+                </div>
+              </div>
+              <div className="pl-3 space-y-0.5">
+                <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">Recaudado</div>
+                <div className="text-[20px] font-extrabold tabular-nums text-[#3F6212] dark:text-[#B7F229]">
+                  {formatOrgMoneyEs(collected)}
+                </div>
+                <div className="text-[11px] text-[#64748B] dark:text-slate-400">cuotas pagadas</div>
+              </div>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-white/12 overflow-hidden">
+              <div className="h-full rounded-full bg-[#B7F229]" style={{ width: `${pct}%` }} />
             </div>
           </div>
-        </div>
-        <div className="px-4 py-3.5 sm:px-5 flex items-start gap-3">
-          <MapPin className="w-4.5 h-4.5 text-[#64748B] shrink-0 mt-0.5" />
-          <div>
-            <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Sede del evento</div>
-            <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">{competition.venue}</div>
-            <div className="text-xs text-[#64748B] dark:text-slate-400">{competition.city}</div>
-          </div>
-        </div>
-        <div className="px-4 py-3.5 sm:px-5 flex items-start gap-3">
-          <Trophy className="w-4.5 h-4.5 text-[#64748B] shrink-0 mt-0.5" />
-          <div>
-            <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Formato y categorías</div>
-            <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">{competition.category}</div>
-            <div className="text-xs text-[#64748B] dark:text-slate-400">{competition.format}</div>
-          </div>
-        </div>
-      </div>
 
-      {competition.description && (
-        <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 space-y-1.5`}>
-          <h2 className="text-[15.5px] font-bold text-[#0B1A2D] dark:text-white">Descripción</h2>
-          <p className="text-[14px] text-[#64748B] dark:text-slate-300 leading-relaxed">
-            {competition.description}
-          </p>
+          {/* En directo destacado */}
+          {liveMatches.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onTabChange('partidos')}
+              className="w-full text-left rounded-[24px] bg-[#0B1A2D] dark:bg-[#132A45] border border-rose-500/60 text-white p-4 sm:p-5 space-y-2.5 cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-rose-400">
+                  <Radio className="w-3.5 h-3.5 animate-pulse" />
+                  <span>{pluralizeOrg(liveMatches.length, 'partido en directo', 'partidos en directo')}</span>
+                </span>
+                <span className="font-bold text-[#B7F229] inline-flex items-center gap-1">
+                  <span>Ver partidos</span>
+                  <ChevronRight className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="text-sm font-bold leading-snug">
+                {liveMatches[0].pairANames} <span className="text-slate-400 font-normal">vs</span> {liveMatches[0].pairBNames}
+              </div>
+              <div className="text-xs text-slate-300 tabular-nums">
+                {liveMatches[0].category} · {liveMatches[0].courtName}
+                {liveMatches[0].sets.length > 0 ? ` · ${formatMatchScore(liveMatches[0].sets)}` : ''}
+              </div>
+            </button>
+          )}
+
+          {/* Información general */}
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            <div className="px-4 py-3.5 sm:px-5 flex items-start gap-3">
+              <Calendar className="w-4.5 h-4.5 text-[#64748B] shrink-0 mt-0.5" />
+              <div>
+                <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Fechas</div>
+                <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">
+                  {formatOrgDateShort(competition.startDate)} – {formatOrgDateShort(competition.endDate)}
+                </div>
+                {(competition.registrationOpenDate || competition.registrationDeadline) && (
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                    Inscripción:{' '}
+                    {competition.registrationOpenDate ? formatOrgDateShort(competition.registrationOpenDate) : 'abierta'}
+                    {' – '}
+                    {competition.registrationDeadline ? formatOrgDateShort(competition.registrationDeadline) : formatOrgDateShort(competition.startDate)}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="px-4 py-3.5 sm:px-5 flex items-start gap-3">
+              <MapPin className="w-4.5 h-4.5 text-[#64748B] shrink-0 mt-0.5" />
+              <div>
+                <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Sede del evento</div>
+                <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">{competition.venue}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-400">{competition.city}</div>
+              </div>
+            </div>
+            <div className="px-4 py-3.5 sm:px-5 flex items-start gap-3">
+              <Trophy className="w-4.5 h-4.5 text-[#64748B] shrink-0 mt-0.5" />
+              <div>
+                <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Formato y categorías</div>
+                <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">{competition.category}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-400">{competition.format}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Juez árbitro, Premios, Reglamento y Welcome pack (mismo bloque que la web) */}
+          <CompetitionInfoSummaryBlock competition={competition} variant="panel" />
+
+          {competition.description && (
+            <div className={`${ADMIN_CARD_CLASS} p-4 sm:p-5 space-y-1.5`}>
+              <h2 className="text-[15.5px] font-bold text-[#0B1A2D] dark:text-white">Descripción</h2>
+              <p className="text-[14px] text-[#64748B] dark:text-slate-300 leading-relaxed">
+                {competition.description}
+              </p>
+            </div>
+          )}
+
+          {/* Eliminar */}
+          <div className={`${ADMIN_CARD_CLASS} p-4 flex items-center justify-between gap-3`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+              Gestión de la competición
+            </span>
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="min-h-[40px] px-3 rounded-full text-xs font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Eliminar</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="min-h-[38px] px-3 rounded-full text-xs font-semibold border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(competition.id)}
+                  className="min-h-[38px] px-3.5 rounded-full text-xs font-bold bg-rose-600 text-white cursor-pointer"
+                >
+                  Confirmar
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Parejas inscritas en esta prueba */}
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Parejas inscritas
-          </h2>
-          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-            {pluralizeOrg(compRegs.length, 'pareja', 'parejas')}
-          </span>
-        </div>
-
-        <div className={ADMIN_DIVIDER_LIST_CLASS}>
-          {compRegs.length === 0 ? (
-            <div className="px-4 py-6 text-center text-sm text-[#64748B] dark:text-slate-400">
-              Aún no hay parejas inscritas en esta prueba.
-            </div>
-          ) : (
-            compRegs.map((reg) => (
+      {/* TAB 2: INSCRITOS */}
+      {activeTab === 'inscritos' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               <button
-                key={reg.id}
                 type="button"
-                onClick={() => onOpenRoute({ view: 'registration_detail', id: reg.id })}
-                className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                onClick={() => setRegCategoryFilter('all')}
+                className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                  regCategoryFilter === 'all'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                    : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
               >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                    {reg.pairNames}
-                  </div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                    {reg.category} · {reg.city}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 text-right">
-                  <div>
-                    <div className="text-[13px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {reg.feePaid ? 'Pagada' : formatOrgMoneyEs(reg.amount)}
-                    </div>
-                    <div
-                      className={`text-[11px] font-bold ${
-                        reg.status === 'confirmed'
-                          ? 'text-[#3F6212] dark:text-[#B7F229]'
-                          : reg.status === 'pending'
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : 'text-rose-600 dark:text-rose-400'
-                      }`}
-                    >
-                      {registrationStatusLabel(reg.status)}
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
-                </div>
+                Todas ({compRegs.length})
               </button>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Eliminar */}
-      <div className={`${ADMIN_CARD_CLASS} p-4 flex items-center justify-between gap-3`}>
-        <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
-          Gestión de la competición
-        </span>
-        {!confirmDelete ? (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="min-h-[40px] px-3 rounded-full text-xs font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Eliminar</span>
-          </button>
-        ) : (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(false)}
-              className="min-h-[38px] px-3 rounded-full text-xs font-semibold border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(competition.id)}
-              className="min-h-[38px] px-3.5 rounded-full text-xs font-bold bg-rose-600 text-white cursor-pointer"
-            >
-              Confirmar
-            </button>
+              {regCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setRegCategoryFilter(cat)}
+                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                    regCategoryFilter === cat
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+              {pluralizeOrg(stats.uniquePlayersCount, 'jugador', 'jugadores')} · {pluralizeOrg(visibleRegs.length, 'pareja', 'parejas')}
+            </span>
           </div>
-        )}
-      </div>
+
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {visibleRegs.length === 0 ? (
+              <div className="px-4 py-6 text-center text-sm text-[#64748B] dark:text-slate-400">
+                Aún no hay parejas inscritas en esta categoría.
+              </div>
+            ) : (
+              visibleRegs.map((reg) => (
+                <button
+                  key={reg.id}
+                  type="button"
+                  onClick={() => onOpenRoute({ view: 'registration_detail', id: reg.id })}
+                  className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                      {reg.pairNames}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                      {reg.category} · {reg.city}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 text-right">
+                    <div>
+                      <div className="text-[13px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                        {reg.feePaid ? 'Pagada' : formatOrgMoneyEs(reg.amount)}
+                      </div>
+                      <div
+                        className={`text-[11px] font-bold ${
+                          reg.status === 'confirmed'
+                            ? 'text-[#3F6212] dark:text-[#B7F229]'
+                            : reg.status === 'pending'
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {registrationStatusLabel(reg.status)}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: CUADROS */}
+      {activeTab === 'cuadros' && (
+        <CompetitionBracketView
+          brackets={stats.brackets}
+          variant="panel"
+          readOnly={false}
+          onSaveResult={onSaveMatchResult}
+        />
+      )}
+
+      {/* TAB 4: PARTIDOS */}
+      {activeTab === 'partidos' && (
+        <CompetitionScheduleView
+          matches={stats.matches}
+          variant="panel"
+          readOnly={false}
+          onSaveResult={onSaveMatchResult}
+        />
+      )}
     </section>
   );
 };
@@ -387,12 +567,18 @@ export interface OrganizerCompetitionFormValues {
   venue: string;
   startDate: string;
   endDate: string;
+  registrationOpenDate?: string;
+  registrationDeadline?: string;
   maxPairs: number;
   entryFeePerPair: number;
   prizePool: number;
   status: CompetitionStatus;
   format: string;
   description: string;
+  refereeName?: string;
+  refereeLicense?: string;
+  rulesSummary?: string;
+  welcomePack?: string[];
 }
 
 export const OrganizerCompetitionForm: React.FC<{
@@ -412,12 +598,24 @@ export const OrganizerCompetitionForm: React.FC<{
   const [venue, setVenue] = useState(initialCompetition?.venue || '');
   const [startDate, setStartDate] = useState(initialCompetition?.startDate || getRelativeIsoDate(30));
   const [endDate, setEndDate] = useState(initialCompetition?.endDate || getRelativeIsoDate(33));
+  const [registrationOpenDate, setRegistrationOpenDate] = useState(
+    initialCompetition?.registrationOpenDate || getRelativeIsoDate(-1)
+  );
+  const [registrationDeadline, setRegistrationDeadline] = useState(
+    initialCompetition?.registrationDeadline || getRelativeIsoDate(26)
+  );
   const [maxPairs, setMaxPairs] = useState(String(initialCompetition?.maxPairs ?? 48));
   const [entryFeePerPair, setEntryFeePerPair] = useState(String(initialCompetition?.entryFeePerPair ?? 50));
   const [prizePool, setPrizePool] = useState(String(initialCompetition?.prizePool ?? 3000));
   const [status, setStatus] = useState<CompetitionStatus>(initialCompetition?.status || 'open');
   const [format, setFormat] = useState(initialCompetition?.format || 'Eliminación directa + consolación');
   const [description, setDescription] = useState(initialCompetition?.description || '');
+  const [refereeName, setRefereeName] = useState(initialCompetition?.refereeName || '');
+  const [refereeLicense, setRefereeLicense] = useState(initialCompetition?.refereeLicense || '');
+  const [rulesSummary, setRulesSummary] = useState(initialCompetition?.rulesSummary || '');
+  const [welcomePackText, setWelcomePackText] = useState(
+    (initialCompetition?.welcomePack || []).join('\n')
+  );
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -427,6 +625,10 @@ export const OrganizerCompetitionForm: React.FC<{
       return;
     }
     setError(null);
+    const welcomePack = welcomePackText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
     onSubmit({
       name: name.trim(),
       category: category.trim() || 'Absoluta',
@@ -434,12 +636,18 @@ export const OrganizerCompetitionForm: React.FC<{
       venue: venue.trim(),
       startDate,
       endDate: endDate >= startDate ? endDate : startDate,
+      registrationOpenDate: registrationOpenDate || undefined,
+      registrationDeadline: registrationDeadline || undefined,
       maxPairs: Math.max(4, Number(maxPairs) || 32),
       entryFeePerPair: Math.max(0, Number(entryFeePerPair) || 0),
       prizePool: Math.max(0, Number(prizePool) || 0),
       status,
       format: format.trim() || 'Cuadro eliminatorio',
       description: description.trim(),
+      refereeName: refereeName.trim() || undefined,
+      refereeLicense: refereeLicense.trim() || undefined,
+      rulesSummary: rulesSummary.trim() || undefined,
+      welcomePack: welcomePack.length > 0 ? welcomePack : undefined,
     });
   };
 
@@ -483,6 +691,16 @@ export const OrganizerCompetitionForm: React.FC<{
               <input id="cmp-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={ADMIN_INPUT_CLASS} />
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label htmlFor="cmp-reg-open" className={ADMIN_FORM_LABEL_CLASS}>Apertura inscripción</label>
+              <input id="cmp-reg-open" type="date" value={registrationOpenDate} onChange={(e) => setRegistrationOpenDate(e.target.value)} className={ADMIN_INPUT_CLASS} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="cmp-reg-close" className={ADMIN_FORM_LABEL_CLASS}>Cierre inscripción</label>
+              <input id="cmp-reg-close" type="date" value={registrationDeadline} onChange={(e) => setRegistrationDeadline(e.target.value)} className={ADMIN_INPUT_CLASS} />
+            </div>
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <label htmlFor="cmp-max" className={ADMIN_FORM_LABEL_CLASS}>Máx. parejas</label>
@@ -507,6 +725,8 @@ export const OrganizerCompetitionForm: React.FC<{
               <select id="cmp-status" value={status} onChange={(e) => setStatus(e.target.value as CompetitionStatus)} className={ADMIN_INPUT_CLASS}>
                 <option value="open">Inscripción abierta</option>
                 <option value="upcoming">Próxima</option>
+                <option value="live">En directo</option>
+                <option value="closed">Inscripción cerrada</option>
                 <option value="finished">Finalizada</option>
               </select>
             </div>
@@ -520,6 +740,29 @@ export const OrganizerCompetitionForm: React.FC<{
             <AutoGrowTextarea id="cmp-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </div>
+
+        <div className={ADMIN_FORM_SECTION_CLASS}>
+          <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Arbitraje, reglamento y welcome pack</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label htmlFor="cmp-ref" className={ADMIN_FORM_LABEL_CLASS}>Juez árbitro</label>
+              <input id="cmp-ref" type="text" value={refereeName} onChange={(e) => setRefereeName(e.target.value)} placeholder="Ej. Beatriz Salgado Ríos" className={ADMIN_INPUT_CLASS} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="cmp-ref-lic" className={ADMIN_FORM_LABEL_CLASS}>Licencia</label>
+              <input id="cmp-ref-lic" type="text" value={refereeLicense} onChange={(e) => setRefereeLicense(e.target.value)} placeholder="Ej. FGP-J-302" className={ADMIN_INPUT_CLASS} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="cmp-rules" className={ADMIN_FORM_LABEL_CLASS}>Reglamento</label>
+            <AutoGrowTextarea id="cmp-rules" rows={2} value={rulesSummary} onChange={(e) => setRulesSummary(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="cmp-pack" className={ADMIN_FORM_LABEL_CLASS}>Welcome pack (un elemento por línea)</label>
+            <AutoGrowTextarea id="cmp-pack" rows={2} value={welcomePackText} onChange={(e) => setWelcomePackText(e.target.value)} placeholder="Camiseta técnica oficial&#10;Bote de bolas nuevas" />
+          </div>
+        </div>
+
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
           <button type="button" onClick={onCancel} className={ADMIN_BTN_SECONDARY}>Cancelar</button>
           <button type="submit" className={ADMIN_BTN_PRIMARY}>

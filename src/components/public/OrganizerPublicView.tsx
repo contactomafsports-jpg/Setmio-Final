@@ -1,40 +1,91 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { getTodayIso } from '../../lib/format';
 import orgHeroImg from '../../assets/images/tournament_match_court_1796926785506.jpg';
 import orgBannerImg from '../../assets/images/padel_competition_banner_1797432147237.jpg';
 import {
+  ORGANIZER_STATE_EVENT,
+  ORGANIZER_STORAGE_KEY,
   loadOrganizerState,
+  competitionStatusLabel,
+  computeCircuitRanking,
+  computeCompetitionStats,
   computeOrganizerMetrics,
   countCompetitionRegistrations,
+  deriveCompetitionStatus,
   formatOrgDateShort,
   formatOrgMoneyEs,
-  CompetitionStatus,
+  isRegistrationOpenByDate,
+  type CompetitionStatus,
+  type OrganizerState,
 } from '../organizer/organizerData';
+import {
+  CircuitRankingView,
+  CompetitionBracketView,
+  CompetitionInfoSummaryBlock,
+  CompetitionScheduleView,
+} from '../organizer/OrganizerBracketsAndSchedule';
 import { RolePublicShell, RoleHeroMedia } from './RolePublicShell';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, Radio, Send } from 'lucide-react';
 
 type EventFilter = 'all' | CompetitionStatus;
 
-const COMP_STATUS_LABELS: Record<CompetitionStatus, string> = {
-  open: 'Inscripción abierta',
-  upcoming: 'Próxima',
-  finished: 'Finalizada',
-};
-
 export const OrganizerPublicView: React.FC = () => {
   const { currentTenant, triggerDemoToast } = useApp();
-  const state = useMemo(() => loadOrganizerState(), []);
-  const metrics = useMemo(() => computeOrganizerMetrics(state), [state]);
+  const [state, setState] = useState<OrganizerState>(() => loadOrganizerState());
+  const todayIso = getTodayIso();
+
+  useEffect(() => {
+    const sync = () => setState(loadOrganizerState());
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === ORGANIZER_STORAGE_KEY) sync();
+    };
+    window.addEventListener(ORGANIZER_STATE_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(ORGANIZER_STATE_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  const metrics = useMemo(() => computeOrganizerMetrics(state, todayIso), [state, todayIso]);
 
   const registerableEvents = useMemo(
-    () => state.competitions.filter((c) => c.status !== 'finished'),
-    [state.competitions]
+    () =>
+      state.competitions.filter((c) =>
+        isRegistrationOpenByDate(c, state.registrations, todayIso)
+      ),
+    [state.competitions, state.registrations, todayIso]
   );
+
+  const liveEvent = useMemo(
+    () => state.competitions.find((c) => deriveCompetitionStatus(c, todayIso) === 'live') || null,
+    [state.competitions, todayIso]
+  );
+
+  const ranking = useMemo(() => computeCircuitRanking(state, todayIso), [state, todayIso]);
 
   const [eventFilter, setEventFilter] = useState<EventFilter>('all');
   const [selectedEventId, setSelectedEventId] = useState(
-    registerableEvents[0]?.id || state.competitions[0]?.id || ''
+    () => registerableEvents[0]?.id || ''
   );
+  const [bracketCompId, setBracketCompId] = useState(
+    () => liveEvent?.id || state.competitions[0]?.id || ''
+  );
+  const [bracketSectionTab, setBracketSectionTab] = useState<'cuadros' | 'horarios'>('cuadros');
+
+  useEffect(() => {
+    if (registerableEvents.length > 0 && !registerableEvents.some((c) => c.id === selectedEventId)) {
+      setSelectedEventId(registerableEvents[0].id);
+    }
+  }, [registerableEvents, selectedEventId]);
+
+  useEffect(() => {
+    if (state.competitions.length > 0 && !state.competitions.some((c) => c.id === bracketCompId)) {
+      setBracketCompId(liveEvent?.id || state.competitions[0].id);
+    }
+  }, [state.competitions, bracketCompId, liveEvent]);
+
   const [pairNames, setPairNames] = useState('');
   const [category, setCategory] = useState('1ª Masculina');
   const [city, setCity] = useState('');
@@ -46,8 +97,8 @@ export const OrganizerPublicView: React.FC = () => {
   const filteredCompetitions = useMemo(() => {
     const sorted = [...state.competitions].sort((a, b) => a.startDate.localeCompare(b.startDate));
     if (eventFilter === 'all') return sorted;
-    return sorted.filter((c) => c.status === eventFilter);
-  }, [state.competitions, eventFilter]);
+    return sorted.filter((c) => deriveCompetitionStatus(c, todayIso) === eventFilter);
+  }, [state.competitions, eventFilter, todayIso]);
 
   const activeSponsors = useMemo(
     () => state.sponsors.filter((s) => s.status === 'active'),
@@ -55,12 +106,33 @@ export const OrganizerPublicView: React.FC = () => {
   );
 
   const selectedCompetition = useMemo(
-    () => state.competitions.find((c) => c.id === selectedEventId) || registerableEvents[0],
-    [state.competitions, selectedEventId, registerableEvents]
+    () => registerableEvents.find((c) => c.id === selectedEventId) || registerableEvents[0],
+    [registerableEvents, selectedEventId]
+  );
+
+  const selectedBracketComp = useMemo(
+    () =>
+      state.competitions.find((c) => c.id === bracketCompId) ||
+      liveEvent ||
+      state.competitions[0],
+    [state.competitions, bracketCompId, liveEvent]
+  );
+
+  const selectedBracketStats = useMemo(
+    () =>
+      selectedBracketComp
+        ? computeCompetitionStats(
+            selectedBracketComp,
+            state.registrations,
+            state.matchResults,
+            todayIso
+          )
+        : null,
+    [selectedBracketComp, state.registrations, state.matchResults, todayIso]
   );
 
   const scrollToRegister = (competitionId?: string) => {
-    if (competitionId) {
+    if (competitionId && registerableEvents.some((c) => c.id === competitionId)) {
       setSelectedEventId(competitionId);
       setSubmitted(false);
     }
@@ -68,13 +140,20 @@ export const OrganizerPublicView: React.FC = () => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const scrollToBrackets = (competitionId: string, tab: 'cuadros' | 'horarios' = 'cuadros') => {
+    setBracketCompId(competitionId);
+    setBracketSectionTab(tab);
+    const el = document.getElementById('cuadros');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pairNames.trim() || !contactPhone.trim()) return;
+    if (!selectedCompetition || !pairNames.trim() || !contactPhone.trim()) return;
     setSubmitted(true);
     triggerDemoToast(
       'Inscripción recibida',
-      `Hemos registrado la solicitud de "${pairNames}" en ${selectedCompetition?.name || state.profile.name}.`,
+      `Hemos registrado la solicitud de "${pairNames}" en ${selectedCompetition.name}.`,
       'success'
     );
   };
@@ -85,9 +164,10 @@ export const OrganizerPublicView: React.FC = () => {
 
   const navLinks = [
     { id: 'eventos', label: 'Eventos' },
+    { id: 'cuadros', label: 'Cuadros' },
+    { id: 'ranking', label: 'Ranking' },
     { id: 'inscripciones', label: 'Inscripciones' },
     { id: 'patrocinadores', label: 'Patrocinadores' },
-    { id: 'circuito', label: 'El circuito' },
   ];
 
   return (
@@ -95,8 +175,12 @@ export const OrganizerPublicView: React.FC = () => {
       brandName={state.profile.shortName}
       brandSubtitle={state.profile.description}
       navLinks={navLinks}
-      ctaLabel="Inscribirse"
-      onCtaClick={() => scrollToRegister(registerableEvents[0]?.id)}
+      ctaLabel={registerableEvents.length > 0 ? 'Inscribirse' : 'Ver cuadros'}
+      onCtaClick={() =>
+        registerableEvents.length > 0
+          ? scrollToRegister(registerableEvents[0].id)
+          : selectedBracketComp && scrollToBrackets(selectedBracketComp.id)
+      }
       contactEmail={state.profile.email}
       contactPhone={state.profile.phone}
       locationLabel={state.profile.region}
@@ -121,13 +205,25 @@ export const OrganizerPublicView: React.FC = () => {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => scrollToRegister(registerableEvents[0]?.id)}
-                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold whitespace-nowrap cursor-pointer"
-                >
-                  Inscribir pareja
-                </button>
+                {registerableEvents.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollToRegister(registerableEvents[0].id)}
+                    className="min-h-[44px] px-6 py-2.5 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold whitespace-nowrap cursor-pointer"
+                  >
+                    Inscribir pareja
+                  </button>
+                )}
+                {liveEvent && (
+                  <button
+                    type="button"
+                    onClick={() => scrollToBrackets(liveEvent.id, 'cuadros')}
+                    className="min-h-[44px] px-5 py-2.5 rounded-full border border-rose-500/50 text-[#0B1A2D] dark:text-white hover:bg-rose-500/10 text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <Radio className="w-4 h-4 text-rose-500 animate-pulse shrink-0" />
+                    <span>Cuadros en directo</span>
+                  </button>
+                )}
                 <a
                   href={whatsappHref}
                   target="_blank"
@@ -210,6 +306,7 @@ export const OrganizerPublicView: React.FC = () => {
             {(
               [
                 { id: 'all', label: 'Todas' },
+                { id: 'live', label: 'En directo' },
                 { id: 'open', label: 'Abiertas' },
                 { id: 'upcoming', label: 'Próximas' },
                 { id: 'finished', label: 'Finalizadas' },
@@ -235,6 +332,8 @@ export const OrganizerPublicView: React.FC = () => {
           {filteredCompetitions.map((cmp) => {
             const count = countCompetitionRegistrations(cmp.id, state.registrations);
             const pct = Math.min(100, Math.round((count / Math.max(1, cmp.maxPairs)) * 100));
+            const effStatus = deriveCompetitionStatus(cmp, todayIso);
+            const canRegister = isRegistrationOpenByDate(cmp, state.registrations, todayIso);
             return (
               <div
                 key={cmp.id}
@@ -244,12 +343,15 @@ export const OrganizerPublicView: React.FC = () => {
                   <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     <span
                       className={
-                        cmp.status === 'open'
+                        effStatus === 'live'
+                          ? 'font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1'
+                          : effStatus === 'open'
                           ? 'font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
                           : ''
                       }
                     >
-                      {COMP_STATUS_LABELS[cmp.status]}
+                      {effStatus === 'live' && <Radio className="w-3 h-3 animate-pulse" />}
+                      {competitionStatusLabel(effStatus)}
                     </span>
                     <span aria-hidden="true"> · </span>
                     <span>
@@ -269,7 +371,7 @@ export const OrganizerPublicView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 shrink-0 lg:min-w-[290px] lg:justify-end">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 shrink-0 lg:min-w-[320px] lg:justify-end">
                   <div className="space-y-1.5 min-w-[140px]">
                     <div className="flex items-center justify-between text-xs tabular-nums">
                       <span className="text-slate-500 dark:text-slate-400">Parejas</span>
@@ -285,7 +387,7 @@ export const OrganizerPublicView: React.FC = () => {
                     </div>
                   </div>
 
-                  {cmp.status !== 'finished' ? (
+                  {canRegister ? (
                     <button
                       type="button"
                       onClick={() => scrollToRegister(cmp.id)}
@@ -293,9 +395,31 @@ export const OrganizerPublicView: React.FC = () => {
                     >
                       Inscribirse
                     </button>
+                  ) : effStatus === 'live' ? (
+                    <button
+                      type="button"
+                      onClick={() => scrollToBrackets(cmp.id, 'cuadros')}
+                      className="min-h-[40px] px-4 py-2 rounded-full border border-rose-500/60 text-rose-600 dark:text-rose-400 text-xs font-bold whitespace-nowrap hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      Ver en directo
+                    </button>
+                  ) : effStatus === 'finished' ? (
+                    <button
+                      type="button"
+                      onClick={() => scrollToBrackets(cmp.id, 'cuadros')}
+                      className="min-h-[40px] px-4 py-2 rounded-full border border-slate-300 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold whitespace-nowrap hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      Ver resultados
+                    </button>
+                  ) : effStatus === 'closed' ? (
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap sm:min-w-[118px] sm:text-center">
+                      Inscripción cerrada
+                    </span>
                   ) : (
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap sm:min-w-[96px] sm:text-center">
-                      Completada
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap sm:min-w-[118px] sm:text-center tabular-nums">
+                      {cmp.registrationOpenDate
+                        ? `Abre ${formatOrgDateShort(cmp.registrationOpenDate)}`
+                        : 'Próximamente'}
                     </span>
                   )}
                 </div>
@@ -303,6 +427,124 @@ export const OrganizerPublicView: React.FC = () => {
             );
           })}
         </div>
+      </section>
+
+      {/* Cuadros, resultados y reglamento (misma fuente que el panel) */}
+      {selectedBracketComp && selectedBracketStats && (
+        <section
+          id="cuadros"
+          className="bg-white dark:bg-[#0B1A2D] border-y border-slate-200/80 dark:border-[#1A314D] scroll-mt-16"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                  Resultados oficiales
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1A2D] dark:text-white">
+                  Cuadros y programación
+                </h2>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="Vista de resultados"
+                className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] self-start sm:self-auto"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bracketSectionTab === 'cuadros'}
+                  onClick={() => setBracketSectionTab('cuadros')}
+                  className={`min-h-[36px] px-4 rounded-lg text-xs font-bold cursor-pointer ${
+                    bracketSectionTab === 'cuadros'
+                      ? 'bg-white dark:bg-[#132A45] text-[#0B1A2D] dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Cuadros
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bracketSectionTab === 'horarios'}
+                  onClick={() => setBracketSectionTab('horarios')}
+                  className={`min-h-[36px] px-4 rounded-lg text-xs font-bold cursor-pointer ${
+                    bracketSectionTab === 'horarios'
+                      ? 'bg-white dark:bg-[#132A45] text-[#0B1A2D] dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Horarios y pistas
+                </button>
+              </div>
+            </div>
+
+            {/* Selector de prueba */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {state.competitions.map((cmp) => {
+                const effStatus = deriveCompetitionStatus(cmp, todayIso);
+                const isSelected = cmp.id === selectedBracketComp.id;
+                return (
+                  <button
+                    key={cmp.id}
+                    type="button"
+                    onClick={() => setBracketCompId(cmp.id)}
+                    className={`min-h-[40px] px-4 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 transition ${
+                      isSelected
+                        ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
+                        : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {effStatus === 'live' && <Radio className="w-3 h-3 text-rose-500 animate-pulse" />}
+                    <span>{cmp.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {bracketSectionTab === 'cuadros' ? (
+              <CompetitionBracketView
+                brackets={selectedBracketStats.brackets}
+                variant="public"
+                readOnly
+              />
+            ) : (
+              <CompetitionScheduleView
+                matches={selectedBracketStats.matches}
+                variant="public"
+                readOnly
+              />
+            )}
+
+            {/* Información oficial compartida: Juez árbitro, Premios, Reglamento y Welcome pack */}
+            <div className="pt-4 space-y-4">
+              <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white">
+                Información oficial · {selectedBracketComp.name}
+              </h3>
+              <CompetitionInfoSummaryBlock competition={selectedBracketComp} variant="public" />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Ranking del circuito (derivado de resultados) */}
+      <section
+        id="ranking"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-8 scroll-mt-16"
+      >
+        <div className="space-y-1.5 max-w-2xl">
+          <p className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+            Clasificación oficial
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1A2D] dark:text-white">
+            Ranking del circuito
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Calculado automáticamente a partir de los partidos finalizados, sets ganados y títulos en las pruebas oficiales.
+          </p>
+        </div>
+        <CircuitRankingView ranking={ranking} variant="public" />
       </section>
 
       {/* Inscripciones */}
@@ -342,7 +584,16 @@ export const OrganizerPublicView: React.FC = () => {
             </div>
 
             <div className="lg:col-span-7">
-              {submitted ? (
+              {registerableEvents.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#0E2239] p-6 sm:p-8 space-y-2">
+                  <div className="text-lg font-bold text-[#0B1A2D] dark:text-white">
+                    Sin pruebas con inscripción abierta hoy
+                  </div>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Consulta en el calendario la fecha de apertura de la próxima parada del circuito o sigue los cuadros en directo.
+                  </p>
+                </div>
+              ) : submitted ? (
                 <div className="rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#0E2239] p-6 sm:p-8 space-y-4">
                   <div className="text-lg font-bold text-[#0B1A2D] dark:text-white">
                     Preinscripción registrada
@@ -373,7 +624,7 @@ export const OrganizerPublicView: React.FC = () => {
                 >
                   <div className="space-y-1">
                     <label htmlFor="org-cmp" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Competición
+                      Competición con inscripción abierta
                     </label>
                     <select
                       id="org-cmp"

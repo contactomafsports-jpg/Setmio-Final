@@ -13,6 +13,7 @@ import {
   MapPin,
   MoreHorizontal,
   Plus,
+  Radio,
   Search,
   Trophy,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ import {
   competitionStatusLabel,
   computeOrganizerMetrics,
   countCompetitionRegistrations,
+  deriveCompetitionStatus,
   formatOrgDateShort,
   formatOrgMoneyEs,
   getOrganizerActiveTab,
@@ -46,8 +48,10 @@ import {
   resolveOrganizerBasePath,
   resolveOrganizerRoute,
   saveOrganizerState,
+  type CompetitionDetailTab,
   type CompetitionStatus,
   type OrgSponsorStatus,
+  type OrganizerMatchResultEntry,
   type OrganizerNavTab,
   type OrganizerRoute,
   type OrganizerState,
@@ -105,10 +109,11 @@ export const OrganizerPortal: React.FC = () => {
   );
   const [state, setState] = useState<OrganizerState>(() => loadOrganizerState());
   const [presetCompId, setPresetCompId] = useState<string | undefined>(undefined);
-  const [compFilter, setCompFilter] = useState<'all' | 'open' | 'upcoming' | 'finished'>('all');
+  const [compFilter, setCompFilter] = useState<'all' | CompetitionStatus>('all');
   const [regFilter, setRegFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
   const [regQuery, setRegQuery] = useState('');
   const originStackRef = useRef<OrganizerRoute[]>([]);
+  const todayIso = getTodayIso();
 
   useEffect(() => {
     saveOrganizerState(state);
@@ -211,14 +216,16 @@ export const OrganizerPortal: React.FC = () => {
     };
   }, [isPrimaryPage, route.view, handleSyncHeader]);
 
-  const metrics = useMemo(() => computeOrganizerMetrics(state), [state]);
+  const metrics = useMemo(() => computeOrganizerMetrics(state, todayIso), [state, todayIso]);
 
   const filteredCompetitions = useMemo(
     () =>
       [...state.competitions]
-        .filter((c) => (compFilter === 'all' ? true : c.status === compFilter))
+        .filter((c) =>
+          compFilter === 'all' ? true : deriveCompetitionStatus(c, todayIso) === compFilter
+        )
         .sort((a, b) => a.startDate.localeCompare(b.startDate)),
-    [state.competitions, compFilter]
+    [state.competitions, compFilter, todayIso]
   );
 
   const filteredRegistrations = useMemo(() => {
@@ -259,8 +266,37 @@ export const OrganizerPortal: React.FC = () => {
   const handleChangeCompetitionStatus = (id: string, next: CompetitionStatus) => {
     setState((prev) => ({
       ...prev,
-      competitions: prev.competitions.map((c) => (c.id === id ? { ...c, status: next } : c)),
+      competitions: prev.competitions.map((c) => {
+        if (c.id !== id) return c;
+        if (next === 'open') {
+          return {
+            ...c,
+            status: next,
+            registrationOpenDate: c.registrationOpenDate && c.registrationOpenDate <= todayIso ? c.registrationOpenDate : todayIso,
+            registrationDeadline:
+              c.registrationDeadline && c.registrationDeadline >= todayIso
+                ? c.registrationDeadline
+                : c.startDate,
+          };
+        }
+        return { ...c, status: next };
+      }),
     }));
+  };
+
+  const handleSaveMatchResult = (matchId: string, result: OrganizerMatchResultEntry) => {
+    setState((prev) => ({
+      ...prev,
+      matchResults: {
+        ...prev.matchResults,
+        [matchId]: result,
+      },
+    }));
+    triggerDemoToast(
+      result.winnerPairId ? 'Resultado guardado' : result.isLive ? 'Partido en directo' : 'Marcador actualizado',
+      result.winnerPairId ? 'La pareja ganadora avanza en el cuadro.' : 'Sincronizado con la web del circuito.',
+      'success'
+    );
   };
 
   const handleDeleteCompetition = (id: string) => {
@@ -474,11 +510,13 @@ export const OrganizerPortal: React.FC = () => {
               </div>
             </header>
 
-            {metrics.nextCompetition && (
+            {metrics.nextCompetition && (() => {
+              const nextStatus = deriveCompetitionStatus(metrics.nextCompetition, todayIso);
+              return (
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="text-[19px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                    Próximo evento
+                    {nextStatus === 'live' ? 'En directo ahora' : 'Próximo evento'}
                   </h2>
                   <button
                     type="button"
@@ -491,15 +529,28 @@ export const OrganizerPortal: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => openDetail({ view: 'competition_detail', id: metrics.nextCompetition!.id })}
+                  onClick={() =>
+                    openDetail({
+                      view: 'competition_detail',
+                      id: metrics.nextCompetition!.id,
+                      tab: nextStatus === 'live' ? 'cuadros' : 'resumen',
+                    })
+                  }
                   className="w-full text-left rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white p-5 shadow-[0_12px_28px_rgba(11,26,45,0.14)] space-y-3 cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <div className="text-xs font-semibold text-[#B7F229] tabular-nums">
-                        {competitionStatusLabel(metrics.nextCompetition.status)} ·{' '}
-                        {formatOrgDateShort(metrics.nextCompetition.startDate)} –{' '}
-                        {formatOrgDateShort(metrics.nextCompetition.endDate)}
+                      <div
+                        className={`text-xs font-semibold tabular-nums inline-flex items-center gap-1.5 ${
+                          nextStatus === 'live' ? 'text-rose-400' : 'text-[#B7F229]'
+                        }`}
+                      >
+                        {nextStatus === 'live' && <Radio className="w-3.5 h-3.5 animate-pulse" />}
+                        <span>
+                          {competitionStatusLabel(nextStatus)} ·{' '}
+                          {formatOrgDateShort(metrics.nextCompetition.startDate)} –{' '}
+                          {formatOrgDateShort(metrics.nextCompetition.endDate)}
+                        </span>
                       </div>
                       <h3 className="text-[20px] font-extrabold leading-snug">
                         {metrics.nextCompetition.name}
@@ -517,7 +568,8 @@ export const OrganizerPortal: React.FC = () => {
                   </div>
                 </button>
               </section>
-            )}
+              );
+            })()}
 
             {/* Resumen derivado del circuito */}
             <section className="space-y-3">
@@ -638,6 +690,7 @@ export const OrganizerPortal: React.FC = () => {
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               {([
                 { id: 'all', label: 'Todas' },
+                { id: 'live', label: 'En directo' },
                 { id: 'open', label: 'Inscripción abierta' },
                 { id: 'upcoming', label: 'Próximas' },
                 { id: 'finished', label: 'Finalizadas' },
@@ -660,6 +713,7 @@ export const OrganizerPortal: React.FC = () => {
             <div className={ADMIN_DIVIDER_LIST_CLASS}>
               {filteredCompetitions.map((cmp) => {
                 const count = countCompetitionRegistrations(cmp.id, state.registrations);
+                const effStatus = deriveCompetitionStatus(cmp, todayIso);
                 return (
                   <button
                     key={cmp.id}
@@ -680,15 +734,18 @@ export const OrganizerPortal: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className={`text-[11.5px] font-bold ${
-                          cmp.status === 'open'
+                        className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${
+                          effStatus === 'live'
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : effStatus === 'open'
                             ? 'text-[#3F6212] dark:text-[#B7F229]'
-                            : cmp.status === 'finished'
+                            : effStatus === 'finished' || effStatus === 'closed'
                             ? 'text-[#64748B] dark:text-slate-400'
                             : 'text-[#6D28D9] dark:text-[#C4B5FD]'
                         }`}
                       >
-                        {competitionStatusLabel(cmp.status)}
+                        {effStatus === 'live' && <Radio className="w-3 h-3 animate-pulse" />}
+                        {competitionStatusLabel(effStatus)}
                       </span>
                       <ChevronRight className="w-4 h-4 text-[#64748B]" />
                     </div>
@@ -943,6 +1000,15 @@ export const OrganizerPortal: React.FC = () => {
             <OrganizerCompetitionDetail
               competition={selectedComp}
               registrations={state.registrations}
+              matchResults={state.matchResults}
+              activeTab={route.tab || 'resumen'}
+              onTabChange={(tab: CompetitionDetailTab) =>
+                navigateRoute(
+                  { view: 'competition_detail', id: selectedComp.id, tab },
+                  { replace: true }
+                )
+              }
+              onSaveMatchResult={handleSaveMatchResult}
               onEdit={(id) => openDetail({ view: 'edit_competition', id })}
               onChangeStatus={handleChangeCompetitionStatus}
               onDelete={handleDeleteCompetition}
