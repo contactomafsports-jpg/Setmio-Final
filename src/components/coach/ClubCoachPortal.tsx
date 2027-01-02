@@ -71,6 +71,18 @@ import {
   type CoachScope,
 } from './clubCoachData';
 import {
+  ACADEMY_DEFAULT_COACH_ID,
+  ACADEMY_DEFAULT_DIRECTOR_ID,
+  ACADEMY_DEFAULT_WEEKLY_SCHEDULE,
+  ACADEMY_DIRECTOR_PROFILE,
+  ACADEMY_ELITE_COURTS,
+  ACADEMY_ELITE_MONITORS,
+  formatAcademyDaysLabel,
+  loadPersistedAcademyState,
+  savePersistedAcademyState,
+  type AcademyGroup,
+} from '../../data/academyEliteData';
+import {
   CoachGroupDetail,
   CoachMatchDetail,
   CoachMonitorDetail,
@@ -136,8 +148,22 @@ export const ClubCoachPortal: React.FC = () => {
   const originStackRef = useRef<ClubCoachRoute[]>([]);
   const blockedRouteRef = useRef<string | null>(null);
 
-  // Persisted coach demo state (survives reload on any detail or edited URL)
-  const initialState = useMemo(() => loadPersistedCoachState(), []);
+  const activeMonitors = isAcademy ? ACADEMY_ELITE_MONITORS : INITIAL_COACH_MONITORS;
+  const defaultCoachId = isAcademy ? ACADEMY_DEFAULT_COACH_ID : DEFAULT_COACH_ID;
+  const defaultWeeklySchedule = isAcademy
+    ? ACADEMY_DEFAULT_WEEKLY_SCHEDULE
+    : INITIAL_WEEKLY_SCHEDULE;
+  const activeCourts = isAcademy ? ACADEMY_ELITE_COURTS : undefined;
+  const resolveMonitorName = useCallback(
+    (coachId: string) => getMonitorNameById(coachId, activeMonitors),
+    [activeMonitors]
+  );
+
+  // Persisted coach demo state (separate key for Academy vs Club San Mateo)
+  const initialState = useMemo(
+    () => (isAcademy ? loadPersistedAcademyState() : loadPersistedCoachState()),
+    [isAcademy]
+  );
   const [selectedMonitorId, setSelectedMonitorId] = useState<string>(
     isDirectorView ? initialState.selectedMonitorId : 'all'
   );
@@ -153,14 +179,20 @@ export const ClubCoachPortal: React.FC = () => {
     initialState.schedulesByCoach
   );
   const [profile, setProfile] = useState<CoachProfileInfo>(initialState.profile);
-  const [directorProfile, setDirectorProfile] = useState<CoachProfileInfo>(() => ({
-    name: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.name.split(' (')[0] : 'Mateo Varela',
-    phone: '+34 611 44 55 66',
-    email: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.email : 'mateo.varela@padelsanmateo.es',
-    specialty: 'Dirección deportiva, escuela y programación de monitores',
-    certification: 'Entrenador Nacional Nivel 2 FEP / Master Pro',
-    bio: 'Supervisión académica, horarios semanales, grupos y nóminas del equipo técnico.',
-  }));
+  const [directorProfile, setDirectorProfile] = useState<CoachProfileInfo>(() => {
+    if (isAcademy) {
+      const acadState = initialState as ReturnType<typeof loadPersistedAcademyState>;
+      return acadState.directorProfile || ACADEMY_DIRECTOR_PROFILE;
+    }
+    return {
+      name: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.name.split(' (')[0] : 'Mateo Varela',
+      phone: '+34 611 44 55 66',
+      email: currentUser.role === 'ACADEMY_MANAGER' ? currentUser.email : 'mateo.varela@padelsanmateo.es',
+      specialty: 'Dirección deportiva, escuela y programación de monitores',
+      certification: 'Entrenador Nacional Nivel 2 FEP / Master Pro',
+      bio: 'Supervisión académica, horarios semanales, grupos y nóminas del equipo técnico.',
+    };
+  });
 
   // Reset monitor filter when switching out of Director view
   useEffect(() => {
@@ -170,44 +202,81 @@ export const ClubCoachPortal: React.FC = () => {
   }, [isDirectorView]);
 
   const activeProfile = isDirectorView ? directorProfile : profile;
-  const coachDisplayName = activeProfile.name || currentUser?.name?.split(' (')[0] || (isDirectorView ? 'Mateo Varela' : 'Laura Senra');
-  const coachFirstName = coachDisplayName.split(' ')[0] || (isDirectorView ? 'Mateo' : 'Laura');
-  const activeMonitorAvatar = INITIAL_COACH_MONITORS.find(
+  const coachDisplayName =
+    activeProfile.name ||
+    (isAcademy
+      ? isDirectorView
+        ? ACADEMY_DIRECTOR_PROFILE.name
+        : ACADEMY_ELITE_MONITORS[1].name
+      : currentUser?.name?.split(' (')[0] || (isDirectorView ? 'Mateo Varela' : 'Laura Senra'));
+  const coachFirstName =
+    coachDisplayName.split(' ')[0] ||
+    (isAcademy ? (isDirectorView ? 'Iago' : 'Sabela') : isDirectorView ? 'Mateo' : 'Laura');
+  const activeMonitorAvatar = activeMonitors.find(
     (m) => m.name.toLowerCase() === coachDisplayName.toLowerCase()
   )?.avatarUrl;
-  const coachAvatarUrl =
-    currentUser.avatarUrl ||
-    activeMonitorAvatar ||
-    resolvePlayerAvatarUrl(coachDisplayName, undefined, customers) ||
-    null;
+  const coachAvatarUrl = isAcademy
+    ? activeMonitorAvatar || null
+    : currentUser.avatarUrl ||
+      activeMonitorAvatar ||
+      resolvePlayerAvatarUrl(coachDisplayName, undefined, customers) ||
+      null;
 
   // Draft schedule editor for Horarios page
   const activeScheduleCoachId =
     isDirectorView && selectedMonitorId !== 'all'
       ? selectedMonitorId
-      : DEFAULT_COACH_ID;
+      : isAcademy && isDirectorView
+        ? ACADEMY_DEFAULT_DIRECTOR_ID
+        : defaultCoachId;
   const [scheduleDraft, setScheduleDraft] = useState<CoachScheduleDay[]>(
-    () => schedulesByCoach[activeScheduleCoachId] || INITIAL_WEEKLY_SCHEDULE
+    () => schedulesByCoach[activeScheduleCoachId] || defaultWeeklySchedule
   );
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
   useEffect(() => {
-    setScheduleDraft(schedulesByCoach[activeScheduleCoachId] || INITIAL_WEEKLY_SCHEDULE);
+    setScheduleDraft(schedulesByCoach[activeScheduleCoachId] || defaultWeeklySchedule);
     setScheduleError(null);
-  }, [activeScheduleCoachId, schedulesByCoach]);
+  }, [activeScheduleCoachId, schedulesByCoach, defaultWeeklySchedule]);
 
   useEffect(() => {
-    savePersistedCoachState({
-      scope: coachScope,
-      selectedMonitorId: isDirectorView ? selectedMonitorId : 'all',
-      sessions,
-      groups,
-      students,
-      payrolls,
-      schedulesByCoach,
-      profile,
-    });
-  }, [coachScope, isDirectorView, selectedMonitorId, sessions, groups, students, payrolls, schedulesByCoach, profile]);
+    if (isAcademy) {
+      savePersistedAcademyState({
+        scope: coachScope,
+        selectedMonitorId: isDirectorView ? selectedMonitorId : 'all',
+        sessions,
+        groups: groups as AcademyGroup[],
+        students,
+        payrolls,
+        schedulesByCoach,
+        profile,
+        directorProfile,
+      });
+    } else {
+      savePersistedCoachState({
+        scope: coachScope,
+        selectedMonitorId: isDirectorView ? selectedMonitorId : 'all',
+        sessions,
+        groups,
+        students,
+        payrolls,
+        schedulesByCoach,
+        profile,
+      });
+    }
+  }, [
+    isAcademy,
+    coachScope,
+    isDirectorView,
+    selectedMonitorId,
+    sessions,
+    groups,
+    students,
+    payrolls,
+    schedulesByCoach,
+    profile,
+    directorProfile,
+  ]);
 
   const getRouteTitle = useCallback(
     (view: ClubCoachRoute['view']) => {
@@ -484,7 +553,7 @@ export const ClubCoachPortal: React.FC = () => {
     (values: CoachSessionFormValues) => {
       const created: ClubCoachSession = {
         id: `cc-${Date.now()}`,
-        coachId: values.coachId || DEFAULT_COACH_ID,
+        coachId: values.coachId || defaultCoachId,
         type: values.type,
         studentName: values.studentName,
         studentPhone: values.studentPhone,
@@ -596,13 +665,13 @@ export const ClubCoachPortal: React.FC = () => {
       ...prev,
       [activeScheduleCoachId]: finalized,
     }));
-    const targetName = getMonitorNameById(activeScheduleCoachId);
+    const targetName = resolveMonitorName(activeScheduleCoachId);
     triggerDemoToast(
       'Horarios guardados',
       `Disponibilidad semanal de ${targetName} actualizada.`,
       'success'
     );
-  }, [scheduleDraft, activeScheduleCoachId, triggerDemoToast]);
+  }, [scheduleDraft, activeScheduleCoachId, resolveMonitorName, triggerDemoToast]);
 
   const openCreateFormWithDraft = useCallback(
     (draft?: Partial<CoachSessionFormValues>) => {
@@ -641,8 +710,8 @@ export const ClubCoachPortal: React.FC = () => {
     [coachBasePath, triggerDemoToast]
   );
 
-  // Effective monitor filter: professor ALWAYS sees only DEFAULT_COACH_ID
-  const effectiveMonitorFilter = isDirectorView ? selectedMonitorId : DEFAULT_COACH_ID;
+  // Effective monitor filter: professor ALWAYS sees only their own coachId
+  const effectiveMonitorFilter = isDirectorView ? selectedMonitorId : defaultCoachId;
 
   const scopedSessions = useMemo(
     () =>
@@ -803,7 +872,7 @@ export const ClubCoachPortal: React.FC = () => {
   }, [scopedSessions, calendarDayFilter]);
 
   const monitorCards = useMemo(() => {
-    return INITIAL_COACH_MONITORS.map((m) => {
+    return activeMonitors.map((m) => {
       const monGroups = groups.filter((g) => g.coachId === m.id);
       const monStudents = students.filter((st) => st.coachIds.includes(m.id));
       const monSessions = sessions.filter((s) => s.coachId === m.id);
@@ -811,7 +880,7 @@ export const ClubCoachPortal: React.FC = () => {
       const netTotal = roundCurrency(
         monPayrolls.reduce((acc, p) => acc + computePayrollTotals(p).net, 0)
       );
-      const monSchedule = schedulesByCoach[m.id] || INITIAL_WEEKLY_SCHEDULE;
+      const monSchedule = schedulesByCoach[m.id] || defaultWeeklySchedule;
       const activeDays = monSchedule.filter((d) => d.active).length;
       return {
         monitor: m,
@@ -822,7 +891,7 @@ export const ClubCoachPortal: React.FC = () => {
         activeDays,
       };
     });
-  }, [groups, students, sessions, payrolls, schedulesByCoach]);
+  }, [activeMonitors, defaultWeeklySchedule, groups, students, sessions, payrolls, schedulesByCoach]);
 
   const activeNavTab = getActiveNavTabForRoute(route);
 
@@ -901,21 +970,21 @@ export const ClubCoachPortal: React.FC = () => {
       ? sessions.find((s) => s.id === route.id) || null
       : null;
   const selectedSession =
-    rawSelectedSession && (isDirectorView || rawSelectedSession.coachId === DEFAULT_COACH_ID)
+    rawSelectedSession && (isDirectorView || rawSelectedSession.coachId === defaultCoachId)
       ? rawSelectedSession
       : null;
   const sessionForbidden = Boolean(
-    rawSelectedSession && !isDirectorView && rawSelectedSession.coachId !== DEFAULT_COACH_ID
+    rawSelectedSession && !isDirectorView && rawSelectedSession.coachId !== defaultCoachId
   );
 
   const rawSelectedGroup =
     route.view === 'group_detail' ? groups.find((g) => g.id === route.id) || null : null;
   const selectedGroup =
-    rawSelectedGroup && (isDirectorView || rawSelectedGroup.coachId === DEFAULT_COACH_ID)
+    rawSelectedGroup && (isDirectorView || rawSelectedGroup.coachId === defaultCoachId)
       ? rawSelectedGroup
       : null;
   const groupForbidden = Boolean(
-    rawSelectedGroup && !isDirectorView && rawSelectedGroup.coachId !== DEFAULT_COACH_ID
+    rawSelectedGroup && !isDirectorView && rawSelectedGroup.coachId !== defaultCoachId
   );
 
   const rawSelectedStudent =
@@ -923,18 +992,18 @@ export const ClubCoachPortal: React.FC = () => {
       ? resolveAnyCoachStudent(route.id, students, customers, groups, openMatches)
       : null;
   const selectedStudent =
-    rawSelectedStudent && (isDirectorView || rawSelectedStudent.coachIds.includes(DEFAULT_COACH_ID))
+    rawSelectedStudent && (isDirectorView || rawSelectedStudent.coachIds.includes(defaultCoachId))
       ? rawSelectedStudent
       : null;
   const studentForbidden = Boolean(
     rawSelectedStudent &&
       !isDirectorView &&
-      !rawSelectedStudent.coachIds.includes(DEFAULT_COACH_ID)
+      !rawSelectedStudent.coachIds.includes(defaultCoachId)
   );
 
   const selectedMonitor =
     route.view === 'monitor_detail' && isDirectorView
-      ? INITIAL_COACH_MONITORS.find((m) => m.id === route.id) || null
+      ? activeMonitors.find((m) => m.id === route.id) || null
       : null;
 
   const selectedMatch =
@@ -947,11 +1016,11 @@ export const ClubCoachPortal: React.FC = () => {
       ? payrolls.find((p) => p.id === route.id) || null
       : null;
   const selectedPayroll =
-    rawSelectedPayroll && (isDirectorView || rawSelectedPayroll.coachId === DEFAULT_COACH_ID)
+    rawSelectedPayroll && (isDirectorView || rawSelectedPayroll.coachId === defaultCoachId)
       ? rawSelectedPayroll
       : null;
   const payrollForbidden = Boolean(
-    rawSelectedPayroll && !isDirectorView && rawSelectedPayroll.coachId !== DEFAULT_COACH_ID
+    rawSelectedPayroll && !isDirectorView && rawSelectedPayroll.coachId !== defaultCoachId
   );
 
   const scopeLabel = isDirectorView ? 'Director de escuela' : 'Profesor';
@@ -985,7 +1054,7 @@ export const ClubCoachPortal: React.FC = () => {
         >
           Todos
         </button>
-        {INITIAL_COACH_MONITORS.map((m) => (
+        {activeMonitors.map((m) => (
           <button
             key={m.id}
             type="button"
@@ -1322,7 +1391,7 @@ export const ClubCoachPortal: React.FC = () => {
                     </span>
                     {coachScope === 'director' && (
                       <span className="text-[#B7F229] font-semibold">
-                        {getMonitorNameById(nextUpcomingSession.coachId)}
+                        {resolveMonitorName(nextUpcomingSession.coachId)}
                       </span>
                     )}
                   </div>
@@ -1349,8 +1418,8 @@ export const ClubCoachPortal: React.FC = () => {
                 <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400">
                   {coachScope === 'director'
                     ? selectedMonitorId === 'all'
-                      ? `${INITIAL_COACH_MONITORS.length} monitores`
-                      : getMonitorNameById(selectedMonitorId)
+                      ? `${activeMonitors.length} monitores`
+                      : resolveMonitorName(selectedMonitorId)
                     : currentTenant.shortName}
                 </span>
               </div>
@@ -1491,7 +1560,7 @@ export const ClubCoachPortal: React.FC = () => {
                           <div className="min-w-0 flex-1 space-y-0.5">
                             <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
                               {cls.time} · {sessionTypeLabel(cls.type)}
-                              {coachScope === 'director' ? ` · ${getMonitorNameById(cls.coachId)}` : ''}
+                              {coachScope === 'director' ? ` · ${resolveMonitorName(cls.coachId)}` : ''}
                             </div>
                             <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                               {cls.studentName}
@@ -1547,19 +1616,24 @@ export const ClubCoachPortal: React.FC = () => {
                     <div className="min-w-0 space-y-1">
                       <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
                         {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
-                        {coachScope === 'director' ? ` · ${getMonitorNameById(grp.coachId)}` : ''}
+                        {coachScope === 'director' ? ` · ${resolveMonitorName(grp.coachId)}` : ''}
                       </div>
                       <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                         {grp.name}
                       </h3>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                        {grp.days.join(' y ')} · {grp.schedule}
+                        {formatAcademyDaysLabel(grp.days)} · {grp.schedule}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
                       <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                         {grp.currentStudents}/{grp.maxStudents}
                       </span>
+                      {typeof grp.monthlyFee === 'number' && (
+                        <span className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                          {grp.monthlyFee} €/mes
+                        </span>
+                      )}
                       <ChevronRight className="w-4 h-4 text-[#64748B]" />
                     </div>
                   </button>
@@ -1668,7 +1742,7 @@ export const ClubCoachPortal: React.FC = () => {
                               <div className="min-w-0 flex-1 space-y-0.5">
                                 <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
                                   {sessionTypeLabel(cls.type)}
-                                  {isDirectorView ? ` · ${getMonitorNameById(cls.coachId)}` : ''}
+                                  {isDirectorView ? ` · ${resolveMonitorName(cls.coachId)}` : ''}
                                 </div>
                                 <h3 className="text-[14.5px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                                   {cls.studentName}
@@ -1798,7 +1872,7 @@ export const ClubCoachPortal: React.FC = () => {
                           </h3>
                           <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                             {cls.courtName}
-                            {coachScope === 'director' ? ` · ${getMonitorNameById(cls.coachId)}` : ''}
+                            {coachScope === 'director' ? ` · ${resolveMonitorName(cls.coachId)}` : ''}
                           </p>
                         </div>
                       </div>
@@ -1881,13 +1955,13 @@ export const ClubCoachPortal: React.FC = () => {
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
                       {grp.type === 'course_monthly' ? 'Curso mensual' : 'Clase suelta'} · {grp.levelCategory}
-                      {coachScope === 'director' ? ` · ${getMonitorNameById(grp.coachId)}` : ''}
+                      {coachScope === 'director' ? ` · ${resolveMonitorName(grp.coachId)}` : ''}
                     </div>
                     <h3 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words">
                       {grp.name}
                     </h3>
                     <div className="text-xs text-[#475569] dark:text-slate-300 tabular-nums">
-                      {grp.days.join(' y ')} · {grp.schedule} · {grp.durationLabel}
+                      {formatAcademyDaysLabel(grp.days)} · {grp.schedule} · {grp.durationLabel}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                       {grp.courtName}
@@ -1897,6 +1971,11 @@ export const ClubCoachPortal: React.FC = () => {
                     <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                       {grp.currentStudents}/{grp.maxStudents} {grp.maxStudents === 1 ? 'plaza' : 'plazas'}
                     </span>
+                    {typeof grp.monthlyFee === 'number' && (
+                      <span className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-slate-400 whitespace-nowrap">
+                        {grp.monthlyFee} €/mes
+                      </span>
+                    )}
                     <ChevronRight className="w-4 h-4 text-[#64748B]" />
                   </div>
                 </button>
@@ -2016,14 +2095,14 @@ export const ClubCoachPortal: React.FC = () => {
                     </h1>
                   </div>
                   <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0 pb-1">
-                    {pluralizeEs(INITIAL_COACH_MONITORS.length, 'monitor', 'monitores')}
+                    {pluralizeEs(activeMonitors.length, 'monitor', 'monitores')}
                   </span>
                 </div>
 
                 <div className="rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white px-4 py-3.5 grid grid-cols-3 gap-2">
                   <div className="text-center min-w-0">
                     <div className="text-lg font-extrabold tabular-nums text-white leading-none">
-                      {INITIAL_COACH_MONITORS.length}
+                      {activeMonitors.length}
                     </div>
                     <div className="text-[11px] font-medium text-slate-300 mt-1">Activos</div>
                   </div>
@@ -2367,8 +2446,8 @@ export const ClubCoachPortal: React.FC = () => {
                 <p className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
                   {currentTenant.shortName} · Cuadrante semanal ·{' '}
                   {coachScope === 'director' && selectedMonitorId === 'all'
-                    ? `${INITIAL_COACH_MONITORS.length} monitores`
-                    : getMonitorNameById(activeScheduleCoachId)}
+                    ? `${activeMonitors.length} monitores`
+                    : resolveMonitorName(activeScheduleCoachId)}
                 </p>
                 <h1 className="text-[24px] sm:text-[28px] leading-[1.15] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Horarios
@@ -2385,8 +2464,8 @@ export const ClubCoachPortal: React.FC = () => {
 
             {coachScope === 'director' && selectedMonitorId === 'all' ? (
               <div className="space-y-3">
-                {INITIAL_COACH_MONITORS.map((m) => {
-                  const monSchedule = schedulesByCoach[m.id] || INITIAL_WEEKLY_SCHEDULE;
+                {activeMonitors.map((m) => {
+                  const monSchedule = schedulesByCoach[m.id] || defaultWeeklySchedule;
                   const activeDays = monSchedule.filter((d) => d.active);
                   const activeDaysLabel =
                     activeDays.length > 0
@@ -2613,7 +2692,7 @@ export const ClubCoachPortal: React.FC = () => {
               students={students}
               groups={groups}
               customers={customers}
-              monitors={INITIAL_COACH_MONITORS}
+              monitors={activeMonitors}
               scope={coachScope}
               onToggleCompleted={handleToggleCompleted}
               onSaveNote={handleSaveSessionNote}
@@ -2681,7 +2760,7 @@ export const ClubCoachPortal: React.FC = () => {
               onSaveStudentNote={handleSaveStudentNote}
               onScheduleForStudent={(st) =>
                 openCreateFormWithDraft({
-                  coachId: st.coachIds[0] || DEFAULT_COACH_ID,
+                  coachId: st.coachIds[0] || defaultCoachId,
                   type: 'individual',
                   studentName: st.name,
                   studentPhone: st.phone,
@@ -2714,7 +2793,7 @@ export const ClubCoachPortal: React.FC = () => {
               students={students}
               sessions={sessions}
               payrolls={payrolls}
-              scheduleDays={schedulesByCoach[selectedMonitor.id] || INITIAL_WEEKLY_SCHEDULE}
+              scheduleDays={schedulesByCoach[selectedMonitor.id] || defaultWeeklySchedule}
               customers={customers}
               onFilterByMonitor={handleFilterByMonitor}
               onOpenRoute={openDetail}
@@ -2818,14 +2897,17 @@ export const ClubCoachPortal: React.FC = () => {
             mode="create"
             clubName={currentTenant.shortName}
             scope={coachScope}
-            monitors={INITIAL_COACH_MONITORS}
+            monitors={activeMonitors}
             students={isDirectorView ? students : scopedStudents}
             groups={isDirectorView ? groups : scopedGroups}
             sessions={sessions}
+            courts={activeCourts}
             defaultCoachId={
               isDirectorView && selectedMonitorId !== 'all'
                 ? selectedMonitorId
-                : DEFAULT_COACH_ID
+                : isAcademy && isDirectorView
+                  ? ACADEMY_DEFAULT_DIRECTOR_ID
+                  : defaultCoachId
             }
             initialDraft={formDraft}
             onSubmit={handleCreateSession}
@@ -2840,10 +2922,11 @@ export const ClubCoachPortal: React.FC = () => {
               mode="edit"
               clubName={currentTenant.shortName}
               scope={coachScope}
-              monitors={INITIAL_COACH_MONITORS}
+              monitors={activeMonitors}
               students={isDirectorView ? students : scopedStudents}
               groups={isDirectorView ? groups : scopedGroups}
               sessions={sessions}
+              courts={activeCourts}
               defaultCoachId={selectedSession.coachId}
               initialSession={selectedSession}
               onSubmit={(vals) => handleUpdateSession(selectedSession.id, vals)}

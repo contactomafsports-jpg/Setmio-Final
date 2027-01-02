@@ -70,6 +70,10 @@ export interface AssignedSchoolGroup {
   maxStudents: number;
   students: string[];
   lastNote?: string;
+  monthlyFee?: number;
+  category?: 'menores' | 'adultos' | 'competicion';
+  categoryLabel?: string;
+  levelRange?: string;
 }
 
 export interface CoachScheduleDay {
@@ -1007,12 +1011,13 @@ export function findFirstFreeCourtAndSlot(
   dateStr: string,
   preferredCourt?: string,
   preferredTime?: string,
-  durationMinutes = 60
+  durationMinutes = 60,
+  availableCourts: string[] = CLUB_COACH_COURTS
 ): { courtName: string; time: string } {
   const normPreferredCourt = preferredCourt ? normalizeCoachCourtName(preferredCourt) : undefined;
   const courts = normPreferredCourt
-    ? [normPreferredCourt, ...CLUB_COACH_COURTS.filter((c) => c !== normPreferredCourt)]
-    : CLUB_COACH_COURTS;
+    ? [normPreferredCourt, ...availableCourts.filter((c) => c !== normPreferredCourt)]
+    : availableCourts;
   const times = preferredTime
     ? [preferredTime, ...COACH_TIME_SLOTS.filter((t) => t !== preferredTime)]
     : [COACH_TIME_SLOTS[5], ...COACH_TIME_SLOTS.filter((_, i) => i !== 5)];
@@ -1024,7 +1029,7 @@ export function findFirstFreeCourtAndSlot(
       }
     }
   }
-  return { courtName: courts[0] || CLUB_COACH_COURTS[0], time: times[0] || COACH_TIME_SLOTS[5] };
+  return { courtName: courts[0] || availableCourts[0], time: times[0] || COACH_TIME_SLOTS[5] };
 }
 
 export function buildCoachRoutePath(basePath: string, route: ClubCoachRoute): string {

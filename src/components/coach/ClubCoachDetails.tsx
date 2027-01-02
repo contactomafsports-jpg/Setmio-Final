@@ -920,6 +920,7 @@ export const CoachGroupDetail: React.FC<CoachGroupDetailProps> = ({
         metaLine={
           <span className="tabular-nums">
             {group.days.join(' y ')} · {group.schedule} · {group.durationLabel}
+            {typeof group.monthlyFee === 'number' ? ` · ${group.monthlyFee} €/mes` : ''}
           </span>
         }
         actions={[
@@ -1613,6 +1614,7 @@ interface CoachSessionFormPageProps {
   groups: AssignedSchoolGroup[];
   sessions: ClubCoachSession[];
   defaultCoachId: string;
+  courts?: string[];
   initialSession?: ClubCoachSession;
   initialDraft?: Partial<CoachSessionFormValues>;
   onSubmit: (values: CoachSessionFormValues) => void;
@@ -1631,6 +1633,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   groups,
   sessions,
   defaultCoachId,
+  courts,
   initialSession,
   initialDraft,
   onSubmit,
@@ -1672,7 +1675,8 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       initialDate,
       initialCourtDraft,
       initialTimeDraft,
-      initialDuration
+      initialDuration,
+      courts && courts.length > 0 ? courts : CLUB_COACH_COURTS
     );
     // Only compute initial free preload once per mount/draft
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1745,7 +1749,8 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
   const uniqueCourts = useMemo(() => {
     const seen = new Set<string>();
     const list: string[] = [];
-    for (const raw of CLUB_COACH_COURTS) {
+    const sourceCourts = courts && courts.length > 0 ? courts : CLUB_COACH_COURTS;
+    for (const raw of sourceCourts) {
       const norm = normalizeCoachCourtName(raw);
       if (!seen.has(norm)) {
         seen.add(norm);
@@ -1753,7 +1758,7 @@ export const CoachSessionFormPage: React.FC<CoachSessionFormPageProps> = ({
       }
     }
     return list;
-  }, []);
+  }, [courts]);
 
   const courtConflict = useMemo(
     () =>

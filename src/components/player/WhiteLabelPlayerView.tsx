@@ -90,6 +90,14 @@ import {
 } from '../../lib/format';
 import { resolveTournamentTemporalStatus } from '../../lib/demoMetrics';
 import { getAdminLocaleTag } from '../../lib/adminI18n';
+import {
+  ACADEMY_ELITE_MONITORS,
+  ACADEMY_STATE_EVENT,
+  ACADEMY_STORAGE_KEY,
+  buildAcademyMonitorNameById,
+  buildAcademyStudentViewData,
+  loadPersistedAcademyState,
+} from '../../data/academyEliteData';
 import type { Booking, OpenMatch, Tournament } from '../../types/database';
 
 type WhiteLabelPlayerTab =
@@ -899,7 +907,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
     }
     const origin = detailRoute.origin;
     if (origin === 'grupo') {
-      openDetail({ kind: 'school-group', id: WHITE_LABEL_SCHOOL_GROUP.id, origin: 'escuela' });
+      openDetail({ kind: 'school-group', id: activeSchoolGroup.id, origin: 'escuela' });
       return;
     }
     if (origin === 'perfil') {
@@ -1056,6 +1064,33 @@ export const WhiteLabelPlayerView: React.FC = () => {
   };
 
   const isStudentTenant = currentTenant.type === 'ACADEMY' || currentTenant.type === 'COACH';
+  const [academyState, setAcademyState] = useState(() => loadPersistedAcademyState());
+
+  useEffect(() => {
+    if (currentTenant.type !== 'ACADEMY') return;
+    const sync = () => setAcademyState(loadPersistedAcademyState());
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === ACADEMY_STORAGE_KEY) sync();
+    };
+    window.addEventListener(ACADEMY_STATE_EVENT, sync);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener(ACADEMY_STATE_EVENT, sync);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [currentTenant.type]);
+
+  const academyStudentData = useMemo(
+    () =>
+      currentTenant.type === 'ACADEMY'
+        ? buildAcademyStudentViewData(academyState, 'ag-4')
+        : null,
+    [currentTenant.type, academyState]
+  );
+
+  const activeSchoolGroup = academyStudentData?.group || WHITE_LABEL_SCHOOL_GROUP;
+  const activeSchoolSessions = academyStudentData?.sessions || WHITE_LABEL_SCHOOL_SESSIONS;
+
   const clubName = currentTenant.type === 'COACH' ? currentTenant.shortName : currentTenant.name;
   const firstName = currentUser.name.split(' ')[0] || currentUser.name;
 
@@ -1973,36 +2008,56 @@ export const WhiteLabelPlayerView: React.FC = () => {
           );
         })()}
 
-        {detailRoute?.kind === 'school-group' && (
-          <SchoolGroupDetailView
-            group={WHITE_LABEL_SCHOOL_GROUP}
-            sessions={WHITE_LABEL_SCHOOL_SESSIONS}
-            onBack={navigateBackFromDetail}
-            onConfirmAttendance={() =>
-              triggerDemoToast(
-                'Asistencia confirmada',
-                'Tu plaza para la próxima clase ha quedado confirmada.',
-                'success'
-              )
-            }
-            onOpenSession={(sessionId) =>
-              openDetail({ kind: 'school-session', id: sessionId, origin: 'grupo' })
-            }
-          />
-        )}
+        {detailRoute?.kind === 'school-group' && (() => {
+          const resolvedData =
+            currentTenant.type === 'ACADEMY'
+              ? buildAcademyStudentViewData(academyState, detailRoute.id)
+              : { group: WHITE_LABEL_SCHOOL_GROUP, sessions: WHITE_LABEL_SCHOOL_SESSIONS };
+          return (
+            <SchoolGroupDetailView
+              group={resolvedData.group}
+              sessions={resolvedData.sessions}
+              onBack={navigateBackFromDetail}
+              onConfirmAttendance={() =>
+                triggerDemoToast(
+                  'Asistencia confirmada',
+                  'Tu plaza para la próxima clase ha quedado confirmada.',
+                  'success'
+                )
+              }
+              onOpenSession={(sessionId) =>
+                openDetail({ kind: 'school-session', id: sessionId, origin: 'grupo' })
+              }
+            />
+          );
+        })()}
 
         {detailRoute?.kind === 'school-session' && (() => {
-          const foundSession =
-            WHITE_LABEL_SCHOOL_SESSIONS.find((s) => s.id === detailRoute.id) || null;
+          const foundInActive = activeSchoolSessions.find((s) => s.id === detailRoute.id);
+          let foundSession = foundInActive || null;
+          let resolvedGroupTitle = activeSchoolGroup.title;
+          let resolvedGroupId = activeSchoolGroup.id;
+          if (!foundSession && currentTenant.type === 'ACADEMY') {
+            for (const g of academyState.groups) {
+              const data = buildAcademyStudentViewData(academyState, g.id);
+              const match = data.sessions.find((s) => s.id === detailRoute.id);
+              if (match) {
+                foundSession = match;
+                resolvedGroupTitle = data.group.title;
+                resolvedGroupId = data.group.id;
+                break;
+              }
+            }
+          }
           return (
             <SchoolSessionDetailView
               session={foundSession}
-              groupTitle={WHITE_LABEL_SCHOOL_GROUP.title}
+              groupTitle={resolvedGroupTitle}
               onBack={navigateBackFromDetail}
               onOpenGroup={() =>
                 openDetail({
                   kind: 'school-group',
-                  id: WHITE_LABEL_SCHOOL_GROUP.id,
+                  id: resolvedGroupId,
                   origin: 'escuela',
                 })
               }
@@ -2857,7 +2912,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 onClick={() =>
                   openDetail({
                     kind: 'school-group',
-                    id: WHITE_LABEL_SCHOOL_GROUP.id,
+                    id: activeSchoolGroup.id,
                     origin: 'escuela',
                   })
                 }
@@ -2865,26 +2920,26 @@ export const WhiteLabelPlayerView: React.FC = () => {
               >
                 <div className="space-y-0.5">
                   <div className={`text-xs font-bold ${emphasisTextClass}`}>
-                    {WHITE_LABEL_SCHOOL_GROUP.badge}
+                    {activeSchoolGroup.badge}
                   </div>
                   <h2 className="text-[16px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                    {WHITE_LABEL_SCHOOL_GROUP.title}
+                    {activeSchoolGroup.title}
                   </h2>
                   <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    {WHITE_LABEL_SCHOOL_GROUP.coach} · {WHITE_LABEL_SCHOOL_GROUP.schedule}
+                    {activeSchoolGroup.coach} · {activeSchoolGroup.schedule} · {formatEuro(activeSchoolGroup.monthlyFee)}/mes
                   </p>
                 </div>
                 <div className="sm:text-right shrink-0">
                   <div className="text-[11px] text-[#64748B] dark:text-slate-400">Asistencia</div>
                   <div className={`text-[15px] font-extrabold tabular-nums mt-0.5 ${emphasisTextClass}`}>
-                    {WHITE_LABEL_SCHOOL_GROUP.attended} / {WHITE_LABEL_SCHOOL_GROUP.totalSessions} sesiones
+                    {activeSchoolGroup.attended} / {activeSchoolGroup.totalSessions} sesiones
                   </div>
                 </div>
               </button>
 
               <div className="px-4 py-3 bg-[#F5F7F8]/70 dark:bg-[#071220]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                 <p className="text-[#0B1A2D] dark:text-slate-200 leading-snug">
-                  <strong>Próxima clase:</strong> {WHITE_LABEL_SCHOOL_GROUP.nextClassWhen}. {WHITE_LABEL_SCHOOL_GROUP.nextClassTopic}
+                  <strong>Próxima clase:</strong> {activeSchoolGroup.nextClassWhen}. {activeSchoolGroup.nextClassTopic}
                 </p>
                 <button
                   type="button"
@@ -2908,7 +2963,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 Últimas sesiones
               </h2>
               <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-                {WHITE_LABEL_SCHOOL_SESSIONS.map((cls) => (
+                {activeSchoolSessions.map((cls) => (
                   <button
                     key={cls.id}
                     type="button"
@@ -2922,7 +2977,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         {cls.title}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                        {cls.duration} · {cls.coach}
+                        {cls.dateLabel} · {cls.duration} · {cls.coach}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -2935,6 +2990,65 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 ))}
               </div>
             </section>
+
+            {currentTenant.type === 'ACADEMY' && (
+              <section className="space-y-2">
+                <div className="flex items-baseline justify-between gap-2 px-0.5">
+                  <h2 className="text-[14px] font-bold text-[#0B1A2D] dark:text-white">
+                    Todos los grupos de la academia
+                  </h2>
+                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {academyState.groups.length} grupos
+                  </span>
+                </div>
+                <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                  {academyState.groups.map((grp) => {
+                    const enrolled = grp.students.length;
+                    const free = Math.max(0, grp.maxStudents - enrolled);
+                    const monitorName = buildAcademyMonitorNameById(
+                      grp.coachId,
+                      ACADEMY_ELITE_MONITORS
+                    );
+                    return (
+                      <button
+                        key={grp.id}
+                        type="button"
+                        onClick={() =>
+                          openDetail({ kind: 'school-group', id: grp.id, origin: 'escuela' })
+                        }
+                        className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                            {grp.name}
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums">
+                            {monitorName} · {grp.daysLabel} · {grp.hoursLabel} h
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="text-right tabular-nums">
+                            <div className="font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                              {grp.monthlyFee} €/mes
+                            </div>
+                            <div
+                              className={`text-[11px] font-semibold ${
+                                free > 0 ? emphasisTextClass : 'text-[#64748B] dark:text-slate-400'
+                              }`}
+                            >
+                              {free > 0
+                                ? `${free} ${free === 1 ? 'libre' : 'libres'} (${enrolled}/${grp.maxStudents})`
+                                : `Completo (${enrolled}/${grp.maxStudents})`}
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </div>
         )}
 

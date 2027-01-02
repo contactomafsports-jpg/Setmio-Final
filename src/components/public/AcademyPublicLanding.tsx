@@ -1,197 +1,37 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import academyHeroImg from '../../assets/images/academy_group_lesson_1796926783605.jpg';
 import academyIndoorImg from '../../assets/images/padel_indoor_green_1797854926670.jpg';
 import { RolePublicShell, RoleHeroMedia } from './RolePublicShell';
 import { Check, MessageCircle, Send } from 'lucide-react';
+import {
+  ACADEMY_ELITE_MONITORS,
+  ACADEMY_STATE_EVENT,
+  ACADEMY_STORAGE_KEY,
+  buildAcademyMonitorNameById,
+  buildAcademyPrograms,
+  computeAcademyMetrics,
+  loadPersistedAcademyState,
+  type AcademyGroupCategory,
+} from '../../data/academyEliteData';
 
-type GroupCategory = 'all' | 'menores' | 'adultos' | 'competicion';
+type GroupCategory = 'all' | AcademyGroupCategory;
 
-interface AcademyGroupItem {
-  id: string;
-  name: string;
-  category: Exclude<GroupCategory, 'all'>;
-  categoryLabel: string;
-  coachName: string;
-  days: string;
-  hours: string;
-  levelRange: string;
-  enrolled: number;
-  capacity: number;
-  monthlyFee: number;
+function formatMonitorCountPhrase(count: number): string {
+  const words: Record<number, string> = {
+    1: 'Un entrenador',
+    2: 'Dos entrenadores',
+    3: 'Tres entrenadores',
+    4: 'Cuatro entrenadores',
+    5: 'Cinco entrenadores',
+    6: 'Seis entrenadores',
+  };
+  return words[count] || `${count} entrenadores`;
 }
-
-interface AcademyMonitorItem {
-  id: string;
-  name: string;
-  initials: string;
-  role: string;
-  certification: string;
-  specialty: string;
-  experienceYears: number;
-}
-
-const ACADEMY_GROUPS: AcademyGroupItem[] = [
-  {
-    id: 'ag-1',
-    name: 'Cantera iniciación (8–12 años)',
-    category: 'menores',
-    categoryLabel: 'Menores',
-    coachName: 'Sabela Vázquez',
-    days: 'Lunes y miércoles',
-    hours: '17:30 – 18:30',
-    levelRange: 'Base y coordinación',
-    enrolled: 4,
-    capacity: 4,
-    monthlyFee: 55,
-  },
-  {
-    id: 'ag-2',
-    name: 'Escuela juvenil competición (13–17 años)',
-    category: 'menores',
-    categoryLabel: 'Menores',
-    coachName: 'Iago Barreiro',
-    days: 'Martes y jueves',
-    hours: '17:30 – 18:45',
-    levelRange: 'Federado menores',
-    enrolled: 5,
-    capacity: 6,
-    monthlyFee: 68,
-  },
-  {
-    id: 'ag-3',
-    name: 'Adultos iniciación mañanas',
-    category: 'adultos',
-    categoryLabel: 'Adultos',
-    coachName: 'Brais Nogueira',
-    days: 'Lunes y miércoles',
-    hours: '10:00 – 11:00',
-    levelRange: 'Nivel 1,5 – 2,5',
-    enrolled: 3,
-    capacity: 4,
-    monthlyFee: 65,
-  },
-  {
-    id: 'ag-4',
-    name: 'Adultos perfeccionamiento tardes',
-    category: 'adultos',
-    categoryLabel: 'Adultos',
-    coachName: 'Noelia Ferreiro',
-    days: 'Martes y jueves',
-    hours: '19:30 – 20:45',
-    levelRange: 'Nivel 3,0 – 3,75',
-    enrolled: 4,
-    capacity: 4,
-    monthlyFee: 70,
-  },
-  {
-    id: 'ag-5',
-    name: 'Grupo táctico parejas',
-    category: 'adultos',
-    categoryLabel: 'Adultos',
-    coachName: 'Brais Nogueira',
-    days: 'Viernes',
-    hours: '18:00 – 19:30',
-    levelRange: 'Nivel 3,25 – 4,0',
-    enrolled: 2,
-    capacity: 4,
-    monthlyFee: 60,
-  },
-  {
-    id: 'ag-6',
-    name: 'Tecnificación alto rendimiento',
-    category: 'competicion',
-    categoryLabel: 'Competición',
-    coachName: 'Iago Barreiro',
-    days: 'Lunes, miércoles y viernes',
-    hours: '19:00 – 20:30',
-    levelRange: 'Nivel 4,25+',
-    enrolled: 3,
-    capacity: 4,
-    monthlyFee: 95,
-  },
-];
-
-const ACADEMY_MONITORS: AcademyMonitorItem[] = [
-  {
-    id: 'mon-1',
-    name: 'Iago Barreiro',
-    initials: 'IB',
-    role: 'Director técnico y competición',
-    certification: 'Entrenador Nacional Nivel 2 FEP',
-    specialty: 'Biomecánica de bandeja, víbora y planificación federada.',
-    experienceYears: 11,
-  },
-  {
-    id: 'mon-2',
-    name: 'Sabela Vázquez',
-    initials: 'SV',
-    role: 'Coordinadora de menores',
-    certification: 'Monitora Nacional FEP · CAFYD',
-    specialty: 'Formación base, psicomotricidad y etapas juveniles.',
-    experienceYears: 8,
-  },
-  {
-    id: 'mon-3',
-    name: 'Noelia Ferreiro',
-    initials: 'NF',
-    role: 'Entrenadora de adultos',
-    certification: 'Monitora Autonómica FGP',
-    specialty: 'Defensa de pared, transiciones y juego en pareja.',
-    experienceYears: 6,
-  },
-  {
-    id: 'mon-4',
-    name: 'Brais Nogueira',
-    initials: 'BN',
-    role: 'Preparador físico y técnica',
-    certification: 'Grado CAFYD · Técnico Nivel 1 FEP',
-    specialty: 'Prevención articular, desplazamientos y grupos de iniciación.',
-    experienceYears: 5,
-  },
-];
-
-const ACADEMY_PROGRAMS = [
-  {
-    index: '01.',
-    title: 'Escuela de menores',
-    meta: '4 a 17 años · 2 sesiones / semana · desde 55 €/mes',
-    description:
-      'Progresión técnica adaptada por edades con material específico, hábitos posturales correctos y seguimiento trimestral para familias.',
-    highlights: [
-      'Ratio máxima de 4 a 6 alumnos según etapa',
-      'Evaluación técnica cada trimestre',
-      'Coordinación y trabajo en equipo en cada bloque',
-    ],
-  },
-  {
-    index: '02.',
-    title: 'Adultos por niveles',
-    meta: 'Desde 18 años · mañanas o tardes · desde 60 €/mes',
-    description:
-      'Grupos homogéneos configurados tras una prueba de nivel gratuita para consolidar golpes base, salidas de pared y lectura táctica.',
-    highlights: [
-      'Ubicación por nivel real de juego',
-      'Corrección continua en situaciones reales',
-      'Flexibilidad para recuperar clases avisando con 24 h',
-    ],
-  },
-  {
-    index: '03.',
-    title: 'Tecnificación competición',
-    meta: 'Jugadores federados · 3 sesiones / semana · 95 €/mes',
-    description:
-      'Entrenamiento intensivo orientado a calendario autonómico y nacional, con grabación táctica y preparación física integrada.',
-    highlights: [
-      'Análisis en vídeo de golpes y posicionamiento',
-      'Bloques físicos de agilidad y prevención',
-      'Planificación individual de objetivos de temporada',
-    ],
-  },
-];
 
 export const AcademyPublicLanding: React.FC = () => {
   const { currentTenant, triggerDemoToast } = useApp();
+  const [academyState, setAcademyState] = useState(() => loadPersistedAcademyState());
   const [groupFilter, setGroupFilter] = useState<GroupCategory>('all');
   const [selectedGroupLabel, setSelectedGroupLabel] = useState<string>('Prueba de nivel gratuita');
   const [studentName, setStudentName] = useState('');
@@ -202,22 +42,51 @@ export const AcademyPublicLanding: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [secondaryImgFailed, setSecondaryImgFailed] = useState(false);
 
-  const metrics = useMemo(() => {
-    const totalEnrolled = ACADEMY_GROUPS.reduce((sum, g) => sum + g.enrolled, 0);
-    const totalCapacity = ACADEMY_GROUPS.reduce((sum, g) => sum + g.capacity, 0);
-    const openSpots = Math.max(0, totalCapacity - totalEnrolled);
-    return {
-      totalEnrolled,
-      groupsCount: ACADEMY_GROUPS.length,
-      openSpots,
-      monitorsCount: ACADEMY_MONITORS.length,
+  useEffect(() => {
+    const sync = () => setAcademyState(loadPersistedAcademyState());
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === ACADEMY_STORAGE_KEY) sync();
+    };
+    window.addEventListener(ACADEMY_STATE_EVENT, sync);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener(ACADEMY_STATE_EVENT, sync);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
+  const academyGroups = useMemo(
+    () =>
+      academyState.groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        category: g.category,
+        categoryLabel: g.categoryLabel,
+        coachName: buildAcademyMonitorNameById(g.coachId, ACADEMY_ELITE_MONITORS),
+        days: g.daysLabel,
+        hours: g.hoursLabel,
+        levelRange: g.levelRange,
+        enrolled: g.students.length,
+        capacity: g.maxStudents,
+        monthlyFee: g.monthlyFee,
+      })),
+    [academyState.groups]
+  );
+
+  const academyPrograms = useMemo(
+    () => buildAcademyPrograms(academyState.groups),
+    [academyState.groups]
+  );
+
+  const metrics = useMemo(
+    () => computeAcademyMetrics(academyState.groups, ACADEMY_ELITE_MONITORS),
+    [academyState.groups]
+  );
+
   const filteredGroups = useMemo(() => {
-    if (groupFilter === 'all') return ACADEMY_GROUPS;
-    return ACADEMY_GROUPS.filter((g) => g.category === groupFilter);
-  }, [groupFilter]);
+    if (groupFilter === 'all') return academyGroups;
+    return academyGroups.filter((g) => g.category === groupFilter);
+  }, [academyGroups, groupFilter]);
 
   const scrollToAdmission = (label?: string) => {
     if (label) {
@@ -377,7 +246,7 @@ export const AcademyPublicLanding: React.FC = () => {
           </div>
 
           <div className="lg:col-span-7 divide-y divide-slate-200 dark:divide-[#1A314D] border-t border-b border-slate-200 dark:border-[#1A314D]">
-            {ACADEMY_PROGRAMS.map((program) => (
+            {academyPrograms.map((program) => (
               <div key={program.index} className="py-7 space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-xl font-bold text-[#0B1A2D] dark:text-white">
@@ -520,12 +389,12 @@ export const AcademyPublicLanding: React.FC = () => {
             Monitores titulados de la academia
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Cuatro entrenadores con formación reglada y experiencia directa en formación base y competición autonómica.
+            {formatMonitorCountPhrase(ACADEMY_ELITE_MONITORS.length)} con formación reglada y experiencia directa en formación base y competición autonómica.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {ACADEMY_MONITORS.map((monitor) => (
+          {ACADEMY_ELITE_MONITORS.map((monitor) => (
             <article
               key={monitor.id}
               className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-6 space-y-4 flex flex-col justify-between"
@@ -543,11 +412,11 @@ export const AcademyPublicLanding: React.FC = () => {
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">{monitor.name}</h3>
                   <p className="text-xs font-medium text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] mt-0.5">
-                    {monitor.role}
+                    {monitor.roleTitle}
                   </p>
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {monitor.specialty}
+                  {monitor.summary}
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-500 dark:text-slate-400">
@@ -625,7 +494,7 @@ export const AcademyPublicLanding: React.FC = () => {
                       className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)]"
                     >
                       <option value="Prueba de nivel gratuita">Prueba de nivel gratuita</option>
-                      {ACADEMY_GROUPS.map((g) => (
+                      {academyGroups.map((g) => (
                         <option key={g.id} value={g.name}>
                           {g.name} ({g.days})
                         </option>

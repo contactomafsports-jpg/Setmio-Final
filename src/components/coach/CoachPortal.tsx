@@ -7,7 +7,7 @@ export const CoachPortal: React.FC = () => {
   const { currentTenant } = useApp();
 
   if (currentTenant.type === 'PADEL_CLUB' || currentTenant.type === 'ACADEMY') {
-    return <ClubCoachPortal />;
+    return <ClubCoachPortal key={currentTenant.id} />;
   }
 
   return <IndependentCoachPortal />;
