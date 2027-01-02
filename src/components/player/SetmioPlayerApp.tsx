@@ -14,6 +14,7 @@ import { useApp } from '../../context/AppContext';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
+import { getTodayIso } from '../../lib/format';
 import { PlayerNotificationPreferences } from './PlayerNotificationPreferences';
 import {
   AnalysisFilterState,
@@ -515,7 +516,7 @@ export const SetmioPlayerApp: React.FC = () => {
     const newMatch: PlayerMatchItem = {
       ...match,
       id: `m-${Date.now()}`,
-      dateIso: '2026-12-22',
+      dateIso: getTodayIso(),
       notes: 'Revancha registrada desde el historial.',
     };
     updateState((prev) => ({ ...prev, matches: [newMatch, ...prev.matches] }));
@@ -666,7 +667,7 @@ export const SetmioPlayerApp: React.FC = () => {
     (amountEur: number) => {
       const created = {
         id: `wt-${Date.now()}`,
-        dateIso: '2026-12-22',
+        dateIso: getTodayIso(),
         title: 'Recarga de saldo con tarjeta',
         category: 'recarga' as const,
         amount: Math.round(amountEur * 100) / 100,

@@ -38,6 +38,7 @@ import {
   classModeLabel,
   classSortValue,
   classStatusLabel,
+  resolveCoachClassStatus,
   formatCoachDateFull,
   formatCoachDateShort,
   formatLevelEs,
@@ -214,10 +215,11 @@ export const IndepClassDetailView: React.FC<{
   const linkedPass = cls.passId ? passes.find((p) => p.id === cls.passId) : undefined;
   const primaryPhone = enrolledStudents[0]?.phone;
 
+  const effectiveStatus = resolveCoachClassStatus(cls);
   const statusTone =
-    cls.status === 'completed'
+    effectiveStatus === 'completed'
       ? 'text-[#3F6212] dark:text-[#B7F229]'
-      : cls.status === 'canceled'
+      : effectiveStatus === 'canceled'
       ? 'text-rose-600 dark:text-rose-400'
       : 'text-[#6D28D9] dark:text-[#C4B5FD]';
 
@@ -243,7 +245,7 @@ export const IndepClassDetailView: React.FC<{
           {cls.title}
         </h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-[#64748B] dark:text-slate-300">
-          <span className={`font-bold ${statusTone}`}>{classStatusLabel(cls.status)}</span>
+          <span className={`font-bold ${statusTone}`}>{classStatusLabel(effectiveStatus)}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{cls.durationMinutes} min</span>
           <span aria-hidden="true">·</span>
@@ -1047,7 +1049,9 @@ export const IndepStudentDetailView: React.FC<{
   );
 
   const activePass = studentPasses.find((p) => p.usedSessions < p.totalSessions) || null;
-  const completedClassesCount = studentClasses.filter((c) => c.status === 'completed').length;
+  const completedClassesCount = studentClasses.filter(
+    (c) => resolveCoachClassStatus(c) === 'completed'
+  ).length;
   const pendingAmount = useMemo(() => {
     const passPending = studentPasses
       .filter((p) => p.paymentStatus === 'pending')
@@ -1335,14 +1339,14 @@ export const IndepStudentDetailView: React.FC<{
                 <div className="flex items-center gap-2 shrink-0">
                   <span
                     className={`text-[11.5px] font-bold ${
-                      cls.status === 'completed'
+                      resolveCoachClassStatus(cls) === 'completed'
                         ? 'text-[#3F6212] dark:text-[#B7F229]'
                         : cls.status === 'canceled'
                         ? 'text-rose-600 dark:text-rose-400'
                         : 'text-[#64748B] dark:text-slate-300'
                     }`}
                   >
-                    {classStatusLabel(cls.status)}
+                    {classStatusLabel(resolveCoachClassStatus(cls))}
                   </span>
                   <ChevronRight className="w-4 h-4 text-[#64748B]" />
                 </div>

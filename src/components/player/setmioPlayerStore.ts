@@ -1,4 +1,13 @@
 import carlosAvatar from '../../assets/images/carlos_mendez_avatar_1797932677208.jpg';
+import {
+  formatDateRangeEsShort,
+  formatDateShortWithYearEs,
+  getRelativeIsoDate,
+  getRelativeMonthMeta,
+  getTemporalPhase,
+  getTodayIso,
+  parseLocalDateTimeMs,
+} from '../../lib/format';
 
 export type SetmioPlayerPrimaryTab =
   | 'inicio'
@@ -162,6 +171,9 @@ export interface PlayerTournamentItem {
   clubName: string;
   city: string;
   dateLabel: string;
+  startDateIso?: string;
+  endDateIso?: string;
+  registrationDeadlineIso?: string;
   category: string;
   format: string;
   status: 'Inscrito' | 'Inscripción abierta' | 'Finalizado';
@@ -169,6 +181,33 @@ export interface PlayerTournamentItem {
   entryFee: number;
   imageUrl: string;
   notes: string;
+}
+
+export function resolvePlayerTrainingStatus(
+  training: Pick<PlayerTrainingItem, 'dateIso' | 'timeHm' | 'durationMinutes' | 'status'>,
+  nowMs: number = Date.now()
+): PlayerTrainingItem['status'] {
+  if (training.status === 'missed') return 'missed';
+  const phase = getTemporalPhase(
+    training.dateIso,
+    training.timeHm,
+    training.durationMinutes || 60,
+    nowMs
+  );
+  if (phase === 'completed') return 'completed';
+  return 'scheduled';
+}
+
+export function resolvePlayerTournamentStatus(
+  tournament: Pick<PlayerTournamentItem, 'startDateIso' | 'endDateIso' | 'status'>,
+  nowMs: number = Date.now()
+): PlayerTournamentItem['status'] {
+  if (tournament.endDateIso || tournament.startDateIso) {
+    const endIso = tournament.endDateIso || tournament.startDateIso!;
+    const endMs = parseLocalDateTimeMs(endIso, '23:59');
+    if (endMs < nowMs) return 'Finalizado';
+  }
+  return tournament.status;
 }
 
 export interface PlayerReservationItem {
@@ -218,6 +257,7 @@ export interface SetmioPlayerState {
   weeklyGoalSessions: number;
   notificationsEnabled: boolean;
   reminderHoursBefore: number;
+  seedDate?: string;
 }
 
 export interface LevelEvolutionPoint {
@@ -309,7 +349,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
   matches: [
     {
       id: 'm-12',
-      dateIso: '2026-12-20',
+      dateIso: getRelativeIsoDate(-2),
       timeHm: '19:30',
       clubName: 'Club Norte Indoor',
       courtLabel: 'Pista Central 1',
@@ -330,7 +370,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-11',
-      dateIso: '2026-12-17',
+      dateIso: getRelativeIsoDate(-5),
       timeHm: '20:00',
       clubName: 'Atlantic Pádel Club',
       courtLabel: 'Pista 3',
@@ -351,7 +391,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-10',
-      dateIso: '2026-12-14',
+      dateIso: getRelativeIsoDate(-8),
       timeHm: '18:00',
       clubName: 'Ría Sport Center',
       courtLabel: 'Pista Panorámica 2',
@@ -372,7 +412,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-09',
-      dateIso: '2026-12-11',
+      dateIso: getRelativeIsoDate(-11),
       timeHm: '19:00',
       clubName: 'Club Norte Indoor',
       courtLabel: 'Pista 4',
@@ -393,7 +433,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-08',
-      dateIso: '2026-12-06',
+      dateIso: getRelativeIsoDate(-16),
       timeHm: '11:30',
       clubName: 'Complejo O Burgo',
       courtLabel: 'Pista 2',
@@ -414,7 +454,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-07',
-      dateIso: '2026-12-02',
+      dateIso: getRelativeIsoDate(-20),
       timeHm: '21:00',
       clubName: 'Atlantic Pádel Club',
       courtLabel: 'Pista 1',
@@ -435,7 +475,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-06',
-      dateIso: '2026-11-26',
+      dateIso: getRelativeIsoDate(-28),
       timeHm: '19:30',
       clubName: 'Club Norte Indoor',
       courtLabel: 'Pista 2',
@@ -455,7 +495,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'm-05',
-      dateIso: '2026-11-19',
+      dateIso: getRelativeIsoDate(-36),
       timeHm: '18:30',
       clubName: 'Ría Sport Center',
       courtLabel: 'Pista 5',
@@ -477,7 +517,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
   trainings: [
     {
       id: 't-08',
-      dateIso: '2026-12-23',
+      dateIso: getRelativeIsoDate(1),
       timeHm: '18:30',
       title: 'Bandeja profunda y transición a red',
       focus: 'Táctica',
@@ -502,7 +542,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 't-07',
-      dateIso: '2026-12-26',
+      dateIso: getRelativeIsoDate(4),
       timeHm: '11:00',
       title: 'Potencia de piernas y desplazamientos laterales',
       focus: 'Físico',
@@ -527,7 +567,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 't-06',
-      dateIso: '2026-12-19',
+      dateIso: getRelativeIsoDate(-3),
       timeHm: '18:30',
       title: 'Víbora al cuerpo y cierre de volea',
       focus: 'Técnica',
@@ -551,7 +591,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 't-05',
-      dateIso: '2026-12-15',
+      dateIso: getRelativeIsoDate(-6),
       timeHm: '19:00',
       title: 'Salida de pared de revés y globo tenso',
       focus: 'Técnica',
@@ -573,7 +613,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 't-04',
-      dateIso: '2026-12-10',
+      dateIso: getRelativeIsoDate(-12),
       timeHm: '20:00',
       title: 'Remate x3 desde zona media',
       focus: 'Remate',
@@ -595,7 +635,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 't-03',
-      dateIso: '2026-12-04',
+      dateIso: getRelativeIsoDate(-18),
       timeHm: '18:30',
       title: 'Juego aéreo en pareja y coberturas',
       focus: 'Táctica',
@@ -665,7 +705,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       imageUrl: '/media/cap-team-huddle.jpg',
       actionItems: [
         'Reservar un entrenamiento conjunto semanal de transiciones.',
-        'Inscribir la pareja en el Open Invierno de enero.',
+        'Inscribir la pareja en el próximo Open del club.',
       ],
     },
   ],
@@ -718,10 +758,13 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
   tournaments: [
     {
       id: 'tor-01',
-      title: 'Open Invierno Ciudad de A Coruña',
+      title: 'Open de Temporada Ciudad de A Coruña',
       clubName: 'Club Norte Indoor',
       city: 'A Coruña',
-      dateLabel: '16–18 ene 2027',
+      startDateIso: getRelativeIsoDate(14),
+      endDateIso: getRelativeIsoDate(16),
+      registrationDeadlineIso: getRelativeIsoDate(11),
+      dateLabel: formatDateRangeEsShort(getRelativeIsoDate(14), getRelativeIsoDate(16)),
       category: '2ª Categoría Masculina',
       format: 'Cuadro + Consolación',
       status: 'Inscrito',
@@ -735,7 +778,10 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       title: 'Americano Mixto Nocturno',
       clubName: 'Atlantic Pádel Club',
       city: 'A Coruña',
-      dateLabel: '29 dic 2026',
+      startDateIso: getRelativeIsoDate(7),
+      endDateIso: getRelativeIsoDate(7),
+      registrationDeadlineIso: getRelativeIsoDate(6),
+      dateLabel: formatDateShortWithYearEs(getRelativeIsoDate(7)),
       category: 'Nivel 3.5 – 4.2',
       format: 'Liguilla de 6 rondas',
       status: 'Inscripción abierta',
@@ -746,10 +792,12 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'tor-03',
-      title: 'Copa Ría de Otoño',
+      title: 'Copa Ría de Clubes',
       clubName: 'Ría Sport Center',
       city: 'Oleiros',
-      dateLabel: '14 nov 2026',
+      startDateIso: getRelativeIsoDate(-28),
+      endDateIso: getRelativeIsoDate(-26),
+      dateLabel: formatDateShortWithYearEs(getRelativeIsoDate(-26)),
       category: '2ª Categoría Masculina',
       format: 'Semifinalistas',
       status: 'Finalizado',
@@ -765,7 +813,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       clubName: 'Club Norte Indoor',
       city: 'A Coruña',
       courtLabel: 'Pista Central 1',
-      dateIso: '2026-12-27',
+      dateIso: getRelativeIsoDate(5),
       timeHm: '19:00',
       durationMinutes: 90,
       priceTotal: 36,
@@ -776,7 +824,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
   walletTransactions: [
     {
       id: 'wt-06',
-      dateIso: '2026-12-21',
+      dateIso: getRelativeIsoDate(-1),
       title: 'Devolución por cambio de pista',
       clubName: 'Club Norte Indoor',
       category: 'devolucion',
@@ -784,7 +832,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'wt-05',
-      dateIso: '2026-12-20',
+      dateIso: getRelativeIsoDate(-2),
       title: 'Parte de pista (4 jugadores)',
       clubName: 'Club Norte Indoor',
       category: 'reserva',
@@ -792,15 +840,15 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'wt-04',
-      dateIso: '2026-12-17',
-      title: 'Inscripción Open Invierno',
+      dateIso: getRelativeIsoDate(-5),
+      title: 'Inscripción Open de Temporada',
       clubName: 'Club Norte Indoor',
       category: 'torneo',
       amount: -24.0,
     },
     {
       id: 'wt-03',
-      dateIso: '2026-12-14',
+      dateIso: getRelativeIsoDate(-8),
       title: 'Parte de pista panorámica',
       clubName: 'Ría Sport Center',
       category: 'reserva',
@@ -808,7 +856,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'wt-02',
-      dateIso: '2026-12-10',
+      dateIso: getRelativeIsoDate(-12),
       title: 'Parte de pista indoor',
       clubName: 'Atlantic Pádel Club',
       category: 'reserva',
@@ -816,7 +864,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
     },
     {
       id: 'wt-01',
-      dateIso: '2026-12-01',
+      dateIso: getRelativeIsoDate(-21),
       title: 'Recarga de saldo con tarjeta',
       category: 'recarga',
       amount: 80.0,
@@ -825,6 +873,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
   weeklyGoalSessions: 3,
   notificationsEnabled: true,
   reminderHoursBefore: 2,
+  seedDate: getTodayIso(),
 };
 
 export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
@@ -834,7 +883,7 @@ export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
     city: 'A Coruña',
     courtLabel: 'Pista 2 · Cristal',
     surface: 'Indoor',
-    dateIso: '2026-12-23',
+    dateIso: getRelativeIsoDate(1),
     timeHm: '20:30',
     durationMinutes: 90,
     priceTotal: 36,
@@ -845,7 +894,7 @@ export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
     city: 'A Coruña',
     courtLabel: 'Pista 4 · Panorámica',
     surface: 'Indoor',
-    dateIso: '2026-12-24',
+    dateIso: getRelativeIsoDate(2),
     timeHm: '11:00',
     durationMinutes: 90,
     priceTotal: 32,
@@ -856,7 +905,7 @@ export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
     city: 'Oleiros',
     courtLabel: 'Pista 1 · Exterior',
     surface: 'Outdoor',
-    dateIso: '2026-12-24',
+    dateIso: getRelativeIsoDate(2),
     timeHm: '17:30',
     durationMinutes: 90,
     priceTotal: 24,
@@ -867,14 +916,14 @@ export const AVAILABLE_MULTI_CLUB_SLOTS: PlayerAvailableSlot[] = [
     city: 'Culleredo',
     courtLabel: 'Pista 3 · Cristal',
     surface: 'Indoor',
-    dateIso: '2026-12-26',
+    dateIso: getRelativeIsoDate(4),
     timeHm: '18:00',
     durationMinutes: 60,
     priceTotal: 22,
   },
 ];
 
-const STORAGE_KEY = 'setmio_player_demo_state_v1';
+const STORAGE_KEY = 'setmio_player_demo_state_v2';
 
 export function getTrainingDrillDurationTotal(training: PlayerTrainingItem): number {
   return training.drills.reduce(
@@ -1039,12 +1088,19 @@ export function loadSetmioPlayerState(): SetmioPlayerState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_PLAYER_STATE;
     const parsed = JSON.parse(raw) as Partial<SetmioPlayerState>;
-    if (!parsed || !Array.isArray(parsed.matches) || !Array.isArray(parsed.trainings)) {
+    const todayIso = getTodayIso();
+    if (
+      !parsed ||
+      !Array.isArray(parsed.matches) ||
+      !Array.isArray(parsed.trainings) ||
+      parsed.seedDate !== todayIso
+    ) {
       return INITIAL_PLAYER_STATE;
     }
     return {
       ...INITIAL_PLAYER_STATE,
       ...parsed,
+      seedDate: todayIso,
       profile: {
         ...INITIAL_PLAYER_PROFILE,
         ...(parsed.profile || {}),
@@ -1057,10 +1113,15 @@ export function loadSetmioPlayerState(): SetmioPlayerState {
         ...(parsed.privacy || {}),
       },
       matches: parsed.matches,
-      trainings: parsed.trainings.map(hydrateTrainingItem),
+      trainings: parsed.trainings.map((t) => {
+        const hydrated = hydrateTrainingItem(t);
+        return { ...hydrated, status: resolvePlayerTrainingStatus(hydrated) };
+      }),
       insights: Array.isArray(parsed.insights) ? parsed.insights : INITIAL_PLAYER_STATE.insights,
       partners: Array.isArray(parsed.partners) ? parsed.partners : INITIAL_PLAYER_STATE.partners,
-      tournaments: Array.isArray(parsed.tournaments) ? parsed.tournaments : INITIAL_PLAYER_STATE.tournaments,
+      tournaments: (Array.isArray(parsed.tournaments) ? parsed.tournaments : INITIAL_PLAYER_STATE.tournaments).map(
+        (tr) => ({ ...tr, status: resolvePlayerTournamentStatus(tr) })
+      ),
       reservations: Array.isArray(parsed.reservations) ? parsed.reservations : INITIAL_PLAYER_STATE.reservations,
       walletTransactions: Array.isArray(parsed.walletTransactions)
         ? parsed.walletTransactions
@@ -1177,8 +1238,8 @@ export const ANALYSIS_PERIOD_OPTIONS: Array<{ id: AnalysisPeriodId; label: strin
   { id: 'all', label: 'Todo el historial' },
   { id: '30d', label: 'Últimos 30 días' },
   { id: '14d', label: 'Últimos 14 días' },
-  { id: 'this_month', label: 'Diciembre 2026' },
-  { id: 'prev_month', label: 'Noviembre 2026' },
+  { id: 'this_month', label: getRelativeMonthMeta(0).labelEs },
+  { id: 'prev_month', label: getRelativeMonthMeta(-1).labelEs },
 ];
 
 const ANALYSIS_FILTERS_KEY = 'setmio_player_analysis_filters_v1';
@@ -1285,15 +1346,17 @@ export function filterMatchesForAnalysis(
   const sorted = [...matches].sort((a, b) =>
     `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`)
   );
-  const anchorIso = sorted[0]?.dateIso || '2026-12-20';
+  const anchorIso = sorted[0]?.dateIso || getTodayIso();
   const min30d = addDaysIso(anchorIso, -29);
   const min14d = addDaysIso(anchorIso, -13);
+  const thisMonthPrefix = getRelativeMonthMeta(0).isoPrefix;
+  const prevMonthPrefix = getRelativeMonthMeta(-1).isoPrefix;
 
   return sorted.filter((m) => {
     if (filters.period === '30d' && m.dateIso < min30d) return false;
     if (filters.period === '14d' && m.dateIso < min14d) return false;
-    if (filters.period === 'this_month' && !m.dateIso.startsWith('2026-12')) return false;
-    if (filters.period === 'prev_month' && !m.dateIso.startsWith('2026-11')) return false;
+    if (filters.period === 'this_month' && !m.dateIso.startsWith(thisMonthPrefix)) return false;
+    if (filters.period === 'prev_month' && !m.dateIso.startsWith(prevMonthPrefix)) return false;
     if (filters.result !== 'all' && m.result !== filters.result) return false;
     if (filters.surface !== 'all' && m.surface !== filters.surface) return false;
     if (filters.format !== 'all' && m.format !== filters.format) return false;
@@ -1416,7 +1479,7 @@ export function deriveAnalysisData(
   const levelEvolutionPoints: LevelEvolutionPoint[] = [
     {
       id: 'slice-base',
-      dateIso: visibleChrono[0]?.dateIso || '2026-11-01',
+      dateIso: visibleChrono[0]?.dateIso || getRelativeIsoDate(-45),
       dateLabel: startLabel,
       level: running,
       delta: 0,
@@ -1679,14 +1742,20 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
   const gpTotal = sortedMatches.reduce((a, m) => a + m.goldenPointsTotal, 0);
   const goldenPointPct = gpTotal > 0 ? Math.round((gpWon / gpTotal) * 100) : 0;
 
-  // Completed in recent 7-day window (relative to latest match/training anchor so demo stays realistic)
+  const nowMs = Date.now();
+  // Upcoming trainings strictly in the future / still in progress
   const upcomingTraining =
     [...state.trainings]
-      .filter((t) => t.status === 'scheduled')
+      .filter((t) => {
+        if (resolvePlayerTrainingStatus(t, nowMs) !== 'scheduled') return false;
+        const endMs = parseLocalDateTimeMs(t.dateIso, t.timeHm) + (t.durationMinutes || 60) * 60_000;
+        return endMs > nowMs;
+      })
       .sort((a, b) => `${a.dateIso}T${a.timeHm}`.localeCompare(`${b.dateIso}T${b.timeHm}`))[0] ||
     null;
+  const sevenDaysAgoIso = getRelativeIsoDate(-6);
   const completedThisWeek = state.trainings.filter(
-    (t) => t.status === 'completed' && t.dateIso >= '2026-12-15'
+    (t) => resolvePlayerTrainingStatus(t, nowMs) === 'completed' && t.dateIso >= sevenDaysAgoIso
   ).length;
 
   // Partner stats strictly derived from matches
@@ -1719,7 +1788,7 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
   const levelEvolutionPoints: LevelEvolutionPoint[] = [
     {
       id: 'base',
-      dateIso: chronological[0]?.dateIso || '2026-11-01',
+      dateIso: chronological[0]?.dateIso || getRelativeIsoDate(-45),
       dateLabel: 'Inicio',
       level: running,
       delta: 0,
@@ -1727,6 +1796,14 @@ export function derivePlayerStats(state: SetmioPlayerState): DerivedPlayerStats 
     },
   ];
   const monthLabels: Record<string, string> = {
+    '01': 'Ene',
+    '02': 'Feb',
+    '03': 'Mar',
+    '04': 'Abr',
+    '05': 'May',
+    '06': 'Jun',
+    '07': 'Jul',
+    '08': 'Ago',
     '09': 'Sep',
     '10': 'Oct',
     '11': 'Nov',

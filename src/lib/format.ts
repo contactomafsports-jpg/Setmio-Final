@@ -155,3 +155,135 @@ export function formatDateEsLong(isoOrDateTime: string): string {
     month: 'short',
   });
 }
+
+export interface RelativeMonthMeta {
+  year: number;
+  monthIndex: number; // 0-11
+  monthNumber: string; // '01'-'12'
+  isoPrefix: string; // 'YYYY-MM'
+  monthNameEs: string; // 'enero'
+  monthShortEs: string; // 'ene'
+  labelEs: string; // 'Enero 2027'
+  firstDayIso: string; // 'YYYY-MM-01'
+  lastDayIso: string; // 'YYYY-MM-31'
+  daysInMonth: number;
+}
+
+export function getRelativeMonthMeta(offsetMonths = 0): RelativeMonthMeta {
+  const base = new Date();
+  const d = new Date(base.getFullYear(), base.getMonth() + offsetMonths, 1, 12, 0, 0);
+  const year = d.getFullYear();
+  const monthIndex = d.getMonth();
+  const monthNumber = String(monthIndex + 1).padStart(2, '0');
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const rawMonthName = d.toLocaleDateString('es-ES', { month: 'long' }).replace(/\.$/, '');
+  const monthShortEs = d.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '');
+  const capitalized = rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1);
+  return {
+    year,
+    monthIndex,
+    monthNumber,
+    isoPrefix: `${year}-${monthNumber}`,
+    monthNameEs: rawMonthName,
+    monthShortEs,
+    labelEs: `${capitalized} ${year}`,
+    firstDayIso: `${year}-${monthNumber}-01`,
+    lastDayIso: `${year}-${monthNumber}-${String(daysInMonth).padStart(2, '0')}`,
+    daysInMonth,
+  };
+}
+
+export function getRelativeTimeSlotFromNow(
+  minutesAgo: number
+): { dateIso: string; dateLabel: string; timeHm: string } {
+  const d = new Date(Date.now() - Math.max(0, minutesAgo) * 60_000);
+  const todayIso = getRelativeIsoDate(0);
+  const yesterdayIso = getRelativeIsoDate(-1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const dateIso = `${y}-${m}-${day}`;
+  const timeHm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const dateLabel =
+    dateIso === todayIso ? 'Hoy' : dateIso === yesterdayIso ? 'Ayer' : formatDateEsShort(dateIso);
+  return { dateIso, dateLabel, timeHm };
+}
+
+export function parseLocalDateTimeMs(dateIso: string, timeHm = '00:00'): number {
+  const [y, m, d] = (dateIso || '').slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return NaN;
+  const cleanHm = (timeHm || '00:00').trim().slice(0, 5);
+  const [hh, mm] = cleanHm.split(':').map(Number);
+  return new Date(
+    y,
+    m - 1,
+    d,
+    Number.isFinite(hh) ? hh : 0,
+    Number.isFinite(mm) ? mm : 0,
+    0,
+    0
+  ).getTime();
+}
+
+export type TemporalPhase = 'upcoming' | 'in_progress' | 'completed';
+
+export function getTemporalPhase(
+  dateIso: string,
+  startHm: string,
+  durationMinutes = 60,
+  nowMs: number = Date.now()
+): TemporalPhase {
+  const startMs = parseLocalDateTimeMs(dateIso, startHm);
+  if (!Number.isFinite(startMs)) return 'upcoming';
+  const endMs = startMs + Math.max(1, durationMinutes) * 60_000;
+  if (nowMs < startMs) return 'upcoming';
+  if (nowMs < endMs) return 'in_progress';
+  return 'completed';
+}
+
+export function formatDateShortWithYearEs(isoDate: string): string {
+  const clean = (isoDate || '').slice(0, 10);
+  const [y, m, d] = clean.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
+  const dt = new Date(y, m - 1, d, 12, 0, 0);
+  const monthShort = dt.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '');
+  return `${d} ${monthShort} ${y}`;
+}
+
+export function formatDateRangeEsShort(startIso: string, endIso: string): string {
+  const [sy, sm, sd] = (startIso || '').slice(0, 10).split('-').map(Number);
+  const [ey, em, ed] = (endIso || '').slice(0, 10).split('-').map(Number);
+  if (!sy || !sm || !sd) return startIso;
+  if (!ey || !em || !ed || (sy === ey && sm === em && sd === ed)) {
+    return formatDateShortWithYearEs(startIso);
+  }
+  const startDt = new Date(sy, sm - 1, sd, 12, 0, 0);
+  const endDt = new Date(ey, em - 1, ed, 12, 0, 0);
+  const sMonth = startDt.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '');
+  const eMonth = endDt.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '');
+  if (sy === ey && sm === em) {
+    return `${sd}–${ed} ${eMonth} ${ey}`;
+  }
+  if (sy === ey) {
+    return `${sd} ${sMonth} – ${ed} ${eMonth} ${ey}`;
+  }
+  return `${sd} ${sMonth} ${sy} – ${ed} ${eMonth} ${ey}`;
+}
+
+export function formatUpcomingWeekdayTimeEs(
+  targetWeekday: number,
+  timeHm: string
+): string {
+  const now = new Date();
+  const [hh, mm] = (timeHm || '10:00').split(':').map(Number);
+  const deltaRaw = (targetWeekday - now.getDay() + 7) % 7;
+  const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + deltaRaw, hh || 10, mm || 0, 0, 0);
+  if (candidate.getTime() <= now.getTime()) {
+    candidate.setDate(candidate.getDate() + 7);
+  }
+  const wdRaw = candidate.toLocaleDateString('es-ES', { weekday: 'short' }).replace(/\.$/, '');
+  const wd = wdRaw.charAt(0).toUpperCase() + wdRaw.slice(1);
+  const mRaw = candidate.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '');
+  return `${wd} ${candidate.getDate()} ${mRaw} · ${timeHm} h`;
+}
+

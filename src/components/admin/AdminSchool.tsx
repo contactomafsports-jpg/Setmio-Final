@@ -67,7 +67,12 @@ import {
   useHeaderCollapseObserver,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatTime24h } from '../../lib/format';
+import {
+  formatDateDdMmYyyy,
+  formatTime24h,
+  getRelativeIsoDate,
+  getRelativeMonthMeta,
+} from '../../lib/format';
 import { getAdminMemberRoleLabel, isFemalePlayerName } from '../../lib/demoMetrics';
 import {
   adminT,
@@ -690,7 +695,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     groupNotes: [
       {
         id: 'gn-1',
-        date: '09/10/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-16)),
         author: 'Mateo Varela',
         text: 'El grupo consolida la posición de espera en la red. Próxima semana pasamos a bandeja de control y lectura de globo.',
         sessionLabel: 'Sesión #2',
@@ -699,7 +704,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     clubNotices: [
       {
         id: 'not-1',
-        date: '10/10/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-15)),
         title: 'Sesión grabada con vídeo-análisis',
         message: 'Este jueves contaremos con cámara HD en pista para analizar la salida de pared de cada alumno.',
         channel: 'whatsapp'
@@ -734,7 +739,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     groupNotes: [
       {
         id: 'gn-2',
-        date: '08/10/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-18)),
         author: 'Laura Senra',
         text: 'Buena coordinación en salida de doble pared. Reforzar chiquita en parejas cruzadas.',
         sessionLabel: 'Sesión #1',
@@ -770,7 +775,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     groupNotes: [
       {
         id: 'gn-3',
-        date: '11/10/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-14)),
         author: 'Mateo Varela',
         text: 'Clínica práctica enfocada en lectura de rebote alto y transición rápida a la red.',
         sessionLabel: 'Clase única',
@@ -920,24 +925,28 @@ const SCHOOL_COACH_META_BY_STAFF_ID: Record<
     paymentStatus: 'pending',
     accumulatedFees: 1008.0,
     totalHoursTaught: 24,
-    paymentHistory: [
-      {
-        id: 'pay-c1-1',
-        date: '30/11/2026',
-        amount: 1008.0,
-        concept: 'Honorarios Escuela noviembre 2026 (24h)',
-        method: 'Transferencia bancaria SEPA',
-        reference: 'TR-NOV-2026-04',
-      },
-      {
-        id: 'pay-c1-2',
-        date: '31/10/2026',
-        amount: 924.0,
-        concept: 'Honorarios Escuela octubre 2026 (22h)',
-        method: 'Transferencia bancaria SEPA',
-        reference: 'TR-OCT-2026-11',
-      },
-    ],
+    paymentHistory: (() => {
+      const m1 = getRelativeMonthMeta(-1);
+      const m2 = getRelativeMonthMeta(-2);
+      return [
+        {
+          id: 'pay-c1-1',
+          date: formatDateDdMmYyyy(m1.lastDayIso),
+          amount: 1008.0,
+          concept: `Honorarios Escuela ${m1.monthNameEs} ${m1.year} (24h)`,
+          method: 'Transferencia bancaria SEPA',
+          reference: `TR-${m1.isoPrefix}-04`,
+        },
+        {
+          id: 'pay-c1-2',
+          date: formatDateDdMmYyyy(m2.lastDayIso),
+          amount: 924.0,
+          concept: `Honorarios Escuela ${m2.monthNameEs} ${m2.year} (22h)`,
+          method: 'Transferencia bancaria SEPA',
+          reference: `TR-${m2.isoPrefix}-11`,
+        },
+      ];
+    })(),
   },
   'staff-2': {
     rating: 4.8,
@@ -950,11 +959,11 @@ const SCHOOL_COACH_META_BY_STAFF_ID: Record<
     paymentHistory: [
       {
         id: 'pay-c2-1',
-        date: '04/12/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-8)),
         amount: 684.0,
         concept: 'Liquidación Quincenal Docencia',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-DIC-2026-01',
+        reference: `TR-${getRelativeMonthMeta(0).isoPrefix}-01`,
       },
     ],
   },
@@ -969,11 +978,11 @@ const SCHOOL_COACH_META_BY_STAFF_ID: Record<
     paymentHistory: [
       {
         id: 'pay-c3-1',
-        date: '02/12/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-10)),
         amount: 512.0,
-        concept: 'Honorarios Docencia noviembre 2026 (16h)',
+        concept: `Honorarios Docencia ${getRelativeMonthMeta(-1).monthNameEs} ${getRelativeMonthMeta(-1).year} (16h)`,
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-NOV-2026-06',
+        reference: `TR-${getRelativeMonthMeta(-1).isoPrefix}-06`,
       },
     ],
   },
@@ -988,11 +997,11 @@ const SCHOOL_COACH_META_BY_STAFF_ID: Record<
     paymentHistory: [
       {
         id: 'pay-c6-1',
-        date: '30/11/2026',
+        date: formatDateDdMmYyyy(getRelativeMonthMeta(-1).lastDayIso),
         amount: 560.0,
-        concept: 'Honorarios Competición noviembre 2026',
+        concept: `Honorarios Competición ${getRelativeMonthMeta(-1).monthNameEs} ${getRelativeMonthMeta(-1).year}`,
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-NOV-2026-08',
+        reference: `TR-${getRelativeMonthMeta(-1).isoPrefix}-08`,
       },
     ],
   },
@@ -1043,19 +1052,19 @@ const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
     groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves',
     paymentStatus: 'paid',
     attendancesCount: 12,
-    joinDate: '15/11/2026',
+    joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-36)),
     individualNotes: [
       {
         id: 'sn-1',
-        date: '09/10/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-18)),
         author: 'Mateo Varela',
         text: 'Mejorando armado corto de derecha; trabajar split-step al subir a la red.',
       },
     ],
   },
-  { id: 'st-2', venueId: 'venue-san-mateo', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'paid', attendancesCount: 11, joinDate: '15/11/2026' },
-  { id: 'st-3', venueId: 'venue-san-mateo', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'pending', attendancesCount: 9, joinDate: '20/11/2026' },
-  { id: 'st-4', venueId: 'venue-san-mateo', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
+  { id: 'st-2', venueId: 'venue-san-mateo', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'paid', attendancesCount: 11, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-36)) },
+  { id: 'st-3', venueId: 'venue-san-mateo', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'pending', attendancesCount: 9, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-31)) },
+  { id: 'st-4', venueId: 'venue-san-mateo', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos — Grupo Martes/Jueves', paymentStatus: 'paid', attendancesCount: 12, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-36)) },
   {
     id: 'st-5',
     venueId: 'venue-coruna',
@@ -1067,32 +1076,32 @@ const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
     groupName: 'Perfeccionamiento y Táctica de Paredes',
     paymentStatus: 'paid',
     attendancesCount: 14,
-    joinDate: '01/11/2026',
+    joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-45)),
     individualNotes: [
       {
         id: 'sn-2',
-        date: '08/10/2026',
+        date: formatDateDdMmYyyy(getRelativeIsoDate(-20)),
         author: 'Laura Senra',
         text: 'Excelente bajada de pared. Lista para probar juego paralelo con cambio de ritmo.',
       },
     ],
   },
-  { id: 'st-6', venueId: 'venue-coruna', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: '01/11/2026' },
-  { id: 'st-7', venueId: 'venue-coruna', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: '05/11/2026' },
-  { id: 'st-8', venueId: 'venue-santiago', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 10, joinDate: '03/11/2026' },
-  { id: 'st-9', venueId: 'venue-santiago', name: 'Ana Belén Vázquez', phone: '+34 677 77 88 99', email: 'anabelen.v@email.es', level: '3.60', type: 'single', groupName: 'Clase Suelta: Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 2, joinDate: '04/12/2026' },
-  { id: 'st-10', venueId: 'venue-vigo', name: 'Manuel Permuy Jr.', phone: '+34 688 88 99 00', email: 'm.permuy.jr@email.es', level: '4.80', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'scholarship', attendancesCount: 16, joinDate: '10/11/2026' },
-  { id: 'st-11', venueId: 'venue-vigo', name: 'Sara Fandiño', phone: '+34 699 99 00 11', email: 'sara.fandino@email.es', level: '4.50', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 15, joinDate: '12/11/2026' },
-  { id: 'st-12', venueId: 'venue-vigo', name: 'Lucas Dopico', phone: '+34 640 12 34 56', email: 'lucas.dopico@email.es', level: '4.40', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 14, joinDate: '12/11/2026' },
-  { id: 'st-13', venueId: 'venue-vigo', name: 'Alejandro Ramos', phone: '+34 641 23 45 67', email: 'alejandro.ramos@email.es', level: '4.25', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 13, joinDate: '14/11/2026' },
-  { id: 'st-14', venueId: 'venue-vigo', name: 'Lucas Piñeiro', phone: '+34 642 34 56 78', email: 'lucas.pineiro@email.es', level: '3.40', type: 'single', groupName: 'Clase Suelta: Defensa & Globo en Vigo', paymentStatus: 'paid', attendancesCount: 3, joinDate: '06/12/2026' },
-  { id: 'st-15', venueId: 'venue-vigo', name: 'Noelia Prado', phone: '+34 643 45 67 89', email: 'noelia.prado@email.es', level: '3.20', type: 'single', groupName: 'Clase Suelta: Defensa & Globo en Vigo', paymentStatus: 'pending', attendancesCount: 1, joinDate: '10/12/2026' },
-  { id: 'st-16', venueId: 'venue-san-mateo', name: 'Roberto Loureiro', phone: '+34 645 56 78 90', email: 'roberto.loureiro@email.es', level: '4.20', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 2, joinDate: '08/12/2026' },
-  { id: 'st-17', venueId: 'venue-san-mateo', name: 'Antón Ferreiro', phone: '+34 646 67 89 01', email: 'anton.ferreiro@email.es', level: '4.10', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 1, joinDate: '09/12/2026' },
-  { id: 'st-18', venueId: 'venue-san-mateo', name: 'Patricia Seoane', phone: '+34 647 78 90 12', email: 'patricia.seoane@email.es', level: '4.05', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 2, joinDate: '10/12/2026' },
-  { id: 'st-19', venueId: 'venue-santiago', name: 'Carla Noche', phone: '+34 648 89 01 23', email: 'carla.noche@email.es', level: '3.10', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 8, joinDate: '05/11/2026' },
-  { id: 'st-20', venueId: 'venue-santiago', name: 'Brais Quintana', phone: '+34 649 90 12 34', email: 'brais.quintana@email.es', level: '2.95', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 7, joinDate: '06/11/2026' },
-  { id: 'st-21', venueId: 'venue-santiago', name: 'Nuria Blanco', phone: '+34 650 01 23 45', email: 'nuria.blanco@email.es', level: '3.25', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'pending', attendancesCount: 6, joinDate: '08/11/2026' },
+  { id: 'st-6', venueId: 'venue-coruna', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-45)) },
+  { id: 'st-7', venueId: 'venue-coruna', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-41)) },
+  { id: 'st-8', venueId: 'venue-santiago', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 10, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-43)) },
+  { id: 'st-9', venueId: 'venue-santiago', name: 'Ana Belén Vázquez', phone: '+34 677 77 88 99', email: 'anabelen.v@email.es', level: '3.60', type: 'single', groupName: 'Clase Suelta: Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 2, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-12)) },
+  { id: 'st-10', venueId: 'venue-vigo', name: 'Manuel Permuy Jr.', phone: '+34 688 88 99 00', email: 'm.permuy.jr@email.es', level: '4.80', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'scholarship', attendancesCount: 16, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-38)) },
+  { id: 'st-11', venueId: 'venue-vigo', name: 'Sara Fandiño', phone: '+34 699 99 00 11', email: 'sara.fandino@email.es', level: '4.50', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 15, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-36)) },
+  { id: 'st-12', venueId: 'venue-vigo', name: 'Lucas Dopico', phone: '+34 640 12 34 56', email: 'lucas.dopico@email.es', level: '4.40', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 14, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-36)) },
+  { id: 'st-13', venueId: 'venue-vigo', name: 'Alejandro Ramos', phone: '+34 641 23 45 67', email: 'alejandro.ramos@email.es', level: '4.25', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 13, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-34)) },
+  { id: 'st-14', venueId: 'venue-vigo', name: 'Lucas Piñeiro', phone: '+34 642 34 56 78', email: 'lucas.pineiro@email.es', level: '3.40', type: 'single', groupName: 'Clase Suelta: Defensa & Globo en Vigo', paymentStatus: 'paid', attendancesCount: 3, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-10)) },
+  { id: 'st-15', venueId: 'venue-vigo', name: 'Noelia Prado', phone: '+34 643 45 67 89', email: 'noelia.prado@email.es', level: '3.20', type: 'single', groupName: 'Clase Suelta: Defensa & Globo en Vigo', paymentStatus: 'pending', attendancesCount: 1, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-6)) },
+  { id: 'st-16', venueId: 'venue-san-mateo', name: 'Roberto Loureiro', phone: '+34 645 56 78 90', email: 'roberto.loureiro@email.es', level: '4.20', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 2, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-8)) },
+  { id: 'st-17', venueId: 'venue-san-mateo', name: 'Antón Ferreiro', phone: '+34 646 67 89 01', email: 'anton.ferreiro@email.es', level: '4.10', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 1, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-7)) },
+  { id: 'st-18', venueId: 'venue-san-mateo', name: 'Patricia Seoane', phone: '+34 647 78 90 12', email: 'patricia.seoane@email.es', level: '4.05', type: 'single', groupName: 'Clase Suelta: Masterclass de Víbora y Remate por 3', paymentStatus: 'paid', attendancesCount: 2, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-6)) },
+  { id: 'st-19', venueId: 'venue-santiago', name: 'Carla Noche', phone: '+34 648 89 01 23', email: 'carla.noche@email.es', level: '3.10', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 8, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-41)) },
+  { id: 'st-20', venueId: 'venue-santiago', name: 'Brais Quintana', phone: '+34 649 90 12 34', email: 'brais.quintana@email.es', level: '2.95', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'paid', attendancesCount: 7, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-40)) },
+  { id: 'st-21', venueId: 'venue-santiago', name: 'Nuria Blanco', phone: '+34 650 01 23 45', email: 'nuria.blanco@email.es', level: '3.25', type: 'regular', groupName: 'Tecnificación Adultos — Sede Santiago', paymentStatus: 'pending', attendancesCount: 6, joinDate: formatDateDdMmYyyy(getRelativeIsoDate(-38)) },
 ];
 
 export const AdminSchool: React.FC = () => {
@@ -1470,7 +1479,7 @@ export const AdminSchool: React.FC = () => {
   const [isAddSessionModalOpen, setIsAddSessionModalOpen] = useState(false);
   const [sessionFormData, setSessionFormData] = useState({
     topic: adminT(adminLanguage, 'school.addSession.defaultTopic'),
-    date: '19/12/2026',
+    date: formatDateDdMmYyyy(getRelativeIsoDate(1)),
     time: '19:00 - 20:00',
     courtName: courts[0]?.name || 'Pista 1 — Panorámica WPT',
     coachName: coaches[0]?.name || 'Mateo Varela',

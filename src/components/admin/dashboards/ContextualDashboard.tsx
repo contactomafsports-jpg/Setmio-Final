@@ -4,7 +4,13 @@ import { AdminDashboard as ClubDashboard } from '../AdminDashboard';
 import { ProAthleteDashboard } from './ProAthleteDashboard';
 import { NewShopProductSheet } from '../AdminShopOrders';
 import { buildClubAdminPath } from '../../../lib/bookingStatus';
-import { formatEuro, formatNumberEs } from '../../../lib/format';
+import {
+  formatDateDdMmYyyy,
+  formatDateRangeEsShort,
+  formatEuro,
+  formatNumberEs,
+  getRelativeIsoDate,
+} from '../../../lib/format';
 import { AdminSectionHeader } from '../AdminSectionHeader';
 import {
   ADMIN_BTN_ICON,
@@ -154,9 +160,9 @@ export const ContextualDashboard: React.FC = () => {
     };
 
     const coachDirectReceipts = [
-      { id: 'rec-1', concept: 'Bono 4 Clases Individuales · Carlos Méndez', amount: 140.0, date: '02/12/2026', method: 'Transferencia Directa' },
-      { id: 'rec-2', concept: 'Clase Particular 60 min · Brais Quintana', amount: 48.0, date: '06/12/2026', method: 'Bizum Entrenador' },
-      { id: 'rec-3', concept: 'Clinic de Fin de Semana (4 alumnos)', amount: 240.0, date: '12/12/2026', method: 'Stripe Directo' },
+      { id: 'rec-1', concept: 'Bono 4 Clases Individuales · Carlos Méndez', amount: 140.0, date: formatDateDdMmYyyy(getRelativeIsoDate(-14)), method: 'Transferencia Directa' },
+      { id: 'rec-2', concept: 'Clase Particular 60 min · Brais Quintana', amount: 48.0, date: formatDateDdMmYyyy(getRelativeIsoDate(-8)), method: 'Bizum Entrenador' },
+      { id: 'rec-3', concept: 'Clinic de Fin de Semana (4 alumnos)', amount: 240.0, date: formatDateDdMmYyyy(getRelativeIsoDate(-2)), method: 'Stripe Directo' },
     ];
 
     return (
@@ -1002,18 +1008,18 @@ export const ContextualDashboard: React.FC = () => {
     const activeCircuitEvents = [
       {
         id: 'org-ev-1',
-        name: 'Open Galicia Estrella 2026',
+        name: 'Open Galicia Estrella',
         venue: 'C.P. San Mateo · 8 pistas',
-        dates: '18 – 21 dic 2026',
+        dates: formatDateRangeEsShort(getRelativeIsoDate(-3), getRelativeIsoDate(0)),
         pairs: '64 / 64 parejas',
         prize: '6.000 € en premios',
         status: 'Cuadro completo',
       },
       {
         id: 'org-ev-2',
-        name: 'Copa Invierno Rías Altas',
+        name: 'Copa Rías Altas',
         venue: 'A Coruña Padel Club',
-        dates: '09 – 11 ene 2027',
+        dates: formatDateRangeEsShort(getRelativeIsoDate(7), getRelativeIsoDate(9)),
         pairs: '42 / 48 parejas',
         prize: '3.500 € en premios',
         status: 'Inscripciones abiertas',

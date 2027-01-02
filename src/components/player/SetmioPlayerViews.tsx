@@ -38,6 +38,7 @@ import {
   SETMIO_PLAYER_PERSONA,
   SetmioPlayerRoute,
   SetmioPlayerState,
+  resolvePlayerTrainingStatus,
   deriveAnalysisData,
   deriveTrainingSummary,
   deriveWalletSummary,
@@ -1059,14 +1060,19 @@ export const SetmioPlayerTrainingsView: React.FC<SharedViewProps> = ({
     const compareDesc = (a: PlayerTrainingItem, b: PlayerTrainingItem) =>
       `${b.dateIso}T${b.timeHm}`.localeCompare(`${a.dateIso}T${a.timeHm}`);
 
-    const upcoming = state.trainings.filter((t) => t.status === 'scheduled').sort(compareAsc);
-    const history = state.trainings.filter((t) => t.status !== 'scheduled').sort(compareDesc);
+    const nowMs = Date.now();
+    const withStatus = state.trainings.map((t) => ({
+      ...t,
+      status: resolvePlayerTrainingStatus(t, nowMs),
+    }));
+    const upcoming = withStatus.filter((t) => t.status === 'scheduled').sort(compareAsc);
+    const history = withStatus.filter((t) => t.status !== 'scheduled').sort(compareDesc);
 
     if (filter === 'scheduled') {
       return { upcomingList: upcoming, historyList: [] as PlayerTrainingItem[], visibleList: upcoming };
     }
     if (filter === 'completed' || filter === 'missed') {
-      const subset = state.trainings.filter((t) => t.status === filter).sort(compareDesc);
+      const subset = withStatus.filter((t) => t.status === filter).sort(compareDesc);
       return { upcomingList: [] as PlayerTrainingItem[], historyList: subset, visibleList: subset };
     }
     return { upcomingList: upcoming, historyList: history, visibleList: [...upcoming, ...history] };

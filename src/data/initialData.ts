@@ -86,16 +86,26 @@ const getLiveNowSlotBounds = (): { startTime: string; endTime: string } => {
   const now = new Date();
   const todayIso = getRelativeIsoDate(0);
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const minSlot = 8 * 60 + 30;
-  const maxSlot = 22 * 60;
-  const snappedStart = Math.min(maxSlot, Math.max(minSlot, Math.floor(nowMin / 30) * 30));
-  const endMin = Math.min(23 * 60 + 30, snappedStart + 90);
+  const maxSlot = 22 * 60 + 30;
+  const snappedStart = Math.min(maxSlot, Math.max(0, Math.floor(nowMin / 30) * 30));
+  const endMin = Math.min(23 * 60 + 59, snappedStart + 90);
   const fmt = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   return {
     startTime: `${todayIso}T${fmt(snappedStart)}:00`,
     endTime: `${todayIso}T${fmt(endMin)}:00`,
   };
+};
+
+const clampTodayPastTimeHm = (preferredHm: string): string => {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const [hh, mm] = (preferredHm || '09:00').split(':').map(Number);
+  const prefMin = (Number.isFinite(hh) ? hh : 9) * 60 + (Number.isFinite(mm) ? mm : 0);
+  if (nowMin <= 5) return '00:01';
+  if (prefMin < nowMin) return preferredHm;
+  const scaled = Math.max(1, Math.min(nowMin - 1, Math.round((prefMin / (24 * 60)) * (nowMin - 1))));
+  return `${String(Math.floor(scaled / 60)).padStart(2, '0')}:${String(scaled % 60).padStart(2, '0')}`;
 };
 
 const LIVE_NOW_SLOT = getLiveNowSlotBounds();
@@ -6482,7 +6492,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   // === SEDE NARÓN (venue-san-mateo) ===
   {
     id: 'TX-101',
-    time: '09:15',
+    time: clampTodayPastTimeHm('09:15'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6503,7 +6513,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-102',
-    time: '10:00',
+    time: clampTodayPastTimeHm('10:00'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6525,7 +6535,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-103',
-    time: '12:45',
+    time: clampTodayPastTimeHm('12:45'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6545,7 +6555,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-104',
-    time: '13:10',
+    time: clampTodayPastTimeHm('13:10'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6566,7 +6576,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-105',
-    time: '13:30',
+    time: clampTodayPastTimeHm('13:30'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6590,7 +6600,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   // === SEDE A CORUÑA (venue-coruna) ===
   {
     id: 'TX-201',
-    time: '11:20',
+    time: clampTodayPastTimeHm('11:20'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6611,7 +6621,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-202',
-    time: '12:15',
+    time: clampTodayPastTimeHm('12:15'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6633,7 +6643,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-203',
-    time: '13:00',
+    time: clampTodayPastTimeHm('13:00'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6656,7 +6666,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   // === SEDE SANTIAGO (venue-santiago) ===
   {
     id: 'TX-301',
-    time: '09:40',
+    time: clampTodayPastTimeHm('09:40'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6678,7 +6688,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-302',
-    time: '11:00',
+    time: clampTodayPastTimeHm('11:00'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6700,7 +6710,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-303',
-    time: '12:30',
+    time: clampTodayPastTimeHm('12:30'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6723,7 +6733,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   // === SEDE VIGO (venue-vigo) ===
   {
     id: 'TX-401',
-    time: '13:15',
+    time: clampTodayPastTimeHm('13:15'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Turno Mañana',
@@ -6747,7 +6757,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   // === COBROS ONLINE / APP DE RESERVAS DE HOY (Reconciliación exacta 502,50 €) ===
   {
     id: 'TX-501',
-    time: '09:05',
+    time: clampTodayPastTimeHm('09:05'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6766,7 +6776,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-502',
-    time: '09:06',
+    time: clampTodayPastTimeHm('09:06'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6785,7 +6795,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-503',
-    time: '09:08',
+    time: clampTodayPastTimeHm('09:08'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6804,7 +6814,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-504',
-    time: '09:10',
+    time: clampTodayPastTimeHm('09:10'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6823,7 +6833,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-505',
-    time: '10:15',
+    time: clampTodayPastTimeHm('10:15'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6842,7 +6852,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-506',
-    time: '10:18',
+    time: clampTodayPastTimeHm('10:18'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6861,7 +6871,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-507',
-    time: '10:22',
+    time: clampTodayPastTimeHm('10:22'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6880,7 +6890,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-508',
-    time: '10:35',
+    time: clampTodayPastTimeHm('10:35'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6899,7 +6909,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-509',
-    time: '10:38',
+    time: clampTodayPastTimeHm('10:38'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6918,7 +6928,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-510',
-    time: '10:42',
+    time: clampTodayPastTimeHm('10:42'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6937,7 +6947,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-511',
-    time: '10:45',
+    time: clampTodayPastTimeHm('10:45'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6956,7 +6966,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-512',
-    time: '10:50',
+    time: clampTodayPastTimeHm('10:50'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6975,7 +6985,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-513',
-    time: '10:52',
+    time: clampTodayPastTimeHm('10:52'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -6994,7 +7004,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-514',
-    time: '10:55',
+    time: clampTodayPastTimeHm('10:55'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7013,7 +7023,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-515',
-    time: '10:58',
+    time: clampTodayPastTimeHm('10:58'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7032,7 +7042,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-516',
-    time: '11:12',
+    time: clampTodayPastTimeHm('11:12'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7051,7 +7061,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-517',
-    time: '11:18',
+    time: clampTodayPastTimeHm('11:18'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7070,7 +7080,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-518',
-    time: '11:24',
+    time: clampTodayPastTimeHm('11:24'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7089,7 +7099,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-519',
-    time: '11:32',
+    time: clampTodayPastTimeHm('11:32'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7108,7 +7118,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-520',
-    time: '11:38',
+    time: clampTodayPastTimeHm('11:38'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7127,7 +7137,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-521',
-    time: '11:50',
+    time: clampTodayPastTimeHm('11:50'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7146,7 +7156,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-522',
-    time: '12:04',
+    time: clampTodayPastTimeHm('12:04'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7165,7 +7175,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-523',
-    time: '12:08',
+    time: clampTodayPastTimeHm('12:08'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7184,7 +7194,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-524',
-    time: '12:22',
+    time: clampTodayPastTimeHm('12:22'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7203,7 +7213,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-525',
-    time: '12:34',
+    time: clampTodayPastTimeHm('12:34'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7222,7 +7232,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-526',
-    time: '12:36',
+    time: clampTodayPastTimeHm('12:36'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7241,7 +7251,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-527',
-    time: '12:38',
+    time: clampTodayPastTimeHm('12:38'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7260,7 +7270,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-528',
-    time: '12:40',
+    time: clampTodayPastTimeHm('12:40'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7279,7 +7289,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-529',
-    time: '12:52',
+    time: clampTodayPastTimeHm('12:52'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7298,7 +7308,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-530',
-    time: '12:54',
+    time: clampTodayPastTimeHm('12:54'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7317,7 +7327,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-531',
-    time: '12:56',
+    time: clampTodayPastTimeHm('12:56'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',
@@ -7336,7 +7346,7 @@ export const INITIAL_POS_TRANSACTIONS: POSTransactionItem[] = [
   },
   {
     id: 'TX-532',
-    time: '12:58',
+    time: clampTodayPastTimeHm('12:58'),
     date: 'Hoy',
     dateIso: TODAY_ISO,
     shift: 'Canal Digital',

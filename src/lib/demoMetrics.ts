@@ -93,6 +93,48 @@ export const isOpenMatchLiveAt = (
   return startMins <= nowMins && nowMins < endMins;
 };
 
+export interface LiveClassSlot {
+  id?: string;
+  courtId?: string;
+  courtName?: string;
+  venueId?: string;
+  startTime?: string;
+  endTime?: string;
+  date?: string;
+  time?: string;
+  durationMinutes?: number;
+  status?: string;
+}
+
+export const isClassLiveAt = (
+  cls: LiveClassSlot,
+  now: Date = new Date(),
+  todayIso: string = getTodayIso()
+): boolean => {
+  const st = (cls.status || '').toLowerCase();
+  if (st === 'canceled' || st === 'cancelled' || st === 'completed' || st === 'finished') {
+    return false;
+  }
+  if (cls.startTime) {
+    if (extractBookingDateIso(cls.startTime) !== todayIso) return false;
+    const startMins = parseTimeHmToMinutes(extractBookingTimeHm(cls.startTime));
+    if (startMins === null) return false;
+    const parsedEnd = parseTimeHmToMinutes(extractBookingTimeHm(cls.endTime));
+    const endMins = parsedEnd !== null ? parsedEnd : startMins + (cls.durationMinutes || 60);
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    return startMins <= nowMins && nowMins < endMins;
+  }
+  if (cls.date && cls.time) {
+    if (cls.date.slice(0, 10) !== todayIso) return false;
+    const startMins = parseTimeHmToMinutes(cls.time);
+    if (startMins === null) return false;
+    const endMins = startMins + (cls.durationMinutes || 60);
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    return startMins <= nowMins && nowMins < endMins;
+  }
+  return false;
+};
+
 export interface LiveCourtOccupancyResult {
   totalCourts: number;
   occupiedCourts: number;
@@ -105,9 +147,11 @@ export const computeLiveCourtOccupancy = (
   bookings: Booking[],
   venueId: string = 'all',
   now: Date = new Date(),
-  openMatches: OpenMatch[] = []
+  openMatches: OpenMatch[] = [],
+  liveClasses: LiveClassSlot[] = []
 ): LiveCourtOccupancyResult => {
   const todayIso = getTodayIso();
+  const nowMs = now.getTime();
   const isAll = !venueId || venueId === 'all';
   const scopedCourts = isAll
     ? courts
@@ -116,7 +160,7 @@ export const computeLiveCourtOccupancy = (
   const occupiedCourtIds = new Set<string>();
 
   for (const b of bookings) {
-    if (!isBookingLiveAt(b, now, todayIso)) continue;
+    if (resolveBookingStatus(b, nowMs).code !== 'in_progress') continue;
     const court = courts.find((c) => c.id === b.courtId);
     const resolvedVenue = b.venueId || court?.venueId || 'venue-san-mateo';
     if (!isAll && resolvedVenue !== venueId) continue;
@@ -135,6 +179,17 @@ export const computeLiveCourtOccupancy = (
     }
   }
 
+  for (const cls of liveClasses) {
+    if (!isClassLiveAt(cls, now, todayIso)) continue;
+    const court = courts.find((c) => c.id === cls.courtId || (cls.courtName && c.name === cls.courtName));
+    const resolvedVenue = cls.venueId || court?.venueId || 'venue-san-mateo';
+    if (!isAll && resolvedVenue !== venueId) continue;
+    const resolvedCourtId = court?.id || cls.courtId;
+    if (resolvedCourtId && (scopedCourtIds.size === 0 || scopedCourtIds.has(resolvedCourtId))) {
+      occupiedCourtIds.add(resolvedCourtId);
+    }
+  }
+
   const totalCourts = scopedCourts.length;
   const occupiedCourts = Math.min(totalCourts, occupiedCourtIds.size);
   const occupancyPercent =
@@ -146,6 +201,53 @@ export const computeLiveCourtOccupancy = (
     occupancyPercent,
     occupiedCourtIds,
   };
+};
+
+export type TemporalTournamentStatus =
+  | 'draft'
+  | 'registration_open'
+  | 'upcoming'
+  | 'in_progress'
+  | 'completed';
+
+export interface TournamentTemporalInput {
+  status?: string;
+  startDate?: string;
+  endDate?: string;
+  registrationDeadline?: string;
+}
+
+export const resolveTournamentTemporalStatus = (
+  tournament: TournamentTemporalInput,
+  nowMs: number = Date.now()
+): TemporalTournamentStatus => {
+  const raw = (tournament.status || '').toLowerCase();
+  if (raw === 'draft' || raw === 'borrador') return 'draft';
+
+  const startMs = parseLocalIsoMs(tournament.startDate, '09:00');
+  const endMs = parseLocalIsoMs(tournament.endDate || tournament.startDate, '23:59');
+  const regDeadlineMs = parseLocalIsoMs(tournament.registrationDeadline, '23:59');
+
+  if (endMs !== null && endMs < nowMs) {
+    return 'completed';
+  }
+  if (startMs !== null && endMs !== null && startMs <= nowMs && nowMs <= endMs) {
+    return 'in_progress';
+  }
+  if (startMs !== null && startMs > nowMs) {
+    if (regDeadlineMs !== null && regDeadlineMs < nowMs) {
+      return 'upcoming';
+    }
+    if (raw === 'upcoming' || raw === 'closed' || raw === 'full') {
+      return 'upcoming';
+    }
+    return 'registration_open';
+  }
+
+  if (raw === 'completed' || raw === 'finished' || raw === 'finalizado') return 'completed';
+  if (raw === 'in_progress' || raw === 'live') return 'in_progress';
+  if (raw === 'upcoming') return 'upcoming';
+  return 'registration_open';
 };
 
 export interface TodayBookingMetricsResult {

@@ -46,7 +46,22 @@ import {
   AdminTaskSheet,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { getRelativeIsoDate } from '../../lib/format';
+import { getRelativeIsoDate, getTemporalPhase } from '../../lib/format';
+
+function resolveShiftStatus(
+  shift: Pick<StaffShift, 'date' | 'startTime' | 'endTime'>,
+  nowMs: number = Date.now()
+): StaffShift['status'] {
+  const [sh, sm] = (shift.startTime || '09:00').split(':').map(Number);
+  const [eh, em] = (shift.endTime || '17:00').split(':').map(Number);
+  const startMin = (Number.isFinite(sh) ? sh : 9) * 60 + (Number.isFinite(sm) ? sm : 0);
+  const endMin = (Number.isFinite(eh) ? eh : 17) * 60 + (Number.isFinite(em) ? em : 0);
+  const durationMins = Math.max(15, endMin > startMin ? endMin - startMin : 60);
+  const phase = getTemporalPhase(shift.date, shift.startTime, durationMins, nowMs);
+  if (phase === 'completed') return 'completed';
+  if (phase === 'in_progress') return 'active';
+  return 'scheduled';
+}
 import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { adminT, formatAdminCurrency, formatAdminDate, formatAdminDateShort, getAdminLocaleTag, localizeRelativeTimestamp } from '../../lib/adminI18n';
 import { getInitials } from './modalShared';
@@ -735,7 +750,7 @@ export const AdminStaff: React.FC<{
     setShiftStartTime(shift.startTime);
     setShiftEndTime(shift.endTime);
     setShiftType(shift.shiftType);
-    setShiftStatus(shift.status);
+    setShiftStatus(resolveShiftStatus(shift));
     setShiftNotes(shift.notes || '');
     setIsShiftModalOpen(true);
   };
@@ -1463,14 +1478,14 @@ export const AdminStaff: React.FC<{
                             </div>
                             <span
                               className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide shrink-0 ${
-                                shift.status === 'active'
+                                resolveShiftStatus(shift) === 'active'
                                   ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : shift.status === 'completed'
+                                  : resolveShiftStatus(shift) === 'completed'
                                   ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
                                   : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                               }`}
                             >
-                              {getShiftStatusLabel(shift.status)}
+                              {getShiftStatusLabel(resolveShiftStatus(shift))}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-1">
@@ -1535,14 +1550,14 @@ export const AdminStaff: React.FC<{
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
-                                    shift.status === 'active'
+                                    resolveShiftStatus(shift) === 'active'
                                       ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                      : shift.status === 'completed'
+                                      : resolveShiftStatus(shift) === 'completed'
                                       ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
                                       : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                   }`}
                                 >
-                                  {getShiftStatusLabel(shift.status)}
+                                  {getShiftStatusLabel(resolveShiftStatus(shift))}
                                 </span>
                               </td>
                               <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1946,14 +1961,14 @@ export const AdminStaff: React.FC<{
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide shrink-0 ${
-                          shift.status === 'active'
+                          resolveShiftStatus(shift) === 'active'
                             ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                            : shift.status === 'completed'
+                            : resolveShiftStatus(shift) === 'completed'
                             ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
                             : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                         }`}
                       >
-                        {getShiftStatusLabel(shift.status)}
+                        {getShiftStatusLabel(resolveShiftStatus(shift))}
                       </span>
                     </div>
 
@@ -2047,14 +2062,14 @@ export const AdminStaff: React.FC<{
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
                             className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
-                              shift.status === 'active'
+                              resolveShiftStatus(shift) === 'active'
                                 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                : shift.status === 'completed'
+                                : resolveShiftStatus(shift) === 'completed'
                                 ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
                                 : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                             }`}
                           >
-                            {getShiftStatusLabel(shift.status)}
+                            {getShiftStatusLabel(resolveShiftStatus(shift))}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px] max-w-[260px] break-words leading-relaxed">

@@ -159,6 +159,12 @@ export const ClubDashboard: React.FC = () => {
 
   const todayIso = getTodayIso();
   const scopedVenueKey = isConsolidatedView ? 'all' : selectedVenueId;
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const {
     totalCourts: totalCourtsCount,
@@ -170,10 +176,10 @@ export const ClubDashboard: React.FC = () => {
         courts,
         bookings,
         scopedVenueKey,
-        new Date(),
+        new Date(nowMs),
         openMatches
       ),
-    [courts, bookings, scopedVenueKey, openMatches]
+    [courts, bookings, scopedVenueKey, openMatches, nowMs]
   );
 
   const isMultiVenueActive =
@@ -201,7 +207,7 @@ export const ClubDashboard: React.FC = () => {
   );
 
   const incompleteOpenMatches = React.useMemo(() => {
-    const now = new Date();
+    const now = new Date(nowMs);
     const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     return openMatches
       .filter((m) => {
@@ -222,12 +228,13 @@ export const ClubDashboard: React.FC = () => {
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [openMatches, courts, isConsolidatedView, selectedVenueId, todayIso]);
+  }, [openMatches, courts, isConsolidatedView, selectedVenueId, todayIso, nowMs]);
 
   const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Mateo';
 
   const { displayedBookings, isShowingNextScheduled, upcomingCountForShift } = React.useMemo(() => {
-    const nowHm = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
+    const now = new Date(nowMs);
+    const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     const venueActiveBookings = bookings
       .filter((b) => {
@@ -272,7 +279,7 @@ export const ClubDashboard: React.FC = () => {
       isShowingNextScheduled: usingFutureFallback,
       upcomingCountForShift: upcomingToday.length,
     };
-  }, [bookings, courts, selectedVenueId, isConsolidatedView, todayIso]);
+  }, [bookings, courts, selectedVenueId, isConsolidatedView, todayIso, nowMs]);
 
   const handleMarkBookingPaid = (booking: Booking) => {
     const updatedParticipants = booking.participants?.map((p) => ({

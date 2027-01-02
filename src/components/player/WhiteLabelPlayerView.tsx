@@ -85,10 +85,12 @@ import {
   formatDateDdMmYyyy,
   formatTime24h,
   formatDateTimeDdMmYyyy24h,
+  formatUpcomingWeekdayTimeEs,
   getTodayIso,
 } from '../../lib/format';
+import { resolveTournamentTemporalStatus } from '../../lib/demoMetrics';
 import { getAdminLocaleTag } from '../../lib/adminI18n';
-import type { Booking, OpenMatch } from '../../types/database';
+import type { Booking, OpenMatch, Tournament } from '../../types/database';
 
 type WhiteLabelPlayerTab =
   | 'overview'
@@ -1182,13 +1184,31 @@ export const WhiteLabelPlayerView: React.FC = () => {
       ),
     [tournaments, enrolledTournamentIds]
   );
-  const inProgressTournaments = tournaments.filter((tr) => tr.status === 'in_progress');
-  const upcomingTournaments = tournaments.filter(
-    (tr) =>
-      (tr.status === 'registration_open' || tr.status === 'upcoming') &&
-      !enrolledTournaments.some((e) => e.id === tr.id)
+  const getEffectiveTournamentStatus = (tr: Tournament): Tournament['status'] => {
+    const scheduled = (tr.brackets || [])
+      .map((m) => (m.scheduledAt || '').slice(0, 10))
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+    return resolveTournamentTemporalStatus({
+      status: tr.status,
+      startDate: scheduled[0],
+      endDate: scheduled[scheduled.length - 1],
+      registrationDeadline: tr.registrationDeadline,
+    }) as Tournament['status'];
+  };
+  const inProgressTournaments = tournaments.filter(
+    (tr) => getEffectiveTournamentStatus(tr) === 'in_progress'
   );
-  const completedTournaments = tournaments.filter((tr) => tr.status === 'completed');
+  const upcomingTournaments = tournaments.filter((tr) => {
+    const st = getEffectiveTournamentStatus(tr);
+    return (
+      (st === 'registration_open' || st === 'upcoming') &&
+      !enrolledTournaments.some((e) => e.id === tr.id)
+    );
+  });
+  const completedTournaments = tournaments.filter(
+    (tr) => getEffectiveTournamentStatus(tr) === 'completed'
+  );
 
   const myTeams: ClubTeamItem[] = useMemo(
     () => [
@@ -1197,7 +1217,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         name: 'Absoluto Masculino A',
         category: '1ª Categoría · División de Honor',
         role: 'Titular',
-        nextMatch: 'vs Club de Campo Ferrol · Dom 11:00 h',
+        nextMatch: `vs Club de Campo Ferrol · ${formatUpcomingWeekdayTimeEs(0, '11:00')}`,
         status: 'Convocado',
         coach: 'Laura Senra',
         captain: 'Pablo Vello',
@@ -1217,7 +1237,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
         name: `Liga Social ${currentTenant.shortName}`,
         category: 'Nivel 3,50 – 4,50',
         role: 'Capitán de pareja',
-        nextMatch: 'vs Pareja Gómez / Permuy · Jue 19:30 h',
+        nextMatch: `vs Pareja Gómez / Permuy · ${formatUpcomingWeekdayTimeEs(4, '19:30')}`,
         status: 'Confirmado',
         coach: 'Iago Fernández',
         captain: currentUser.name.split(' (')[0],
@@ -3087,7 +3107,8 @@ export const WhiteLabelPlayerView: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {displayedTournaments.map((tr) => {
                     const isEnrolled = enrolledTournaments.some((e) => e.id === tr.id);
-                    const statusMeta = getTournamentStatusMeta(tr.status);
+                    const effectiveStatus = getEffectiveTournamentStatus(tr);
+                    const statusMeta = getTournamentStatusMeta(effectiveStatus);
                     const bannerSrc = resolveTournamentBannerUrl(tr.bannerUrl);
                     const totalEntries = tr.registeredPairs?.length || 0;
                     const maxEntries = tr.categories.reduce((acc, c) => acc + c.maxTeams, 0);
@@ -3097,7 +3118,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
                         : tr.format === 'americano' || tr.format === 'mexicano'
                           ? 'jugadores'
                           : 'parejas';
-                    const canRegister = !isEnrolled && tr.status === 'registration_open';
+                    const canRegister = !isEnrolled && effectiveStatus === 'registration_open';
                     const venueLabel = cleanVenueShortName(
                       tr.venueName || currentTenant.name,
                       tr.venueId

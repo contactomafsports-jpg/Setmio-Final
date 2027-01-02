@@ -30,7 +30,7 @@ import {
   POSTransactionItem,
   PaymentChannel,
 } from '../types/database';
-import { cleanCourtDisplayName, cleanVenueShortName } from '../lib/bookingStatus';
+import { cleanCourtDisplayName, cleanVenueShortName, resolveBookingStatus } from '../lib/bookingStatus';
 import { getCountryFiscalProfile, resolveClubTaxRate } from '../lib/countryFiscal';
 import { buildProductVenueStockMap, resolveTransactionChannel } from '../lib/demoMetrics';
 import {
@@ -3807,6 +3807,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [bookings, setBookings] = useState<Booking[]>(() => {
     const todayIso = getTodayIso();
+    const nowMs = Date.now();
     const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v4', INITIAL_BOOKINGS);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_BOOKINGS;
     const sanitizeBooking = (b: Booking): Booking => ({
@@ -3819,10 +3820,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const hasTodayBooking = cleanLoaded.some(
       (b) => b.status !== 'canceled' && (b.startTime || '').slice(0, 10) === todayIso
     );
-    if (hasTodayBooking) return cleanLoaded;
     const seededIds = new Set(INITIAL_BOOKINGS.map((b) => b.id));
-    const customUserBookings = cleanLoaded.filter((b) => !seededIds.has(b.id));
-    return [...customUserBookings, ...INITIAL_BOOKINGS];
+    if (!hasTodayBooking) {
+      const customUserBookings = cleanLoaded.filter((b) => !seededIds.has(b.id));
+      return [...customUserBookings, ...INITIAL_BOOKINGS];
+    }
+    const freshLiveSeed = INITIAL_BOOKINGS.filter((b) => b.id.startsWith('b-live-'));
+    const freshLiveById = new Map(freshLiveSeed.map((b) => [b.id, b]));
+    const hasStaleLive = freshLiveSeed.some((sl) => {
+      const existing = cleanLoaded.find((b) => b.id === sl.id);
+      if (!existing) return true;
+      if ((existing.startTime || '').slice(0, 10) !== todayIso) return true;
+      return resolveBookingStatus(existing, nowMs).code !== 'in_progress';
+    });
+    if (!hasStaleLive) return cleanLoaded;
+    const merged = cleanLoaded.map((b) => {
+      const fresh = freshLiveById.get(b.id);
+      if (!fresh) return b;
+      return {
+        ...b,
+        startTime: fresh.startTime,
+        endTime: fresh.endTime,
+        status: fresh.status,
+      };
+    });
+    const existingIds = new Set(merged.map((b) => b.id));
+    const missingLive = freshLiveSeed.filter((sl) => !existingIds.has(sl.id));
+    return missingLive.length > 0 ? [...merged, ...missingLive] : merged;
   });
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
     const freshSeed = buildInitialOpenMatches();
@@ -3993,9 +4017,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [cafeProducts, setCafeProducts] = useState<CafeProduct[]>(() =>
     readDemoState('setmio_demo_cafe_v3', INITIAL_CAFE_PRODUCTS)
   );
-  const [posTransactions, setPosTransactions] = useState<POSTransactionItem[]>(() =>
-    readDemoState('setmio_demo_pos_transactions_v3', INITIAL_POS_TRANSACTIONS)
-  );
+  const [posTransactions, setPosTransactions] = useState<POSTransactionItem[]>(() => {
+    const todayIso = getTodayIso();
+    const now = new Date();
+    const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const loaded = readDemoState('setmio_demo_pos_transactions_v4', INITIAL_POS_TRANSACTIONS);
+    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_POS_TRANSACTIONS;
+    const hasStaleOrFutureHoy = loaded.some(
+      (tx) => tx.date === 'Hoy' && (tx.dateIso !== todayIso || (tx.time || '00:00') > nowHm)
+    );
+    if (!hasStaleOrFutureHoy) return loaded;
+    const seedIds = new Set(INITIAL_POS_TRANSACTIONS.map((tx) => tx.id));
+    const customTx = loaded.filter((tx) => !seedIds.has(tx.id));
+    return [...customTx, ...INITIAL_POS_TRANSACTIONS];
+  });
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
 
   // E-commerce Cart

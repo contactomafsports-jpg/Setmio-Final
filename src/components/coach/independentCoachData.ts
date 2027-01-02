@@ -1,4 +1,10 @@
-import { getRelativeIsoDate, getTodayIso } from '../../lib/format';
+import {
+  getRelativeIsoDate,
+  getRelativeTimeSlotFromNow,
+  getTemporalPhase,
+  getTodayIso,
+  parseLocalDateTimeMs,
+} from '../../lib/format';
 
 export type IndependentCoachNavTab = 'home' | 'classes' | 'students' | 'passes' | 'more';
 
@@ -136,9 +142,28 @@ export interface IndependentCoachState {
   profile: IndependentCoachProfile;
   webConfig: IndependentCoachWebConfig;
   settings: IndependentCoachSettings;
+  seedDate?: string;
 }
 
-export const INDEPENDENT_COACH_STORAGE_KEY = 'setmio_independent_coach_v1';
+export const INDEPENDENT_COACH_STORAGE_KEY = 'setmio_independent_coach_v2';
+
+export function resolveCoachClassStatus(
+  cls: Pick<IndependentCoachClass, 'status' | 'date' | 'time' | 'durationMinutes'>,
+  nowMs: number = Date.now()
+): CoachClassStatus {
+  if (cls.status === 'canceled') return 'canceled';
+  const phase = getTemporalPhase(cls.date, cls.time, cls.durationMinutes || 60, nowMs);
+  if (phase === 'completed') return 'completed';
+  return 'confirmed';
+}
+
+export function isCoachClassLive(
+  cls: Pick<IndependentCoachClass, 'status' | 'date' | 'time' | 'durationMinutes'>,
+  nowMs: number = Date.now()
+): boolean {
+  if (cls.status === 'canceled') return false;
+  return getTemporalPhase(cls.date, cls.time, cls.durationMinutes || 60, nowMs) === 'in_progress';
+}
 
 export const INDEPENDENT_COACH_LOCATIONS = [
   'Pista cubierta · Complejo Ferrolterra',
@@ -478,52 +503,59 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         expiresAt: getRelativeIsoDate(39),
       },
     ],
-    classes: [
-      {
-        id: 'cls-1',
-        title: 'Bandeja y salida de pared',
-        mode: 'individual',
-        studentIds: ['st-1'],
-        location: 'Pista cubierta · Complejo Ferrolterra',
-        date: today,
-        time: '10:00',
-        durationMinutes: 60,
-        price: 40,
-        status: 'completed',
-        paymentStatus: 'pass',
-        passId: 'bon-1',
-        focusTopic: 'Ajuste de pies en bandeja cruzada y defensa baja de doble pared.',
-        notes: 'Excelente progresión en el segundo bloque de bolas rápidas.',
-      },
-      {
-        id: 'cls-2',
-        title: 'Volea ofensiva y remate',
-        mode: 'individual',
-        studentIds: ['st-2'],
-        location: 'Pista central · Centro Atlántico',
-        date: today,
-        time: '17:30',
-        durationMinutes: 60,
-        price: 40,
-        status: 'confirmed',
-        paymentStatus: 'pass',
-        passId: 'bon-2',
-        focusTopic: 'Preparación corta en volea de drive y transición tras globo corto.',
-      },
-      {
-        id: 'cls-3',
-        title: 'Táctica de pareja: juego de red',
-        mode: 'pair',
-        studentIds: ['st-4', 'st-5'],
-        location: 'Pista 2 · Rúa do Porto',
-        date: today,
-        time: '19:00',
-        durationMinutes: 90,
-        price: 58,
-        status: 'confirmed',
-        paymentStatus: 'pending',
-        focusTopic: 'Cobertura del medio en bloqueo y subida sincronizada tras chiquita.',
-      },
+    classes: (() => {
+      const pastSlot = getRelativeTimeSlotFromNow(95);
+      const nextToday = new Date();
+      const soonStartHour = Math.min(21, Math.max(nextToday.getHours() + 2, 10));
+      const soonStart2Hour = Math.min(22, soonStartHour + 2);
+      const soonTime1 = `${String(soonStartHour).padStart(2, '0')}:30`;
+      const soonTime2 = `${String(soonStart2Hour).padStart(2, '0')}:00`;
+      return [
+        {
+          id: 'cls-1',
+          title: 'Bandeja y salida de pared',
+          mode: 'individual' as const,
+          studentIds: ['st-1'],
+          location: 'Pista cubierta · Complejo Ferrolterra',
+          date: pastSlot.dateIso,
+          time: pastSlot.timeHm,
+          durationMinutes: 60,
+          price: 40,
+          status: 'completed' as const,
+          paymentStatus: 'pass' as const,
+          passId: 'bon-1',
+          focusTopic: 'Ajuste de pies en bandeja cruzada y defensa baja de doble pared.',
+          notes: 'Excelente progresión en el segundo bloque de bolas rápidas.',
+        },
+        {
+          id: 'cls-2',
+          title: 'Volea ofensiva y remate',
+          mode: 'individual' as const,
+          studentIds: ['st-2'],
+          location: 'Pista central · Centro Atlántico',
+          date: today,
+          time: soonTime1,
+          durationMinutes: 60,
+          price: 40,
+          status: 'confirmed' as const,
+          paymentStatus: 'pass' as const,
+          passId: 'bon-2',
+          focusTopic: 'Preparación corta en volea de drive y transición tras globo corto.',
+        },
+        {
+          id: 'cls-3',
+          title: 'Táctica de pareja: juego de red',
+          mode: 'pair' as const,
+          studentIds: ['st-4', 'st-5'],
+          location: 'Pista 2 · Rúa do Porto',
+          date: today,
+          time: soonTime2,
+          durationMinutes: 90,
+          price: 58,
+          status: 'confirmed' as const,
+          paymentStatus: 'pending' as const,
+          focusTopic: 'Cobertura del medio en bloqueo y subida sincronizada tras chiquita.',
+        },
       {
         id: 'cls-4',
         title: 'Globo defensivo y restos',
@@ -599,7 +631,8 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
         paymentMethod: 'efectivo',
         focusTopic: 'Variación de saque al cristal y primer ataque sobre resto flotado.',
       },
-    ],
+    ];
+    })(),
     schedule: [
       { dayKey: 'mon', dayLabel: 'Lunes', shortLabel: 'L', enabled: true, slots: ['09:30', '11:00', '17:30', '19:00'] },
       { dayKey: 'tue', dayLabel: 'Martes', shortLabel: 'M', enabled: true, slots: ['10:00', '17:00', '18:30', '20:00'] },
@@ -641,6 +674,7 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
       notifyWhatsapp: true,
       notifyEmail: false,
     },
+    seedDate: today,
   };
 }
 
@@ -652,15 +686,21 @@ export function loadIndependentCoachState(): IndependentCoachState {
     const raw = window.localStorage.getItem(INDEPENDENT_COACH_STORAGE_KEY);
     if (!raw) return createInitialIndependentCoachState();
     const parsed = JSON.parse(raw) as Partial<IndependentCoachState>;
+    const todayIso = getTodayIso();
+    if (!parsed || parsed.seedDate !== todayIso) {
+      return createInitialIndependentCoachState();
+    }
     const fallback = createInitialIndependentCoachState();
+    const loadedClasses = Array.isArray(parsed.classes) ? parsed.classes : fallback.classes;
     return {
-      classes: Array.isArray(parsed.classes) ? parsed.classes : fallback.classes,
+      classes: loadedClasses.map((c) => ({ ...c, status: resolveCoachClassStatus(c) })),
       students: Array.isArray(parsed.students) ? parsed.students : fallback.students,
       passes: Array.isArray(parsed.passes) ? parsed.passes : fallback.passes,
       schedule: Array.isArray(parsed.schedule) && parsed.schedule.length === 7 ? parsed.schedule : fallback.schedule,
       profile: parsed.profile ? { ...fallback.profile, ...parsed.profile } : fallback.profile,
       webConfig: parsed.webConfig ? { ...fallback.webConfig, ...parsed.webConfig } : fallback.webConfig,
       settings: parsed.settings ? { ...fallback.settings, ...parsed.settings } : fallback.settings,
+      seedDate: todayIso,
     };
   } catch {
     return createInitialIndependentCoachState();
@@ -670,7 +710,10 @@ export function loadIndependentCoachState(): IndependentCoachState {
 export function saveIndependentCoachState(state: IndependentCoachState): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(INDEPENDENT_COACH_STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(
+      INDEPENDENT_COACH_STORAGE_KEY,
+      JSON.stringify({ ...state, seedDate: state.seedDate || getTodayIso() })
+    );
   } catch {
     // Ignore quota errors in demo storage
   }
@@ -819,14 +862,21 @@ export function buildPaymentsLedger(
 export function computeDerivedMetrics(
   classes: IndependentCoachClass[],
   students: IndependentCoachStudent[],
-  passes: IndependentCoachPass[]
+  passes: IndependentCoachPass[],
+  nowMs: number = Date.now()
 ) {
   const today = getTodayIso();
   const activeClasses = classes.filter((c) => c.status !== 'canceled');
   const todayClasses = activeClasses.filter((c) => c.date === today);
-  const completedToday = todayClasses.filter((c) => c.status === 'completed').length;
+  const completedToday = todayClasses.filter(
+    (c) => resolveCoachClassStatus(c, nowMs) === 'completed'
+  ).length;
   const upcomingClasses = activeClasses
-    .filter((c) => c.status === 'confirmed' && c.date >= today)
+    .filter((c) => {
+      if (resolveCoachClassStatus(c, nowMs) !== 'confirmed') return false;
+      const endMs = parseLocalDateTimeMs(c.date, c.time) + (c.durationMinutes || 60) * 60_000;
+      return endMs > nowMs;
+    })
     .sort((a, b) => classSortValue(a).localeCompare(classSortValue(b)));
 
   const activeStudents = students.filter((s) => s.status === 'active');

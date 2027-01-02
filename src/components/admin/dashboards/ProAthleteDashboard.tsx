@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { buildClubAdminPath } from '../../../lib/bookingStatus';
-import { formatEuro } from '../../../lib/format';
+import { formatEuro, getRelativeMonthMeta } from '../../../lib/format';
 import capProAthleteImg from '../../../assets/images/cap_pro_athlete_1796928676372.jpg';
 import { AdminSectionHeader } from '../AdminSectionHeader';
 import {
@@ -77,7 +77,7 @@ export const ProAthleteDashboard: React.FC = () => {
       brand: 'Audi España',
       category: 'Vehículo oficial (Cesión Q8 e-tron)',
       annualValue: 20000,
-      contractEnd: 'junio 2027',
+      contractEnd: `${getRelativeMonthMeta(6).monthNameEs} ${getRelativeMonthMeta(6).year}`,
       deliverable: 'Mención en desplazamientos a torneos oficiales',
       completed: false,
     },
@@ -86,7 +86,7 @@ export const ProAthleteDashboard: React.FC = () => {
       brand: 'Sanitas Deporte',
       category: 'Servicio médico oficial y fisioterapia',
       annualValue: 15000,
-      contractEnd: 'diciembre 2026',
+      contractEnd: `${getRelativeMonthMeta(11).monthNameEs} ${getRelativeMonthMeta(11).year}`,
       deliverable: 'Reconocimiento médico semestral CAR',
       completed: true,
     },

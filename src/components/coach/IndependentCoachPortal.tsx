@@ -19,7 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getTodayIso } from '../../lib/format';
+import { getTodayIso, parseLocalDateTimeMs } from '../../lib/format';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
 import { SetmioLogo } from '../common/SetmioLogo';
@@ -39,6 +39,7 @@ import {
   classSortValue,
   classStatusLabel,
   computeDerivedMetrics,
+  resolveCoachClassStatus,
   createInitialIndependentCoachState,
   formatCoachDateShort,
   formatLevelEs,
@@ -306,13 +307,18 @@ export const IndependentCoachPortal: React.FC = () => {
   );
 
   const filteredClasses = useMemo(() => {
-    const today = getTodayIso();
+    const nowMs = Date.now();
     const q = classQuery.trim().toLowerCase();
     return coachState.classes
       .filter((c) => {
-        if (classFilter === 'upcoming') return c.status === 'confirmed' && c.date >= today;
+        const effStatus = resolveCoachClassStatus(c, nowMs);
+        if (classFilter === 'upcoming') {
+          if (effStatus !== 'confirmed') return false;
+          const endMs = parseLocalDateTimeMs(c.date, c.time) + (c.durationMinutes || 60) * 60_000;
+          return endMs > nowMs;
+        }
         if (classFilter === 'group') return c.mode === 'group' || c.mode === 'pair';
-        if (classFilter === 'completed') return c.status === 'completed';
+        if (classFilter === 'completed') return effStatus === 'completed';
         return true;
       })
       .filter((c) => {
@@ -966,12 +972,12 @@ export const IndependentCoachPortal: React.FC = () => {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span
                           className={`text-[11.5px] font-bold ${
-                            cls.status === 'completed'
+                            resolveCoachClassStatus(cls) === 'completed'
                               ? 'text-[#3F6212] dark:text-[#B7F229]'
                               : 'text-[#6D28D9] dark:text-[#C4B5FD]'
                           }`}
                         >
-                          {classStatusLabel(cls.status)}
+                          {classStatusLabel(resolveCoachClassStatus(cls))}
                         </span>
                         <ChevronRight className="w-4 h-4 text-[#64748B]" />
                       </div>
@@ -1142,7 +1148,7 @@ export const IndependentCoachPortal: React.FC = () => {
                         </div>
                         <div
                           className={`text-[11px] font-bold ${
-                            cls.status === 'completed'
+                            resolveCoachClassStatus(cls) === 'completed'
                               ? 'text-[#3F6212] dark:text-[#B7F229]'
                               : cls.status === 'canceled'
                               ? 'text-rose-600 dark:text-rose-400'
@@ -1153,7 +1159,7 @@ export const IndependentCoachPortal: React.FC = () => {
                         >
                           {cls.status === 'canceled'
                             ? 'Cancelada'
-                            : cls.status === 'completed'
+                            : resolveCoachClassStatus(cls) === 'completed'
                             ? 'Impartida'
                             : cls.paymentStatus === 'pending'
                             ? 'Sin cobrar'

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ThemeModeSegmented } from '../common/ThemeModeSegmented';
 import { createPortal } from 'react-dom';
+import { getRelativeIsoDate, getTodayIso } from '../../lib/format';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -53,6 +54,7 @@ import {
   formatLongDateEs,
   formatShortDateEs,
   getTrainingDrillDurationTotal,
+  resolvePlayerTournamentStatus,
 } from './setmioPlayerStore';
 import {
   PlayerAvatar,
@@ -962,19 +964,21 @@ export const TournamentDetailView: React.FC<{
   tournament: PlayerTournamentItem;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   onToggleEnroll: (id: string) => void;
-}> = ({ tournament, titleRef, onToggleEnroll }) => (
+}> = ({ tournament, titleRef, onToggleEnroll }) => {
+  const effectiveStatus = resolvePlayerTournamentStatus(tournament);
+  return (
   <div className="space-y-6 pb-10">
     <DetailHeaderCentered
       title={tournament.title}
       titleRef={titleRef}
       imageUrl={tournament.imageUrl}
       fallbackIcon={Trophy}
-      metaLine={`${tournament.status} · ${tournament.category}`}
+      metaLine={`${effectiveStatus} · ${tournament.category}`}
       secondaryMetaLine={`${tournament.dateLabel} · ${tournament.clubName}`}
       primaryAction={
-        tournament.status !== 'Finalizado'
+        effectiveStatus !== 'Finalizado'
           ? {
-              label: tournament.status === 'Inscrito' ? 'Cancelar inscripción' : 'Inscribirme',
+              label: effectiveStatus === 'Inscrito' ? 'Cancelar inscripción' : 'Inscribirme',
               icon: Check,
               onClick: () => onToggleEnroll(tournament.id),
             }
@@ -1006,7 +1010,8 @@ export const TournamentDetailView: React.FC<{
       </p>
     </section>
   </div>
-);
+  );
+};
 
 /* ============================================================================
    SEARCH FORM PAGES (opened by the search icon button on lists)
@@ -1476,7 +1481,7 @@ export const NewMatchFormPage: React.FC<{
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
-      dateIso: '2026-12-22',
+      dateIso: getTodayIso(),
       timeHm: '19:30',
       clubName: clubName.trim() || 'Club Norte Indoor',
       courtLabel: 'Pista 1',
@@ -1625,7 +1630,7 @@ export const NewTrainingFormPage: React.FC<{
   const [focus, setFocus] = useState<PlayerTrainingItem['focus']>('Táctica');
   const [coachName, setCoachName] = useState('Laura Domínguez');
   const [clubName, setClubName] = useState('Club Norte Indoor');
-  const [dateIso, setDateIso] = useState('2026-12-28');
+  const [dateIso, setDateIso] = useState(() => getRelativeIsoDate(2));
   const [timeHm, setTimeHm] = useState('18:30');
   const [objective, setObjective] = useState('');
   const [partnersText, setPartnersText] = useState('Diego Soto');
@@ -2063,12 +2068,12 @@ export const TournamentsPage: React.FC<{
             <div className="text-xs text-[#64748B] dark:text-slate-400">
               <span
                 className={`font-bold ${
-                  tor.status === 'Inscrito'
+                  resolvePlayerTournamentStatus(tor) === 'Inscrito'
                     ? 'text-[#7C3AED] dark:text-[#B7F229]'
                     : 'text-[#64748B] dark:text-slate-300'
                 }`}
               >
-                {tor.status}
+                {resolvePlayerTournamentStatus(tor)}
               </span>
               <span aria-hidden="true"> · </span>
               <span>{tor.dateLabel}</span>

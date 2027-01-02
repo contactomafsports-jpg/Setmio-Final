@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types/database';
+import { formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
 import padelRacketVertexImg from '../../assets/images/padel_racket_vertex_1794765127055.jpg';
 import padelBallsHeadImg from '../../assets/images/padel_balls_head_1794765127966.jpg';
 import padelRacketNoxImg from '../../assets/images/padel_racket_nox_1794765127749.jpg';
@@ -573,7 +574,7 @@ const INITIAL_ORDERS: ShopOrder[] = [
     totalAmount: 279.0,
     paymentMethod: 'card',
     status: 'pendiente',
-    createdAt: '10/12/2026',
+    createdAt: formatDateDdMmYyyy(getRelativeIsoDate(-4)),
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón',
     notes: 'Pendiente de llegada de almacén centralizado.',

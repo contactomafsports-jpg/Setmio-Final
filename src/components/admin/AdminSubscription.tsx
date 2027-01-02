@@ -28,6 +28,7 @@ import {
 } from '../../lib/adminI18n';
 import { localizeVenueName } from '../../lib/bookingStatus';
 import { VERIFACTU_EMITTER_NIF } from '../../lib/verifactu';
+import { getRelativeMonthMeta } from '../../lib/format';
 import { getCountryFiscalProfile } from '../../lib/countryFiscal';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
@@ -74,10 +75,14 @@ export const AdminSubscription: React.FC = () => {
     ? localizeVenueName(activeConcreteVenue.shortName || activeConcreteVenue.name, adminLanguage)
     : '';
 
+  const prevMonth1 = getRelativeMonthMeta(-1);
+  const prevMonth2 = getRelativeMonthMeta(-2);
+  const prevMonth3 = getRelativeMonthMeta(-3);
+  const nextMonth = getRelativeMonthMeta(1);
   const invoices = [
-    { id: 'INV-2026-012', dateIso: '2026-12-01', amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
-    { id: 'INV-2026-011', dateIso: '2026-11-01', amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
-    { id: 'INV-2026-010', dateIso: '2026-10-01', amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
+    { id: `INV-${prevMonth1.isoPrefix}`, dateIso: prevMonth1.firstDayIso, amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
+    { id: `INV-${prevMonth2.isoPrefix}`, dateIso: prevMonth2.firstDayIso, amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
+    { id: `INV-${prevMonth3.isoPrefix}`, dateIso: prevMonth3.firstDayIso, amountNum: 159, plan: `${tt('sub.invoicePlanMonthly', { plan: currentPlan.name })}${activeVenueShortLabel ? ` · ${activeVenueShortLabel}` : ''}`, status: tt('sub.invoicePaid') },
   ];
 
   const activeVenuesCount = concreteVenues.length || 1;
@@ -238,7 +243,7 @@ export const AdminSubscription: React.FC = () => {
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                {tt('sub.renewal')} <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{formatAdminDate(adminLanguage, '2027-01-01')}</strong>
+                {tt('sub.renewal')} <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{formatAdminDate(adminLanguage, nextMonth.firstDayIso)}</strong>
               </span>
             </div>
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">

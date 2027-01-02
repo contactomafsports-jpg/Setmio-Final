@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { resolveTournamentTemporalStatus } from '../../lib/demoMetrics';
 import {
   ArrowLeft,
   Award,
@@ -703,7 +704,19 @@ export const WhiteLabelTournamentDetail: React.FC<WhiteLabelTournamentDetailProp
   const unitInfo = getParticipantUnitInfo(tournament?.format, pairs);
   const feeScopeText = getTournamentFeeScopeText(tournament?.entryFeeScope);
   const formatLabel = getFormatLabelEs(tournament?.format);
-  const statusMeta = getTournamentStatusMeta(tournament?.status || 'upcoming');
+  const scheduledDates = matches
+    .map((m) => (m.scheduledAt || '').slice(0, 10))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort();
+  const effectiveStatus = (tournament
+    ? resolveTournamentTemporalStatus({
+        status: tournament.status,
+        startDate: scheduledDates[0],
+        endDate: scheduledDates[scheduledDates.length - 1],
+        registrationDeadline: tournament.registrationDeadline,
+      })
+    : 'upcoming') as Tournament['status'];
+  const statusMeta = getTournamentStatusMeta(effectiveStatus);
   const bannerUrl = resolveTournamentBannerUrl(tournament?.bannerUrl);
   const dateRangeLabel = formatTournamentDateRangeEs(tournament?.dates);
   const deadlineLabel = formatRegistrationDeadlineEs(tournament?.registrationDeadline);

@@ -27,7 +27,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
-import { getRelativeIsoDate } from '../../lib/format';
+import { formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
 import { adminT, formatAdminLevel, localizeSpanishDateText } from '../../lib/adminI18n';
 import { isFemalePlayerName } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -361,7 +361,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     coachSpecialty: 'Alta Competición FIP & FGP',
     coachPhone: '+34 600 11 22 33',
     tacticalStyle: 'Presión alta en red, transición rápida desde fondo y juego agresivo por el centro.',
-    updatedAt: '14/12/2026',
+    updatedAt: formatDateDdMmYyyy(getRelativeIsoDate(-2)),
     players: [
       { id: 'p1', name: 'Carlos Méndez', level: 3.85, position: 'Revés', isCaptain: true, phone: '+34 611 22 33 44', avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-9924-M' },
       { id: 'p2', name: 'Diego Soto', level: 3.9, position: 'Drive', phone: '+34 622 33 44 55', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-8831-M' },
@@ -558,7 +558,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     coachSpecialty: 'Técnica de Defensa & Dobles Femeninos',
     coachPhone: '+34 655 44 33 22',
     tacticalStyle: 'Juego de fondo paciente, bolas globadas profundas a la esquina y definición en red.',
-    updatedAt: '12/12/2026',
+    updatedAt: formatDateDdMmYyyy(getRelativeIsoDate(-4)),
     players: [
       { id: 'p201', name: 'Ana Belén Vázquez', level: 3.2, position: 'Drive', isCaptain: true, phone: '+34 633 44 55 66', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-7819-F' },
       { id: 'p202', name: 'Elena Permuy', level: 2.75, position: 'Drive', phone: '+34 655 66 77 88', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-6512-F' },
@@ -677,7 +677,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     coachSpecialty: 'Estrategia Veteranos & Control de Juego',
     coachPhone: '+34 600 11 22 33',
     tacticalStyle: 'Puntos largos con mínimo error no forzado, juego al cuerpo y voleas anguladas.',
-    updatedAt: '10/12/2026',
+    updatedAt: formatDateDdMmYyyy(getRelativeIsoDate(-6)),
     players: [
       { id: 'p301', name: 'Marcos Blanco', level: 4.3, position: 'Revés', isCaptain: true, phone: '+34 688 99 00 11', federationLicense: 'GA-1102-V' },
       { id: 'p302', name: 'Sergio Ramos', level: 4.5, position: 'Drive', phone: '+34 699 00 11 22', federationLicense: 'GA-2204-V' },
@@ -749,7 +749,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     coachSpecialty: 'Táctica de Parejas Mixtas & Transición',
     coachPhone: '+34 655 88 99 00',
     tacticalStyle: 'Juego dinámico en cruzado con cobertura rápida del centro y globos profundos.',
-    updatedAt: '12/12/2026',
+    updatedAt: formatDateDdMmYyyy(getRelativeIsoDate(-4)),
     players: [
       { id: 'p401', name: 'Brais Quintana', level: 4.2, position: 'Revés', isCaptain: true, phone: '+34 611 33 44 55', federationLicense: 'GA-5101-M' },
       { id: 'p402', name: 'Carla Noche', level: 3.6, position: 'Drive', phone: '+34 622 44 55 66', federationLicense: 'GA-5102-M' },
@@ -824,7 +824,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     coachSpecialty: 'Potencia en Red & Presión en Saque',
     coachPhone: '+34 666 99 00 11',
     tacticalStyle: 'Presión constante sobre la volea rival y definición agresiva por tres metros.',
-    updatedAt: '12/12/2026',
+    updatedAt: formatDateDdMmYyyy(getRelativeIsoDate(-4)),
     players: [
       { id: 'p501', name: 'Gonzalo Barreiro', level: 4.4, position: 'Revés', isCaptain: true, phone: '+34 666 99 00 11', federationLicense: 'GA-6101-V' },
       { id: 'p502', name: 'Lucas Piñeiro', level: 3.85, position: 'Ambas', phone: '+34 677 88 99 12', federationLicense: 'GA-6102-V' },
