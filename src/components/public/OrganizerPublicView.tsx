@@ -104,19 +104,19 @@ export const OrganizerPublicView: React.FC = () => {
       whatsappMessage={state.webConfig.whatsappGreeting}
     >
       {/* Hero */}
-      <section className="bg-[var(--club-brand-dark)] text-white border-b border-[var(--club-brand-border)]">
+      <section className="bg-white dark:bg-[var(--club-brand-dark)] text-[#0B1A2D] dark:text-white border-b border-slate-200/80 dark:border-[var(--club-brand-border)] transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-              <p className="text-xs font-semibold text-[var(--club-emphasis-dark)] tracking-wide">
+              <p className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
                 {state.profile.name} · {state.profile.region}
               </p>
 
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08] text-balance">
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] text-balance">
                 {state.webConfig.heroTitle}
               </h1>
 
-              <p className="text-base text-slate-300 leading-relaxed max-w-xl">
+              <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
                 {state.webConfig.heroSubtitle}
               </p>
 
@@ -132,9 +132,9 @@ export const OrganizerPublicView: React.FC = () => {
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-2.5 rounded-full border border-white/20 text-white hover:bg-white/10 text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
+                  className="min-h-[44px] px-5 py-2.5 rounded-full border border-slate-300 dark:border-white/20 text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>Secretaría WhatsApp</span>
                 </a>
               </div>
@@ -156,35 +156,35 @@ export const OrganizerPublicView: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-10 pt-8 border-t border-[var(--club-brand-border)] grid grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-10 pt-8 border-t border-slate-200/80 dark:border-[var(--club-brand-border)] grid grid-cols-2 lg:grid-cols-4 gap-6">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-dark)] tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
                 {metrics.activeCompetitionsCount}
               </div>
-              <div className="text-xs text-slate-300 mt-1">
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Pruebas activas ({metrics.openCompetitionsCount}{' '}
                 {metrics.openCompetitionsCount === 1 ? 'abierta' : 'abiertas'})
               </div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                 {metrics.activeRegsCount}
               </div>
-              <div className="text-xs text-slate-300 mt-1">
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Parejas inscritas ({metrics.confirmedRegsCount} confirmadas)
               </div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                 {formatOrgMoneyEs(metrics.prizePoolTotal)}
               </div>
-              <div className="text-xs text-slate-300 mt-1">Premios acumulados</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">Premios acumulados</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-dark)] tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
                 {activeSponsors.length}
               </div>
-              <div className="text-xs text-slate-300 mt-1">Patrocinadores oficiales</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">Patrocinadores oficiales</div>
             </div>
           </div>
         </div>

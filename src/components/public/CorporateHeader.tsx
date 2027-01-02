@@ -4,11 +4,10 @@ import {
   Check,
   ChevronDown,
   Menu,
-  Moon,
   Sparkles,
-  Sun,
   X,
 } from 'lucide-react';
+import { ThemeMenuButton } from '../common/ThemeMenuButton';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { usePublicLanguage } from '../../context/PublicLanguageContext';
 import { PUBLIC_LANGUAGES, type PublicLanguageCode } from '../../lib/publicEsAr';
@@ -204,8 +203,6 @@ export function CorporateHeader({
   hideLogo = false,
 }: CorporateHeaderProps) {
   const {
-    corporateTheme,
-    toggleCorporateTheme,
     publicPage,
     setPublicPage,
   } = useApp();
@@ -803,24 +800,22 @@ export function CorporateHeader({
               </span>
             </button>
 
-            {/* Theme Toggle: clean borderless icon inside 44x44 touch target */}
-            <button
-              type="button"
-              onClick={toggleCorporateTheme}
-              className={`order-3 md:order-2 inline-flex h-11 w-11 items-center justify-center bg-transparent border-0 p-0 shadow-none transition-colors duration-[250ms] ease-out motion-reduce:transition-none cursor-pointer shrink-0 ${
+            {/* Theme Menu (Claro / Oscuro / Sistema): clean borderless icon inside 44x44 touch target */}
+            <ThemeMenuButton
+              wrapperClassName="order-3 md:order-2 shrink-0"
+              buttonClassName={`inline-flex h-11 w-11 items-center justify-center bg-transparent border-0 p-0 shadow-none transition-colors duration-[250ms] ease-out motion-reduce:transition-none cursor-pointer shrink-0 ${
                 isOverHero
                   ? 'text-white hover:text-white/80'
                   : 'text-[#0B1A2D] dark:text-white hover:text-[#0B1A2D]/75 dark:hover:text-white/80'
               }`}
-              aria-label={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
-              title={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
-            >
-              {corporateTheme === 'dark' ? (
-                <Sun className="h-[19px] w-[19px]" />
-              ) : (
-                <Moon className="h-[19px] w-[19px]" />
-              )}
-            </button>
+              iconClassName="h-[19px] w-[19px]"
+              labels={{
+                light: common.nav.themeLight.replace(/^(Modo|Mode|Heller|Modalità|Modu|الوضع)\s+/i, '').replace(/\s+mode$/i, '') || 'Claro',
+                dark: common.nav.themeDark.replace(/^(Modo|Mode|Dunkler|Modalità|Modu|الوضع)\s+/i, '').replace(/\s+mode$/i, '') || 'Oscuro',
+                system: language === 'en' ? 'System' : language === 'fr' ? 'Système' : language === 'de' ? 'System' : language === 'it' ? 'Sistema' : language === 'eu' ? 'Sistema' : language === 'ar' ? 'النظام' : 'Sistema',
+                ariaLabel: language === 'en' ? 'Theme' : language === 'fr' ? 'Thème' : language === 'de' ? 'Design' : language === 'it' ? 'Tema' : language === 'ar' ? 'المظهر' : 'Tema',
+              }}
+            />
 
             {/* Desktop Action Links */}
             <a

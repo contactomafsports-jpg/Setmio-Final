@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ThemeModeSegmented } from '../common/ThemeModeSegmented';
 import {
   Activity,
   ArrowRight,
@@ -2117,11 +2118,7 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
 
       {/* Apariencia y salida */}
       <div className={SP_DIVIDER_LIST}>
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
-        >
+        <div className="w-full p-4 space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
               {isDark ? (
@@ -2135,12 +2132,12 @@ export const SetmioPlayerMoreView: React.FC<SharedViewProps> = ({
                 Apariencia
               </div>
               <div className="text-xs text-[#64748B] dark:text-slate-400">
-                {isDark ? 'Modo oscuro' : 'Modo claro'}
+                {isDark ? 'Modo oscuro activo' : 'Modo claro activo'}
               </div>
             </div>
           </div>
-          <span className="text-xs font-bold text-[#7C3AED] dark:text-[#B7F229]">Cambiar</span>
-        </button>
+          <ThemeModeSegmented variant="player" ariaLabel="Apariencia" />
+        </div>
 
         <button
           type="button"

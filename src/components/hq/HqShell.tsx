@@ -32,6 +32,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import { AuditLogItem } from '../../types/database';
 import { SetmioLogo } from '../common/SetmioLogo';
+import { ThemeModeSegmented } from '../common/ThemeModeSegmented';
+import { ThemeMenuButton } from '../common/ThemeMenuButton';
 import { HqNavSection, HqRoute } from './hqRoutes';
 import { HQ_DIVIDER_LIST_CLASS, HqTaskSheet, useHqShell } from './HqUI';
 import { formatCount, formatSpanishDateTime, partitionHqDomains, resolveHqInvoices } from './hqData';
@@ -76,7 +78,8 @@ export const HqShell: React.FC<HqShellProps> = ({
   latestPlatformAudit = [],
   children,
 }) => {
-  const { tenants, plans, saasInvoices, theme, toggleTheme, setTheme } = useApp();
+  const { tenants, plans, saasInvoices, effectiveTheme } = useApp();
+  const isDark = effectiveTheme === 'dark';
   const {
     pageArchetype,
     stickyTitle,
@@ -464,6 +467,14 @@ export const HqShell: React.FC<HqShellProps> = ({
                     {statusBadge}
                   </div>
                 ) : null}
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen(true)}
+                  aria-label="Cuenta y tema"
+                  className="w-9 h-9 rounded-full bg-[#0B1A2D] dark:bg-[#1A314D] border border-[#E5E7EB] dark:border-[#1A314D] text-white text-xs font-black flex items-center justify-center cursor-pointer transition hover:opacity-90 shrink-0"
+                >
+                  {initials}
+                </button>
               </div>
             ) : (
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -478,20 +489,11 @@ export const HqShell: React.FC<HqShellProps> = ({
                   <Search className="w-[18px] h-[18px]" />
                 </button>
 
-                {/* Theme toggle */}
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="hidden sm:inline-flex w-10 h-10 rounded-full items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-white dark:hover:bg-[#0E2239] border border-transparent hover:border-[#E5E7EB] dark:hover:border-[#1A314D] transition cursor-pointer shrink-0"
-                  title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                  aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                >
-                  {theme === 'dark' ? (
-                    <Sun className="w-[18px] h-[18px] text-amber-300" />
-                  ) : (
-                    <Moon className="w-[18px] h-[18px]" />
-                  )}
-                </button>
+                {/* Theme menu (Claro / Oscuro / Sistema) */}
+                <ThemeMenuButton
+                  wrapperClassName="hidden sm:inline-flex shrink-0"
+                  buttonClassName="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-white dark:hover:bg-[#0E2239] border border-transparent hover:border-[#E5E7EB] dark:hover:border-[#1A314D] transition cursor-pointer shrink-0"
+                />
 
                 {/* Notificaciones HQ (reales, enlazadas a detalle) */}
                 <div className="relative" ref={notifRef}>
@@ -636,22 +638,9 @@ export const HqShell: React.FC<HqShellProps> = ({
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          toggleTheme();
-                        }}
-                        className="w-full min-h-[42px] px-3 rounded-[14px] text-left text-xs font-bold flex items-center gap-2.5 text-[#0B1A2D] dark:text-slate-100 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
-                      >
-                        {theme === 'dark' ? (
-                          <Sun className="w-4 h-4 text-amber-300 shrink-0" />
-                        ) : (
-                          <Moon className="w-4 h-4 text-[#64748B] shrink-0" />
-                        )}
-                        <span>{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
-                      </button>
+                      <div className="px-2 py-2 border-b border-[#E5E7EB] dark:border-[#1A314D] mb-1">
+                        <ThemeModeSegmented compact ariaLabel="Apariencia HQ" />
+                      </div>
 
                       <button
                         type="button"
@@ -849,31 +838,14 @@ export const HqShell: React.FC<HqShellProps> = ({
           })}
         </div>
 
-        <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="w-4 h-4 text-amber-300" />
-                <span>Claro</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-4 h-4 text-[#0B1A2D]" />
-                <span>Oscuro</span>
-              </>
-            )}
-          </button>
+        <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
           <button
             type="button"
             onClick={() => {
               setMoreOpen(false);
               setAccountOpen(true);
             }}
-            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <User className="w-4 h-4" />
             <span>Mi cuenta</span>
@@ -919,45 +891,16 @@ export const HqShell: React.FC<HqShellProps> = ({
 
             <div className="overflow-y-auto px-4 sm:px-5 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
               <div className="py-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
-                    {theme === 'dark' ? (
+                    {isDark ? (
                       <Moon className="w-4 h-4 text-amber-300 shrink-0" />
                     ) : (
                       <Sun className="w-4 h-4 text-[#0B1A2D] shrink-0" />
                     )}
                     <span className="text-[13.5px] font-semibold">Apariencia</span>
                   </div>
-                  <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] w-36 shrink-0">
-                    <span
-                      aria-hidden="true"
-                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 pointer-events-none ${
-                        theme === 'dark'
-                          ? 'left-1 translate-x-full bg-[#132A45] border border-[#1A314D]'
-                          : 'left-1 translate-x-0 bg-white border border-[#E5E7EB] shadow-2xs'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setTheme('light')}
-                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
-                        theme !== 'dark' ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 font-semibold'
-                      }`}
-                    >
-                      <Sun className="w-3.5 h-3.5" />
-                      <span>Claro</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTheme('dark')}
-                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
-                        theme === 'dark' ? 'text-white font-bold' : 'text-[#64748B] font-semibold'
-                      }`}
-                    >
-                      <Moon className="w-3.5 h-3.5" />
-                      <span>Oscuro</span>
-                    </button>
-                  </div>
+                  <ThemeModeSegmented ariaLabel="Apariencia" />
                 </div>
               </div>
 

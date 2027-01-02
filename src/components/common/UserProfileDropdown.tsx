@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { ThemeModeSegmented } from './ThemeModeSegmented';
 import { createPortal } from 'react-dom';
 import { useApp, AdminTab } from '../../context/AppContext';
 import {
@@ -45,11 +46,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     currentUser,
     currentTenant,
     logoutOrExitDemo,
-    theme,
-    setTheme,
-    adminTheme,
-    setAdminTheme,
-    setClubTheme,
+    effectiveTheme,
     language,
     setLanguage,
     adminLanguage,
@@ -98,8 +95,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     };
   }, [isOpen]);
 
-  const isInternalThemeVariant = variant === 'admin' || variant === 'coach';
-  const isDark = isInternalThemeVariant ? adminTheme === 'dark' : theme === 'dark';
+  const isDark = effectiveTheme === 'dark';
 
   const isClubAdminVariant = variant === 'admin' && currentTenant?.type === 'PADEL_CLUB';
   const isWhiteLabelClubPlayer = variant === 'player' && isWhiteLabelPlayerPreview;
@@ -175,17 +171,6 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     : 'hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40';
   const useClubLabels = isClubScopedLang;
 
-  const applyThemeMode = (mode: 'light' | 'dark') => {
-    if (setTheme) {
-      setTheme(mode);
-      return;
-    }
-    if (setAdminTheme) {
-      setAdminTheme(mode);
-    } else if (setClubTheme) {
-      setClubTheme(mode);
-    }
-  };
 
   const handleLanguageChange = (langCode: SupportedLanguage | string) => {
     i18n.changeLanguage(langCode);
@@ -319,7 +304,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
           {/* Toggles rápidos en línea (Apariencia + Idioma ligero) */}
           <div className="py-2.5 border-b border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2">
               <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
                 {isDark ? (
                   <Moon className={`w-3.5 h-3.5 ${darkAccentTextClass} shrink-0`} />
@@ -329,34 +314,21 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 <span>{useClubLabels ? adminT(adminLanguage, 'nav.appearance') : 'Apariencia'}</span>
               </span>
 
-              <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-0.5 rounded-full text-[11.5px] font-semibold border border-[#E5E7EB] dark:border-[#1A314D] w-32 shrink-0">
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-0.5 bottom-0.5 w-[calc(50%-2px)] rounded-full transition-transform duration-200 ease-out pointer-events-none ${
-                    isDark
-                      ? 'left-0.5 translate-x-full bg-[#132A45] border border-[#1E3B5C] shadow-xs'
-                      : 'left-0.5 translate-x-0 bg-white border border-slate-200/80 shadow-xs'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => applyThemeMode('light')}
-                  className={`relative z-10 flex-1 py-1 rounded-full flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
-                    !isDark ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <span>{useClubLabels ? adminT(adminLanguage, 'common.light') : 'Claro'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyThemeMode('dark')}
-                  className={`relative z-10 flex-1 py-1 rounded-full flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
-                    isDark ? `${darkAccentTextClass} font-bold` : 'text-slate-500 hover:text-[#0B1A2D]'
-                  }`}
-                >
-                  <span>{useClubLabels ? adminT(adminLanguage, 'common.dark') : 'Oscuro'}</span>
-                </button>
-              </div>
+              <ThemeModeSegmented
+                compact
+                variant={isWhiteLabelClubPlayer ? 'whitelabel' : isStandaloneSetmioPlayer ? 'player' : 'default'}
+                activeStyle={activePillInlineStyle}
+                labels={
+                  useClubLabels
+                    ? {
+                        light: adminT(adminLanguage, 'common.light'),
+                        dark: adminT(adminLanguage, 'common.dark'),
+                        system: adminT(adminLanguage, 'common.system'),
+                      }
+                    : undefined
+                }
+                ariaLabel={useClubLabels ? adminT(adminLanguage, 'nav.appearance') : 'Apariencia'}
+              />
             </div>
 
             <div className="space-y-2">
@@ -555,7 +527,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               <div className="overflow-y-auto px-4 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
                 {/* Preferencias compactas en línea */}
                 <div className="py-3 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="space-y-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {isDark ? (
                         <Moon className={`w-4 h-4 ${darkAccentTextClass} shrink-0`} />
@@ -567,36 +539,20 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                       </span>
                     </div>
 
-                    <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full text-xs font-semibold border border-[#E5E7EB] dark:border-[#1A314D] w-36 shrink-0">
-                      <span
-                        aria-hidden="true"
-                        className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 ease-out pointer-events-none ${
-                          isDark
-                            ? 'left-1 translate-x-full bg-[#132A45] border border-[#1E3B5C] shadow-xs'
-                            : 'left-1 translate-x-0 bg-white border border-slate-200/80 shadow-xs'
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => applyThemeMode('light')}
-                        className={`relative z-10 flex-1 py-1.5 rounded-full flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
-                          !isDark ? 'text-[#0B1A2D] font-bold' : 'text-slate-400'
-                        }`}
-                      >
-                        <Sun className="w-3.5 h-3.5 shrink-0" />
-                        <span>{useClubLabels ? adminT(adminLanguage, 'common.light') : 'Claro'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyThemeMode('dark')}
-                        className={`relative z-10 flex-1 py-1.5 rounded-full flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
-                          isDark ? `${darkAccentTextClass} font-bold` : 'text-slate-500'
-                        }`}
-                      >
-                        <Moon className="w-3.5 h-3.5 shrink-0" />
-                        <span>{useClubLabels ? adminT(adminLanguage, 'common.dark') : 'Oscuro'}</span>
-                      </button>
-                    </div>
+                    <ThemeModeSegmented
+                      variant={isWhiteLabelClubPlayer ? 'whitelabel' : isStandaloneSetmioPlayer ? 'player' : 'default'}
+                      activeStyle={activePillInlineStyle}
+                      labels={
+                        useClubLabels
+                          ? {
+                              light: adminT(adminLanguage, 'common.light'),
+                              dark: adminT(adminLanguage, 'common.dark'),
+                              system: adminT(adminLanguage, 'common.system'),
+                            }
+                          : undefined
+                      }
+                      ariaLabel={useClubLabels ? adminT(adminLanguage, 'nav.appearance') : 'Apariencia'}
+                    />
                   </div>
 
                   <div className="space-y-2">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ThemeModeSegmented } from '../common/ThemeModeSegmented';
 import { createPortal } from 'react-dom';
 import {
   ArrowDownLeft,
@@ -2733,11 +2734,7 @@ export const PlayerSettingsPage: React.FC<{
         </span>
       </button>
 
-      <button
-        type="button"
-        onClick={onToggleTheme}
-        className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8]/80 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
-      >
+      <div className="w-full p-4 space-y-3">
         <div className="flex items-center gap-3">
           {isDark ? (
             <Moon className="w-4 h-4 text-[#B7F229]" />
@@ -2749,12 +2746,12 @@ export const PlayerSettingsPage: React.FC<{
               Apariencia
             </div>
             <div className="text-xs text-[#64748B] dark:text-slate-400">
-              {isDark ? 'Modo oscuro' : 'Modo claro'}
+              {isDark ? 'Modo oscuro activo' : 'Modo claro activo'}
             </div>
           </div>
         </div>
-        <span className="text-xs font-bold text-[#7C3AED] dark:text-[#B7F229]">Cambiar</span>
-      </button>
+        <ThemeModeSegmented variant="player" ariaLabel="Apariencia" />
+      </div>
     </section>
 
     <div className="pt-2">

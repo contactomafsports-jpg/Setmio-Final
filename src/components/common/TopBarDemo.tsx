@@ -10,8 +10,6 @@ import {
   Info,
   CheckCircle2,
   X,
-  Sun,
-  Moon,
   GraduationCap,
   Users,
   Trophy,
@@ -21,6 +19,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseStatus } from '../../lib/supabase';
 import { RoleSelectorModal } from './RoleSelectorModal';
+import { ThemeMenuButton } from './ThemeMenuButton';
 
 export const TopBarDemo: React.FC = () => {
   const {
@@ -32,8 +31,6 @@ export const TopBarDemo: React.FC = () => {
     currentUser,
     switchUserRole,
     triggerDemoToast,
-    theme,
-    toggleTheme,
     isCorporateLanding,
     viewEntityWeb,
     navigateToCorporate,
@@ -162,48 +159,48 @@ export const TopBarDemo: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full max-w-full overflow-x-hidden bg-slate-950/95 backdrop-blur-md border-b border-slate-800 text-slate-200 text-xs shadow-md">
+      <header className="sticky top-0 z-50 w-full max-w-full overflow-x-hidden bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 text-[#0B1A2D] dark:text-slate-200 text-xs shadow-sm transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
           {/* Brand & Main Demo Selector */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 font-bold tracking-wider text-emerald-400">
+            <div className="flex items-center gap-1.5 font-bold tracking-wider text-emerald-700 dark:text-emerald-400">
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-white font-extrabold tracking-tight text-sm">SETMIO</span>
-              <span className="text-[10px] uppercase px-1 py-0.5 rounded bg-emerald-950 border border-emerald-800/80 text-emerald-400">
+              <span className="text-[#0B1A2D] dark:text-white font-extrabold tracking-tight text-sm">SETMIO</span>
+              <span className="text-[10px] uppercase px-1 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-400">
                 PRO
               </span>
             </div>
 
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-300 dark:text-slate-600">|</span>
 
             {/* 6 Core Demo Accounts Dropdown Selector */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowDemoMenu(!showDemoMenu)}
-                className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-100 transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-[#F5F7F8] hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#0B1A2D] dark:text-slate-100 transition-colors cursor-pointer"
                 title="Cambiar entre las 6 Cuentas Demo Principales"
               >
                 <span className={`w-2 h-2 rounded-full ${
-                  activeDemoAccount === 'club' ? 'bg-emerald-400' :
-                  activeDemoAccount === 'academy' ? 'bg-indigo-400' :
-                  activeDemoAccount === 'coach' ? 'bg-sky-400' :
-                  activeDemoAccount === 'pro_athlete' ? 'bg-rose-400' :
-                  activeDemoAccount === 'setmio_player' ? 'bg-cyan-400' : 'bg-amber-400'
+                  activeDemoAccount === 'club' ? 'bg-emerald-500 dark:bg-emerald-400' :
+                  activeDemoAccount === 'academy' ? 'bg-indigo-500 dark:bg-indigo-400' :
+                  activeDemoAccount === 'coach' ? 'bg-sky-500 dark:bg-sky-400' :
+                  activeDemoAccount === 'pro_athlete' ? 'bg-rose-500 dark:bg-rose-400' :
+                  activeDemoAccount === 'setmio_player' ? 'bg-cyan-500 dark:bg-cyan-400' : 'bg-amber-500 dark:bg-amber-400'
                 }`} />
-                <span className="font-extrabold text-xs text-white">
+                <span className="font-extrabold text-xs text-[#0B1A2D] dark:text-white">
                   {currentDemoInfo.shortTitle}
                 </span>
-                <span className="text-[10px] text-slate-400 hidden md:inline font-medium">
+                <span className="text-[10px] text-slate-600 dark:text-slate-400 hidden md:inline font-medium">
                   ({currentDemoInfo.badge.split(' (')[0]})
                 </span>
-                <ChevronDown className="w-3 h-3 text-slate-400 ml-0.5" />
+                <ChevronDown className="w-3 h-3 text-slate-500 dark:text-slate-400 ml-0.5" />
               </button>
 
               {/* Demo Accounts Menu */}
               {showDemoMenu && (
-                <div className="absolute top-full left-0 mt-1.5 w-80 sm:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl py-2 z-50 max-h-[85vh] overflow-y-auto">
-                  <div className="px-3 py-1.5 border-b border-slate-800 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className="absolute top-full left-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl py-2 z-50 max-h-[85vh] overflow-y-auto">
+                  <div className="px-3 py-1.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                     <span>6 Cuentas Demo Principales</span>
                     <button
                       type="button"
@@ -211,7 +208,7 @@ export const TopBarDemo: React.FC = () => {
                         setShowDemoMenu(false);
                         setShowRoleModal(true);
                       }}
-                      className="text-emerald-400 hover:text-emerald-300 font-semibold lowercase text-[10px] flex items-center gap-1 cursor-pointer"
+                      className="text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 font-semibold lowercase text-[10px] flex items-center gap-1 cursor-pointer"
                     >
                       <span>ver matriz</span>
                       <ArrowRight className="w-3 h-3" />
@@ -222,7 +219,7 @@ export const TopBarDemo: React.FC = () => {
                     {demoAccountsList.map((demo) => {
                       const isActive = activeDemoAccount === demo.id;
                       return (
-                        <div key={demo.id} className="rounded-xl border border-transparent hover:border-slate-800 bg-slate-950/40 p-1.5 transition">
+                        <div key={demo.id} className="rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-800 bg-[#F5F7F8]/80 dark:bg-slate-950/40 p-1.5 transition">
                           <button
                             type="button"
                             onClick={() => {
@@ -230,22 +227,22 @@ export const TopBarDemo: React.FC = () => {
                               setShowDemoMenu(false);
                             }}
                             className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs transition cursor-pointer ${
-                              isActive ? 'bg-slate-800 text-white font-bold' : 'text-slate-300 hover:bg-slate-800/60'
+                              isActive ? 'bg-slate-200/80 dark:bg-slate-800 text-[#0B1A2D] dark:text-white font-bold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                             }`}
                           >
                             <div className="min-w-0 pr-2">
                               <div className="flex items-center gap-2">
                                 <span className={`font-bold ${demo.color}`}>{demo.title}</span>
                               </div>
-                              <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{demo.desc}</div>
+                              <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-1">{demo.desc}</div>
                             </div>
-                            {isActive && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+                            {isActive && <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
                           </button>
 
                           {/* Nested roles shortcuts inside Demo card */}
                           {demo.nestedRoles.length > 0 && (
-                            <div className="mt-1 pt-1 border-t border-slate-800/80 px-2 flex flex-wrap gap-1">
-                              <span className="text-[9px] text-slate-500 font-medium mr-1 self-center">
+                            <div className="mt-1 pt-1 border-t border-slate-200 dark:border-slate-800/80 px-2 flex flex-wrap gap-1">
+                              <span className="text-[9px] text-slate-600 dark:text-slate-500 font-medium mr-1 self-center">
                                 Sub-roles:
                               </span>
                               {demo.nestedRoles.map((nr) => (
@@ -256,7 +253,7 @@ export const TopBarDemo: React.FC = () => {
                                     switchDemoAccount(demo.id, nr.id);
                                     setShowDemoMenu(false);
                                   }}
-                                  className="text-[10px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer flex items-center gap-1"
+                                  className="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center gap-1"
                                 >
                                   <span>{nr.label}</span>
                                   <span className="text-[8px] opacity-70 font-mono">({nr.badge})</span>
@@ -277,19 +274,19 @@ export const TopBarDemo: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowTenantMenu(!showTenantMenu)}
-                className="flex items-center gap-1.5 py-1 px-2 rounded hover:bg-slate-800 text-slate-300 transition-colors text-[11px]"
+                className="flex items-center gap-1.5 py-1 px-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors text-[11px]"
                 title="Empresa / Tenant activo"
               >
-                <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="truncate max-w-[130px] font-medium text-slate-300">
+                <Building2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                <span className="truncate max-w-[130px] font-medium text-slate-700 dark:text-slate-300">
                   {currentTenant.shortName}
                 </span>
-                <ChevronDown className="w-2.5 h-2.5 text-slate-400" />
+                <ChevronDown className="w-2.5 h-2.5 text-slate-500 dark:text-slate-400" />
               </button>
 
               {showTenantMenu && (
-                <div className="absolute top-full left-0 mt-1 w-64 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl py-1 z-50">
-                  <div className="px-3 py-1.5 border-b border-slate-800 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xl py-1 z-50">
+                  <div className="px-3 py-1.5 border-b border-slate-200 dark:border-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                     Tenants Activos en Demostración
                   </div>
                   {tenants.map((t) => (
@@ -300,15 +297,15 @@ export const TopBarDemo: React.FC = () => {
                         switchTenant(t.id);
                         setShowTenantMenu(false);
                       }}
-                      className={`w-full text-left px-3 py-1.5 flex items-center justify-between text-xs hover:bg-slate-800 transition ${
-                        t.id === currentTenant.id ? 'bg-slate-800/90 text-emerald-400 font-semibold' : 'text-slate-300'
+                      className={`w-full text-left px-3 py-1.5 flex items-center justify-between text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition ${
+                        t.id === currentTenant.id ? 'bg-slate-100 dark:bg-slate-800/90 text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       <div className="truncate">
                         <div className="truncate">{t.name}</div>
-                        <div className="text-[10px] text-slate-400">{t.city} · {t.type}</div>
+                        <div className="text-[10px] text-slate-600 dark:text-slate-400">{t.city} · {t.type}</div>
                       </div>
-                      {t.id === currentTenant.id && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-1" />}
+                      {t.id === currentTenant.id && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ml-1" />}
                     </button>
                   ))}
                 </div>
@@ -317,7 +314,7 @@ export const TopBarDemo: React.FC = () => {
           </div>
 
           {/* INTERACTIVE NESTED ROLE SWITCHER (Dynamic based on active demo) */}
-          <div className="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-2 py-0.5 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-[#F5F7F8] dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 px-2 py-0.5 rounded-xl">
             {activeDemoAccount === 'club' && (
               <div className="flex items-center gap-1">
                 <span className="text-[10px] text-slate-400 font-semibold hidden xl:inline mr-1">
@@ -329,7 +326,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                     isClubAdmin
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Administrador Club (Setmio)"
                 >
@@ -341,7 +338,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isClubPlayer
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Jugador Club (Marca Blanca San Mateo)"
                 >
@@ -354,7 +351,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isClubDirector
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Director de escuela del Club (Setmio)"
                 >
@@ -366,7 +363,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isClubCoach
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Profesor del Club (Setmio)"
                 >
@@ -378,7 +375,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isClubReception
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Recepción de Club (Setmio)"
                 >
@@ -398,7 +395,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                     isAcademyDirector
                       ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Director de escuela (Setmio)"
                 >
@@ -410,7 +407,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                     isAcademyCoach
                       ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Profesor de la academia (Setmio)"
                 >
@@ -422,7 +419,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isAcademyStudent
                       ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Vista Alumno (Marca Blanca Academia)"
                 >
@@ -443,7 +440,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                     isCoachAdmin
                       ? 'bg-sky-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Panel Profesor Independiente (Setmio Pro)"
                 >
@@ -455,7 +452,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                     isCoachAsPlayer
                       ? 'bg-sky-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Vista Jugador (Propio Profesor)"
                 >
@@ -467,7 +464,7 @@ export const TopBarDemo: React.FC = () => {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                     isCoachStudent
                       ? 'bg-sky-600 text-white shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                   title="Vista Alumno (Marca Blanca Profesor)"
                 >
@@ -478,15 +475,15 @@ export const TopBarDemo: React.FC = () => {
             )}
 
             {activeDemoAccount === 'pro_athlete' && (
-              <div className="flex items-center gap-1 text-[11px] text-rose-300 font-semibold px-1">
-                <Trophy className="w-3.5 h-3.5 text-rose-400" />
+              <div className="flex items-center gap-1 text-[11px] text-rose-700 dark:text-rose-300 font-semibold px-1">
+                <Trophy className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                 <span>Gestión Atleta Pro · Sponsors & FIP</span>
               </div>
             )}
 
             {activeDemoAccount === 'setmio_player' && (
-              <div className="flex items-center gap-1 text-[11px] text-cyan-300 font-semibold px-1">
-                <User className="w-3.5 h-3.5 text-cyan-400" />
+              <div className="flex items-center gap-1 text-[11px] text-cyan-700 dark:text-cyan-300 font-semibold px-1">
+                <User className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                 <span>App Neutra Setmio Player (B2C)</span>
               </div>
             )}
@@ -498,10 +495,10 @@ export const TopBarDemo: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowRoleModal(true)}
-              className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-800 text-emerald-300 font-bold text-xs transition cursor-pointer"
+              className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/80 dark:hover:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs transition cursor-pointer"
               title="Abrir Matriz Oficial de Demos y Roles"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Matriz Demos</span>
             </button>
 
@@ -509,32 +506,23 @@ export const TopBarDemo: React.FC = () => {
             <button
               type="button"
               onClick={() => viewEntityWeb()}
-              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-[#0B1A2D] hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer"
               title={`Ver web pública de ${currentTenant.shortName}`}
             >
-              <Globe className="w-4 h-4 text-emerald-400" />
+              <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </button>
 
-            {/* Theme Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors flex items-center gap-1 cursor-pointer"
-              title={theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro'}
-              aria-label="Alternar tema claro/oscuro"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-cyan-300" />
-              )}
-            </button>
+            {/* Theme Menu (Claro / Oscuro / Sistema) */}
+            <ThemeMenuButton
+              buttonClassName="p-1.5 rounded-lg text-slate-600 hover:text-[#0B1A2D] hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1 cursor-pointer"
+              iconClassName="w-4 h-4"
+            />
 
             {/* Architecture / Info */}
             <button
               type="button"
               onClick={() => setShowTechModal(true)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-[#0B1A2D] hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition cursor-pointer"
               title="Información de arquitectura y despliegue"
             >
               <Info className="w-4 h-4" />
@@ -551,44 +539,44 @@ export const TopBarDemo: React.FC = () => {
 
       {/* Tech & Deployment Modal */}
       {showTechModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl text-slate-200 max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/70 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-2xl text-[#0B1A2D] dark:text-slate-200 max-h-[85vh] overflow-y-auto">
             <button
               type="button"
               onClick={() => setShowTechModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1A2D] hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-lg mb-1">
+            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-lg mb-1">
               <Sparkles className="w-5 h-5" />
               Arquitectura Técnica de SETMIO PADEL PRO
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
               Preparado para despliegue desde GitHub a Vercel con backend relacional PostgreSQL en Supabase.
             </p>
 
             <div className="space-y-4 text-xs">
-              <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-                <div className="font-semibold text-slate-100 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <div className="p-3 rounded-lg bg-[#F5F7F8] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="font-semibold text-[#0B1A2D] dark:text-slate-100 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                   Estado de Conexión Supabase
                 </div>
-                <div className="text-slate-300">
-                  Modo: <span className="font-mono text-cyan-300">{supabaseStatus.mode}</span> (Base de datos PostgreSQL relacional con políticas RLS y script de inicialización en <code className="text-amber-300">/supabase/schema.sql</code>).
+                <div className="text-slate-700 dark:text-slate-300">
+                  Modo: <span className="font-mono text-cyan-700 dark:text-cyan-300">{supabaseStatus.mode}</span> (Base de datos PostgreSQL relacional con políticas RLS y script de inicialización en <code className="text-amber-700 dark:text-amber-300">/supabase/schema.sql</code>).
                 </div>
-                <div className="text-slate-400 text-[11px]">
-                  Para conectar con tu proyecto de Supabase en producción, define las variables <code className="text-slate-200">VITE_SUPABASE_URL</code> y <code className="text-slate-200">VITE_SUPABASE_ANON_KEY</code> en Vercel.
+                <div className="text-slate-600 dark:text-slate-400 text-[11px]">
+                  Para conectar con tu proyecto de Supabase en producción, define las variables <code className="text-[#0B1A2D] dark:text-slate-200">VITE_SUPABASE_URL</code> y <code className="text-[#0B1A2D] dark:text-slate-200">VITE_SUPABASE_ANON_KEY</code> en Vercel.
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-                <div className="font-semibold text-slate-100 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <div className="p-3 rounded-lg bg-[#F5F7F8] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="font-semibold text-[#0B1A2D] dark:text-slate-100 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400" />
                   Arquitectura Multi-Tenant & Marca Blanca
                 </div>
-                <p className="text-slate-300">
+                <p className="text-slate-700 dark:text-slate-300">
                   Las vistas de administración de club mantienen el entorno de gestión SaaS mientras las vistas de clientes y personal (Jugador Club, Alumno, Profesor de Club, Recepción) renderizan exclusivamente los colores, logos y dominio propio de cada entidad en modo Marca Blanca.
                 </p>
               </div>

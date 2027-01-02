@@ -31,7 +31,7 @@ export const AboutClubView: React.FC = () => {
   return (
     <div className="bg-white dark:bg-[#0B1A2D] space-y-20 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
       {/* 1. HERO HEADER */}
-      <section className="bg-[var(--club-brand-dark)] text-white py-14 lg:py-20 border-b border-[var(--club-brand-border)]">
+      <section className="bg-[#F5F7F8] dark:bg-[var(--club-brand-dark)] text-[#0B1A2D] dark:text-white py-14 lg:py-20 border-b border-slate-200/80 dark:border-[var(--club-brand-border)] transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <button
             type="button"
@@ -39,7 +39,7 @@ export const AboutClubView: React.FC = () => {
               setPublicPage('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="min-h-[40px] inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full bg-[var(--club-brand-card)] hover:opacity-90 border border-[var(--club-brand-border)] text-xs font-semibold text-slate-200 hover:text-[var(--club-emphasis-dark)] transition-colors cursor-pointer"
+            className="min-h-[40px] inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full bg-white dark:bg-[var(--club-brand-card)] hover:bg-slate-100 dark:hover:opacity-90 border border-slate-200 dark:border-[var(--club-brand-border)] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Volver a Inicio</span>
@@ -47,26 +47,26 @@ export const AboutClubView: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 text-[var(--club-emphasis-dark)] text-xs font-semibold tracking-wide">
+              <div className="inline-flex items-center gap-2 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-xs font-semibold tracking-wide">
                 <Sparkles className="w-4 h-4 shrink-0" />
                 <span>Instalaciones Oficiales</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.08] text-balance">
+              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.08] text-balance text-[#0B1A2D] dark:text-white">
                 {currentTenant.name}
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 max-w-xl font-normal leading-relaxed">
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl font-normal leading-relaxed">
                 20 años acompañando a padeleros y padeleras. Centro deportivo de referencia con instalaciones de alto nivel, ambiente familiar y oferta completa para disfrutar del pádel.
               </p>
 
-              <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-300 pt-1">
-                <div className="flex items-center gap-2 bg-[var(--club-brand-card)] px-3.5 py-2 rounded-xl border border-[var(--club-brand-border)]">
-                  <MapPin className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
+              <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-700 dark:text-slate-300 pt-1">
+                <div className="flex items-center gap-2 bg-white dark:bg-[var(--club-brand-card)] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[var(--club-brand-border)]">
+                  <MapPin className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>{currentTenant.address}</span>
                 </div>
-                <div className="flex items-center gap-2 bg-[var(--club-brand-card)] px-3.5 py-2 rounded-xl border border-[var(--club-brand-border)]">
-                  <Phone className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
+                <div className="flex items-center gap-2 bg-white dark:bg-[var(--club-brand-card)] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[var(--club-brand-border)]">
+                  <Phone className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span className="font-mono tabular-nums">{currentTenant.contactPhone}</span>
                 </div>
               </div>
@@ -89,7 +89,7 @@ export const AboutClubView: React.FC = () => {
                     setPublicPage('courts');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="min-h-[44px] px-6 py-3 rounded-full bg-[var(--club-brand-card)] hover:opacity-90 text-white font-semibold text-sm border border-[var(--club-brand-border)] transition-opacity cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-6 py-3 rounded-full bg-white dark:bg-[var(--club-brand-card)] hover:bg-slate-100 dark:hover:opacity-90 text-[#0B1A2D] dark:text-white font-semibold text-sm border border-slate-200 dark:border-[var(--club-brand-border)] transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   Ver Catálogo de Pistas
                 </button>
@@ -97,7 +97,7 @@ export const AboutClubView: React.FC = () => {
             </div>
 
             <div className="lg:col-span-5 relative">
-              <div className="relative rounded-3xl overflow-hidden border border-[var(--club-brand-border)] bg-[var(--club-brand-card)] h-80 sm:h-96">
+              <div className="relative rounded-3xl overflow-hidden border border-slate-200 dark:border-[var(--club-brand-border)] bg-white dark:bg-[var(--club-brand-card)] h-80 sm:h-96">
                 <img
                   src={currentTenant.branding.heroImageUrl || heroPadelImg}
                   alt={currentTenant.name}

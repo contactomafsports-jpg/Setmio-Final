@@ -39,12 +39,16 @@
         try {
           var root = document.documentElement;
           var path = window.location.pathname || '/';
-          var theme =
+          var rawTheme =
             localStorage.getItem('setmio_theme') ||
             localStorage.getItem('setmio_corporate_theme') ||
             localStorage.getItem('setmio_admin_theme') ||
             localStorage.getItem('setmio_club_theme') ||
             localStorage.getItem('setmio_player_theme');
+          var theme =
+            rawTheme === 'light' || rawTheme === 'dark' || rawTheme === 'system'
+              ? rawTheme
+              : 'system';
           var isDark =
             theme === 'dark' ||
             (theme === 'system' &&

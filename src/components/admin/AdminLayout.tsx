@@ -17,6 +17,7 @@ import {
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { OfficialFlag } from '../common/OfficialFlag';
+import { ThemeModeSegmented } from '../common/ThemeModeSegmented';
 import { getAdminNavConfig, AdminNavItem, canAccessAdminTab } from '../../lib/adminNavigation';
 import {
   adminT,
@@ -56,9 +57,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     setAdminLanguage,
     isAdminPanelOpen,
     setIsAdminPanelOpen,
-    adminTheme,
-    setTheme,
-    toggleTheme,
+    effectiveTheme,
     bookings,
     openMatches,
     bookingFormSheet,
@@ -588,31 +587,14 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           })}
         </div>
 
-        <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {adminTheme === 'dark' ? (
-              <>
-                <Sun className="w-4 h-4 text-[#B7F229]" />
-                <span>{adminT(adminLanguage, 'nav.lightMode')}</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-4 h-4 text-[#0B1A2D]" />
-                <span>{adminT(adminLanguage, 'nav.darkMode')}</span>
-              </>
-            )}
-          </button>
+        <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
           <button
             type="button"
             onClick={() => {
               setIsAdminPanelOpen(false);
               setIsProfileModalOpen(true);
             }}
-            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <User className="w-4 h-4" />
             <span>{adminT(adminLanguage, 'nav.myAccount')}</span>
@@ -669,45 +651,23 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             <div className="overflow-y-auto px-4 sm:px-5 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
               {/* Apariencia e Idioma rápidos */}
               <div className="py-3 space-y-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
-                    {adminTheme === 'dark' ? (
+                    {effectiveTheme === 'dark' ? (
                       <Moon className="w-4 h-4 text-[#B7F229] shrink-0" />
                     ) : (
                       <Sun className="w-4 h-4 text-[#0B1A2D] shrink-0" />
                     )}
                     <span className="text-[13.5px] font-semibold">{adminT(adminLanguage, 'nav.appearance')}</span>
                   </div>
-                  <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] w-36 shrink-0">
-                    <span
-                      aria-hidden="true"
-                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 pointer-events-none ${
-                        adminTheme === 'dark'
-                          ? 'left-1 translate-x-full bg-[#132A45] border border-[#1A314D]'
-                          : 'left-1 translate-x-0 bg-white border border-[#E5E7EB] shadow-2xs'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setTheme('light')}
-                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
-                        adminTheme !== 'dark' ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 font-semibold'
-                      }`}
-                    >
-                      <Sun className="w-3.5 h-3.5" />
-                      <span>{adminT(adminLanguage, 'common.light')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTheme('dark')}
-                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
-                        adminTheme === 'dark' ? 'text-[#B7F229] font-bold' : 'text-[#64748B] font-semibold'
-                      }`}
-                    >
-                      <Moon className="w-3.5 h-3.5" />
-                      <span>{adminT(adminLanguage, 'common.dark')}</span>
-                    </button>
-                  </div>
+                  <ThemeModeSegmented
+                    labels={{
+                      light: adminT(adminLanguage, 'common.light'),
+                      dark: adminT(adminLanguage, 'common.dark'),
+                      system: adminT(adminLanguage, 'common.system'),
+                    }}
+                    ariaLabel={adminT(adminLanguage, 'nav.appearance')}
+                  />
                 </div>
 
                 {isClubAdmin && (

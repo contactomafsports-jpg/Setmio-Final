@@ -1401,18 +1401,18 @@ export function App() {
         >
           <aside
             aria-label="Previsualización de club"
-            className="relative z-[55] h-10 bg-[var(--club-brand-dark)] border-b border-[var(--club-brand-border)] px-3 sm:px-6 text-white flex items-center justify-between gap-2 text-xs"
+            className="relative z-[55] h-10 bg-white/95 dark:bg-[var(--club-brand-dark)] border-b border-slate-200 dark:border-[var(--club-brand-border)] px-3 sm:px-6 text-[#0B1A2D] dark:text-white flex items-center justify-between gap-2 text-xs transition-colors duration-200"
           >
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className="font-semibold text-white/90 truncate">{currentTenant.name}</span>
-              <span className="text-white/40 hidden sm:inline" aria-hidden="true">·</span>
-              <span className="text-white/75 hidden sm:inline truncate">Web del club</span>
+              <span className="font-semibold text-[#0B1A2D] dark:text-white/90 truncate">{currentTenant.name}</span>
+              <span className="text-slate-400 dark:text-white/40 hidden sm:inline" aria-hidden="true">·</span>
+              <span className="text-slate-600 dark:text-white/75 hidden sm:inline truncate">Web del club</span>
             </div>
 
             <div
               role="group"
               aria-label="Modo de sedes en previsualización"
-              className="inline-flex items-center rounded-full bg-white/10 p-0.5 border border-white/15 shrink-0"
+              className="inline-flex items-center rounded-full bg-slate-100 dark:bg-white/10 p-0.5 border border-slate-200 dark:border-white/15 shrink-0"
             >
               <button
                 type="button"
@@ -1421,7 +1421,7 @@ export function App() {
                 className={`min-h-[26px] px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
                   !isMultiVenue
                     ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
-                    : 'text-white/75 hover:text-white'
+                    : 'text-slate-600 hover:text-[#0B1A2D] dark:text-white/75 dark:hover:text-white'
                 }`}
               >
                 Una sede
@@ -1433,7 +1433,7 @@ export function App() {
                 className={`min-h-[26px] px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${
                   isMultiVenue
                     ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
-                    : 'text-white/75 hover:text-white'
+                    : 'text-slate-600 hover:text-[#0B1A2D] dark:text-white/75 dark:hover:text-white'
                 }`}
               >
                 Multisede
@@ -1461,8 +1461,8 @@ export function App() {
   {currentView === 'coach' && <CoachPortal />}
 
   {currentView === 'hq' && !authSessionChecked && (
-    <div className="min-h-screen bg-[#0B1A2D] text-white flex items-center justify-center p-6">
-      <div className="text-xs font-semibold text-slate-300">Verificando sesión de administrador...</div>
+    <div className="min-h-screen bg-[#F5F7F8] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex items-center justify-center p-6">
+      <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">Verificando sesión de administrador...</div>
     </div>
   )}
 

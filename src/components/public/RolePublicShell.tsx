@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getClubFontStack, getClubMonogram, getClubThemeCssVars } from '../../lib/clubTheme';
-import { Menu, X, Sun, Moon, Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
+import { Menu, X, Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
+import { ThemeMenuButton } from '../common/ThemeMenuButton';
 
 export interface RoleNavLink {
   id: string;
@@ -37,7 +38,7 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
   cssVarOverrides,
   children,
 }) => {
-  const { currentTenant, theme, toggleTheme } = useApp();
+  const { currentTenant } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const fontStack = getClubFontStack(currentTenant.branding?.fontFamily);
@@ -134,14 +135,10 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
 
           {/* Zone 3: Theme toggle + primary action (desktop) / menu toggle (mobile) */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer shrink-0"
-            >
-              {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
-            </button>
+            <ThemeMenuButton
+              buttonClassName="w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer shrink-0"
+              iconClassName="w-[18px] h-[18px]"
+            />
 
             <button
               type="button"
@@ -209,9 +206,9 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
       </main>
 
       {/* Quiet, role-specific footer */}
-      <footer className="bg-[var(--club-brand-dark)] text-slate-300 border-t border-[var(--club-brand-border)]">
+      <footer className="bg-white dark:bg-[var(--club-brand-dark)] text-slate-600 dark:text-slate-300 border-t border-slate-200/80 dark:border-[var(--club-brand-border)] transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[var(--club-brand-border)]">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-slate-200/80 dark:border-[var(--club-brand-border)]">
             <div className="md:col-span-5 space-y-3">
               <div className="flex items-center gap-2.5">
                 <span
@@ -225,27 +222,27 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
                 </span>
                 <span
                   style={{ fontFamily: fontStack.heading }}
-                  className="text-base font-bold text-white tracking-tight"
+                  className="text-base font-bold text-[#0B1A2D] dark:text-white tracking-tight"
                 >
                   {brandName}
                 </span>
               </div>
               {brandSubtitle && (
-                <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm">
                   {brandSubtitle}
                 </p>
               )}
             </div>
 
             <div className="md:col-span-3 space-y-3">
-              <h2 className="text-xs font-semibold text-white tracking-wide">Secciones</h2>
+              <h2 className="text-xs font-semibold text-[#0B1A2D] dark:text-white tracking-wide">Secciones</h2>
               <ul className="space-y-2 text-sm">
                 {navLinks.map((link) => (
                   <li key={link.id}>
                     <button
                       type="button"
                       onClick={() => scrollToSection(link.id)}
-                      className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      className="text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
                     >
                       {link.label}
                     </button>
@@ -255,14 +252,14 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
             </div>
 
             <div className="md:col-span-4 space-y-3">
-              <h2 className="text-xs font-semibold text-white tracking-wide">Contacto</h2>
-              <ul className="space-y-2.5 text-sm text-slate-300">
+              <h2 className="text-xs font-semibold text-[#0B1A2D] dark:text-white tracking-wide">Contacto</h2>
+              <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
                 {contactEmail && (
                   <li className="flex items-center gap-2.5 min-w-0">
-                    <Mail className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
+                    <Mail className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                     <a
                       href={`mailto:${contactEmail}`}
-                      className="hover:text-white transition-colors truncate"
+                      className="hover:text-[#0B1A2D] dark:hover:text-white transition-colors truncate"
                     >
                       {contactEmail}
                     </a>
@@ -270,13 +267,13 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
                 )}
                 {contactPhone && (
                   <li className="flex items-center gap-2.5">
-                    <Phone className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
+                    <Phone className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                     <span className="tabular-nums">{contactPhone}</span>
                   </li>
                 )}
                 {locationLabel && (
                   <li className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0 mt-0.5" />
+                    <MapPin className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0 mt-0.5" />
                     <span>{locationLabel}</span>
                   </li>
                 )}
@@ -284,7 +281,7 @@ export const RolePublicShell: React.FC<RolePublicShellProps> = ({
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-400">
+          <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
             <span>© {new Date().getFullYear()} {brandName}. Todos los derechos reservados.</span>
             <span>Web oficial</span>
           </div>

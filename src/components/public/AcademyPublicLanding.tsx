@@ -265,20 +265,20 @@ export const AcademyPublicLanding: React.FC = () => {
       whatsappMessage={currentTenant.settings.whatsappGreetingMessage}
     >
       {/* Hero */}
-      <section className="bg-[var(--club-brand-dark)] text-white border-b border-[var(--club-brand-border)]">
+      <section className="bg-white dark:bg-[var(--club-brand-dark)] text-[#0B1A2D] dark:text-white border-b border-slate-200/80 dark:border-[var(--club-brand-border)] transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-              <p className="text-xs font-semibold text-[var(--club-emphasis-dark)] tracking-wide">
+              <p className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
                 Academia de pádel · {currentTenant.city}
               </p>
 
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08] text-balance">
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] text-balance">
                 {currentTenant.branding.heroTitle ||
                   'Formación técnica y grupos por niveles para todas las edades'}
               </h1>
 
-              <p className="text-base text-slate-300 leading-relaxed max-w-xl">
+              <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
                 {currentTenant.branding.heroSubtitle ||
                   'Escuela estructurada desde iniciación infantil hasta tecnificación de competición, con monitores titulados y ratios reducidos.'}
               </p>
@@ -295,9 +295,9 @@ export const AcademyPublicLanding: React.FC = () => {
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-2.5 rounded-full border border-white/20 text-white hover:bg-white/10 text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
+                  className="min-h-[44px] px-5 py-2.5 rounded-full border border-slate-300 dark:border-white/20 text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>WhatsApp directo</span>
                 </a>
               </div>
@@ -314,30 +314,30 @@ export const AcademyPublicLanding: React.FC = () => {
           </div>
 
           {/* Full-width derived KPI strip */}
-          <div className="mt-10 pt-8 border-t border-[var(--club-brand-border)] grid grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-10 pt-8 border-t border-slate-200/80 dark:border-[var(--club-brand-border)] grid grid-cols-2 lg:grid-cols-4 gap-6">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-dark)] tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
                 {metrics.totalEnrolled}
               </div>
-              <div className="text-xs text-slate-300 mt-1">Alumnos inscritos en grupos</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">Alumnos inscritos en grupos</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                 {metrics.groupsCount}
               </div>
-              <div className="text-xs text-slate-300 mt-1">Grupos activos por nivel</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">Grupos activos por nivel</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                 {metrics.openSpots}
               </div>
-              <div className="text-xs text-slate-300 mt-1">Plazas disponibles ahora</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">Plazas disponibles ahora</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-dark)] tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tabular-nums">
                 {metrics.monitorsCount}
               </div>
-              <div className="text-xs text-slate-300 mt-1">Monitores titulados</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">Monitores titulados</div>
             </div>
           </div>
         </div>

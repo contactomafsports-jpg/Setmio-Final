@@ -320,9 +320,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         )}
       </div>
 
-      {/* Right: Empty on sub-pages until scroll reveals datum; unified actions on principal */}
+      {/* Right: Status badge (when scrolled/detail) + user profile menu on all views */}
       {isSubPageMode ? (
-        <div className="relative z-10 flex items-center gap-2 shrink-0 pointer-events-auto">
+        <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto">
           {(pageArchetype === 'secundaria' || pageArchetype === 'detalle') &&
           (showCollapsedTitle || isBannerOverlayActive) &&
           statusBadge ? (
@@ -330,6 +330,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               {statusBadge}
             </div>
           ) : null}
+          <UserProfileDropdown
+            variant="admin"
+            onOpenProfileModal={onOpenProfileModal}
+            onSelectTab={onSelectTab}
+          />
         </div>
       ) : (
       <div className="relative z-10 flex items-center gap-1 sm:gap-1.5 shrink-0 overflow-visible">

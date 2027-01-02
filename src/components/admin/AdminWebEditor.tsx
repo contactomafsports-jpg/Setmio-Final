@@ -722,10 +722,8 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
   };
 
   const applyThemePreference = (mode: NonNullable<TenantBranding['publicThemeMode']>) => {
-    if (mode === 'light' || mode === 'dark') {
+    if (mode === 'light' || mode === 'dark' || mode === 'system') {
       setClubTheme(mode);
-    } else if (typeof window !== 'undefined' && window.matchMedia) {
-      setClubTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     }
   };
 

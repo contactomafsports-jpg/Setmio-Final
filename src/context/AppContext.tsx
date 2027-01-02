@@ -1112,8 +1112,9 @@ export interface AIMessage {
 }
 
 interface AppContextType {
-  // Theme & i18n (Aislamiento absoluto de temas)
+  // Theme & i18n (Tema global único compartido en toda Setmio)
   theme: ThemeMode;
+  effectiveTheme: 'light' | 'dark';
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   corporateTheme: ThemeMode;
@@ -1669,11 +1670,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return legacy;
         }
       }
-      return 'light';
+      return 'system';
     } catch {
-      return 'light';
+      return 'system';
     }
   });
+
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  const effectiveTheme: 'light' | 'dark' =
+    unifiedTheme === 'dark' ? 'dark' : unifiedTheme === 'light' ? 'light' : systemPrefersDark ? 'dark' : 'light';
 
   const setUnifiedTheme = useCallback(
     (mode: ThemeMode) => {
@@ -1692,6 +1701,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUnifiedThemeState(next);
     persistUnifiedTheme(next);
   }, [persistUnifiedTheme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      setSystemPrefersDark(e.matches);
+      if (activeThemeRef.current === 'system') {
+        applyDomTheme('system');
+      }
+    };
+    setSystemPrefersDark(mq.matches);
+    if (mq.addEventListener) {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2030,23 +2057,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [aiSettingsFromChat, setAiSettingsFromChat] = useState<boolean>(false);
   const aiChatReturnRef = React.useRef<{ tab: AdminTab; scrollY: number } | null>(null);
 
-  const activeThemeRef = useRef<ThemeMode>('light');
+  const activeThemeRef = useRef<ThemeMode>(unifiedTheme);
 
   const setCurrentView = useCallback((view: MainView) => {
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
     if (view !== 'public') {
       setIsCorporateLanding(false);
-      if (view === 'player') {
-        setPlayerTheme(preserved);
-        setClubTheme(preserved);
-      } else {
-        setAdminTheme(preserved);
-        setClubTheme(preserved);
-      }
-      applyDomTheme(preserved);
     }
     setCurrentViewState(view);
-  }, [setAdminTheme, setClubTheme, setPlayerTheme]);
+  }, []);
   const setPublicPage = useCallback((page: PublicPage) => setPublicPageState(page), []);
   const setAdminTab = useCallback((tab: AdminTab) => setAdminTabState(tab), []);
   const setPlayerTab = useCallback((tab: PlayerTab) => setPlayerTabState(tab), []);
@@ -2508,10 +2526,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentTenant, isCorporateLanding]);
 
   const navigateToEntityWeb = (slug: string) => {
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
-    setClubTheme(preserved);
-    setAdminTheme(preserved);
-    applyDomTheme(preserved);
     setIsCorporateLanding(false);
     const target = tenants.find((t) => t.slug === slug || t.id === slug);
     if (target) {
@@ -2579,9 +2593,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const navigateToCorporate = () => {
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
-    setCorporateTheme(preserved);
-    applyDomTheme(preserved);
     setDemoToast((prev) => (prev?.isEntryNotice ? null : prev));
     setIsCorporateLanding(true);
     setCurrentViewState('public');
@@ -2618,21 +2629,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const route = readRoute();
-      const preservedTheme: ThemeMode = resolveEffectiveTheme(activeThemeRef.current);
       if (route.isCorporate) {
-        setCorporateTheme(preservedTheme);
-        applyDomTheme(preservedTheme);
         setDemoToast((prev) => (prev?.isEntryNotice ? null : prev));
-      } else if (
-        route.view === 'player' &&
-        !('isWhiteLabelPlayer' in route && route.isWhiteLabelPlayer)
-      ) {
-        setPlayerTheme(preservedTheme);
-        applyDomTheme(preservedTheme);
-      } else {
-        setAdminTheme(preservedTheme);
-        setClubTheme(preservedTheme);
-        applyDomTheme(preservedTheme);
       }
       setIsCorporateLanding(route.isCorporate);
       setCurrentViewState(route.view);
@@ -3631,11 +3629,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       role === 'COACH' && currentTenant.type === 'COACH'
         ? INDEPENDENT_COACH_PROFILE
         : ROLE_PROFILES[role] || ROLE_PROFILES.PLAYER;
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
-    setAdminTheme(preserved);
-    setClubTheme(preserved);
-    setPlayerTheme(preserved);
-    applyDomTheme(preserved);
     setCurrentUser(profile);
     setIsCorporateLanding(false);
     setSelectedBookingId(null);
@@ -3652,25 +3645,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveDemoClubRole(null);
     }
 
+    // Push canonical route synchronously before switching view so mounted portals never parse a stale path
+    const rolePrefix =
+      currentTenant.type === 'PADEL_CLUB'
+        ? `/club/${currentTenant.slug}`
+        : `/p/${currentTenant.slug}`;
+    const pushRouteSync = (nextPath: string) => {
+      if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+        window.history.pushState({}, '', `${nextPath}${window.location.search}${window.location.hash}`);
+      }
+    };
+
     // Auto navigate to relevant view based on role (always lands on that role's home)
     if (role === 'SUPERADMIN') {
       clearAdminSession();
+      pushRouteSync('/hq');
       setCurrentViewState('hq');
     } else if (role === 'PLAYER' || role === 'PARENT_OR_GUARDIAN') {
       clearAdminSession();
+      pushRouteSync(isWhiteLabelPlayerPreview ? `${rolePrefix}/jugador` : '/app');
       setCurrentViewState('player');
     } else if (role === 'COACH') {
       clearAdminSession();
+      pushRouteSync(`${rolePrefix}/profesor`);
       setCurrentViewState('coach');
     } else if (role === 'PROFESSIONAL_PLAYER') {
       const proTenant = tenants.find((t) => t.type === 'PRO_PLAYER') || tenants.find((t) => t.id === 'tenant-martin-pro');
       if (proTenant) {
         setCurrentTenantId(proTenant.id);
+        pushRouteSync(`/p/${proTenant.slug}/gestion`);
       }
       setAdminTabState('dashboard');
       setCurrentViewState('admin');
     } else {
       setAdminTabState(role === 'TOURNAMENT_ORGANIZER' ? 'tournaments' : 'dashboard');
+      pushRouteSync(role === 'TOURNAMENT_ORGANIZER' ? `${rolePrefix}/gestion/competiciones` : `${rolePrefix}/gestion`);
       setCurrentViewState('admin');
     }
 
@@ -3694,9 +3703,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('Error closing Supabase session:', err);
       });
     }
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
-    setCorporateTheme(preserved);
-    applyDomTheme(preserved);
     setCurrentUser(ROLE_PROFILES.PLAYER);
     setCurrentViewState('public');
     setPublicPage('home');
@@ -4192,12 +4198,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isWhiteLabelPlayerPreview,
   ]);
   const enterWhiteLabelPlayerPreview = () => {
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
-    setClubTheme(preserved);
-    setAdminTheme(preserved);
-    applyDomTheme(preserved);
     if (currentTenant.type === 'PADEL_CLUB') {
       saveDemoClubRole('player');
+    }
+    if (typeof window !== 'undefined') {
+      const prefix =
+        currentTenant.type === 'PADEL_CLUB'
+          ? `/club/${currentTenant.slug}`
+          : `/p/${currentTenant.slug}`;
+      const targetPath = `${prefix}/jugador`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
     }
     setIsWhiteLabelPlayerPreview(true);
     setCurrentUser(ROLE_PROFILES.PLAYER);
@@ -4215,10 +4227,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const exitWhiteLabelPlayerPreview = () => {
-    const preserved = resolveEffectiveTheme(activeThemeRef.current);
-    setAdminTheme(preserved);
-    setClubTheme(preserved);
-    applyDomTheme(preserved);
+    if (typeof window !== 'undefined') {
+      const prefix =
+        currentTenant.type === 'PADEL_CLUB'
+          ? `/club/${currentTenant.slug}`
+          : `/p/${currentTenant.slug}`;
+      const targetPath = `${prefix}/gestion`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
     setIsWhiteLabelPlayerPreview(false);
     setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
     setCurrentViewState('admin');
@@ -4249,23 +4267,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
       subRole?: string
     ) => {
-      const currentActiveMode: ThemeMode = isStandaloneSetmioPlayerView
-        ? playerTheme
-        : isInternalThemeView
-        ? adminTheme
-        : isCorporateLanding
-        ? corporateTheme
-        : clubTheme;
-      const preservedTheme: ThemeMode = resolveEffectiveTheme(currentActiveMode);
-      activeThemeRef.current = preservedTheme;
-      if (demoId === 'setmio_player') {
-        setPlayerTheme(preservedTheme);
-      } else {
-        setAdminTheme(preservedTheme);
-        setClubTheme(preservedTheme);
-      }
-      applyDomTheme(preservedTheme);
-
       setIsCorporateLanding(false);
       setSelectedBookingId(null);
       setSelectedCustomerId(null);
@@ -4277,33 +4278,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       }
 
+      const pushDemoRoute = (nextPath: string) => {
+        if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+          window.history.pushState({}, '', nextPath);
+        }
+      };
+
       if (demoId === 'club') {
         const clubTenant =
           tenants.find((t) => t.id === 'tenant-san-mateo-01') ||
           tenants.find((t) => t.type === 'PADEL_CLUB') ||
           tenants[0];
         if (clubTenant) setCurrentTenantId(clubTenant.id);
+        const clubPrefix = `/club/${clubTenant.slug}`;
 
         if (subRole === 'player' || subRole === 'jugador') {
           saveDemoClubRole('player');
+          pushDemoRoute(`${clubPrefix}/jugador`);
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
           triggerDemoToast('Demo Club · Jugador de club', 'Vista de la app con la marca blanca oficial de San Mateo.', 'info', { isEntryNotice: true });
         } else if (subRole === 'director' || subRole === 'director_escuela') {
           saveDemoClubRole('director');
+          pushDemoRoute(`${clubPrefix}/director`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           setCurrentViewState('coach');
           triggerDemoToast('Demo Club · Director de escuela', 'Dirección de escuela en Setmio con todos los monitores, clases y nóminas de San Mateo.', 'info', { isEntryNotice: true });
         } else if (subRole === 'coach' || subRole === 'profesor') {
           saveDemoClubRole('coach');
+          pushDemoRoute(`${clubPrefix}/profesor`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
           triggerDemoToast('Demo Club · Profesor', 'Panel de profesor en Setmio con tus clases, grupos y alumnos de San Mateo (Laura Senra).', 'info', { isEntryNotice: true });
         } else if (subRole === 'reception' || subRole === 'recepcion') {
           saveDemoClubRole('reception');
+          pushDemoRoute(`${clubPrefix}/gestion`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.RECEPTION);
           setCurrentViewState('admin');
@@ -4311,6 +4323,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else {
           // Default: Administrador Club
           saveDemoClubRole('admin');
+          pushDemoRoute(`${clubPrefix}/gestion`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
           setCurrentViewState('admin');
@@ -4323,19 +4336,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           tenants.find((t) => t.type === 'ACADEMY') ||
           currentTenant;
         if (acadTenant) setCurrentTenantId(acadTenant.id);
+        const acadPrefix = `/p/${acadTenant.slug}`;
 
         if (subRole === 'student' || subRole === 'alumno' || subRole === 'player') {
+          pushDemoRoute(`${acadPrefix}/jugador`);
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
           triggerDemoToast('Demo Academia · Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info', { isEntryNotice: true });
         } else if (subRole === 'coach' || subRole === 'profesor') {
+          pushDemoRoute(`${acadPrefix}/profesor`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
           triggerDemoToast('Demo Academia · Profesor', 'Vista de profesor con únicamente tus clases, grupos, calendario y horarios.', 'info', { isEntryNotice: true });
         } else {
           // Default: Director de escuela
+          pushDemoRoute(`${acadPrefix}/director`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           setCurrentViewState('coach');
@@ -4348,19 +4365,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           tenants.find((t) => t.type === 'COACH') ||
           currentTenant;
         if (coachTenant) setCurrentTenantId(coachTenant.id);
+        const coachPrefix = `/p/${coachTenant.slug}`;
 
         if (subRole === 'student' || subRole === 'alumno') {
+          pushDemoRoute(`${coachPrefix}/jugador`);
           setIsWhiteLabelPlayerPreview(true);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
           triggerDemoToast('Demo Profesor · Alumno', 'App del alumno con la marca blanca de Carlos Varela.', 'info', { isEntryNotice: true });
         } else if (subRole === 'player' || subRole === 'jugador') {
+          pushDemoRoute('/app');
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.PLAYER);
           setCurrentViewState('player');
           triggerDemoToast('Demo Profesor · Jugador', 'Vista de jugador en Setmio para reservas y torneos.', 'info', { isEntryNotice: true });
         } else {
           // Default: Panel de profesor
+          pushDemoRoute(`${coachPrefix}/profesor`);
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(INDEPENDENT_COACH_PROFILE);
           setCurrentViewState('coach');
@@ -4372,7 +4393,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           tenants.find((t) => t.id === 'tenant-martin-pro') ||
           tenants.find((t) => t.type === 'PRO_PLAYER') ||
           currentTenant;
-        if (proTenant) setCurrentTenantId(proTenant.id);
+        if (proTenant) {
+          setCurrentTenantId(proTenant.id);
+          pushDemoRoute(`/p/${proTenant.slug}/gestion`);
+        }
 
         setIsWhiteLabelPlayerPreview(false);
         setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
@@ -4385,7 +4409,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           tenants.find((t) => t.id === 'tenant-circuito-norte') ||
           tenants.find((t) => t.type === 'TOURNAMENT_ORGANIZER') ||
           currentTenant;
-        if (organizerTenant) setCurrentTenantId(organizerTenant.id);
+        if (organizerTenant) {
+          setCurrentTenantId(organizerTenant.id);
+          pushDemoRoute(`/p/${organizerTenant.slug}/gestion/competiciones`);
+        }
 
         setIsWhiteLabelPlayerPreview(false);
         setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
@@ -4417,16 +4444,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       tenants,
       currentTenant,
       triggerDemoToast,
-      isStandaloneSetmioPlayerView,
-      playerTheme,
-      isInternalThemeView,
-      adminTheme,
-      isCorporateLanding,
-      corporateTheme,
-      clubTheme,
-      setAdminTheme,
-      setClubTheme,
-      setPlayerTheme,
     ]
   );
 
@@ -6240,6 +6257,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         theme,
+        effectiveTheme,
         setTheme,
         toggleTheme,
         corporateTheme,

@@ -102,8 +102,8 @@ const DOCK_ITEMS: Array<{
 ];
 
 export const SetmioPlayerApp: React.FC = () => {
-  const { logoutOrExitDemo, theme, toggleTheme, triggerDemoToast } = useApp();
-  const isDark = theme === 'dark';
+  const { logoutOrExitDemo, effectiveTheme, toggleTheme, triggerDemoToast } = useApp();
+  const isDark = effectiveTheme === 'dark';
 
   const [state, setState] = useState<SetmioPlayerState>(() => loadSetmioPlayerState());
   const [analysisFilters, setAnalysisFilters] = useState<AnalysisFilterState>(() => {
@@ -1234,16 +1234,14 @@ export const SetmioPlayerApp: React.FC = () => {
             )}
           </div>
 
-          {showPlayerBars && (
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-              <NotificationsPopover variant="player" />
-              <UserProfileDropdown
-                variant="player"
-                onOpenProfileModal={() => navigate({ kind: 'perfil' })}
-                onOpenMyBookings={() => navigate({ kind: 'mis_reservas' })}
-              />
-            </div>
-          )}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {showPlayerBars && <NotificationsPopover variant="player" />}
+            <UserProfileDropdown
+              variant="player"
+              onOpenProfileModal={() => navigate({ kind: 'perfil' })}
+              onOpenMyBookings={() => navigate({ kind: 'mis_reservas' })}
+            />
+          </div>
         </header>
 
         {/* CONTENT */}

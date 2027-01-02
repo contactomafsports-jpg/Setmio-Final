@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ThemeModeSegmented } from './ThemeModeSegmented';
+import { ThemeMenuButton } from './ThemeMenuButton';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
 import { i18n } from '../../i18n';
@@ -12,8 +14,6 @@ import {
   Calendar,
   Phone,
   ChevronRight,
-  Sun,
-  Moon,
   Sparkles,
   MapPin,
   Trophy,
@@ -46,15 +46,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
     setCurrentView,
     enterWhiteLabelPlayerPreview,
     cart,
-    theme,
-    toggleTheme,
-    setTheme,
+    effectiveTheme,
     language,
     setLanguage,
     logoutOrExitDemo,
     isMultiVenue,
     t,
   } = useApp();
+  const isDark = effectiveTheme === 'dark';
 
   const concreteVenues = venues.filter((v) => v.id !== 'all' && !v.archived);
   const showVenueUI = isMultiVenue && concreteVenues.length > 1;
@@ -271,20 +270,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                 )}
               </div>
 
-              {/* Light / Dark Toggle */}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="hidden sm:flex p-2 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                aria-label="Cambiar modo claro u oscuro"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="w-4 h-4 text-amber-300" />
-                ) : (
-                  <Moon className="w-4 h-4" />
-                )}
-              </button>
+              {/* Theme Menu (Claro / Oscuro / Sistema) */}
+              <ThemeMenuButton
+                wrapperClassName="hidden sm:inline-flex shrink-0"
+                buttonClassName="flex p-2 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                iconClassName="w-4 h-4"
+              />
 
               {/* Cart */}
               <button
@@ -462,34 +453,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                 </div>
 
                 {/* Theme Mode Switch */}
-                <div className="p-1 rounded-full bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setTheme('light')}
-                    style={theme === 'light' ? { backgroundColor: primaryHex, color: primaryInk } : undefined}
-                    className={`flex-1 py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                      theme === 'light'
-                        ? ''
-                        : 'text-[#64748B] dark:text-slate-400'
-                    }`}
-                  >
-                    <Sun className="w-3.5 h-3.5" />
-                    <span>Claro</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTheme('dark')}
-                    style={theme === 'dark' ? { backgroundColor: accentHex, color: accentInk } : undefined}
-                    className={`flex-1 py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                      theme === 'dark'
-                        ? ''
-                        : 'text-[#64748B] dark:text-slate-400'
-                    }`}
-                  >
-                    <Moon className="w-3.5 h-3.5" />
-                    <span>Oscuro</span>
-                  </button>
-                </div>
+                <ThemeModeSegmented
+                  variant="whitelabel"
+                  activeStyle={
+                    isDark
+                      ? { backgroundColor: accentHex, color: accentInk }
+                      : { backgroundColor: primaryHex, color: primaryInk }
+                  }
+                  ariaLabel="Tema de la interfaz"
+                />
 
                 <div className="grid grid-cols-2 gap-2">
                   <button

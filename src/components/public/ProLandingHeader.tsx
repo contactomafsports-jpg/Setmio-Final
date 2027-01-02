@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trophy, Sun, Moon, ArrowLeft, Share2, Mail } from 'lucide-react';
+import { Trophy, ArrowLeft, Share2, Mail } from 'lucide-react';
+import { ThemeMenuButton } from '../common/ThemeMenuButton';
 import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
 import { OfficialFlag } from '../common/OfficialFlag';
 import { i18n } from '../../i18n';
@@ -16,7 +17,7 @@ export const ProLandingHeader: React.FC<ProLandingHeaderProps> = ({
   title,
   badge = 'Pro Athlete',
 }) => {
-  const { currentTenant, theme, toggleTheme, language, setLanguage, setPublicPage, triggerDemoToast } = useApp();
+  const { currentTenant, language, setLanguage, setPublicPage, triggerDemoToast } = useApp();
   const [langOpen, setLangOpen] = React.useState(false);
 
   const currentLangObj =
@@ -120,14 +121,10 @@ export const ProLandingHeader: React.FC<ProLandingHeaderProps> = ({
             <Share2 className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition flex items-center justify-center cursor-pointer"
-            title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-[#B7F229]" /> : <Moon className="w-4 h-4 text-[#0B1A2D]" />}
-          </button>
+          <ThemeMenuButton
+            buttonClassName="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition flex items-center justify-center cursor-pointer"
+            iconClassName="w-4 h-4"
+          />
 
           <a
             href={`mailto:${currentTenant.contactEmail || `contacto@${currentTenant.domains?.[0]?.hostname || `${currentTenant.slug || 'club'}.es`}`}`}
