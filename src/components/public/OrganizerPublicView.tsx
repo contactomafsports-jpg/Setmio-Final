@@ -9,6 +9,7 @@ import {
   loadOrganizerState,
   competitionStatusLabel,
   computeCircuitRanking,
+  computeCompetitionPrizePool,
   computeCompetitionStats,
   computeOrganizerMetrics,
   countCompetitionRegistrations,
@@ -16,6 +17,7 @@ import {
   formatOrgDateShort,
   formatOrgMoneyEs,
   isRegistrationOpenByDate,
+  slugifyCategoryKey,
   type CompetitionStatus,
   type OrganizerState,
 } from '../organizer/organizerData';
@@ -65,14 +67,60 @@ export const OrganizerPublicView: React.FC = () => {
 
   const ranking = useMemo(() => computeCircuitRanking(state, todayIso), [state, todayIso]);
 
+  const initialUrlParams = useMemo(() => {
+    if (typeof window === 'undefined') return { prueba: '', vista: '', cat: '' };
+    try {
+      const p = new URLSearchParams(window.location.search);
+      return {
+        prueba: p.get('prueba') || '',
+        vista: p.get('vista') || '',
+        cat: p.get('cat') || '',
+      };
+    } catch {
+      return { prueba: '', vista: '', cat: '' };
+    }
+  }, []);
+
   const [eventFilter, setEventFilter] = useState<EventFilter>('all');
   const [selectedEventId, setSelectedEventId] = useState(
     () => registerableEvents[0]?.id || ''
   );
-  const [bracketCompId, setBracketCompId] = useState(
-    () => liveEvent?.id || state.competitions[0]?.id || ''
+  const [bracketCompId, setBracketCompId] = useState(() => {
+    if (initialUrlParams.prueba && state.competitions.some((c) => c.id === initialUrlParams.prueba)) {
+      return initialUrlParams.prueba;
+    }
+    return liveEvent?.id || state.competitions[0]?.id || '';
+  });
+  const [bracketSectionTab, setBracketSectionTab] = useState<'cuadros' | 'horarios'>(() =>
+    initialUrlParams.vista === 'horarios' ? 'horarios' : 'cuadros'
   );
-  const [bracketSectionTab, setBracketSectionTab] = useState<'cuadros' | 'horarios'>('cuadros');
+  const [bracketCategory, setBracketCategory] = useState<string>(() => initialUrlParams.cat);
+
+  const syncBracketUrl = (
+    compId: string,
+    tab: 'cuadros' | 'horarios',
+    cat?: string
+  ) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (compId) params.set('prueba', compId);
+      params.set('vista', tab);
+      if (tab === 'cuadros' && cat) {
+        params.set('cat', slugifyCategoryKey(cat));
+      } else if (tab !== 'cuadros') {
+        params.delete('cat');
+      }
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      const curUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== curUrl) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // Ignore history API issues
+    }
+  };
 
   useEffect(() => {
     if (registerableEvents.length > 0 && !registerableEvents.some((c) => c.id === selectedEventId)) {
@@ -141,8 +189,11 @@ export const OrganizerPublicView: React.FC = () => {
   };
 
   const scrollToBrackets = (competitionId: string, tab: 'cuadros' | 'horarios' = 'cuadros') => {
+    const nextCat = competitionId === bracketCompId ? bracketCategory : '';
     setBracketCompId(competitionId);
     setBracketSectionTab(tab);
+    if (competitionId !== bracketCompId) setBracketCategory('');
+    syncBracketUrl(competitionId, tab, nextCat);
     const el = document.getElementById('cuadros');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -367,7 +418,8 @@ export const OrganizerPublicView: React.FC = () => {
                     {cmp.venue} · {cmp.category} · {cmp.format}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                    Premios: {formatOrgMoneyEs(cmp.prizePool)} · Cuota: {formatOrgMoneyEs(cmp.entryFeePerPair)} / pareja
+                    Premios: {formatOrgMoneyEs(computeCompetitionPrizePool(cmp))} · Cuota:{' '}
+                    {formatOrgMoneyEs(cmp.entryFeePerPair)} / pareja
                   </div>
                 </div>
 
@@ -455,7 +507,10 @@ export const OrganizerPublicView: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={bracketSectionTab === 'cuadros'}
-                  onClick={() => setBracketSectionTab('cuadros')}
+                  onClick={() => {
+                    setBracketSectionTab('cuadros');
+                    syncBracketUrl(selectedBracketComp.id, 'cuadros', bracketCategory);
+                  }}
                   className={`min-h-[36px] px-4 rounded-lg text-xs font-bold cursor-pointer ${
                     bracketSectionTab === 'cuadros'
                       ? 'bg-white dark:bg-[#132A45] text-[#0B1A2D] dark:text-white shadow-xs'
@@ -468,7 +523,10 @@ export const OrganizerPublicView: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={bracketSectionTab === 'horarios'}
-                  onClick={() => setBracketSectionTab('horarios')}
+                  onClick={() => {
+                    setBracketSectionTab('horarios');
+                    syncBracketUrl(selectedBracketComp.id, 'horarios');
+                  }}
                   className={`min-h-[36px] px-4 rounded-lg text-xs font-bold cursor-pointer ${
                     bracketSectionTab === 'horarios'
                       ? 'bg-white dark:bg-[#132A45] text-[#0B1A2D] dark:text-white shadow-xs'
@@ -489,7 +547,12 @@ export const OrganizerPublicView: React.FC = () => {
                   <button
                     key={cmp.id}
                     type="button"
-                    onClick={() => setBracketCompId(cmp.id)}
+                    onClick={() => {
+                      setBracketCompId(cmp.id);
+                      const nextCat = cmp.id === selectedBracketComp.id ? bracketCategory : '';
+                      if (cmp.id !== selectedBracketComp.id) setBracketCategory('');
+                      syncBracketUrl(cmp.id, bracketSectionTab, nextCat);
+                    }}
                     className={`min-h-[40px] px-4 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 transition ${
                       isSelected
                         ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
@@ -508,6 +571,12 @@ export const OrganizerPublicView: React.FC = () => {
                 brackets={selectedBracketStats.brackets}
                 variant="public"
                 readOnly
+                selectedCategory={bracketCategory}
+                onSelectCategory={(cat) => {
+                  const slug = slugifyCategoryKey(cat);
+                  setBracketCategory(slug);
+                  syncBracketUrl(selectedBracketComp.id, 'cuadros', slug);
+                }}
               />
             ) : (
               <CompetitionScheduleView

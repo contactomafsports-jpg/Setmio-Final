@@ -13,11 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  computeCompetitionPrizePool,
   formatMatchScore,
   formatOrgDateShort,
   formatOrgMoneyEs,
   matchStatusLabel,
   pluralizeOrg,
+  slugifyCategoryKey,
   validateCompetitionScheduleOverlaps,
   type OrganizerBracketCategory,
   type OrganizerCompetition,
@@ -104,7 +106,7 @@ export const CompetitionInfoSummaryBlock: React.FC<{
             </h3>
           </div>
           <span className="text-sm font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-            {formatOrgMoneyEs(competition.prizePool)}
+            {formatOrgMoneyEs(computeCompetitionPrizePool(competition))}
           </span>
         </div>
         {prizeBreakdown.length > 0 ? (
@@ -190,7 +192,8 @@ const MatchResultModal: React.FC<{
       b: s.a === 0 && s.b === 0 ? '' : String(s.b),
     }))
   );
-  const [isLive, setIsLive] = useState(match.status === 'live');
+  const canToggleLive = match.status === 'live';
+  const [isLive, setIsLive] = useState(canToggleLive);
   const [winnerChoice, setWinnerChoice] = useState<'auto' | 'A' | 'B'>(
     match.winnerPairId === match.pairAId
       ? 'A'
@@ -241,7 +244,7 @@ const MatchResultModal: React.FC<{
     onSave(match.id, {
       sets: parsedSets,
       winnerPairId,
-      isLive: isLive && !winnerPairId,
+      isLive: canToggleLive && isLive && !winnerPairId,
     });
     onClose();
   };
@@ -339,28 +342,30 @@ const MatchResultModal: React.FC<{
         </div>
 
         <div className="space-y-2.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-              Estado: En directo
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isLive}
-              onClick={() => setIsLive((prev) => !prev)}
-              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
-                isLive ? 'bg-rose-500' : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
-              }`}
-            >
-              <span
-                className={`block w-4.5 h-4.5 rounded-full bg-white shadow transition-transform ${
-                  isLive ? 'translate-x-5.5' : 'translate-x-1'
+          {canToggleLive && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                Estado: En directo
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isLive}
+                onClick={() => setIsLive((prev) => !prev)}
+                className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
+                  isLive ? 'bg-rose-500' : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
                 }`}
-              />
-            </button>
-          </div>
+              >
+                <span
+                  className={`block w-4.5 h-4.5 rounded-full bg-white shadow transition-transform ${
+                    isLive ? 'translate-x-5.5' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          )}
 
-          {!isLive && (
+          {(!canToggleLive || !isLive) && (
             <div className="space-y-1.5">
               <label htmlFor="match-winner" className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
                 Ganador (avanza automáticamente en el cuadro)
@@ -408,15 +413,35 @@ export const CompetitionBracketView: React.FC<{
   brackets: OrganizerBracketCategory[];
   variant?: UiVariant;
   readOnly?: boolean;
+  selectedCategory?: string;
+  onSelectCategory?: (category: string) => void;
   onSaveResult?: (matchId: string, result: OrganizerMatchResultEntry) => void;
-}> = ({ brackets, variant = 'panel', readOnly = false, onSaveResult }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>(brackets[0]?.category || '');
+}> = ({
+  brackets,
+  variant = 'panel',
+  readOnly = false,
+  selectedCategory: controlledCategory,
+  onSelectCategory,
+  onSaveResult,
+}) => {
+  const [internalCategory, setInternalCategory] = useState<string>(brackets[0]?.category || '');
   const [editingMatch, setEditingMatch] = useState<OrganizerMatch | null>(null);
 
-  const activeBracket = useMemo(
-    () => brackets.find((b) => b.category === selectedCategory) || brackets[0],
-    [brackets, selectedCategory]
-  );
+  const rawSelection = controlledCategory !== undefined ? controlledCategory : internalCategory;
+  const activeBracket = useMemo(() => {
+    if (!rawSelection) return brackets[0];
+    const targetSlug = slugifyCategoryKey(rawSelection);
+    return (
+      brackets.find(
+        (b) => b.category === rawSelection || slugifyCategoryKey(b.category) === targetSlug
+      ) || brackets[0]
+    );
+  }, [brackets, rawSelection]);
+
+  const handleSelectCategory = (category: string) => {
+    if (onSelectCategory) onSelectCategory(category);
+    if (controlledCategory === undefined) setInternalCategory(category);
+  };
 
   if (!activeBracket) {
     return (
@@ -436,7 +461,7 @@ export const CompetitionBracketView: React.FC<{
             <button
               key={br.category}
               type="button"
-              onClick={() => setSelectedCategory(br.category)}
+              onClick={() => handleSelectCategory(br.category)}
               className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
                 isActive ? activeChipClass(variant) : inactiveChipClass()
               }`}
@@ -486,7 +511,12 @@ export const CompetitionBracketView: React.FC<{
                 {round.matches.map((match) => {
                   const aWon = Boolean(match.winnerPairId && match.winnerPairId === match.pairAId);
                   const bWon = Boolean(match.winnerPairId && match.winnerPairId === match.pairBId);
-                  const canEdit = !readOnly && !match.isBye && Boolean(match.pairAId && match.pairBId) && Boolean(onSaveResult);
+                  const canEdit =
+                    !readOnly &&
+                    !match.isBye &&
+                    Boolean(match.pairAId && match.pairBId) &&
+                    Boolean(onSaveResult) &&
+                    (match.status === 'live' || match.status === 'pending_result');
 
                   return (
                     <div
@@ -513,6 +543,8 @@ export const CompetitionBracketView: React.FC<{
                             className={`font-bold shrink-0 ${
                               match.status === 'finished'
                                 ? emphasisTextClass(variant)
+                                : match.status === 'pending_result'
+                                ? 'text-amber-700 dark:text-amber-300'
                                 : 'text-[#64748B] dark:text-slate-400'
                             }`}
                           >
@@ -603,7 +635,7 @@ export const CompetitionBracketView: React.FC<{
                           onClick={() => setEditingMatch(match)}
                           className="w-full min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-[11.5px] font-bold text-[#0B1A2D] dark:text-white hover:opacity-90 cursor-pointer"
                         >
-                          {match.status === 'finished' ? 'Editar resultado' : 'Registrar resultado'}
+                          Registrar resultado
                         </button>
                       )}
                     </div>
@@ -801,7 +833,11 @@ export const CompetitionScheduleView: React.FC<{
           </div>
         ) : (
           filteredMatches.map((m) => {
-            const canEdit = !readOnly && Boolean(m.pairAId && m.pairBId) && Boolean(onSaveResult);
+            const canEdit =
+              !readOnly &&
+              Boolean(m.pairAId && m.pairBId) &&
+              Boolean(onSaveResult) &&
+              (m.status === 'live' || m.status === 'pending_result');
             return (
               <div
                 key={m.id}
@@ -848,6 +884,8 @@ export const CompetitionScheduleView: React.FC<{
                       className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${
                         m.status === 'live'
                           ? 'text-rose-600 dark:text-rose-400'
+                          : m.status === 'pending_result'
+                          ? 'text-amber-700 dark:text-amber-300'
                           : m.status === 'finished'
                           ? emphasisTextClass(variant)
                           : 'text-[#64748B] dark:text-slate-400'
@@ -863,7 +901,7 @@ export const CompetitionScheduleView: React.FC<{
                       onClick={() => setEditingMatch(m)}
                       className="min-h-[36px] px-3.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer whitespace-nowrap"
                     >
-                      {m.status === 'finished' ? 'Editar' : 'Resultado'}
+                      Resultado
                     </button>
                   )}
                 </div>

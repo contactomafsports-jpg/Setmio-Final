@@ -35,6 +35,7 @@ import {
   ORGANIZER_ROUTE_TITLES,
   buildOrganizerPath,
   competitionStatusLabel,
+  computeCompetitionPrizePool,
   computeOrganizerMetrics,
   countCompetitionRegistrations,
   deriveCompetitionStatus,
@@ -48,6 +49,7 @@ import {
   resolveOrganizerBasePath,
   resolveOrganizerRoute,
   saveOrganizerState,
+  slugifyCategoryKey,
   type CompetitionDetailTab,
   type CompetitionStatus,
   type OrgSponsorStatus,
@@ -105,7 +107,9 @@ export const OrganizerPortal: React.FC = () => {
   }, [currentTenant.slug]);
 
   const [route, setRoute] = useState<OrganizerRoute>(() =>
-    typeof window !== 'undefined' ? resolveOrganizerRoute(window.location.pathname) : { view: 'home' }
+    typeof window !== 'undefined'
+      ? resolveOrganizerRoute(window.location.pathname, window.location.search)
+      : { view: 'home' }
   );
   const [state, setState] = useState<OrganizerState>(() => loadOrganizerState());
   const [presetCompId, setPresetCompId] = useState<string | undefined>(undefined);
@@ -142,13 +146,17 @@ export const OrganizerPortal: React.FC = () => {
   const isPrimaryPage = !isSubPageWithBack;
 
   useEffect(() => {
-    const onPopState = () => setRoute(resolveOrganizerRoute(window.location.pathname));
+    const onPopState = () =>
+      setRoute(resolveOrganizerRoute(window.location.pathname, window.location.search));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigateRoute = useCallback(
-    (next: OrganizerRoute, options?: { replace?: boolean; pushOrigin?: boolean }) => {
+    (
+      next: OrganizerRoute,
+      options?: { replace?: boolean; pushOrigin?: boolean; preserveScroll?: boolean }
+    ) => {
       if (options?.pushOrigin) {
         originStackRef.current.push(route);
       } else if (
@@ -162,12 +170,15 @@ export const OrganizerPortal: React.FC = () => {
         setPresetCompId(undefined);
       }
       const targetPath = buildOrganizerPath(basePath, next);
-      if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
-        if (options?.replace) window.history.replaceState({}, '', targetPath);
-        else window.history.pushState({}, '', targetPath);
+      if (typeof window !== 'undefined') {
+        const currentFull = `${window.location.pathname}${window.location.search}`;
+        if (currentFull !== targetPath) {
+          if (options?.replace) window.history.replaceState({}, '', targetPath);
+          else window.history.pushState({}, '', targetPath);
+        }
       }
       setRoute(next);
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && !options?.preserveScroll) {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       }
     },
@@ -557,7 +568,8 @@ export const OrganizerPortal: React.FC = () => {
                       </h3>
                       <div className="text-[13px] text-slate-200 tabular-nums">
                         {countCompetitionRegistrations(metrics.nextCompetition.id, state.registrations)}/
-                        {metrics.nextCompetition.maxPairs} parejas · {formatOrgMoneyEs(metrics.nextCompetition.prizePool)} premios
+                        {metrics.nextCompetition.maxPairs} parejas ·{' '}
+                        {formatOrgMoneyEs(computeCompetitionPrizePool(metrics.nextCompetition))} premios
                       </div>
                     </div>
                     <ChevronRight className="w-5 h-5 text-slate-300 shrink-0 mt-1" />
@@ -729,7 +741,8 @@ export const OrganizerPortal: React.FC = () => {
                         {cmp.name}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                        {count}/{cmp.maxPairs} parejas · {formatOrgMoneyEs(cmp.prizePool)} premios
+                        {count}/{cmp.maxPairs} parejas ·{' '}
+                        {formatOrgMoneyEs(computeCompetitionPrizePool(cmp))} premios
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -1002,10 +1015,27 @@ export const OrganizerPortal: React.FC = () => {
               registrations={state.registrations}
               matchResults={state.matchResults}
               activeTab={route.tab || 'resumen'}
+              selectedCategory={route.category}
               onTabChange={(tab: CompetitionDetailTab) =>
                 navigateRoute(
-                  { view: 'competition_detail', id: selectedComp.id, tab },
+                  {
+                    view: 'competition_detail',
+                    id: selectedComp.id,
+                    tab,
+                    category: tab === 'cuadros' ? route.category : undefined,
+                  },
                   { replace: true }
+                )
+              }
+              onSelectCategory={(cat: string) =>
+                navigateRoute(
+                  {
+                    view: 'competition_detail',
+                    id: selectedComp.id,
+                    tab: route.tab || 'cuadros',
+                    category: slugifyCategoryKey(cat),
+                  },
+                  { replace: true, preserveScroll: true }
                 )
               }
               onSaveMatchResult={handleSaveMatchResult}

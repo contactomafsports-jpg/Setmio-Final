@@ -8,7 +8,7 @@ export type OrganizerRoute =
   | { view: 'home' }
   | { view: 'competitions' }
   | { view: 'new_competition' }
-  | { view: 'competition_detail'; id: string; tab?: CompetitionDetailTab }
+  | { view: 'competition_detail'; id: string; tab?: CompetitionDetailTab; category?: string }
   | { view: 'edit_competition'; id: string }
   | { view: 'registrations' }
   | { view: 'new_registration' }
@@ -115,7 +115,7 @@ export interface OrganizerMatchResultEntry {
   isLive?: boolean;
 }
 
-export type OrganizerMatchStatus = 'live' | 'scheduled' | 'finished';
+export type OrganizerMatchStatus = 'live' | 'pending_result' | 'scheduled' | 'finished';
 
 export interface OrganizerMatch {
   id: string;
@@ -246,7 +246,7 @@ function parseCompetitionTab(segment?: string): CompetitionDetailTab | undefined
   return undefined;
 }
 
-export function resolveOrganizerRoute(pathname: string): OrganizerRoute {
+export function resolveOrganizerRoute(pathname: string, search: string = ''): OrganizerRoute {
   const sub = stripBasePrefix(pathname);
   const parts = sub
     .split('/')
@@ -265,7 +265,22 @@ export function resolveOrganizerRoute(pathname: string): OrganizerRoute {
     if (!second) return { view: 'competitions' };
     if (second === 'nueva') return { view: 'new_competition' };
     if (third === 'editar') return { view: 'edit_competition', id: second };
-    return { view: 'competition_detail', id: second, tab: parseCompetitionTab(third) };
+    let category: string | undefined;
+    if (search) {
+      try {
+        const params = new URLSearchParams(search);
+        const cat = params.get('cat');
+        if (cat && cat.trim()) category = cat.trim();
+      } catch {
+        // Ignore malformed query strings
+      }
+    }
+    return {
+      view: 'competition_detail',
+      id: second,
+      tab: parseCompetitionTab(third),
+      category,
+    };
   }
   if (first === 'inscripciones') {
     if (!second) return { view: 'registrations' };
@@ -295,7 +310,11 @@ export function buildOrganizerPath(basePath: string, route: OrganizerRoute): str
       return `${clean}/competiciones/nueva`;
     case 'competition_detail': {
       const base = `${clean}/competiciones/${encodeURIComponent(route.id)}`;
-      return route.tab && route.tab !== 'resumen' ? `${base}/${route.tab}` : base;
+      const path = route.tab && route.tab !== 'resumen' ? `${base}/${route.tab}` : base;
+      if (route.category && route.category.trim()) {
+        return `${path}?cat=${encodeURIComponent(slugifyCategoryKey(route.category))}`;
+      }
+      return path;
     }
     case 'edit_competition':
       return `${clean}/competiciones/${encodeURIComponent(route.id)}/editar`;
@@ -389,6 +408,15 @@ export function isRegistrationOpenByDate(
   return activePairs < comp.maxPairs;
 }
 
+export function computeCompetitionPrizePool(
+  comp: Pick<OrganizerCompetition, 'prizePool' | 'prizeBreakdown'>
+): number {
+  if (comp.prizeBreakdown && comp.prizeBreakdown.length > 0) {
+    return comp.prizeBreakdown.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }
+  return Number.isFinite(comp.prizePool) ? comp.prizePool : 0;
+}
+
 function defaultCompetitionMeta(comp: OrganizerCompetition): OrganizerCompetition {
   const prizeBreakdown =
     comp.prizeBreakdown && comp.prizeBreakdown.length > 0
@@ -403,6 +431,7 @@ function defaultCompetitionMeta(comp: OrganizerCompetition): OrganizerCompetitio
 
   return {
     ...comp,
+    prizePool: computeCompetitionPrizePool({ prizePool: comp.prizePool, prizeBreakdown }),
     refereeName: comp.refereeName || 'Manuel Pardo Vázquez',
     refereeLicense: comp.refereeLicense || 'FGP-J-418',
     refereePhone: comp.refereePhone || '+34 981 77 88 99',
@@ -448,7 +477,7 @@ export function createInitialOrganizerState(): OrganizerState {
         registrationDeadline: getRelativeIsoDate(-3),
         maxPairs: 32,
         entryFeePerPair: 50,
-        prizePool: 3200,
+        prizePool: 1600,
         status: 'live',
         format: 'Eliminación directa con punto de oro',
         description:
@@ -1279,8 +1308,10 @@ export function generateCompetitionBrackets(
   competition: OrganizerCompetition,
   registrations: OrganizerRegistration[],
   matchResults: Record<string, OrganizerMatchResultEntry> = {},
-  todayIso: string = getTodayIso()
+  todayIso: string = getTodayIso(),
+  nowDate: Date = new Date()
 ): OrganizerBracketCategory[] {
+  const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
   const categories = getCompetitionCategories(competition.id, registrations);
   const brackets: OrganizerBracketCategory[] = [];
   const courts =
@@ -1633,14 +1664,21 @@ export function generateCompetitionBrackets(
       matchEndAbs.set(m.id, toAbsMin(extraDayOffset, dailySlots[0]) + durationMin);
     }
 
-    // Derive final status strictly by result + date
+    // Derive final status strictly by result + date + actual time slot
+    const startMin = timeToMinutes(m.startTime);
+    const endMin = timeToMinutes(m.endTime);
+    const hasBothPairs = Boolean(m.pairAId && m.pairBId);
+    const isCurrentSlot = m.date === todayIso && nowMinutes >= startMin && nowMinutes < endMin;
+    const isPastSlot = m.date < todayIso || (m.date === todayIso && nowMinutes >= endMin);
+
     if (m.winnerPairId) {
       m.status = 'finished';
       m.isLive = false;
-    } else if (m.isLive && m.date === todayIso && m.pairAId && m.pairBId) {
+    } else if (isCurrentSlot && hasBothPairs) {
       m.status = 'live';
-    } else if (m.date < todayIso && m.sets.length > 0) {
-      m.status = 'finished';
+      m.isLive = true;
+    } else if (isPastSlot && hasBothPairs) {
+      m.status = 'pending_result';
       m.isLive = false;
     } else {
       m.status = 'scheduled';
@@ -1660,9 +1698,15 @@ export function flattenCompetitionMatches(brackets: OrganizerBracketCategory[]):
       }
     }
   }
+  const statusRank: Record<OrganizerMatchStatus, number> = {
+    live: 0,
+    pending_result: 1,
+    scheduled: 2,
+    finished: 3,
+  };
   return list.sort((a, b) => {
-    const liveDiff = (b.status === 'live' ? 1 : 0) - (a.status === 'live' ? 1 : 0);
-    if (liveDiff !== 0) return liveDiff;
+    const rankDiff = statusRank[a.status] - statusRank[b.status];
+    if (rankDiff !== 0) return rankDiff;
     const dateCmp = a.date.localeCompare(b.date);
     if (dateCmp !== 0) return dateCmp;
     const timeCmp = a.startTime.localeCompare(b.startTime);
@@ -1751,9 +1795,16 @@ export function computeCompetitionStats(
   competition: OrganizerCompetition,
   registrations: OrganizerRegistration[],
   matchResults: Record<string, OrganizerMatchResultEntry> = {},
-  todayIso: string = getTodayIso()
+  todayIso: string = getTodayIso(),
+  nowDate: Date = new Date()
 ) {
-  const brackets = generateCompetitionBrackets(competition, registrations, matchResults, todayIso);
+  const brackets = generateCompetitionBrackets(
+    competition,
+    registrations,
+    matchResults,
+    todayIso,
+    nowDate
+  );
   const matches = flattenCompetitionMatches(brackets);
   const compRegs = registrations.filter(
     (r) => r.competitionId === competition.id && r.status !== 'withdrawn'
@@ -1764,6 +1815,7 @@ export function computeCompetitionStats(
   }
   const playedMatches = matches.filter((m) => m.status === 'finished').length;
   const liveMatches = matches.filter((m) => m.status === 'live').length;
+  const pendingResultMatches = matches.filter((m) => m.status === 'pending_result').length;
   const scheduledMatches = matches.filter((m) => m.status === 'scheduled').length;
 
   return {
@@ -1774,6 +1826,7 @@ export function computeCompetitionStats(
     totalMatches: matches.length,
     playedMatches,
     liveMatches,
+    pendingResultMatches,
     scheduledMatches,
   };
 }
@@ -1904,6 +1957,8 @@ export function matchStatusLabel(status: OrganizerMatchStatus): string {
   switch (status) {
     case 'live':
       return 'En directo';
+    case 'pending_result':
+      return 'Pendiente de resultado';
     case 'scheduled':
       return 'Programado';
     case 'finished':
@@ -1994,7 +2049,10 @@ export function computeOrganizerMetrics(
 
   const activeSponsors = state.sponsors.filter((s) => s.status === 'active');
   const sponsorshipTotal = activeSponsors.reduce((sum, s) => sum + s.contribution, 0);
-  const prizePoolTotal = state.competitions.reduce((sum, c) => sum + c.prizePool, 0);
+  const prizePoolTotal = state.competitions.reduce(
+    (sum, c) => sum + computeCompetitionPrizePool(c),
+    0
+  );
 
   return {
     activeCompetitionsCount: activeCompetitions.length,

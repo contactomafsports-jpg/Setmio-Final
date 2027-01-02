@@ -35,6 +35,7 @@ import {
 } from '../admin/AdminUI';
 import {
   competitionStatusLabel,
+  computeCompetitionPrizePool,
   computeCompetitionStats,
   countCompetitionRegistrations,
   deriveCompetitionStatus,
@@ -46,6 +47,7 @@ import {
   pluralizeOrg,
   registrationStatusLabel,
   type CompetitionDetailTab,
+  type CompetitionPrizeItem,
   type CompetitionStatus,
   type OrgSponsorStatus,
   type OrganizerCompetition,
@@ -155,7 +157,9 @@ export const OrganizerCompetitionDetail: React.FC<{
   registrations: OrganizerRegistration[];
   matchResults: Record<string, OrganizerMatchResultEntry>;
   activeTab: CompetitionDetailTab;
+  selectedCategory?: string;
   onTabChange: (tab: CompetitionDetailTab) => void;
+  onSelectCategory?: (category: string) => void;
   onSaveMatchResult: (matchId: string, result: OrganizerMatchResultEntry) => void;
   onEdit: (id: string) => void;
   onChangeStatus: (id: string, next: CompetitionStatus) => void;
@@ -168,7 +172,9 @@ export const OrganizerCompetitionDetail: React.FC<{
   registrations,
   matchResults,
   activeTab,
+  selectedCategory,
   onTabChange,
+  onSelectCategory,
   onSaveMatchResult,
   onEdit,
   onChangeStatus,
@@ -240,7 +246,9 @@ export const OrganizerCompetitionDetail: React.FC<{
             {competitionStatusLabel(effectiveStatus)}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{formatOrgMoneyEs(competition.prizePool)} premios</span>
+          <span className="tabular-nums">
+            {formatOrgMoneyEs(computeCompetitionPrizePool(competition))} premios
+          </span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{formatOrgMoneyEs(competition.entryFeePerPair)} / pareja</span>
         </div>
@@ -326,7 +334,11 @@ export const OrganizerCompetitionDetail: React.FC<{
                   {stats.playedMatches}/{stats.totalMatches}
                 </div>
                 <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                  {stats.liveMatches > 0 ? `${stats.liveMatches} en directo` : 'jugados'}
+                  {stats.liveMatches > 0
+                    ? `${stats.liveMatches} en directo`
+                    : stats.pendingResultMatches > 0
+                    ? `${stats.pendingResultMatches} pend. resultado`
+                    : 'jugados'}
                 </div>
               </div>
               <div className="pl-3 space-y-0.5">
@@ -543,6 +555,8 @@ export const OrganizerCompetitionDetail: React.FC<{
           brackets={stats.brackets}
           variant="panel"
           readOnly={false}
+          selectedCategory={selectedCategory}
+          onSelectCategory={onSelectCategory}
           onSaveResult={onSaveMatchResult}
         />
       )}
@@ -572,6 +586,7 @@ export interface OrganizerCompetitionFormValues {
   maxPairs: number;
   entryFeePerPair: number;
   prizePool: number;
+  prizeBreakdown?: CompetitionPrizeItem[];
   status: CompetitionStatus;
   format: string;
   description: string;
@@ -607,6 +622,17 @@ export const OrganizerCompetitionForm: React.FC<{
   const [maxPairs, setMaxPairs] = useState(String(initialCompetition?.maxPairs ?? 48));
   const [entryFeePerPair, setEntryFeePerPair] = useState(String(initialCompetition?.entryFeePerPair ?? 50));
   const [prizePool, setPrizePool] = useState(String(initialCompetition?.prizePool ?? 3000));
+  const [prizeBreakdown, setPrizeBreakdown] = useState<Array<{ label: string; amount: string }>>(
+    () =>
+      (initialCompetition?.prizeBreakdown || []).map((item) => ({
+        label: item.label,
+        amount: String(item.amount),
+      }))
+  );
+  const derivedPrizePool =
+    prizeBreakdown.length > 0
+      ? prizeBreakdown.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0)
+      : Math.max(0, Number(prizePool) || 0);
   const [status, setStatus] = useState<CompetitionStatus>(initialCompetition?.status || 'open');
   const [format, setFormat] = useState(initialCompetition?.format || 'Eliminación directa + consolación');
   const [description, setDescription] = useState(initialCompetition?.description || '');
@@ -629,6 +655,13 @@ export const OrganizerCompetitionForm: React.FC<{
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
+    const normalizedBreakdown: CompetitionPrizeItem[] | undefined =
+      prizeBreakdown.length > 0
+        ? prizeBreakdown.map((item) => ({
+            label: item.label.trim() || 'Premio',
+            amount: Math.max(0, Number(item.amount) || 0),
+          }))
+        : undefined;
     onSubmit({
       name: name.trim(),
       category: category.trim() || 'Absoluta',
@@ -640,7 +673,8 @@ export const OrganizerCompetitionForm: React.FC<{
       registrationDeadline: registrationDeadline || undefined,
       maxPairs: Math.max(4, Number(maxPairs) || 32),
       entryFeePerPair: Math.max(0, Number(entryFeePerPair) || 0),
-      prizePool: Math.max(0, Number(prizePool) || 0),
+      prizePool: derivedPrizePool,
+      prizeBreakdown: normalizedBreakdown,
       status,
       format: format.trim() || 'Cuadro eliminatorio',
       description: description.trim(),
@@ -712,9 +746,43 @@ export const OrganizerCompetitionForm: React.FC<{
             </div>
             <div className="space-y-1.5">
               <label htmlFor="cmp-prize" className={ADMIN_FORM_LABEL_CLASS}>Premios (€)</label>
-              <input id="cmp-prize" type="number" min="0" value={prizePool} onChange={(e) => setPrizePool(e.target.value)} className={ADMIN_INPUT_CLASS} />
+              {prizeBreakdown.length > 0 ? (
+                <div id="cmp-prize" className={`${ADMIN_INPUT_CLASS} flex items-center font-extrabold tabular-nums opacity-85`}>
+                  {formatOrgMoneyEs(derivedPrizePool)}
+                </div>
+              ) : (
+                <input id="cmp-prize" type="number" min="0" value={prizePool} onChange={(e) => setPrizePool(e.target.value)} className={ADMIN_INPUT_CLASS} />
+              )}
             </div>
           </div>
+          {prizeBreakdown.length > 0 && (
+            <div className="space-y-2 pt-1">
+              <div className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                Desglose de premios (la suma determina la bolsa total)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {prizeBreakdown.map((item, idx) => (
+                  <div key={`${item.label}-${idx}`} className="space-y-1">
+                    <label htmlFor={`cmp-prize-${idx}`} className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block truncate">
+                      {item.label} (€)
+                    </label>
+                    <input
+                      id={`cmp-prize-${idx}`}
+                      type="number"
+                      min="0"
+                      value={item.amount}
+                      onChange={(e) =>
+                        setPrizeBreakdown((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, amount: e.target.value } : row))
+                        )
+                      }
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label htmlFor="cmp-cat" className={ADMIN_FORM_LABEL_CLASS}>Categorías</label>
