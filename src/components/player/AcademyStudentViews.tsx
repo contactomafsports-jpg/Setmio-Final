@@ -18,10 +18,11 @@ import {
   Target,
   User,
 } from 'lucide-react';
-import type {
-  AcademyMakeupOption,
-  AcademyStudentPreferences,
-  AcademyStudentSessionView,
+import {
+  getMakeupOptionsForMissedSession,
+  type AcademyMakeupOption,
+  type AcademyStudentPreferences,
+  type AcademyStudentSessionView,
 } from './academyStudentModel';
 
 const EMPHASIS_TEXT = 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]';
@@ -80,7 +81,7 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
           : 'bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]';
 
   return (
-    <div className="space-y-4 pb-24 lg:pb-8 animate-in fade-in duration-150">
+    <div className="space-y-4 pb-6 lg:pb-8 animate-in fade-in duration-150">
       {/* Detail header bar */}
       <div className="flex items-center justify-between gap-2">
         <button
@@ -100,10 +101,10 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
       {/* Main session card */}
       <section className={`${SURFACE_CARD} p-5 sm:p-6 space-y-5`}>
         <div className="space-y-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 break-words">
             {session.groupName}
           </div>
-          <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight">
+          <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight break-words">
             {session.title}
           </h1>
         </div>
@@ -207,7 +208,7 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
       </section>
 
       {/* Sticky-style bottom action bar matching master detail pattern */}
-      <div className="fixed bottom-0 inset-x-0 z-30 lg:static bg-white/95 dark:bg-[#0E2239]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] lg:border-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-0">
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:static bg-white/95 dark:bg-[#0E2239]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] lg:border-0 px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:p-0">
         <div className="max-w-3xl mx-auto flex items-center gap-2.5">
           <button
             type="button"
@@ -217,7 +218,7 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
             Volver
           </button>
 
-          {session.attendance === 'excused_absence' && (
+          {session.isPast && session.attendance === 'excused_absence' && (
             <button
               type="button"
               onClick={() => onRequestMakeup(session.id)}
@@ -226,6 +227,13 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
               <RefreshCw className="w-4 h-4 shrink-0" />
               <span>{session.makeupRequested ? 'Ver recuperación solicitada' : 'Recuperar esta clase'}</span>
             </button>
+          )}
+
+          {!session.isPast && session.attendance === 'excused_absence' && (
+            <div className="flex-1 min-h-[46px] px-4 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold inline-flex items-center justify-center gap-2 text-center leading-tight">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>Ausencia avisada · recuperable tras la clase</span>
+            </div>
           )}
 
           {!session.isPast && session.attendance === 'upcoming' && (
@@ -253,39 +261,106 @@ export const AcademyClassDetailView: React.FC<AcademyClassDetailViewProps> = ({
 
 interface AcademyMakeupFormViewProps {
   missedSessions: AcademyStudentSessionView[];
-  upcomingSessions: AcademyStudentSessionView[];
   options: AcademyMakeupOption[];
+  studentLevel: number;
   initialMissedSessionId?: string | null;
   onBack: () => void;
+  onGoToClasses: () => void;
   onSubmit: (missedSessionId: string, option: AcademyMakeupOption, reason: string) => void;
 }
 
 export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
   missedSessions,
-  upcomingSessions,
   options,
+  studentLevel,
   initialMissedSessionId,
   onBack,
+  onGoToClasses,
   onSubmit,
 }) => {
-  const selectableOrigin = missedSessions.length > 0 ? missedSessions : upcomingSessions.slice(0, 3);
-  const [selectedMissedId, setSelectedMissedId] = useState<string>(
-    initialMissedSessionId || selectableOrigin[0]?.id || ''
-  );
-  const [selectedOptionId, setSelectedOptionId] = useState<string>(options[0]?.id || '');
+  // Strictly no preselection unless a valid past missed session ID was passed via URL query.
+  const validInitialMissedId =
+    initialMissedSessionId && missedSessions.some((s) => s.id === initialMissedSessionId)
+      ? initialMissedSessionId
+      : '';
+
+  const [selectedMissedId, setSelectedMissedId] = useState<string>(validInitialMissedId);
+  const [selectedOptionId, setSelectedOptionId] = useState<string>('');
   const [reason, setReason] = useState('');
+
+  const selectedMissedSession =
+    missedSessions.find((s) => s.id === selectedMissedId) || null;
+  const eligibleOptions = getMakeupOptionsForMissedSession(options, selectedMissedSession);
+
+  const handleSelectMissed = (sessionId: string) => {
+    setSelectedMissedId(sessionId);
+    const nextMissed = missedSessions.find((s) => s.id === sessionId) || null;
+    const validAfter = getMakeupOptionsForMissedSession(options, nextMissed);
+    if (!validAfter.some((o) => o.id === selectedOptionId)) {
+      setSelectedOptionId('');
+    }
+  };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const chosen = options.find((o) => o.id === selectedOptionId);
-    if (!selectedMissedId || !chosen) return;
-    onSubmit(selectedMissedId, chosen, reason.trim());
+    const chosen = eligibleOptions.find((o) => o.id === selectedOptionId);
+    if (!selectedMissedSession || !chosen) return;
+    onSubmit(selectedMissedSession.id, chosen, reason.trim());
   };
+
+  const levelLabel = studentLevel.toFixed(1).replace('.', ',');
+
+  if (missedSessions.length === 0) {
+    return (
+      <div className="space-y-4 pb-6 lg:pb-8 animate-in fade-in duration-150">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>Volver</span>
+          </button>
+        </div>
+
+        <header className="space-y-1">
+          <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+            Recuperar clase
+          </h1>
+          <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+            Solo se pueden recuperar clases pasadas con ausencia marcada.
+          </p>
+        </header>
+
+        <section className={`${SURFACE_CARD} p-6 sm:p-8 text-center space-y-3`}>
+          <div className="w-12 h-12 rounded-2xl bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] flex items-center justify-center mx-auto">
+            <CheckCircle2 className={`w-6 h-6 ${EMPHASIS_TEXT}`} />
+          </div>
+          <h2 className="text-base font-extrabold text-[#0B1A2D] dark:text-white">
+            No tienes ausencias pendientes de recuperar
+          </h2>
+          <p className="text-sm text-[#64748B] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+            Las clases futuras no pueden seleccionarse como perdidas. Si tienes una clase pasada con ausencia registrada, aparecerá aquí automáticamente.
+          </p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={onGoToClasses}
+              className={`min-h-[44px] px-5 rounded-full text-xs font-extrabold ${ACCENT_BTN}`}
+            >
+              Ver mis clases
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="space-y-4 pb-28 lg:pb-8 animate-in fade-in duration-150"
+      className="space-y-4 pb-6 lg:pb-8 animate-in fade-in duration-150"
     >
       <div className="flex items-center gap-3">
         <button
@@ -293,7 +368,7 @@ export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
           onClick={onBack}
           className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>Volver</span>
         </button>
       </div>
@@ -303,81 +378,85 @@ export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
           Recuperar clase
         </h1>
         <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-          Elige la clase perdida y una plaza libre en un grupo compatible de tu nivel.
+          Elige una clase pasada con ausencia y una plaza libre posterior en un grupo compatible con tu nivel ({levelLabel}).
         </p>
       </header>
 
       <section className={`${SURFACE_CARD} p-5 space-y-3`}>
         <label className="block text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-          1. ¿Qué clase quieres recuperar?
+          1. ¿Qué clase perdida quieres recuperar?
         </label>
-        {selectableOrigin.length === 0 ? (
-          <p className="text-sm text-[#64748B] dark:text-slate-400">
-            No tienes faltas pendientes de recuperar en este ciclo.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {selectableOrigin.map((ses) => {
-              const active = selectedMissedId === ses.id;
-              return (
-                <button
-                  key={ses.id}
-                  type="button"
-                  onClick={() => setSelectedMissedId(ses.id)}
-                  className={`w-full p-3.5 rounded-2xl border text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-                    active
-                      ? 'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
-                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      {ses.dateLabel}
-                    </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                      {ses.title} · {ses.attendanceLabel}
-                    </div>
+        <div className="space-y-2">
+          {missedSessions.map((ses) => {
+            const active = selectedMissedId === ses.id;
+            return (
+              <button
+                key={ses.id}
+                type="button"
+                onClick={() => handleSelectMissed(ses.id)}
+                className={`w-full p-3.5 rounded-2xl border text-left transition cursor-pointer flex items-start justify-between gap-3 ${
+                  active
+                    ? 'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
+                    {ses.dateLabel}
                   </div>
-                  {active && <Check className={`w-4 h-4 shrink-0 ${EMPHASIS_TEXT}`} />}
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
+                    {ses.title} · {ses.attendanceLabel}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 break-words">
+                    {ses.coachName} · {ses.courtName}
+                  </div>
+                </div>
+                {active && <Check className={`w-4 h-4 shrink-0 mt-0.5 ${EMPHASIS_TEXT}`} />}
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       <section className={`${SURFACE_CARD} p-5 space-y-3`}>
         <label className="block text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-          2. Selecciona nuevo horario disponible
+          2. Selecciona un horario compatible posterior
         </label>
-        {options.length === 0 ? (
+        {!selectedMissedSession ? (
           <p className="text-sm text-[#64748B] dark:text-slate-400">
-            Actualmente no hay plazas libres en otros grupos de tu categoría. Escribe una nota para coordinación.
+            Primero selecciona arriba la clase pasada con ausencia que quieres recuperar.
+          </p>
+        ) : eligibleOptions.length === 0 ? (
+          <p className="text-sm text-[#64748B] dark:text-slate-400">
+            Ahora mismo no hay plazas libres posteriores en grupos compatibles con tu nivel ({levelLabel}).
           </p>
         ) : (
           <div className="space-y-2">
-            {options.map((opt) => {
+            {eligibleOptions.map((opt) => {
               const active = selectedOptionId === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setSelectedOptionId(opt.id)}
-                  className={`w-full p-3.5 rounded-2xl border text-left transition cursor-pointer flex items-center justify-between gap-3 ${
+                  className={`w-full p-3.5 rounded-2xl border text-left transition cursor-pointer flex items-start justify-between gap-3 ${
                     active
                       ? 'bg-[var(--club-tint)] dark:bg-[var(--club-accent-tint)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
                   }`}
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
                       {opt.dateLabel} · {opt.groupName}
                     </div>
-                    <div className="text-xs text-[#64748B] dark:text-slate-400">
-                      {opt.coachName} · {opt.courtName} · {opt.spotsLabel}
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
+                      {opt.levelRange} · {opt.coachName}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
+                      {opt.courtName} · {opt.spotsLabel}
                     </div>
                   </div>
-                  {active && <Check className={`w-4 h-4 shrink-0 ${EMPHASIS_TEXT}`} />}
+                  {active && <Check className={`w-4 h-4 shrink-0 mt-0.5 ${EMPHASIS_TEXT}`} />}
                 </button>
               );
             })}
@@ -402,7 +481,7 @@ export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
         />
       </section>
 
-      <div className="fixed bottom-0 inset-x-0 z-30 lg:static bg-white/95 dark:bg-[#0E2239]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] lg:border-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-0">
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:static bg-white/95 dark:bg-[#0E2239]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] lg:border-0 px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:p-0">
         <div className="max-w-3xl mx-auto flex items-center gap-2.5">
           <button
             type="button"
@@ -413,7 +492,7 @@ export const AcademyMakeupFormView: React.FC<AcademyMakeupFormViewProps> = ({
           </button>
           <button
             type="submit"
-            disabled={!selectedMissedId || !selectedOptionId}
+            disabled={!selectedMissedSession || !selectedOptionId}
             className={`flex-1 min-h-[46px] px-5 rounded-full text-xs font-extrabold disabled:opacity-50 ${ACCENT_BTN}`}
           >
             Solicitar recuperación
@@ -492,7 +571,7 @@ export const AcademyStudentProfileFormView: React.FC<AcademyStudentProfileFormVi
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 pb-28 lg:pb-8 animate-in fade-in duration-150"
+      className="space-y-4 pb-6 lg:pb-8 animate-in fade-in duration-150"
     >
       <div className="flex items-center gap-3">
         <button
@@ -724,7 +803,7 @@ export const AcademyStudentProfileFormView: React.FC<AcademyStudentProfileFormVi
       </section>
 
       {/* Bottom sticky master form bar */}
-      <div className="fixed bottom-0 inset-x-0 z-30 lg:static bg-white/95 dark:bg-[#0E2239]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] lg:border-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-0">
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:static bg-white/95 dark:bg-[#0E2239]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] lg:border-0 px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:p-0">
         <div className="max-w-3xl mx-auto flex items-center gap-2.5">
           <button
             type="button"

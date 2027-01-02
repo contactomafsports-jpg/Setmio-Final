@@ -53,8 +53,10 @@ type StudentRoute =
   | { page: 'class-detail'; sessionId: string }
   | { page: 'group' }
   | { page: 'payments' }
+  | { page: 'notices' }
   | { page: 'makeup'; missedSessionId?: string | null }
-  | { page: 'profile' };
+  | { page: 'profile' }
+  | { page: 'not-found'; attemptedPath: string };
 
 function getStudentBasePath(slug: string): string {
   if (typeof window === 'undefined') return `/p/${slug}/jugador`;
@@ -75,21 +77,29 @@ function parseStudentRouteFromPathname(pathname: string, search = ''): StudentRo
   const head = segments[0]?.toLowerCase();
 
   if (head === 'clases' || head === 'classes') {
-    if (segments[1]) {
+    if (segments.length === 2 && segments[1]) {
       return { page: 'class-detail', sessionId: decodeURIComponent(segments[1]) };
     }
-    return { page: 'classes' };
+    if (segments.length === 1) {
+      return { page: 'classes' };
+    }
+    return { page: 'not-found', attemptedPath: sub };
   }
-  if (head === 'grupo' || head === 'group') return { page: 'group' };
-  if (head === 'cuotas' || head === 'pagos' || head === 'payments') return { page: 'payments' };
-  if (head === 'recuperar' || head === 'makeup') {
+  if ((head === 'grupo' || head === 'group') && segments.length === 1) return { page: 'group' };
+  if ((head === 'cuotas' || head === 'pagos' || head === 'payments') && segments.length === 1) {
+    return { page: 'payments' };
+  }
+  if ((head === 'avisos' || head === 'notificaciones' || head === 'notices') && segments.length === 1) {
+    return { page: 'notices' };
+  }
+  if ((head === 'recuperar' || head === 'makeup') && segments.length === 1) {
     const params = new URLSearchParams(search);
     return { page: 'makeup', missedSessionId: params.get('clase') };
   }
-  if (head === 'perfil' || head === 'preferencias' || head === 'profile') {
+  if ((head === 'perfil' || head === 'preferencias' || head === 'profile') && segments.length === 1) {
     return { page: 'profile' };
   }
-  return { page: 'home' };
+  return { page: 'not-found', attemptedPath: sub };
 }
 
 function buildStudentUrl(base: string, route: StudentRoute): string {
@@ -102,12 +112,16 @@ function buildStudentUrl(base: string, route: StudentRoute): string {
       return `${base}/grupo`;
     case 'payments':
       return `${base}/cuotas`;
+    case 'notices':
+      return `${base}/avisos`;
     case 'makeup':
       return route.missedSessionId
         ? `${base}/recuperar?clase=${encodeURIComponent(route.missedSessionId)}`
         : `${base}/recuperar`;
     case 'profile':
       return `${base}/perfil`;
+    case 'not-found':
+      return `${base}/${route.attemptedPath}`;
     case 'home':
     default:
       return base;
@@ -170,6 +184,7 @@ export const AcademyStudentPortal: React.FC = () => {
   );
 
   const [classesFilter, setClassesFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+  const [noticesFilter, setNoticesFilter] = useState<'all' | 'unread'>('all');
   const [selectedReceipt, setSelectedReceipt] = useState<AcademyStudentPayment | null>(null);
   const [isMoreSheetOpen, setIsMoreSheetOpen] = useState(false);
   const [isNoticesOpen, setIsNoticesOpen] = useState(false);
@@ -307,7 +322,7 @@ export const AcademyStudentPortal: React.FC = () => {
       }));
       triggerDemoToast(
         'Ausencia avisada',
-        `Hemos avisado a ${data.monitor.name}. Ya puedes elegir una plaza para recuperar esta clase.`,
+        `Hemos avisado a ${data.monitor.name}. Cuando pase la fecha de esta clase podrás solicitar su recuperación.`,
         'info'
       );
     },
@@ -360,10 +375,12 @@ export const AcademyStudentPortal: React.FC = () => {
     return data.allSessions.find((s) => s.id === route.sessionId) || null;
   }, [data.allSessions, route]);
 
-  const missedSessions = useMemo(
-    () => data.allSessions.filter((s) => s.attendance === 'excused_absence'),
-    [data.allSessions]
-  );
+  const recoverableSessions = data.recoverableSessions;
+
+  const filteredNotices = useMemo(() => {
+    if (noticesFilter === 'unread') return data.notices.filter((n) => !n.read);
+    return data.notices;
+  }, [data.notices, noticesFilter]);
 
   const filteredSessions = useMemo(() => {
     if (classesFilter === 'upcoming') return data.upcomingSessions;
@@ -414,6 +431,13 @@ export const AcademyStudentPortal: React.FC = () => {
     },
     { id: 'group', label: 'Mi grupo', icon: Users, target: { page: 'group' } },
     { id: 'payments', label: 'Cuota y pagos', icon: CreditCard, target: { page: 'payments' } },
+    {
+      id: 'notices',
+      label: 'Avisos',
+      icon: Bell,
+      badge: unreadNoticesCount > 0 ? unreadNoticesCount : undefined,
+      target: { page: 'notices' },
+    },
     {
       id: 'makeup',
       label: 'Recuperar clase',
@@ -478,11 +502,15 @@ export const AcademyStudentPortal: React.FC = () => {
   return (
     <div
       style={getClubThemeCssVars(currentTenant.branding)}
-      className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors"
+      className={`min-h-screen w-full max-w-full overflow-x-hidden scroll-pt-[76px] bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 transition-colors ${
+        isFormOrDetail
+          ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12'
+          : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-12'
+      }`}
     >
-      {/* Top white-label header aligned below the global demo bar */}
-      <header className="sticky top-10 z-30 h-14 backdrop-blur-md bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 border-b border-[#E5E7EB]/85 dark:border-[#1A314D]">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+      {/* Top white-label header aligned to viewport top (no floating gap) */}
+      <header className="sticky top-0 z-40 min-h-[58px] py-2 backdrop-blur-md bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate({ page: 'home' })}
@@ -499,11 +527,11 @@ export const AcademyStudentPortal: React.FC = () => {
                 {brandInitials}
               </span>
             )}
-            <div className="min-w-0 leading-tight">
-              <div className="text-[13.5px] font-extrabold text-[#0B1A2D] dark:text-white truncate">
+            <div className="min-w-0 leading-snug">
+              <div className="text-[13.5px] font-extrabold text-[#0B1A2D] dark:text-white break-words">
                 {brandName}
               </div>
-              <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+              <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 break-words">
                 Área de alumno · {data.student.name}
               </div>
             </div>
@@ -527,7 +555,7 @@ export const AcademyStudentPortal: React.FC = () => {
               </button>
 
               {isNoticesOpen && (
-                <div className="fixed sm:absolute right-3 left-3 sm:left-auto sm:right-0 top-[104px] sm:top-11 sm:w-[360px] z-50 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl overflow-hidden animate-in fade-in duration-150">
+                <div className="fixed sm:absolute right-3 left-3 sm:left-auto sm:right-0 top-[66px] sm:top-11 sm:w-[360px] z-50 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl overflow-hidden animate-in fade-in duration-150">
                   <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-white">
                       Avisos de tu escuela
@@ -542,7 +570,7 @@ export const AcademyStudentPortal: React.FC = () => {
                       </button>
                     )}
                   </div>
-                  <div className="max-h-[60vh] overflow-y-auto divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  <div className="max-h-[55vh] overflow-y-auto divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
                     {data.notices.map((n) => (
                       <button
                         key={n.id}
@@ -558,18 +586,27 @@ export const AcademyStudentPortal: React.FC = () => {
                           }`}
                         />
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="text-[13px] font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                          <div className="text-[13px] font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                             {n.title}
                           </div>
-                          <div className="text-xs text-[#64748B] dark:text-slate-400 leading-snug">
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 leading-snug break-words">
                             {n.message}
                           </div>
-                          <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-500 pt-0.5">
+                          <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-500 pt-0.5 break-words">
                             {n.author} · {n.timestamp}
                           </div>
                         </div>
                       </button>
                     ))}
+                  </div>
+                  <div className="px-4 py-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8]/70 dark:bg-[#071220]/70">
+                    <button
+                      type="button"
+                      onClick={() => navigate({ page: 'notices' })}
+                      className={`w-full text-center text-xs font-extrabold py-1 cursor-pointer ${EMPHASIS_TEXT}`}
+                    >
+                      Ver todos los avisos
+                    </button>
                   </div>
                 </div>
               )}
@@ -585,28 +622,28 @@ export const AcademyStudentPortal: React.FC = () => {
       </header>
 
       {/* Main layout: Desktop sidebar + content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 lg:pb-12 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-7">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-5 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-7">
         {/* Desktop left sidebar */}
-        <aside className="hidden lg:flex flex-col gap-5 sticky top-28 self-start">
+        <aside className="hidden lg:flex flex-col gap-5 sticky top-20 self-start">
           <div className={`${SURFACE_CARD} p-4 space-y-3`}>
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full bg-[var(--club-primary)] text-[var(--club-primary-ink)] font-black text-sm flex items-center justify-center shrink-0">
                 {getInitials(data.student.name)}
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
                   {data.student.name}
                 </div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                   Nivel {formatLevel(data.student.level)} · {data.student.position}
                 </div>
               </div>
             </div>
             <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400">
-              <div className="font-bold text-[#0B1A2D] dark:text-slate-200 truncate">
+              <div className="font-bold text-[#0B1A2D] dark:text-slate-200 break-words">
                 {data.group.name}
               </div>
-              <div className="mt-0.5 truncate">{data.group.schedule}</div>
+              <div className="mt-0.5 break-words">{data.group.schedule}</div>
             </div>
           </div>
 
@@ -719,8 +756,8 @@ export const AcademyStudentPortal: React.FC = () => {
                     <div className="flex items-start gap-2 opacity-90">
                       <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[var(--club-accent)]" />
                       <div className="min-w-0">
-                        <div className="font-bold">{data.nextSession.courtName}</div>
-                        <div className="opacity-80 truncate">{data.venueAddress}</div>
+                        <div className="font-bold break-words">{data.nextSession.courtName}</div>
+                        <div className="opacity-80 break-words leading-snug">{data.venueAddress}</div>
                       </div>
                     </div>
                     <div className="flex items-start gap-2 opacity-90">
@@ -729,7 +766,7 @@ export const AcademyStudentPortal: React.FC = () => {
                         <div className="font-bold">
                           {data.nextSession.timeRange} h · {data.nextSession.durationMinutes} min
                         </div>
-                        <div className="opacity-80 truncate">
+                        <div className="opacity-80 break-words leading-snug">
                           Objetivo: {data.nextSession.objective}
                         </div>
                       </div>
@@ -877,7 +914,7 @@ export const AcademyStudentPortal: React.FC = () => {
                       {data.currentMonthPayment.periodLabel}
                     </div>
                   </div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                     {data.currentMonthPayment.method}
                   </div>
                 </section>
@@ -892,46 +929,45 @@ export const AcademyStudentPortal: React.FC = () => {
                     <RefreshCw className={`w-5 h-5 ${EMPHASIS_TEXT}`} />
                   </div>
                   <div className="min-w-0 space-y-0.5">
-                    <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
+                    <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white break-words">
                       {data.missedCount > 0
-                        ? `Tienes ${data.missedCount === 1 ? '1 clase perdida' : `${data.missedCount} clases perdidas`} para recuperar`
-                        : 'Recuperar una clase perdida'}
+                        ? `Tienes ${data.missedCount === 1 ? '1 clase pasada' : `${data.missedCount} clases pasadas`} por recuperar`
+                        : 'Sin ausencias pendientes por recuperar'}
                     </h2>
-                    <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug">
-                      {data.makeupOptions.length > 0
-                        ? `Hay ${data.makeupOptions.length} plazas disponibles en grupos compatibles de tu nivel.`
-                        : 'Solicita una plaza libre en otro grupo compatible avisando con 24 h.'}
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug break-words">
+                      {data.missedCount > 0
+                        ? data.makeupOptions.length > 0
+                          ? `Hay ${data.makeupOptions.length} plazas disponibles en grupos compatibles con tu nivel (${formatLevel(data.student.level)}).`
+                          : 'No hay plazas libres posteriores compatibles en este momento.'
+                        : 'Solo pueden recuperarse clases pasadas con ausencia marcada.'}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    navigate({
-                      page: 'makeup',
-                      missedSessionId: missedSessions[0]?.id || null,
-                    })
-                  }
+                  onClick={() => navigate({ page: 'makeup' })}
                   className={`min-h-[42px] px-5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 ${ACCENT_BTN}`}
                 >
-                  Recuperar clase
+                  {data.missedCount > 0 ? 'Recuperar clase' : 'Ver recuperaciones'}
                 </button>
               </section>
 
               {/* Monitor notices list */}
               <section className={`${SURFACE_CARD} overflow-hidden`}>
-                <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
+                <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <Bell className={`w-4 h-4 ${EMPHASIS_TEXT}`} />
                     <h2 className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white">
                       Avisos de tu monitor
                     </h2>
                   </div>
-                  {unreadNoticesCount > 0 && (
-                    <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {unreadNoticesCount} sin leer
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate({ page: 'notices' })}
+                    className={`text-xs font-bold cursor-pointer ${EMPHASIS_TEXT}`}
+                  >
+                    Ver todos{unreadNoticesCount > 0 ? ` (${unreadNoticesCount})` : ''}
+                  </button>
                 </div>
                 <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
                   {data.notices.map((notice) => (
@@ -1047,12 +1083,12 @@ export const AcademyStudentPortal: React.FC = () => {
                           <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug">
                             {ses.dateLabel}
                           </div>
-                          <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 break-words leading-snug">
                             {ses.title} · {ses.coachName}
                           </div>
-                          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 flex items-center gap-1.5 truncate">
-                            <MapPin className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">{ses.courtName}</span>
+                          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 flex items-start gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span className="break-words leading-snug">{ses.courtName}</span>
                           </div>
                         </div>
                         <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-500 shrink-0" />
@@ -1164,9 +1200,9 @@ export const AcademyStudentPortal: React.FC = () => {
                     <Phone className={`w-3.5 h-3.5 ${EMPHASIS_TEXT}`} />
                     <span>{data.monitor.phone}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300 truncate">
-                    <Mail className={`w-3.5 h-3.5 shrink-0 ${EMPHASIS_TEXT}`} />
-                    <span className="truncate">{data.monitor.email}</span>
+                  <div className="flex items-start gap-2 text-[#64748B] dark:text-slate-300 min-w-0">
+                    <Mail className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${EMPHASIS_TEXT}`} />
+                    <span className="break-all sm:break-words">{data.monitor.email}</span>
                   </div>
                 </div>
               </section>
@@ -1192,8 +1228,8 @@ export const AcademyStudentPortal: React.FC = () => {
                           {getInitials(mate.name)}
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
                               {mate.name}
                             </span>
                             {mate.isCurrentStudent && (
@@ -1296,7 +1332,7 @@ export const AcademyStudentPortal: React.FC = () => {
                         <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                           {pay.periodLabel}
                         </div>
-                        <div className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                        <div className="text-xs text-[#64748B] dark:text-slate-400 break-words mt-0.5">
                           Pagada el {pay.paidDate} · {pay.reference}
                         </div>
                       </div>
@@ -1315,6 +1351,106 @@ export const AcademyStudentPortal: React.FC = () => {
             </div>
           )}
 
+          {route.page === 'notices' && (
+            <div className="space-y-4 animate-in fade-in duration-150">
+              <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div className="space-y-1">
+                  <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                    Avisos
+                  </h1>
+                  <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                    Comunicaciones de tu monitora, tu grupo y tu escuela.
+                  </p>
+                </div>
+                {unreadNoticesCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={markAllNoticesRead}
+                    className="self-start sm:self-auto min-h-[38px] px-4 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+                  >
+                    Marcar todos como leídos
+                  </button>
+                )}
+              </header>
+
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {[
+                  { id: 'all' as const, label: 'Todos', count: data.notices.length },
+                  { id: 'unread' as const, label: 'Sin leer', count: unreadNoticesCount },
+                ].map((tab) => {
+                  const active = noticesFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setNoticesFilter(tab.id)}
+                      className={`min-h-[40px] px-4 rounded-full text-xs font-bold border transition whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
+                        active
+                          ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
+                          : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="tabular-nums opacity-80">({tab.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredNotices.length === 0 ? (
+                <section className={`${SURFACE_CARD} p-8 text-center space-y-2`}>
+                  <CheckCircle2 className={`w-8 h-8 mx-auto ${EMPHASIS_TEXT}`} />
+                  <h2 className="text-base font-extrabold text-[#0B1A2D] dark:text-white">
+                    No tienes avisos sin leer
+                  </h2>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Estás al día con las comunicaciones de tu escuela.
+                  </p>
+                </section>
+              ) : (
+                <section className={`${SURFACE_CARD} overflow-hidden`}>
+                  <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                    {filteredNotices.map((notice) => (
+                      <button
+                        key={notice.id}
+                        type="button"
+                        onClick={() => markNoticeRead(notice)}
+                        className="w-full px-5 py-4 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-start gap-3"
+                      >
+                        <span
+                          className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${
+                            notice.read
+                              ? 'bg-slate-300 dark:bg-slate-600'
+                              : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)]'
+                          }`}
+                        />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-start justify-between gap-2 flex-wrap">
+                            <span className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                              {notice.title}
+                            </span>
+                            {!notice.read && (
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] text-[10px] font-black shrink-0">
+                                Nuevo
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed break-words">
+                            {notice.message}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-500 pt-0.5 break-words">
+                            {notice.author} · {notice.timestamp}
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-500 shrink-0 mt-1" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
           {route.page === 'makeup' && (
             <div className="space-y-4">
               {prefs.makeupRequests.length > 0 && (
@@ -1329,14 +1465,14 @@ export const AcademyStudentPortal: React.FC = () => {
                     {prefs.makeupRequests.map((req) => (
                       <div
                         key={req.id}
-                        className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs"
+                        className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-2 text-xs"
                       >
-                        <div className="min-w-0">
-                          <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="font-bold text-[#0B1A2D] dark:text-white break-words">
                             {req.targetLabel}
                           </div>
                           {req.reason && (
-                            <div className="text-[#64748B] dark:text-slate-400 truncate">
+                            <div className="text-[#64748B] dark:text-slate-400 break-words">
                               {req.reason}
                             </div>
                           )}
@@ -1351,11 +1487,12 @@ export const AcademyStudentPortal: React.FC = () => {
               )}
 
               <AcademyMakeupFormView
-                missedSessions={missedSessions}
-                upcomingSessions={data.upcomingSessions}
+                missedSessions={recoverableSessions}
                 options={data.makeupOptions}
+                studentLevel={data.student.level}
                 initialMissedSessionId={route.missedSessionId}
                 onBack={() => navigate({ page: 'home' })}
+                onGoToClasses={() => navigate({ page: 'classes' })}
                 onSubmit={handleSubmitMakeup}
               />
             </div>
@@ -1370,6 +1507,38 @@ export const AcademyStudentPortal: React.FC = () => {
               onSave={handleSaveProfile}
               onBack={() => navigate({ page: 'home' })}
             />
+          )}
+
+          {route.page === 'not-found' && (
+            <section className={`${SURFACE_CARD} p-6 sm:p-8 max-w-lg mx-auto text-center space-y-4 animate-in fade-in duration-150`}>
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center mx-auto text-amber-700 dark:text-amber-300 font-black text-lg">
+                404
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  Ruta no encontrada
+                </h1>
+                <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed break-words">
+                  La página <span className="font-mono font-bold text-[#0B1A2D] dark:text-slate-200">/{route.attemptedPath}</span> no existe dentro de tu área de alumno.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate({ page: 'home' })}
+                  className={`w-full sm:w-auto min-h-[44px] px-5 rounded-full text-xs font-extrabold ${ACCENT_BTN}`}
+                >
+                  Ir al inicio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate({ page: 'classes' })}
+                  className="w-full sm:w-auto min-h-[44px] px-5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+                >
+                  Ver mis clases
+                </button>
+              </div>
+            </section>
           )}
         </main>
       </div>
@@ -1454,10 +1623,10 @@ export const AcademyStudentPortal: React.FC = () => {
             <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-1" />
             <div className="flex items-center justify-between">
               <div className="min-w-0">
-                <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white truncate">
+                <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white break-words">
                   {data.student.name}
                 </div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                   {data.group.name}
                 </div>
               </div>
@@ -1473,12 +1642,22 @@ export const AcademyStudentPortal: React.FC = () => {
             <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
               <button
                 type="button"
-                onClick={() =>
-                  navigate({
-                    page: 'makeup',
-                    missedSessionId: missedSessions[0]?.id || null,
-                  })
-                }
+                onClick={() => navigate({ page: 'notices' })}
+                className="w-full py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+              >
+                <span className="flex items-center gap-3 text-sm font-bold text-[#0B1A2D] dark:text-white">
+                  <Bell className={`w-4 h-4 ${EMPHASIS_TEXT}`} />
+                  Avisos
+                </span>
+                {unreadNoticesCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] text-[11px] font-black tabular-nums">
+                    {unreadNoticesCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate({ page: 'makeup' })}
                 className="w-full py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
               >
                 <span className="flex items-center gap-3 text-sm font-bold text-[#0B1A2D] dark:text-white">

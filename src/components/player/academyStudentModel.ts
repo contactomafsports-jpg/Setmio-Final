@@ -192,12 +192,46 @@ export interface AcademyStudentDashboardData {
   upcomingSessions: AcademyStudentSessionView[];
   pastSessions: AcademyStudentSessionView[];
   nextSession: AcademyStudentSessionView | null;
+  allMissedSessions: AcademyStudentSessionView[];
+  recoverableSessions: AcademyStudentSessionView[];
   attendedCount: number;
   missedCount: number;
   currentMonthPayment: AcademyStudentPayment;
   payments: AcademyStudentPayment[];
   notices: AcademyStudentNotice[];
   makeupOptions: AcademyMakeupOption[];
+}
+
+export function parseGroupLevelRange(levelRange: string): { min: number; max: number } | null {
+  const normalized = levelRange.replace(/,/g, '.');
+  const plusMatch = normalized.match(/(\d+(?:\.\d+)?)\s*\+/);
+  if (plusMatch) {
+    return { min: Number(plusMatch[1]), max: 7 };
+  }
+  const rangeMatch = normalized.match(/(\d+(?:\.\d+)?)\s*[–—-]\s*(\d+(?:\.\d+)?)/);
+  if (rangeMatch) {
+    const a = Number(rangeMatch[1]);
+    const b = Number(rangeMatch[2]);
+    return { min: Math.min(a, b), max: Math.max(a, b) };
+  }
+  return null;
+}
+
+export function isStudentLevelCompatibleWithGroup(
+  studentLevel: number,
+  group: AcademyGroup
+): boolean {
+  const range = parseGroupLevelRange(group.levelRange);
+  if (!range) return false;
+  return studentLevel >= range.min && studentLevel <= range.max;
+}
+
+export function getMakeupOptionsForMissedSession(
+  options: AcademyMakeupOption[],
+  missedSession?: AcademyStudentSessionView | null
+): AcademyMakeupOption[] {
+  if (!missedSession) return [];
+  return options.filter((opt) => opt.date > missedSession.date);
 }
 
 function getSessionStartHm(session: ClubCoachSession): string {
@@ -212,7 +246,10 @@ function buildPrivateCoachNote(
   monitorName: string
 ): string {
   if (attendance === 'excused_absence') {
-    return `${monitorName} registró tu ausencia justificada en esta sesión. Puedes solicitar recuperación en una plaza compatible sin coste adicional.`;
+    if (isSessionPast(session)) {
+      return `${monitorName} registró tu ausencia justificada en esta sesión. Puedes solicitar recuperación en una plaza compatible posterior sin coste adicional.`;
+    }
+    return `Has avisado de tu ausencia para esta sesión. En cuanto pase su fecha aparecerá disponible para recuperar en un grupo compatible.`;
   }
   if (attendance === 'attended') {
     return (
@@ -403,8 +440,15 @@ export function buildAcademyStudentDashboardData(
   const pastSessions = allSessions.filter((s) => s.isPast).reverse();
   const nextSession = upcomingSessions[0] || null;
 
+  // Only PAST sessions with a marked absence can be recovered.
+  // Pending recovery sessions exclude ones that already have a makeup request submitted.
+  const allMissedSessions = allSessions.filter(
+    (s) => s.isPast && s.attendance === 'excused_absence'
+  );
+  const recoverableSessions = allMissedSessions.filter((s) => !s.makeupRequested);
+
   const attendedCount = allSessions.filter((s) => s.attendance === 'attended').length;
-  const missedCount = allSessions.filter((s) => s.attendance === 'excused_absence').length;
+  const missedCount = recoverableSessions.length;
 
   // 4. Payments derived directly from group.monthlyFee (exact same price as Director & Web)
   const m0 = getRelativeMonthMeta(0);
@@ -482,11 +526,14 @@ export function buildAcademyStudentDashboardData(
     kind: 'group',
   });
 
-  if (missedCount > 0) {
+  if (recoverableSessions.length > 0) {
     notices.push({
       id: `acad-notice-makeup-${studentGroup.id}`,
-      title: 'Tienes una clase disponible para recuperar',
-      message: 'Elige una plaza libre en un grupo compatible avisando con al menos 24 h de antelación.',
+      title:
+        recoverableSessions.length === 1
+          ? 'Tienes 1 clase pasada disponible para recuperar'
+          : `Tienes ${recoverableSessions.length} clases pasadas disponibles para recuperar`,
+      message: 'Elige una plaza libre posterior en un grupo compatible con tu nivel avisando con al menos 24 h de antelación.',
       timestamp: 'Pendiente',
       author: 'Coordinación de academia',
       read: readSet.has(`acad-notice-makeup-${studentGroup.id}`),
@@ -504,25 +551,65 @@ export function buildAcademyStudentDashboardData(
     kind: 'payment',
   });
 
-  // 6. Compatible makeup class options from real academy sessions of other adult groups with open spots
+  // 6. Compatible makeup class options: same category, numeric level range matching student level,
+  // real free spot, and strictly future session dates.
   const compatibleGroups = state.groups.filter(
-    (g) => g.id !== studentGroup.id && g.category === studentGroup.category
+    (g) =>
+      g.id !== studentGroup.id &&
+      g.category === studentGroup.category &&
+      isStudentLevelCompatibleWithGroup(student.level, g) &&
+      g.maxStudents - g.students.length > 0
   );
   const makeupOptions: AcademyMakeupOption[] = [];
   for (const grp of compatibleGroups) {
     const free = Math.max(0, grp.maxStudents - grp.students.length);
     if (free === 0) continue;
-    const nextGrpSessions = rawPool
+    let nextGrpSessions = rawPool
       .filter(
         (s) =>
           (s.groupId === grp.id || s.studentName.toLowerCase() === grp.name.toLowerCase()) &&
           s.status !== 'completed' &&
           !isSessionPast(s)
       )
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(0, 2);
+      .sort((a, b) => a.date.localeCompare(b.date));
 
-    for (const s of nextGrpSessions) {
+    // If current month has no future sessions left for this compatible group,
+    // generate the upcoming ones from its real weekly schedule.
+    if (nextGrpSessions.length === 0) {
+      const nextMonth = getRelativeMonthMeta(1);
+      const [ny, nm] = nextMonth.isoPrefix.split('-').map(Number);
+      const daysInNext = new Date(ny, nm, 0).getDate();
+      const spanishDays = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const norm = (v: string) =>
+        v.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const grpDaysSet = new Set(grp.days.map(norm));
+      const grpCoachName = buildAcademyMonitorNameById(grp.coachId, ACADEMY_ELITE_MONITORS);
+      const durMatch = grp.durationLabel.match(/(\d+)/);
+      const generated: ClubCoachSession[] = [];
+      for (let d = 1; d <= daysInNext && generated.length < 3; d++) {
+        const dt = new Date(ny, nm - 1, d);
+        if (!grpDaysSet.has(norm(spanishDays[dt.getDay()]))) continue;
+        const iso = `${nextMonth.isoPrefix}-${String(d).padStart(2, '0')}`;
+        generated.push({
+          id: `acad-ses-${grp.id}-${iso}`,
+          coachId: grp.coachId,
+          type: 'group_monthly',
+          studentName: grp.name,
+          studentPhone: grpCoachName,
+          courtName: grp.courtName,
+          date: iso,
+          time: grp.schedule,
+          durationMinutes: durMatch ? Number(durMatch[1]) : 75,
+          status: 'confirmed',
+          focusTopic: grp.nextTopic,
+          groupNote: grp.lastNote,
+          groupId: grp.id,
+        });
+      }
+      nextGrpSessions = generated;
+    }
+
+    for (const s of nextGrpSessions.slice(0, 3)) {
       const startHm = getSessionStartHm(s);
       makeupOptions.push({
         id: s.id,
@@ -557,6 +644,8 @@ export function buildAcademyStudentDashboardData(
     upcomingSessions,
     pastSessions,
     nextSession,
+    allMissedSessions,
+    recoverableSessions,
     attendedCount,
     missedCount,
     currentMonthPayment: payments[0],
