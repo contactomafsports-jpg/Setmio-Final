@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Calendar,
   ChevronRight,
   Clock,
@@ -40,9 +41,7 @@ import {
   classStatusLabel,
   computeDerivedMetrics,
   computePassSummary,
-  isCoachClassCompleted,
-  isCoachClassUpcoming,
-  resolveCoachClassStatus,
+  courtStatusLabel,
   createInitialIndependentCoachState,
   formatCoachDateShort,
   formatLevelEs,
@@ -51,13 +50,19 @@ import {
   getActiveNavTab,
   getInitialsFromName,
   getStudentNamesLabel,
+  getVenueById,
+  isCoachClassCompleted,
+  isCoachClassUpcoming,
   loadIndependentCoachState,
   paymentMethodLabel,
   pluralEs,
+  resolveClassCourtStatus,
+  resolveCoachClassStatus,
   resolveIndependentCoachBasePath,
   resolveIndependentCoachRoute,
   saveIndependentCoachState,
   type CoachClassStatus,
+  type CoachCourtStatus,
   type CoachPaymentMethod,
   type IndependentCoachClass,
   type IndependentCoachNavTab,
@@ -67,6 +72,7 @@ import {
   type IndependentCoachSettings,
   type IndependentCoachState,
   type IndependentCoachStudent,
+  type IndependentCoachVenue,
   type IndependentCoachWebConfig,
 } from './independentCoachData';
 import {
@@ -80,11 +86,15 @@ import {
   IndepSettingsPage,
   IndepStudentDetailView,
   IndepStudentFormPage,
+  IndepVenueDetailView,
+  IndepVenueFormPage,
+  IndepVenuesListPage,
   IndepWhiteLabelWebPage,
   StudentInitialsBadge,
   type IndepClassFormValues,
   type IndepPassFormValues,
   type IndepStudentFormValues,
+  type IndepVenueFormValues,
   type IndependentHeaderSyncPayload,
 } from './IndependentCoachDetails';
 
@@ -104,10 +114,16 @@ function defaultParentFor(route: IndependentCoachRoute): IndependentCoachRoute {
     case 'new_pass':
       return { view: 'passes' };
     case 'profile':
+    case 'venues':
     case 'schedule':
     case 'web':
     case 'settings':
       return { view: 'more' };
+    case 'new_venue':
+    case 'venue_detail':
+      return { view: 'venues' };
+    case 'edit_venue':
+      return { view: 'venue_detail', id: route.id };
     default:
       return { view: 'home' };
   }
@@ -168,7 +184,9 @@ export const IndependentCoachPortal: React.FC = () => {
     route.view === 'edit_class' ||
     route.view === 'new_student' ||
     route.view === 'edit_student' ||
-    route.view === 'new_pass';
+    route.view === 'new_pass' ||
+    route.view === 'new_venue' ||
+    route.view === 'edit_venue';
 
   const isSubPageWithBack =
     isFormView ||
@@ -176,6 +194,8 @@ export const IndependentCoachPortal: React.FC = () => {
     route.view === 'student_detail' ||
     route.view === 'pass_detail' ||
     route.view === 'profile' ||
+    route.view === 'venues' ||
+    route.view === 'venue_detail' ||
     route.view === 'schedule' ||
     route.view === 'web' ||
     route.view === 'settings';
@@ -322,9 +342,12 @@ export const IndependentCoachPortal: React.FC = () => {
       .filter((c) => {
         if (!q) return true;
         const names = getStudentNamesLabel(c.studentIds, coachState.students).toLowerCase();
+        const venueName = (getVenueById(c.venueId, coachState.venues)?.name || '').toLowerCase();
         return (
           c.title.toLowerCase().includes(q) ||
           c.location.toLowerCase().includes(q) ||
+          c.courtName.toLowerCase().includes(q) ||
+          venueName.includes(q) ||
           names.includes(q)
         );
       })
@@ -333,7 +356,7 @@ export const IndependentCoachPortal: React.FC = () => {
           ? classSortValue(a).localeCompare(classSortValue(b))
           : classSortValue(b).localeCompare(classSortValue(a))
       );
-  }, [coachState.classes, coachState.students, classFilter, classQuery]);
+  }, [coachState.classes, coachState.students, coachState.venues, classFilter, classQuery]);
 
   const filteredStudents = useMemo(() => {
     const q = studentQuery.trim().toLowerCase();
@@ -393,6 +416,20 @@ export const IndependentCoachPortal: React.FC = () => {
       classes: prev.classes.map((c) => (c.id === id ? { ...c, status: nextStatus } : c)),
     }));
     triggerDemoToast('Estado actualizado', `Clase marcada como ${classStatusLabel(nextStatus).toLowerCase()}.`, 'info');
+  };
+
+  const handleToggleClassCourtStatus = (id: string, nextCourtStatus: CoachCourtStatus) => {
+    setCoachState((prev) => ({
+      ...prev,
+      classes: prev.classes.map((c) =>
+        c.id === id ? { ...c, courtStatus: nextCourtStatus } : c
+      ),
+    }));
+    triggerDemoToast(
+      'Estado de pista actualizado',
+      `Marcada como ${courtStatusLabel(nextCourtStatus).toLowerCase()}.`,
+      nextCourtStatus === 'confirmed' ? 'success' : 'info'
+    );
   };
 
   const handleMarkClassPaid = (id: string, method: CoachPaymentMethod) => {
@@ -538,6 +575,64 @@ export const IndependentCoachPortal: React.FC = () => {
     triggerDemoToast('Ajustes guardados', 'Tarifas y preferencias actualizadas.', 'success');
   };
 
+  const handleCreateVenue = (values: IndepVenueFormValues) => {
+    const id = `ven-${Date.now()}`;
+    const newVenue: IndependentCoachVenue = { id, ...values };
+    setCoachState((prev) => ({
+      ...prev,
+      venues: [...prev.venues, newVenue],
+    }));
+    triggerDemoToast('Sede añadida', `${values.name} ya está disponible en horarios y clases.`, 'success');
+    navigateRoute({ view: 'venue_detail', id }, { replace: true });
+  };
+
+  const handleUpdateVenue = (id: string, values: IndepVenueFormValues) => {
+    setCoachState((prev) => ({
+      ...prev,
+      venues: prev.venues.map((v) => (v.id === id ? { ...v, ...values } : v)),
+      classes: prev.classes.map((c) => {
+        if (c.venueId !== id) return c;
+        const nextCourtName = values.courts.includes(c.courtName)
+          ? c.courtName
+          : values.courts[0] || c.courtName;
+        const nextCourtStatus: CoachCourtStatus =
+          values.type === 'setmio_club' || values.type === 'own_court'
+            ? 'confirmed'
+            : c.courtStatus || 'pending_court';
+        return {
+          ...c,
+          location: `${values.name} · ${nextCourtName}`,
+          courtName: nextCourtName,
+          courtStatus: nextCourtStatus,
+        };
+      }),
+    }));
+    triggerDemoToast('Sede actualizada', 'Los cambios ya están guardados.', 'success');
+    navigateRoute({ view: 'venue_detail', id }, { replace: true });
+  };
+
+  const handleDeleteVenue = (id: string) => {
+    const hasLinkedClasses = coachState.classes.some((c) => c.venueId === id);
+    if (hasLinkedClasses) {
+      triggerDemoToast(
+        'No se puede eliminar',
+        'Reasigna las clases vinculadas a esta sede antes de borrarla.',
+        'info'
+      );
+      return;
+    }
+    setCoachState((prev) => ({
+      ...prev,
+      venues: prev.venues.filter((v) => v.id !== id),
+      schedule: prev.schedule.map((d) => ({
+        ...d,
+        slots: d.slots.filter((s) => s.venueId !== id),
+      })),
+    }));
+    triggerDemoToast('Sede eliminada', 'Se retiró la sede y sus franjas asociadas.', 'info');
+    navigateRoute({ view: 'venues' }, { replace: true });
+  };
+
   const handleResetDemo = () => {
     const fresh = createInitialIndependentCoachState();
     setCoachState(fresh);
@@ -583,6 +678,10 @@ export const IndependentCoachPortal: React.FC = () => {
   const selectedPass =
     route.view === 'pass_detail'
       ? coachState.passes.find((p) => p.id === route.id)
+      : undefined;
+  const selectedVenue =
+    route.view === 'venue_detail' || route.view === 'edit_venue'
+      ? coachState.venues.find((v) => v.id === route.id)
       : undefined;
 
   const showCollapsedTitle = headerState.isTitleCollapsed;
@@ -790,11 +889,31 @@ export const IndependentCoachPortal: React.FC = () => {
                     <ChevronRight className="w-5 h-5 text-slate-300 shrink-0 mt-1" />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-300 pt-3 border-t border-white/12">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                      <span>{metrics.nextClass.location}</span>
-                    </span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-300 pt-3 border-t border-white/12">
+                    {(() => {
+                      const nextVenue = getVenueById(metrics.nextClass.venueId, coachState.venues);
+                      const nextCourtStatus = resolveClassCourtStatus(metrics.nextClass, nextVenue);
+                      return (
+                        <>
+                          <span className="inline-flex items-start gap-1.5 break-words">
+                            <MapPin className="w-3.5 h-3.5 text-[#B7F229] shrink-0 mt-0.5" />
+                            <span className="break-words">
+                              {nextVenue ? nextVenue.name : metrics.nextClass.location} ·{' '}
+                              {metrics.nextClass.courtName}
+                            </span>
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold ${
+                              nextCourtStatus === 'confirmed'
+                                ? 'text-[#B7F229]'
+                                : 'text-amber-300'
+                            }`}
+                          >
+                            {courtStatusLabel(nextCourtStatus)}
+                          </span>
+                        </>
+                      );
+                    })()}
                     <span className="tabular-nums">{metrics.nextClass.durationMinutes} min</span>
                   </div>
                 </button>
@@ -927,45 +1046,61 @@ export const IndependentCoachPortal: React.FC = () => {
                 </div>
               ) : (
                 <div className={ADMIN_DIVIDER_LIST_CLASS}>
-                  {todayClassesSorted.map((cls) => (
-                    <button
-                      key={cls.id}
-                      type="button"
-                      onClick={() => openDetail({ view: 'class_detail', id: cls.id })}
-                      className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[68px]"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-12 text-left shrink-0">
-                          <div className="text-[14px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                            {cls.time}
+                  {todayClassesSorted.map((cls) => {
+                    const clsVenue = getVenueById(cls.venueId, coachState.venues);
+                    const clsCourtStatus = resolveClassCourtStatus(cls, clsVenue);
+                    return (
+                      <button
+                        key={cls.id}
+                        type="button"
+                        onClick={() => openDetail({ view: 'class_detail', id: cls.id })}
+                        className="w-full px-4 py-3.5 sm:px-5 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[68px]"
+                      >
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="w-12 text-left shrink-0 pt-0.5">
+                            <div className="text-[14px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                              {cls.time}
+                            </div>
+                            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                              {cls.durationMinutes} min
+                            </div>
                           </div>
-                          <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
-                            {cls.durationMinutes} min
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                              {cls.title}
+                            </div>
+                            <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                              {getStudentNamesLabel(cls.studentIds, coachState.students)}
+                            </div>
+                            <div className="text-xs text-[#0B1A2D] dark:text-slate-200 font-medium break-words">
+                              {clsVenue ? clsVenue.name : cls.location} · {cls.courtName}
+                            </div>
+                            <div
+                              className={`text-[11px] font-bold ${
+                                clsCourtStatus === 'confirmed'
+                                  ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {courtStatusLabel(clsCourtStatus)}
+                            </div>
                           </div>
                         </div>
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {cls.title}
-                          </div>
-                          <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                            {getStudentNamesLabel(cls.studentIds, coachState.students)} · {cls.location}
-                          </div>
+                        <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                          <span
+                            className={`text-[11.5px] font-bold ${
+                              resolveCoachClassStatus(cls) === 'completed'
+                                ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                : 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                            }`}
+                          >
+                            {classStatusLabel(resolveCoachClassStatus(cls))}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[#64748B]" />
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`text-[11.5px] font-bold ${
-                            resolveCoachClassStatus(cls) === 'completed'
-                              ? 'text-[#3F6212] dark:text-[#B7F229]'
-                              : 'text-[#6D28D9] dark:text-[#C4B5FD]'
-                          }`}
-                        >
-                          {classStatusLabel(resolveCoachClassStatus(cls))}
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-[#64748B]" />
-                      </div>
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -1106,54 +1241,72 @@ export const IndependentCoachPortal: React.FC = () => {
                   No hay clases que coincidan con este filtro.
                 </div>
               ) : (
-                filteredClasses.map((cls) => (
-                  <button
-                    key={cls.id}
-                    type="button"
-                    onClick={() => openDetail({ view: 'class_detail', id: cls.id })}
-                    className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[72px]"
-                  >
-                    <div className="min-w-0 space-y-0.5 flex-1">
-                      <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                        {formatCoachDateShort(cls.date)} · {cls.time} · {classModeLabel(cls.mode)}
+                filteredClasses.map((cls) => {
+                  const clsVenue = getVenueById(cls.venueId, coachState.venues);
+                  const clsCourtStatus = resolveClassCourtStatus(cls, clsVenue);
+                  return (
+                    <button
+                      key={cls.id}
+                      type="button"
+                      onClick={() => openDetail({ view: 'class_detail', id: cls.id })}
+                      className="w-full px-4 py-3.5 sm:px-5 flex items-start justify-between gap-3 text-left hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer min-h-[72px]"
+                    >
+                      <div className="min-w-0 space-y-0.5 flex-1">
+                        <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                          {formatCoachDateShort(cls.date)} · {cls.time} · {classModeLabel(cls.mode)}
+                        </div>
+                        <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white break-words">
+                          {cls.title}
+                        </div>
+                        <div className="text-xs text-[#64748B] dark:text-slate-400 break-words">
+                          {getStudentNamesLabel(cls.studentIds, coachState.students)}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5 text-xs">
+                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 break-words">
+                            {clsVenue ? clsVenue.name : cls.location} · {cls.courtName}
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold whitespace-nowrap ${
+                              clsCourtStatus === 'confirmed'
+                                ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                : 'text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {courtStatusLabel(clsCourtStatus)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                        {cls.title}
-                      </div>
-                      <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                        {getStudentNamesLabel(cls.studentIds, coachState.students)} · {cls.location}
-                      </div>
-                    </div>
 
-                    <div className="text-right shrink-0 flex items-center gap-2">
-                      <div className="space-y-0.5">
-                        <div className="text-[13px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                          {cls.paymentStatus === 'pass' ? 'Bono' : formatMoneyEs(cls.price)}
-                        </div>
-                        <div
-                          className={`text-[11px] font-bold ${
-                            resolveCoachClassStatus(cls) === 'completed'
-                              ? 'text-[#3F6212] dark:text-[#B7F229]'
-                              : cls.status === 'canceled'
-                              ? 'text-rose-600 dark:text-rose-400'
+                      <div className="text-right shrink-0 flex items-center gap-2 pt-0.5">
+                        <div className="space-y-0.5">
+                          <div className="text-[13px] font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                            {cls.paymentStatus === 'pass' ? 'Bono' : formatMoneyEs(cls.price)}
+                          </div>
+                          <div
+                            className={`text-[11px] font-bold ${
+                              resolveCoachClassStatus(cls) === 'completed'
+                                ? 'text-[#3F6212] dark:text-[#B7F229]'
+                                : cls.status === 'canceled'
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : cls.paymentStatus === 'pending'
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-[#64748B] dark:text-slate-300'
+                            }`}
+                          >
+                            {cls.status === 'canceled'
+                              ? 'Cancelada'
+                              : resolveCoachClassStatus(cls) === 'completed'
+                              ? 'Impartida'
                               : cls.paymentStatus === 'pending'
-                              ? 'text-amber-700 dark:text-amber-300'
-                              : 'text-[#64748B] dark:text-slate-300'
-                          }`}
-                        >
-                          {cls.status === 'canceled'
-                            ? 'Cancelada'
-                            : resolveCoachClassStatus(cls) === 'completed'
-                            ? 'Impartida'
-                            : cls.paymentStatus === 'pending'
-                            ? 'Sin cobrar'
-                            : 'Programada'}
+                              ? 'Sin cobrar'
+                              : 'Programada'}
+                          </div>
                         </div>
+                        <ChevronRight className="w-4 h-4 text-[#64748B]" />
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
-                    </div>
-                  </button>
-                ))
+                    </button>
+                  );
+                })
               )}
             </div>
           </section>
@@ -1566,6 +1719,33 @@ export const IndependentCoachPortal: React.FC = () => {
               </a>
 
               <a
+                href={buildIndependentCoachPath(coachBasePath, { view: 'venues' })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openDetail({ view: 'venues' });
+                }}
+                className="px-4 py-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
+                    <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14.5px] font-bold text-[#0B1A2D] dark:text-white">
+                      Sedes
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums break-words">
+                      {pluralEs(coachState.venues.length, 'sede', 'sedes')} ·{' '}
+                      {coachState.venues.filter((v) => v.type === 'setmio_club').length} club ·{' '}
+                      {coachState.venues.filter((v) => v.type === 'external_manual').length} externa ·{' '}
+                      {coachState.venues.filter((v) => v.type === 'own_court').length} propia
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+              </a>
+
+              <a
                 href={buildIndependentCoachPath(coachBasePath, { view: 'schedule' })}
                 onClick={(e) => {
                   e.preventDefault();
@@ -1680,9 +1860,12 @@ export const IndependentCoachPortal: React.FC = () => {
             <IndepClassDetailView
               cls={selectedClass}
               allClasses={coachState.classes}
+              venues={coachState.venues}
               students={coachState.students}
               passes={coachState.passes}
+              settings={coachState.settings}
               onToggleStatus={handleToggleClassStatus}
+              onToggleCourtStatus={handleToggleClassCourtStatus}
               onMarkPaid={handleMarkClassPaid}
               onMarkPending={handleMarkClassPending}
               onDelete={handleDeleteClass}
@@ -1704,6 +1887,8 @@ export const IndependentCoachPortal: React.FC = () => {
             mode="create"
             presetStudentId={presetStudentId}
             allClasses={coachState.classes}
+            venues={coachState.venues}
+            schedule={coachState.schedule}
             students={coachState.students}
             passes={coachState.passes}
             settings={coachState.settings}
@@ -1719,6 +1904,8 @@ export const IndependentCoachPortal: React.FC = () => {
               mode="edit"
               initialClass={selectedClass}
               allClasses={coachState.classes}
+              venues={coachState.venues}
+              schedule={coachState.schedule}
               students={coachState.students}
               passes={coachState.passes}
               settings={coachState.settings}
@@ -1741,6 +1928,7 @@ export const IndependentCoachPortal: React.FC = () => {
             <IndepStudentDetailView
               student={selectedStudent}
               classes={coachState.classes}
+              venues={coachState.venues}
               passes={coachState.passes}
               onSaveNotes={handleSaveStudentNotes}
               onNewClassForStudent={(stId) => {
@@ -1834,10 +2022,71 @@ export const IndependentCoachPortal: React.FC = () => {
           />
         )}
 
+        {route.view === 'venues' && (
+          <IndepVenuesListPage
+            venues={coachState.venues}
+            classes={coachState.classes}
+            schedule={coachState.schedule}
+            onOpenRoute={openDetail}
+            onSyncHeader={handleSyncHeader}
+          />
+        )}
+
+        {route.view === 'new_venue' && (
+          <IndepVenueFormPage
+            mode="create"
+            onSubmit={handleCreateVenue}
+            onCancel={handleBack}
+            onSyncHeader={handleSyncHeader}
+          />
+        )}
+
+        {route.view === 'venue_detail' &&
+          (selectedVenue ? (
+            <IndepVenueDetailView
+              venue={selectedVenue}
+              classes={coachState.classes}
+              schedule={coachState.schedule}
+              students={coachState.students}
+              onDelete={handleDeleteVenue}
+              onOpenRoute={openDetail}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <IndepNotFoundCard
+              title="Sede no encontrada"
+              description="Esta sede no existe o ya fue eliminada."
+              actionLabel="Volver a sedes"
+              onAction={() => navigateRoute({ view: 'venues' })}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
+        {route.view === 'edit_venue' &&
+          (selectedVenue ? (
+            <IndepVenueFormPage
+              mode="edit"
+              initialVenue={selectedVenue}
+              onSubmit={(vals) => handleUpdateVenue(selectedVenue.id, vals)}
+              onCancel={handleBack}
+              onSyncHeader={handleSyncHeader}
+            />
+          ) : (
+            <IndepNotFoundCard
+              title="Sede no encontrada"
+              description="No se puede editar una sede inexistente."
+              actionLabel="Volver a sedes"
+              onAction={() => navigateRoute({ view: 'venues' })}
+              onSyncHeader={handleSyncHeader}
+            />
+          ))}
+
         {route.view === 'schedule' && (
           <IndepSchedulePage
             schedule={coachState.schedule}
+            venues={coachState.venues}
             onSave={handleSaveSchedule}
+            onOpenRoute={openDetail}
             onSyncHeader={handleSyncHeader}
           />
         )}

@@ -2,21 +2,49 @@ import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import coachHeroImg from '../../assets/images/coach_private_session_1796926784415.jpg';
 import coachBonosImg from '../../assets/images/cap_coach_bonos_1796928674820.jpg';
-import { loadIndependentCoachState } from '../coach/independentCoachData';
+import {
+  courtFeePayerLabel,
+  findNextAvailableDateForVenue,
+  formatCoachDateFull,
+  getDayKeyFromIsoDate,
+  getVenueById,
+  loadIndependentCoachState,
+  publicCourtStatusText,
+  roundCurrency,
+  venueTypeLabel,
+} from '../coach/independentCoachData';
+import { getTodayIso } from '../../lib/format';
 import { RolePublicShell, RoleHeroMedia } from './RolePublicShell';
-import { Check, MessageCircle, Send } from 'lucide-react';
+import { Calendar, Check, MapPin, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 
 function formatMoney(amount: number): string {
   return `${Math.round(amount).toLocaleString('es-ES')}\u00A0€`;
 }
 
+function formatMoneyExact(amount: number): string {
+  return `${amount.toLocaleString('es-ES', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}\u00A0€`;
+}
+
 export const CoachPublicView: React.FC = () => {
   const { currentTenant, triggerDemoToast } = useApp();
   const coachState = useMemo(() => loadIndependentCoachState(), []);
+  const todayIso = useMemo(() => getTodayIso(), []);
+  const initialVenueId = coachState.venues[0]?.id || '';
+  const initialAvailability = useMemo(
+    () =>
+      initialVenueId
+        ? findNextAvailableDateForVenue(initialVenueId, coachState.schedule)
+        : null,
+    [initialVenueId, coachState.schedule]
+  );
 
   const [selectedOption, setSelectedOption] = useState('Clase individual (60 min)');
-  const [selectedDay, setSelectedDay] = useState('Lunes');
-  const [selectedSlot, setSelectedSlot] = useState('17:30');
+  const [selectedVenueId, setSelectedVenueId] = useState(initialVenueId);
+  const [selectedDate, setSelectedDate] = useState(initialAvailability?.dateIso || todayIso);
+  const [selectedSlot, setSelectedSlot] = useState(initialAvailability?.slotTime || '');
   const [studentName, setStudentName] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
   const [studentLevel, setStudentLevel] = useState('Intermedio (3.0 – 4.0)');
@@ -123,10 +151,71 @@ export const CoachPublicView: React.FC = () => {
     [coachState.schedule]
   );
 
+  const selectedVenue = useMemo(
+    () => getVenueById(selectedVenueId, coachState.venues) || coachState.venues[0],
+    [selectedVenueId, coachState.venues]
+  );
+
+  const selectedDayKey = useMemo(() => getDayKeyFromIsoDate(selectedDate), [selectedDate]);
+
   const activeDaySlots = useMemo(() => {
-    const found = enabledDays.find((d) => d.dayLabel === selectedDay) || enabledDays[0];
-    return found ? found.slots : [];
-  }, [enabledDays, selectedDay]);
+    if (!selectedDayKey || !selectedVenue) return [];
+    const dayObj = coachState.schedule.find((d) => d.dayKey === selectedDayKey && d.enabled);
+    if (!dayObj) return [];
+    return dayObj.slots.filter((s) => s.venueId === selectedVenue.id);
+  }, [coachState.schedule, selectedDayKey, selectedVenue]);
+
+  const effectiveSlot = useMemo(() => {
+    if (activeDaySlots.some((s) => s.time === selectedSlot)) return selectedSlot;
+    return activeDaySlots[0]?.time || '';
+  }, [activeDaySlots, selectedSlot]);
+
+  const nextAvailableForVenue = useMemo(
+    () =>
+      selectedVenue
+        ? findNextAvailableDateForVenue(selectedVenue.id, coachState.schedule)
+        : null,
+    [selectedVenue, coachState.schedule]
+  );
+
+  const courtStatusInfo = useMemo(
+    () => publicCourtStatusText(selectedVenue?.type || 'external_manual'),
+    [selectedVenue]
+  );
+
+  const pricingBreakdown = useMemo(() => {
+    const isBono = selectedOption.toLowerCase().includes('bono');
+    let basePrice = coachState.settings.individualRate;
+    if (selectedOption.includes('pareja')) basePrice = coachState.settings.pairRate;
+    else if (selectedOption.includes('Grupo')) basePrice = coachState.settings.groupRate;
+    else if (selectedOption.includes('Bono 5')) basePrice = coachState.settings.pass5Rate;
+    else if (selectedOption.includes('Bono 10')) basePrice = coachState.settings.pass10Rate;
+
+    const courtFee = selectedVenue?.courtCostPerSession || 0;
+    const courtPayer = selectedVenue?.courtCostPayer || 'student';
+    const studentPaysCourt = !isBono && courtPayer === 'student';
+    const totalPrice = roundCurrency(basePrice + (studentPaysCourt ? courtFee : 0));
+
+    return {
+      isBono,
+      basePrice: roundCurrency(basePrice),
+      courtFee: roundCurrency(courtFee),
+      courtPayer,
+      studentPaysCourt,
+      totalPrice,
+    };
+  }, [selectedOption, coachState.settings, selectedVenue]);
+
+  const handleVenueChange = (nextVenueId: string) => {
+    setSelectedVenueId(nextVenueId);
+    const nextAvail = findNextAvailableDateForVenue(nextVenueId, coachState.schedule);
+    if (nextAvail) {
+      setSelectedDate(nextAvail.dateIso);
+      setSelectedSlot(nextAvail.slotTime);
+    } else {
+      setSelectedSlot('');
+    }
+  };
 
   const scrollToReserve = (option?: string) => {
     if (option) {
@@ -139,11 +228,12 @@ export const CoachPublicView: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentName.trim() || !studentPhone.trim()) return;
+    if (!studentName.trim() || !studentPhone.trim() || !selectedVenue || !effectiveSlot) return;
+    setSelectedSlot(effectiveSlot);
     setSubmitted(true);
     triggerDemoToast(
       'Solicitud de clase enviada',
-      `${coachState.profile.name} confirmará disponibilidad para "${selectedOption}" (${selectedDay} · ${selectedSlot}).`,
+      `${selectedVenue.name} · ${formatCoachDateFull(selectedDate)} · ${effectiveSlot} · ${courtStatusInfo.label}.`,
       'success'
     );
   };
@@ -463,13 +553,23 @@ export const CoachPublicView: React.FC = () => {
               Solicita tu clase o bono
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Escoge el día y la franja orientativa que prefieras. Te confirmamos directamente por teléfono o WhatsApp.
+              Elige sede, fecha real y hora disponible. Antes de confirmar verás el desglose de clase y pista, el estado de la pista y las dos políticas de cancelación.
             </p>
             <div className="pt-3 border-t border-slate-200 dark:border-[#1A314D] divide-y divide-slate-200/70 dark:divide-[#1A314D] text-xs">
               {enabledDays.map((day) => (
-                <div key={day.dayKey} className="py-2 flex items-center justify-between gap-2">
+                <div key={day.dayKey} className="py-2.5 flex flex-col gap-1">
                   <span className="font-semibold text-[#0B1A2D] dark:text-white">{day.dayLabel}</span>
-                  <span className="text-slate-600 dark:text-slate-300 tabular-nums">{day.slots.join(' · ')}</span>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-slate-600 dark:text-slate-300">
+                    {day.slots.map((slot) => {
+                      const slotVenue = getVenueById(slot.venueId, coachState.venues);
+                      return (
+                        <span key={`${day.dayKey}-${slot.time}-${slot.venueId}`} className="tabular-nums">
+                          <strong className="text-[#0B1A2D] dark:text-slate-100">{slot.time}</strong>{' '}
+                          · {slotVenue ? slotVenue.name : 'Sede asignada'}
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
               ))}
             </div>
@@ -478,15 +578,53 @@ export const CoachPublicView: React.FC = () => {
           <div className="lg:col-span-7">
             {submitted ? (
               <div className="rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-6 sm:p-8 space-y-4">
-                <div className="text-lg font-bold text-[#0B1A2D] dark:text-white">
-                  Reserva solicitada
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-lg font-bold text-[#0B1A2D] dark:text-white">
+                    Solicitud registrada
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                      courtStatusInfo.status === 'confirmed'
+                        ? 'bg-[#B7F229]/25 text-[#3F6212] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                        : 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                    }`}
+                  >
+                    {courtStatusInfo.label}
+                  </span>
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   Hemos registrado la petición de <strong>{studentName}</strong> para{' '}
-                  <strong>{selectedOption}</strong> el <strong>{selectedDay}</strong> a las{' '}
-                  <strong className="tabular-nums">{selectedSlot}</strong>. Te confirmaremos en el{' '}
+                  <strong>{selectedOption}</strong> en <strong>{selectedVenue?.name}</strong> el{' '}
+                  <strong className="capitalize">{formatCoachDateFull(selectedDate)}</strong> a las{' '}
+                  <strong className="tabular-nums">{effectiveSlot}</strong>. Te confirmaremos en el{' '}
                   <span className="tabular-nums font-medium">{studentPhone}</span>.
                 </p>
+                <div className="rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] p-4 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-600 dark:text-slate-400">Clase / opción</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {formatMoneyExact(pricingBreakdown.basePrice)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-600 dark:text-slate-400">
+                      Pista ({courtFeePayerLabel(pricingBreakdown.courtPayer)})
+                    </span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {pricingBreakdown.courtFee > 0
+                        ? formatMoneyExact(pricingBreakdown.courtFee)
+                        : '0,00\u00A0€'}
+                    </span>
+                  </div>
+                  <div className="pt-1.5 border-t border-slate-200 dark:border-[#1A314D] flex items-center justify-between gap-2 text-sm">
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      {pricingBreakdown.isBono ? 'Total bono' : 'Total estimado'}
+                    </span>
+                    <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {formatMoneyExact(pricingBreakdown.totalPrice)}
+                    </span>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -523,45 +661,87 @@ export const CoachPublicView: React.FC = () => {
                   </select>
                 </div>
 
+                <div className="space-y-1">
+                  <label htmlFor="coach-venue" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Sede
+                  </label>
+                  <select
+                    id="coach-venue"
+                    value={selectedVenue?.id || ''}
+                    onChange={(e) => handleVenueChange(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)]"
+                  >
+                    {coachState.venues.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} — {venueTypeLabel(v.type)}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedVenue && (
+                    <p className="text-[11.5px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5 pt-0.5 break-words">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        {selectedVenue.address}, {selectedVenue.city}
+                      </span>
+                    </p>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label htmlFor="coach-day" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Día preferido
+                    <label htmlFor="coach-date" className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>Fecha</span>
                     </label>
-                    <select
-                      id="coach-day"
-                      value={selectedDay}
+                    <input
+                      id="coach-date"
+                      type="date"
+                      required
+                      min={todayIso}
+                      value={selectedDate}
                       onChange={(e) => {
-                        const nextDay = e.target.value;
-                        setSelectedDay(nextDay);
-                        const match = enabledDays.find((d) => d.dayLabel === nextDay);
-                        if (match?.slots[0]) setSelectedSlot(match.slots[0]);
+                        setSelectedDate(e.target.value);
                       }}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)]"
-                    >
-                      {enabledDays.map((d) => (
-                        <option key={d.dayKey} value={d.dayLabel}>
-                          {d.dayLabel}
-                        </option>
-                      ))}
-                    </select>
+                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)]"
+                    />
+                    <div className="text-[11.5px] text-slate-500 dark:text-slate-400 capitalize">
+                      {formatCoachDateFull(selectedDate)}
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="coach-slot" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Hora orientativa
+                      Hora disponible
                     </label>
                     <select
                       id="coach-slot"
-                      value={selectedSlot}
+                      required
+                      disabled={activeDaySlots.length === 0}
+                      value={effectiveSlot}
                       onChange={(e) => setSelectedSlot(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)]"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] text-sm text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--club-accent)] disabled:opacity-60"
                     >
-                      {activeDaySlots.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot}
-                        </option>
-                      ))}
+                      {activeDaySlots.length === 0 ? (
+                        <option value="">Sin franjas este día en esta sede</option>
+                      ) : (
+                        activeDaySlots.map((slot) => (
+                          <option key={slot.time} value={slot.time}>
+                            {slot.time}
+                          </option>
+                        ))
+                      )}
                     </select>
+                    {activeDaySlots.length === 0 && nextAvailableForVenue && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedDate(nextAvailableForVenue.dateIso);
+                          setSelectedSlot(nextAvailableForVenue.slotTime);
+                        }}
+                        className="text-[11.5px] font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] hover:underline cursor-pointer text-left"
+                      >
+                        Ir a próxima fecha con hueco ({formatCoachDateFull(nextAvailableForVenue.dateIso)} · {nextAvailableForVenue.slotTime})
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -626,9 +806,92 @@ export const CoachPublicView: React.FC = () => {
                   />
                 </div>
 
+                {/* Desglose de precio y estado de la pista antes de confirmar */}
+                {selectedVenue && (
+                  <div className="rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                        Resumen antes de confirmar
+                      </span>
+                      <span
+                        data-public-court-status={courtStatusInfo.status}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          courtStatusInfo.status === 'confirmed'
+                            ? 'bg-[#B7F229]/25 text-[#3F6212] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                            : 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                        }`}
+                      >
+                        {courtStatusInfo.label}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {courtStatusInfo.description}
+                    </p>
+
+                    <div className="space-y-1.5 text-xs pt-2 border-t border-slate-200 dark:border-[#1A314D]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-600 dark:text-slate-400">
+                          {pricingBreakdown.isBono ? 'Importe del bono (sesiones)' : 'Precio de la clase'}
+                        </span>
+                        <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                          {formatMoneyExact(pricingBreakdown.basePrice)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-600 dark:text-slate-400">
+                          Coste de pista ({courtFeePayerLabel(pricingBreakdown.courtPayer)})
+                        </span>
+                        <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                          {pricingBreakdown.courtFee > 0
+                            ? pricingBreakdown.studentPaysCourt
+                              ? `+${formatMoneyExact(pricingBreakdown.courtFee)}`
+                              : `${formatMoneyExact(pricingBreakdown.courtFee)} (no sumado)`
+                            : '0,00\u00A0€'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-[#1A314D] text-sm">
+                        <span className="font-extrabold text-[#0B1A2D] dark:text-white">
+                          {pricingBreakdown.isBono ? 'Total del bono' : 'Total a pagar'}
+                        </span>
+                        <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                          {formatMoneyExact(pricingBreakdown.totalPrice)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Doble política de cancelación escrita */}
+                    <div className="pt-2 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5 text-[11.5px] text-slate-600 dark:text-slate-300">
+                      <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
+                        <span>Doble política de cancelación</span>
+                      </div>
+                      <p>
+                        <strong>1. Clase:</strong> cancelación sin coste hasta{' '}
+                        <span className="tabular-nums font-semibold">
+                          {coachState.settings.cancellationHours} h
+                        </span>{' '}
+                        antes del inicio. Pasado ese plazo se descuenta la sesión.
+                      </p>
+                      <p>
+                        <strong>2. Pista ({selectedVenue.name}):</strong>{' '}
+                        {selectedVenue.courtCancellationHours > 0
+                          ? `sujeta a cancelación hasta ${selectedVenue.courtCancellationHours} h antes según normativa de la sede.`
+                          : 'sin recargo de pista por cancelación anticipada.'}{' '}
+                        {selectedVenue.type === 'external_manual'
+                          ? 'En sedes externas, la anulación se gestiona manualmente con el club.'
+                          : selectedVenue.type === 'own_court'
+                          ? 'Pista propia gestionada directamente con el entrenador.'
+                          : 'En club Setmio vinculado, la liberación de pista se actualiza al cancelar.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full sm:w-auto min-h-[46px] px-7 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={!selectedVenue || !effectiveSlot}
+                  className="w-full sm:w-auto min-h-[46px] px-7 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>Confirmar solicitud de clase</span>

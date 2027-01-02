@@ -22,6 +22,10 @@ export type IndependentCoachRoute =
   | { view: 'new_pass' }
   | { view: 'pass_detail'; id: string }
   | { view: 'more' }
+  | { view: 'venues' }
+  | { view: 'new_venue' }
+  | { view: 'venue_detail'; id: string }
+  | { view: 'edit_venue'; id: string }
   | { view: 'profile' }
   | { view: 'schedule' }
   | { view: 'web' }
@@ -31,12 +35,45 @@ export type CoachClassMode = 'individual' | 'pair' | 'group';
 export type CoachClassStatus = 'confirmed' | 'completed' | 'canceled';
 export type CoachClassPaymentStatus = 'paid' | 'pending' | 'pass';
 export type CoachPaymentMethod = 'bizum' | 'transferencia' | 'efectivo' | 'tarjeta';
+export type CoachVenueType = 'setmio_club' | 'external_manual' | 'own_court';
+export type CoachCourtFeePayer = 'student' | 'coach' | 'included';
+export type CoachCourtStatus = 'confirmed' | 'pending_court';
+
+export interface IndependentCoachVenue {
+  id: string;
+  name: string;
+  type: CoachVenueType;
+  address: string;
+  city: string;
+  courts: string[];
+  courtCostPerSession: number;
+  courtCostPayer: CoachCourtFeePayer;
+  courtCancellationHours: number;
+  linkedClubSlug?: string;
+  contactPhone?: string;
+  notes?: string;
+}
+
+export interface CoachScheduleSlot {
+  time: string; // HH:mm
+  venueId: string;
+}
+
+export interface CoachClassConflict {
+  kind: 'class_overlap' | 'schedule_block_other_venue';
+  message: string;
+  relatedClassId?: string;
+  relatedVenueId?: string;
+}
 
 export interface IndependentCoachClass {
   id: string;
   title: string;
   mode: CoachClassMode;
   studentIds: string[];
+  venueId: string;
+  courtName: string;
+  courtStatus?: CoachCourtStatus;
   location: string;
   date: string; // YYYY-MM-DD
   time: string; // HH:mm
@@ -101,7 +138,7 @@ export interface CoachScheduleDay {
   dayLabel: string;
   shortLabel: string;
   enabled: boolean;
-  slots: string[];
+  slots: CoachScheduleSlot[];
 }
 
 export interface IndependentCoachProfile {
@@ -153,6 +190,7 @@ export interface IndependentCoachPaymentRow {
 }
 
 export interface IndependentCoachState {
+  venues: IndependentCoachVenue[];
   classes: IndependentCoachClass[];
   students: IndependentCoachStudent[];
   passes: IndependentCoachPass[];
@@ -163,7 +201,7 @@ export interface IndependentCoachState {
   seedDate?: string;
 }
 
-export const INDEPENDENT_COACH_STORAGE_KEY = 'setmio_independent_coach_v3';
+export const INDEPENDENT_COACH_STORAGE_KEY = 'setmio_independent_coach_v4';
 
 export function roundCurrency(amount: number): number {
   return Math.round((Number.isFinite(amount) ? amount : 0) * 100) / 100;
@@ -350,6 +388,10 @@ export const INDEPENDENT_ROUTE_TITLES: Record<IndependentCoachRoute['view'], str
   new_pass: 'Nuevo bono',
   pass_detail: 'Detalle de bono',
   more: 'Más',
+  venues: 'Sedes',
+  new_venue: 'Nueva sede',
+  venue_detail: 'Detalle de sede',
+  edit_venue: 'Editar sede',
   profile: 'Perfil profesional',
   schedule: 'Horarios y disponibilidad',
   web: 'Web marca blanca',
@@ -365,6 +407,7 @@ const SEGMENT_TO_VIEW: Record<string, IndependentCoachRoute['view']> = {
   bonos: 'passes',
   pagos: 'passes',
   mas: 'more',
+  sedes: 'venues',
   perfil: 'profile',
   horarios: 'schedule',
   disponibilidad: 'schedule',
@@ -427,6 +470,13 @@ export function resolveIndependentCoachRoute(pathname: string): IndependentCoach
     return { view: 'pass_detail', id: second };
   }
 
+  if (first === 'sedes') {
+    if (!second) return { view: 'venues' };
+    if (second === 'nueva') return { view: 'new_venue' };
+    if (third === 'editar') return { view: 'edit_venue', id: second };
+    return { view: 'venue_detail', id: second };
+  }
+
   const directView = SEGMENT_TO_VIEW[first];
   if (
     directView === 'home' ||
@@ -471,6 +521,14 @@ export function buildIndependentCoachPath(basePath: string, route: IndependentCo
       return `${cleanBase}/bonos/${encodeURIComponent(route.id)}`;
     case 'more':
       return `${cleanBase}/mas`;
+    case 'venues':
+      return `${cleanBase}/sedes`;
+    case 'new_venue':
+      return `${cleanBase}/sedes/nueva`;
+    case 'venue_detail':
+      return `${cleanBase}/sedes/${encodeURIComponent(route.id)}`;
+    case 'edit_venue':
+      return `${cleanBase}/sedes/${encodeURIComponent(route.id)}/editar`;
     case 'profile':
       return `${cleanBase}/perfil`;
     case 'schedule':
@@ -501,6 +559,10 @@ export function getActiveNavTab(route: IndependentCoachRoute): IndependentCoachN
     case 'pass_detail':
       return 'passes';
     case 'more':
+    case 'venues':
+    case 'new_venue':
+    case 'venue_detail':
+    case 'edit_venue':
     case 'profile':
     case 'schedule':
     case 'web':
@@ -513,7 +575,50 @@ export function getActiveNavTab(route: IndependentCoachRoute): IndependentCoachN
 
 export function createInitialIndependentCoachState(): IndependentCoachState {
   const today = getTodayIso();
+  const venues: IndependentCoachVenue[] = [
+    {
+      id: 'ven-1',
+      name: 'Complejo Pádel Ferrolterra',
+      type: 'setmio_club',
+      address: 'Rúa da Industria 14',
+      city: 'Narón',
+      courts: ['Pista 1 Cubierta', 'Pista 2 Cubierta', 'Pista 3 Panorámica'],
+      courtCostPerSession: 16,
+      courtCostPayer: 'student',
+      courtCancellationHours: 12,
+      linkedClubSlug: 'ferrolterrapadel',
+      contactPhone: '+34 981 38 40 12',
+      notes: 'Club vinculado en Setmio: la reserva de pista se confirma automáticamente al agendar.',
+    },
+    {
+      id: 'ven-2',
+      name: 'Club Deportivo O Castiñeiro',
+      type: 'external_manual',
+      address: 'Estrada de Castela 210',
+      city: 'Narón',
+      courts: ['Pista Exterior 1', 'Pista Exterior 2'],
+      courtCostPerSession: 14,
+      courtCostPayer: 'student',
+      courtCancellationHours: 24,
+      contactPhone: '+34 981 39 11 45',
+      notes: 'Sede externa sin integración automática: confirmar disponibilidad por teléfono con recepción.',
+    },
+    {
+      id: 'ven-3',
+      name: 'Pista Privada Rúa do Porto',
+      type: 'own_court',
+      address: 'Rúa do Porto 8',
+      city: 'A Coruña',
+      courts: ['Pista Propia'],
+      courtCostPerSession: 0,
+      courtCostPayer: 'included',
+      courtCancellationHours: 24,
+      contactPhone: '+34 607 88 99 00',
+      notes: 'Pista privada cubierta con iluminación LED y material técnico fijo.',
+    },
+  ];
   return {
+    venues,
     students: [
       {
         id: 'st-1',
@@ -674,7 +779,10 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
           title: 'Bandeja y salida de pared',
           mode: 'individual' as const,
           studentIds: ['st-1'],
-          location: 'Pista cubierta · Complejo Ferrolterra',
+          venueId: 'ven-1',
+          courtName: 'Pista 1 Cubierta',
+          courtStatus: 'confirmed' as const,
+          location: 'Pista 1 Cubierta · Complejo Pádel Ferrolterra',
           date: pastSlot.dateIso,
           time: pastSlot.timeHm,
           durationMinutes: 60,
@@ -690,7 +798,10 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
           title: 'Volea ofensiva y remate',
           mode: 'individual' as const,
           studentIds: ['st-2'],
-          location: 'Pista central · Centro Atlántico',
+          venueId: 'ven-1',
+          courtName: 'Pista 3 Panorámica',
+          courtStatus: 'confirmed' as const,
+          location: 'Pista 3 Panorámica · Complejo Pádel Ferrolterra',
           date: slot1.dateIso,
           time: slot1.timeHm,
           durationMinutes: 60,
@@ -705,7 +816,10 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
           title: 'Táctica de pareja: juego de red',
           mode: 'pair' as const,
           studentIds: ['st-4', 'st-5'],
-          location: 'Pista 2 · Rúa do Porto',
+          venueId: 'ven-3',
+          courtName: 'Pista Propia',
+          courtStatus: 'confirmed' as const,
+          location: 'Pista Propia · Pista Privada Rúa do Porto',
           date: slot2.dateIso,
           time: slot2.timeHm,
           durationMinutes: 90,
@@ -714,90 +828,168 @@ export function createInitialIndependentCoachState(): IndependentCoachState {
           paymentStatus: 'pending' as const,
           focusTopic: 'Cobertura del medio en bloqueo y subida sincronizada tras chiquita.',
         },
-      {
-        id: 'cls-4',
-        title: 'Globo defensivo y restos',
-        mode: 'individual',
-        studentIds: ['st-3'],
-        location: 'Pista exterior · O Castiñeiro',
-        date: getRelativeIsoDate(1),
-        time: '18:00',
-        durationMinutes: 60,
-        price: 40,
-        status: 'confirmed',
-        paymentStatus: 'pass',
-        passId: 'bon-3',
-        focusTopic: 'Altura controlada en globos al revés y resto por abajo al sacador.',
-      },
-      {
-        id: 'cls-5',
-        title: 'Transiciones 2 contra 1',
-        mode: 'group',
-        studentIds: ['st-1', 'st-3', 'st-5'],
-        location: 'Pista panorámica · Parque Norte',
-        date: getRelativeIsoDate(2),
-        time: '19:30',
-        durationMinutes: 90,
-        price: 75,
-        status: 'confirmed',
-        paymentStatus: 'pending',
-        focusTopic: 'Situaciones de 2 contra 1, comunicación verbal y elección de tiro.',
-      },
-      {
-        id: 'cls-6',
-        title: 'Sesión suelta de técnica',
-        mode: 'individual',
-        studentIds: ['st-6'],
-        location: 'Pista cubierta · Complejo Ferrolterra',
-        date: getRelativeIsoDate(-2),
-        time: '11:00',
-        durationMinutes: 60,
-        price: 40,
-        status: 'completed',
-        paymentStatus: 'paid',
-        paymentMethod: 'bizum',
-        focusTopic: 'Movilidad lateral suave y control de derecha sin apoyos bruscos.',
-        notes: 'Sin molestias tras la sesión; descanso recomendado de 7 días.',
-      },
-      {
-        id: 'cls-7',
-        title: 'Control de derecha y bajada',
-        mode: 'individual',
-        studentIds: ['st-5'],
-        location: 'Pista 2 · Rúa do Porto',
-        date: getRelativeIsoDate(-4),
-        time: '17:00',
-        durationMinutes: 60,
-        price: 40,
-        status: 'completed',
-        paymentStatus: 'pass',
-        passId: 'bon-5',
-        focusTopic: 'Lectura de altura antes de atacar la bajada de pared.',
-      },
-      {
-        id: 'cls-8',
-        title: 'Intensivo de pareja: saque y resto',
-        mode: 'pair',
-        studentIds: ['st-2', 'st-4'],
-        location: 'Pista central · Centro Atlántico',
-        date: getRelativeIsoDate(-6),
-        time: '18:30',
-        durationMinutes: 90,
-        price: 58,
-        status: 'completed',
-        paymentStatus: 'paid',
-        paymentMethod: 'efectivo',
-        focusTopic: 'Variación de saque al cristal y primer ataque sobre resto flotado.',
-      },
-    ];
+        {
+          id: 'cls-4',
+          title: 'Globo defensivo y restos',
+          mode: 'individual',
+          studentIds: ['st-3'],
+          venueId: 'ven-2',
+          courtName: 'Pista Exterior 1',
+          courtStatus: 'pending_court',
+          location: 'Pista Exterior 1 · Club Deportivo O Castiñeiro',
+          date: getRelativeIsoDate(1),
+          time: '18:00',
+          durationMinutes: 60,
+          price: 40,
+          status: 'confirmed',
+          paymentStatus: 'pass',
+          passId: 'bon-3',
+          focusTopic: 'Altura controlada en globos al revés y resto por abajo al sacador.',
+        },
+        {
+          id: 'cls-5',
+          title: 'Transiciones 2 contra 1',
+          mode: 'group',
+          studentIds: ['st-1', 'st-3', 'st-5'],
+          venueId: 'ven-2',
+          courtName: 'Pista Exterior 2',
+          courtStatus: 'pending_court',
+          location: 'Pista Exterior 2 · Club Deportivo O Castiñeiro',
+          date: getRelativeIsoDate(2),
+          time: '19:30',
+          durationMinutes: 90,
+          price: 75,
+          status: 'confirmed',
+          paymentStatus: 'pending',
+          focusTopic: 'Situaciones de 2 contra 1, comunicación verbal y elección de tiro.',
+        },
+        {
+          id: 'cls-6',
+          title: 'Sesión suelta de técnica',
+          mode: 'individual',
+          studentIds: ['st-6'],
+          venueId: 'ven-1',
+          courtName: 'Pista 2 Cubierta',
+          courtStatus: 'confirmed',
+          location: 'Pista 2 Cubierta · Complejo Pádel Ferrolterra',
+          date: getRelativeIsoDate(-2),
+          time: '11:00',
+          durationMinutes: 60,
+          price: 40,
+          status: 'completed',
+          paymentStatus: 'paid',
+          paymentMethod: 'bizum',
+          focusTopic: 'Movilidad lateral suave y control de derecha sin apoyos bruscos.',
+          notes: 'Sin molestias tras la sesión; descanso recomendado de 7 días.',
+        },
+        {
+          id: 'cls-7',
+          title: 'Control de derecha y bajada',
+          mode: 'individual',
+          studentIds: ['st-5'],
+          venueId: 'ven-3',
+          courtName: 'Pista Propia',
+          courtStatus: 'confirmed',
+          location: 'Pista Propia · Pista Privada Rúa do Porto',
+          date: getRelativeIsoDate(-4),
+          time: '17:00',
+          durationMinutes: 60,
+          price: 40,
+          status: 'completed',
+          paymentStatus: 'pass',
+          passId: 'bon-5',
+          focusTopic: 'Lectura de altura antes de atacar la bajada de pared.',
+        },
+        {
+          id: 'cls-8',
+          title: 'Intensivo de pareja: saque y resto',
+          mode: 'pair',
+          studentIds: ['st-2', 'st-4'],
+          venueId: 'ven-2',
+          courtName: 'Pista Exterior 1',
+          courtStatus: 'confirmed',
+          location: 'Pista Exterior 1 · Club Deportivo O Castiñeiro',
+          date: getRelativeIsoDate(-6),
+          time: '18:30',
+          durationMinutes: 90,
+          price: 58,
+          status: 'completed',
+          paymentStatus: 'paid',
+          paymentMethod: 'efectivo',
+          focusTopic: 'Variación de saque al cristal y primer ataque sobre resto flotado.',
+        },
+      ];
     })(),
     schedule: [
-      { dayKey: 'mon', dayLabel: 'Lunes', shortLabel: 'L', enabled: true, slots: ['09:30', '11:00', '17:30', '19:00'] },
-      { dayKey: 'tue', dayLabel: 'Martes', shortLabel: 'M', enabled: true, slots: ['10:00', '17:00', '18:30', '20:00'] },
-      { dayKey: 'wed', dayLabel: 'Miércoles', shortLabel: 'X', enabled: true, slots: ['09:30', '11:00', '17:30', '19:00'] },
-      { dayKey: 'thu', dayLabel: 'Jueves', shortLabel: 'J', enabled: true, slots: ['10:00', '18:00', '19:30'] },
-      { dayKey: 'fri', dayLabel: 'Viernes', shortLabel: 'V', enabled: true, slots: ['09:00', '10:30', '16:30', '18:00'] },
-      { dayKey: 'sat', dayLabel: 'Sábado', shortLabel: 'S', enabled: true, slots: ['10:00', '11:30'] },
+      {
+        dayKey: 'mon',
+        dayLabel: 'Lunes',
+        shortLabel: 'L',
+        enabled: true,
+        slots: [
+          { time: '09:30', venueId: 'ven-1' },
+          { time: '11:00', venueId: 'ven-1' },
+          { time: '17:30', venueId: 'ven-2' },
+          { time: '19:00', venueId: 'ven-2' },
+        ],
+      },
+      {
+        dayKey: 'tue',
+        dayLabel: 'Martes',
+        shortLabel: 'M',
+        enabled: true,
+        slots: [
+          { time: '10:00', venueId: 'ven-3' },
+          { time: '17:00', venueId: 'ven-1' },
+          { time: '18:30', venueId: 'ven-1' },
+          { time: '20:00', venueId: 'ven-3' },
+        ],
+      },
+      {
+        dayKey: 'wed',
+        dayLabel: 'Miércoles',
+        shortLabel: 'X',
+        enabled: true,
+        slots: [
+          { time: '09:30', venueId: 'ven-1' },
+          { time: '11:00', venueId: 'ven-1' },
+          { time: '17:30', venueId: 'ven-2' },
+          { time: '19:00', venueId: 'ven-2' },
+        ],
+      },
+      {
+        dayKey: 'thu',
+        dayLabel: 'Jueves',
+        shortLabel: 'J',
+        enabled: true,
+        slots: [
+          { time: '10:00', venueId: 'ven-3' },
+          { time: '18:00', venueId: 'ven-2' },
+          { time: '19:30', venueId: 'ven-2' },
+        ],
+      },
+      {
+        dayKey: 'fri',
+        dayLabel: 'Viernes',
+        shortLabel: 'V',
+        enabled: true,
+        slots: [
+          { time: '09:00', venueId: 'ven-1' },
+          { time: '10:30', venueId: 'ven-1' },
+          { time: '16:30', venueId: 'ven-3' },
+          { time: '18:00', venueId: 'ven-3' },
+        ],
+      },
+      {
+        dayKey: 'sat',
+        dayLabel: 'Sábado',
+        shortLabel: 'S',
+        enabled: true,
+        slots: [
+          { time: '10:00', venueId: 'ven-1' },
+          { time: '11:30', venueId: 'ven-1' },
+        ],
+      },
       { dayKey: 'sun', dayLabel: 'Domingo', shortLabel: 'D', enabled: false, slots: [] },
     ],
     profile: {
@@ -849,8 +1041,22 @@ export function loadIndependentCoachState(): IndependentCoachState {
       return createInitialIndependentCoachState();
     }
     const fallback = createInitialIndependentCoachState();
+    const rawVenues = Array.isArray(parsed.venues) && parsed.venues.length > 0 ? parsed.venues : fallback.venues;
+    const validVenueIds = new Set(rawVenues.map((v) => v.id));
+    const defaultVenue = rawVenues[0];
     const rawClasses = Array.isArray(parsed.classes) ? parsed.classes : fallback.classes;
-    const normalizedClasses = rawClasses.map((c) => ({ ...c, status: resolveCoachClassStatus(c) }));
+    const normalizedClasses = rawClasses.map((c) => {
+      const venue = rawVenues.find((v) => v.id === c.venueId) || defaultVenue;
+      const courtName = c.courtName || venue?.courts[0] || 'Pista 1';
+      return {
+        ...c,
+        venueId: venue?.id || defaultVenue.id,
+        courtName,
+        location: venue ? `${courtName} · ${venue.name}` : c.location,
+        status: resolveCoachClassStatus(c),
+        courtStatus: resolveClassCourtStatus(c, venue),
+      };
+    });
     const rawPasses = Array.isArray(parsed.passes) ? parsed.passes : fallback.passes;
     const normalizedPasses = rawPasses.map((p) => {
       const summary = computePassSummary(p, normalizedClasses);
@@ -860,11 +1066,30 @@ export function loadIndependentCoachState(): IndependentCoachState {
         usedSessions: summary.usedSessions,
       };
     });
+    const normalizedSchedule: CoachScheduleDay[] =
+      Array.isArray(parsed.schedule) && parsed.schedule.length === 7
+        ? parsed.schedule.map((d) => ({
+            ...d,
+            slots: Array.isArray(d.slots)
+              ? d.slots
+                  .map((s) =>
+                    typeof s === 'string'
+                      ? { time: s, venueId: defaultVenue.id }
+                      : {
+                          time: s.time,
+                          venueId: validVenueIds.has(s.venueId) ? s.venueId : defaultVenue.id,
+                        }
+                  )
+                  .filter((s) => Boolean(s.time && s.venueId))
+              : [],
+          }))
+        : fallback.schedule;
     return {
+      venues: rawVenues,
       classes: normalizedClasses,
       students: Array.isArray(parsed.students) ? parsed.students : fallback.students,
       passes: normalizedPasses,
-      schedule: Array.isArray(parsed.schedule) && parsed.schedule.length === 7 ? parsed.schedule : fallback.schedule,
+      schedule: normalizedSchedule,
       profile: parsed.profile ? { ...fallback.profile, ...parsed.profile } : fallback.profile,
       webConfig: parsed.webConfig ? { ...fallback.webConfig, ...parsed.webConfig } : fallback.webConfig,
       settings: parsed.settings ? { ...fallback.settings, ...parsed.settings } : fallback.settings,
@@ -1113,6 +1338,204 @@ export function formatScheduleSummary(days: CoachScheduleDay[]): {
     activeDaysCount: activeDays.length,
     totalSlotsCount: activeDays.reduce((acc, d) => acc + d.slots.length, 0),
   };
+}
+
+export function venueTypeLabel(type: CoachVenueType): string {
+  switch (type) {
+    case 'setmio_club':
+      return 'Club Setmio vinculado';
+    case 'external_manual':
+      return 'Sede externa manual';
+    case 'own_court':
+      return 'Pista propia';
+  }
+}
+
+export function courtFeePayerLabel(payer: CoachCourtFeePayer): string {
+  switch (payer) {
+    case 'student':
+      return 'La paga el alumno';
+    case 'coach':
+      return 'La paga el profesor';
+    case 'included':
+      return 'Incluida en la tarifa';
+  }
+}
+
+export function courtStatusLabel(status: CoachCourtStatus): string {
+  return status === 'confirmed' ? 'Pista confirmada' : 'Pendiente de pista';
+}
+
+export function publicCourtStatusText(type: CoachVenueType): {
+  status: CoachCourtStatus;
+  label: string;
+  description: string;
+} {
+  if (type === 'setmio_club') {
+    return {
+      status: 'confirmed',
+      label: 'Pista confirmada',
+      description: 'Club Setmio vinculado: la pista queda confirmada automáticamente al reservar.',
+    };
+  }
+  if (type === 'own_court') {
+    return {
+      status: 'confirmed',
+      label: 'Pista confirmada',
+      description: 'Pista propia del entrenador: disponibilidad confirmada al reservar.',
+    };
+  }
+  return {
+    status: 'pending_court',
+    label: 'Pista a confirmar en el club',
+    description: 'Sede externa manual: la pista se confirma directamente con el club tras recibir tu solicitud.',
+  };
+}
+
+export function resolveClassCourtStatus(
+  cls: Pick<IndependentCoachClass, 'courtStatus'>,
+  venue?: IndependentCoachVenue
+): CoachCourtStatus {
+  if (!venue) return cls.courtStatus || 'pending_court';
+  if (venue.type === 'setmio_club' || venue.type === 'own_court') return 'confirmed';
+  return cls.courtStatus === 'confirmed' ? 'confirmed' : 'pending_court';
+}
+
+export function getVenueById(
+  venueId: string | undefined,
+  venues: IndependentCoachVenue[]
+): IndependentCoachVenue | undefined {
+  if (!venueId) return undefined;
+  return venues.find((v) => v.id === venueId);
+}
+
+export function computeVenueStats(
+  venue: IndependentCoachVenue,
+  classes: IndependentCoachClass[],
+  schedule: CoachScheduleDay[],
+  nowMs: number = Date.now()
+) {
+  const venueClasses = classes.filter((c) => c.venueId === venue.id);
+  const activeClasses = venueClasses.filter((c) => c.status !== 'canceled');
+  const upcomingClasses = activeClasses.filter((c) => isCoachClassUpcoming(c, nowMs));
+  const completedClasses = activeClasses.filter((c) => isCoachClassCompleted(c, nowMs));
+  const pendingCourtClasses = activeClasses.filter(
+    (c) => resolveClassCourtStatus(c, venue) === 'pending_court'
+  );
+  const weeklySlotsCount = schedule.reduce(
+    (sum, day) =>
+      sum + (day.enabled ? day.slots.filter((s) => s.venueId === venue.id).length : 0),
+    0
+  );
+  const totalCourtCost = roundCurrency(activeClasses.length * (venue.courtCostPerSession || 0));
+
+  return {
+    venueClasses,
+    activeClassesCount: activeClasses.length,
+    upcomingClassesCount: upcomingClasses.length,
+    completedClassesCount: completedClasses.length,
+    pendingCourtCount: pendingCourtClasses.length,
+    weeklySlotsCount,
+    totalCourtCost,
+  };
+}
+
+export function getDayKeyFromIsoDate(isoDate: string): CoachScheduleDay['dayKey'] | null {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const jsDay = new Date(y, m - 1, d).getDay();
+  const map: CoachScheduleDay['dayKey'][] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  return map[jsDay] || null;
+}
+
+export function findNextAvailableDateForVenue(
+  venueId: string,
+  schedule: CoachScheduleDay[],
+  maxDaysAhead: number = 21
+): { dateIso: string; dayKey: CoachScheduleDay['dayKey']; slotTime: string } | null {
+  for (let offset = 0; offset <= maxDaysAhead; offset += 1) {
+    const dateIso = getRelativeIsoDate(offset);
+    const dayKey = getDayKeyFromIsoDate(dateIso);
+    if (!dayKey) continue;
+    const day = schedule.find((d) => d.dayKey === dayKey && d.enabled);
+    if (!day) continue;
+    const venueSlot = day.slots.find((s) => s.venueId === venueId);
+    if (venueSlot) {
+      return { dateIso, dayKey, slotTime: venueSlot.time };
+    }
+  }
+  return null;
+}
+
+function hhmmToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function minutesToHhmm(total: number): string {
+  const h = Math.floor(total / 60) % 24;
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function detectClassScheduleConflicts(params: {
+  date: string;
+  time: string;
+  durationMinutes: number;
+  venueId: string;
+  excludeClassId?: string;
+  allClasses: IndependentCoachClass[];
+  venues: IndependentCoachVenue[];
+  schedule: CoachScheduleDay[];
+}): CoachClassConflict[] {
+  const { date, time, durationMinutes, venueId, excludeClassId, allClasses, venues, schedule } =
+    params;
+  const conflicts: CoachClassConflict[] = [];
+  const startMin = hhmmToMinutes(time);
+  const endMin = startMin + (durationMinutes || 60);
+
+  // 1. Check overlap against coach's other non-canceled classes on the same date
+  for (const cls of allClasses) {
+    if (cls.id === excludeClassId || cls.status === 'canceled' || cls.date !== date) continue;
+    const otherStart = hhmmToMinutes(cls.time);
+    const otherEnd = otherStart + (cls.durationMinutes || 60);
+    if (startMin < otherEnd && otherStart < endMin) {
+      const otherVenue = getVenueById(cls.venueId, venues);
+      conflicts.push({
+        kind: 'class_overlap',
+        relatedClassId: cls.id,
+        relatedVenueId: cls.venueId,
+        message: `Solapa con «${cls.title}» (${cls.time}–${minutesToHhmm(otherEnd)}${
+          otherVenue ? ` en ${otherVenue.name}` : ''
+        }).`,
+      });
+    }
+  }
+
+  // 2. Check overlap against a schedule block assigned to a DIFFERENT venue on that weekday
+  const dayKey = getDayKeyFromIsoDate(date);
+  if (dayKey) {
+    const day = schedule.find((d) => d.dayKey === dayKey && d.enabled);
+    if (day) {
+      for (const slot of day.slots) {
+        if (slot.venueId === venueId) continue;
+        const slotStart = hhmmToMinutes(slot.time);
+        const slotEnd = slotStart + 60;
+        if (startMin < slotEnd && slotStart < endMin) {
+          const otherVenue = getVenueById(slot.venueId, venues);
+          conflicts.push({
+            kind: 'schedule_block_other_venue',
+            relatedVenueId: slot.venueId,
+            message: `Coincide con tu bloque horario de ${day.dayLabel} (${slot.time}–${minutesToHhmm(
+              slotEnd
+            )}) en ${otherVenue?.name || 'otra sede'}.`,
+          });
+        }
+      }
+    }
+  }
+
+  return conflicts;
 }
 
 export function getStudentNamesLabel(
