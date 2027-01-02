@@ -328,6 +328,12 @@ export function App() {
       return;
     }
     if (currentView === 'player') {
+      if (isWhiteLabelPlayerPreview && currentTenant.type === 'ACADEMY') {
+        const studentName = currentUser?.name || 'Marcos Pardo';
+        const academyLabel = currentTenant.shortName || clubName;
+        document.title = `${studentName} · Alumno — ${academyLabel}`;
+        return;
+      }
       document.title = isWhiteLabelPlayerPreview
         ? `${clubName} — Área de Jugador`
         : 'Setmio Player — Tu nivel, entrenamientos y partidos';

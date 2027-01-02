@@ -81,6 +81,7 @@ import {
 import {
   ACADEMY_COACH_USER_PROFILE,
   ACADEMY_DIRECTOR_USER_PROFILE,
+  ACADEMY_STUDENT_USER_PROFILE,
 } from '../data/academyEliteData';
 
 export type MainView = 'public' | 'admin' | 'player' | 'coach' | 'hq';
@@ -1963,7 +1964,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isWL =
         'isWhiteLabelPlayer' in initialRoute && Boolean(initialRoute.isWhiteLabelPlayer);
       return isWL
-        ? ROLE_PROFILES.PLAYER
+        ? initialRoute.clubSlug === 'academiaelite'
+          ? ACADEMY_STUDENT_USER_PROFILE
+          : ROLE_PROFILES.PLAYER
         : {
             id: 'player-carlos-mendez',
             name: 'Carlos Méndez',
@@ -2702,7 +2705,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(isWL);
           setCurrentUser(
             isWL
-              ? ROLE_PROFILES.PLAYER
+              ? target?.type === 'ACADEMY' || route.clubSlug === 'academiaelite'
+                ? ACADEMY_STUDENT_USER_PROFILE
+                : ROLE_PROFILES.PLAYER
               : {
                   id: 'player-carlos-mendez',
                   name: 'Carlos Méndez',
@@ -4464,9 +4469,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (subRole === 'student' || subRole === 'alumno' || subRole === 'player') {
           pushDemoRoute(`${acadPrefix}/jugador`);
           setIsWhiteLabelPlayerPreview(true);
-          setCurrentUser(ROLE_PROFILES.PLAYER);
+          setCurrentUser(ACADEMY_STUDENT_USER_PROFILE);
           setCurrentViewState('player');
-          triggerDemoToast('Demo Academia · Alumno', 'App del alumno con la marca blanca de Academia Pádel Élite.', 'info', { isEntryNotice: true });
+          triggerDemoToast('Demo Academia · Alumno', 'Área de alumno de Marcos Pardo con la marca blanca de Academia Pádel Élite.', 'info', { isEntryNotice: true });
         } else if (subRole === 'coach' || subRole === 'profesor') {
           pushDemoRoute(`${acadPrefix}/profesor`);
           setIsWhiteLabelPlayerPreview(false);

@@ -118,7 +118,7 @@ export const TopBarDemo: React.FC = () => {
       nestedRoles: [
         { id: 'director', label: 'Director de escuela', badge: 'Setmio', view: 'Director' },
         { id: 'coach', label: 'Profesor', badge: 'Setmio', view: 'Coach' },
-        { id: 'student', label: 'Vista Alumno', badge: 'Marca Blanca', view: 'Player' },
+        { id: 'student', label: 'Vista Alumno · Marcos Pardo', badge: 'Marca Blanca', view: 'Player' },
       ],
     },
     {
@@ -421,9 +421,9 @@ export const TopBarDemo: React.FC = () => {
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'text-slate-700 hover:text-[#0B1A2D] hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
-                  title="Vista Alumno (Marca Blanca Academia)"
+                  title="Vista Alumno · Marcos Pardo (Marca Blanca Academia)"
                 >
-                  <span>Vista Alumno</span>
+                  <span>Alumno · Marcos</span>
                   <span className="text-[9px] opacity-75 font-mono hidden sm:inline">[MB]</span>
                 </button>
               </div>

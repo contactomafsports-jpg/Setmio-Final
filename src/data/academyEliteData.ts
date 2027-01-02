@@ -158,6 +158,18 @@ export const ACADEMY_COACH_USER_PROFILE = {
   playLevel: 4.5,
 };
 
+export const ACADEMY_DEFAULT_STUDENT_GROUP_ID = 'ag-4';
+export const ACADEMY_DEFAULT_STUDENT_ID = 'marcos-pardo';
+
+export const ACADEMY_STUDENT_USER_PROFILE = {
+  id: ACADEMY_DEFAULT_STUDENT_ID,
+  name: 'Marcos Pardo',
+  email: 'marcos.pardo@correo.es',
+  role: 'PLAYER' as const,
+  avatarUrl: '',
+  playLevel: 3.5,
+};
+
 function buildDay(
   day: string,
   active: boolean,
