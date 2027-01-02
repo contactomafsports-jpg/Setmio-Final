@@ -484,9 +484,22 @@ const parseShopOrderRecencyScore = (createdAt: string): number => {
   return 0;
 };
 
+const SHOP_CURRENT_YEAR = getRelativeIsoDate(0).slice(0, 4);
+
+const clampTodayOrderTime = (preferredHm: string): string => {
+  const [hStr, mStr] = preferredHm.split(':');
+  const preferredMin = Number(hStr) * 60 + Number(mStr);
+  const now = new Date();
+  const safeNowMin = Math.max(0, now.getHours() * 60 + now.getMinutes() - 5);
+  const chosenMin = Math.min(preferredMin, safeNowMin);
+  const hh = String(Math.floor(chosenMin / 60)).padStart(2, '0');
+  const mm = String(chosenMin % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+};
+
 const INITIAL_ORDERS: ShopOrder[] = [
   {
-    id: 'PED-2026-804',
+    id: `PED-${SHOP_CURRENT_YEAR}-804`,
     customerName: 'Carlos Méndez',
     customerType: 'member',
     memberNum: 'SM-408',
@@ -497,13 +510,13 @@ const INITIAL_ORDERS: ShopOrder[] = [
     totalAmount: 326.95,
     paymentMethod: 'card',
     status: 'entregado',
-    createdAt: 'Hoy, 12:45',
+    createdAt: 'Ayer, 12:45',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón',
-    notes: 'Recogido en mostrador de tienda.',
+    notes: `Recogido en mostrador de tienda. Factura FAC-${SHOP_CURRENT_YEAR}-00104.`,
   },
   {
-    id: 'PED-2026-803',
+    id: `PED-${SHOP_CURRENT_YEAR}-803`,
     customerName: 'Laura Gómez',
     customerType: 'member',
     memberNum: 'SM-410',
@@ -513,13 +526,13 @@ const INITIAL_ORDERS: ShopOrder[] = [
     totalAmount: 139.95,
     paymentMethod: 'wallet',
     status: 'preparado',
-    createdAt: 'Hoy, 11:20',
+    createdAt: `Hoy, ${clampTodayOrderTime('11:20')}`,
     venueId: 'venue-coruna',
     venueName: 'Sede A Coruña',
     notes: 'Preparado en recepción para entrega antes de su partido.',
   },
   {
-    id: 'PED-2026-799',
+    id: `PED-${SHOP_CURRENT_YEAR}-799`,
     customerName: 'Lucas Piñeiro',
     customerType: 'member',
     memberNum: 'SM-415',
@@ -529,13 +542,13 @@ const INITIAL_ORDERS: ShopOrder[] = [
     totalAmount: 37.0,
     paymentMethod: 'card',
     status: 'entregado',
-    createdAt: 'Hoy, 10:15',
+    createdAt: `Hoy, ${clampTodayOrderTime('10:15')}`,
     venueId: 'venue-vigo',
     venueName: 'Sede Vigo',
     notes: 'Recogido en recepción de Arena Rías Baixas.',
   },
   {
-    id: 'PED-2026-802',
+    id: `PED-${SHOP_CURRENT_YEAR}-802`,
     customerName: 'Diego Soto',
     customerType: 'member',
     memberNum: 'SM-409',
@@ -550,7 +563,7 @@ const INITIAL_ORDERS: ShopOrder[] = [
     venueName: 'Sede Narón',
   },
   {
-    id: 'PED-2026-801',
+    id: `PED-${SHOP_CURRENT_YEAR}-801`,
     customerName: 'Cliente Mostrador (Venta Rápida)',
     customerType: 'walk_in',
     items: [
@@ -564,7 +577,7 @@ const INITIAL_ORDERS: ShopOrder[] = [
     venueName: 'Sede Santiago',
   },
   {
-    id: 'PED-2026-800',
+    id: `PED-${SHOP_CURRENT_YEAR}-800`,
     customerName: 'Marcos Varela',
     customerType: 'member',
     memberNum: 'SM-411',
@@ -1351,10 +1364,10 @@ export const AdminShopOrders: React.FC<{
     });
   }, [products, venueStockMap]);
 
-  // Pedidos (persistidos en v4 tras limpiar referencias fuera de catálogo)
+  // Pedidos (persistidos en v5 con series dinámicas del año actual y sin futuros entregados)
   const [orders, setOrders] = useState<ShopOrder[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_shop_orders_v4');
+      const saved = localStorage.getItem('setmio_demo_shop_orders_v5');
       return saved ? JSON.parse(saved) : INITIAL_ORDERS;
     } catch {
       return INITIAL_ORDERS;
@@ -1363,7 +1376,7 @@ export const AdminShopOrders: React.FC<{
 
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_shop_orders_v4', JSON.stringify(orders));
+      localStorage.setItem('setmio_demo_shop_orders_v5', JSON.stringify(orders));
     } catch {
       // Ignore
     }
@@ -1957,10 +1970,28 @@ export const AdminShopOrders: React.FC<{
       return;
     }
 
+    const venueObj = venues?.find((v) => v.id === orderVenue);
+    const venueLabel = localizeVenueName(venueObj?.shortName || venueObj?.name || 'Sede Narón', adminLanguage);
+
+    // Validación estricta de stock en la sede del pedido (nunca vender con stock 0 ni de otra sede)
+    for (const ci of orderCart) {
+      const prod = productList.find((p) => p.id === ci.product.id);
+      if (!prod) continue;
+      const vs = venueStockMap[prod.id] || prod.venueStock || {};
+      const inVenue = vs[orderVenue] ?? prod.stock;
+      if (inVenue < ci.quantity) {
+        triggerDemoToast(
+          'Stock insuficiente en sede',
+          `"${ci.product.name}" solo tiene ${Math.max(0, inVenue)} ud. en ${venueLabel}.`,
+          'warning'
+        );
+        return;
+      }
+    }
+
     const subtotal = orderCart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
     const total = Math.max(0, subtotal - orderDiscount);
-    const orderId = `PED-2026-${Math.floor(805 + Math.random() * 50)}`;
-    const venueObj = venues?.find((v) => v.id === orderVenue);
+    const orderId = `PED-${getRelativeIsoDate(0).slice(0, 4)}-${Math.floor(805 + Math.random() * 50)}`;
 
     const newOrder: ShopOrder = {
       id: orderId,
@@ -2070,6 +2101,16 @@ export const AdminShopOrders: React.FC<{
   const deliveredOrdersCount = venueScopedOrders.filter((o) => o.status === 'entregado').length;
   const activeShopProductsCount = productList.filter((p) => getVenueStockForProduct(p) > 0).length;
   const lowStockProductsCount = productList.filter((p) => getVenueStockForProduct(p) <= 5).length;
+  const activeVenueLabel = isAllVenues
+    ? st('shop.allVenues')
+    : localizeVenueName(
+        cleanVenueShortName(
+          realVenues.find((v) => v.id === effectiveVenueId)?.shortName ||
+            realVenues.find((v) => v.id === effectiveVenueId)?.name,
+          effectiveVenueId
+        ),
+        adminLanguage
+      );
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
@@ -2591,16 +2632,6 @@ export const AdminShopOrders: React.FC<{
       ) : activeView === 'top_ventas' && !isReception ? (
         (() => {
           const currentMonthName = monthsMeta[currentDateParts.month].fullLabel;
-          const activeVenueLabel = isAllVenues
-            ? st('shop.allVenues')
-            : localizeVenueName(
-                cleanVenueShortName(
-                  realVenues.find((v) => v.id === effectiveVenueId)?.shortName ||
-                    realVenues.find((v) => v.id === effectiveVenueId)?.name,
-                  effectiveVenueId
-                ),
-                adminLanguage
-              );
 
           return (
             <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
@@ -2882,69 +2913,69 @@ export const AdminShopOrders: React.FC<{
               isReception
                 ? [
                     {
-                      label: st('shop.kpi.salesToday'),
+                      label: `${st('shop.kpi.salesToday')} · Hoy`,
                       value: fmtMoney(todayOrdersRevenue),
-                      hint: st('shop.kpi.ordersTodayHint', {
+                      hint: `Hoy · ${activeVenueLabel} · ${st('shop.kpi.ordersTodayHint', {
                         count: todayScopedOrders.length,
                         unit: orderWord(todayScopedOrders.length),
-                      }),
+                      })}`,
                       icon: ShoppingBag,
                       accent: true,
                     },
                     {
                       label: st('shop.kpi.pendingDelivery'),
                       value: String(pendingOrdersCount),
-                      hint: st('shop.kpi.atCounter'),
+                      hint: `${activeVenueLabel} · ${st('shop.kpi.atCounter')}`,
                       icon: Clock,
                     },
                     {
                       label: st('shop.kpi.activeItems'),
                       value: String(activeShopProductsCount),
-                      hint: st('shop.kpi.inThisVenue'),
+                      hint: activeVenueLabel,
                       icon: Package,
                     },
                     {
                       label: st('shop.kpi.lowStock'),
                       value: String(lowStockProductsCount),
-                      hint: st('shop.kpi.lowStockHint'),
+                      hint: `${activeVenueLabel} · ${st('shop.kpi.lowStockHint')}`,
                       icon: Tag,
                     },
                   ]
                 : [
                     {
-                      label: st('shop.kpi.monthRevenue'),
+                      label: `${st('shop.kpi.monthRevenue')} · ${monthsMeta[currentDateParts.month].fullLabel}`,
                       value: fmtMoney(currentMonthSeriesPoint.sales),
                       hint:
                         previousMonthSeriesPoint.sales > 0
-                          ? st('shop.kpi.monthVarVs', {
+                          ? `${activeVenueLabel} · ${st('shop.kpi.monthVarVs', {
                               sign: monthlyVariationPct >= 0 ? '+' : '',
                               pct: fmtNum(monthlyVariationPct, 1),
                               month: previousMonthSeriesPoint.fullLabel,
-                            })
-                          : st('shop.kpi.ordersInMonth', {
+                            })}`
+                          : `${activeVenueLabel} · ${st('shop.kpi.ordersInMonth', {
                               count: currentMonthOrdersCount,
                               unit: orderWord(currentMonthOrdersCount),
                               month: monthsMeta[currentDateParts.month].fullLabel,
-                            }),
+                            })}`,
                       icon: TrendingUp,
                     },
                     {
-                      label: st('shop.kpi.salesToday'),
+                      label: `${st('shop.kpi.salesToday')} · Hoy`,
                       value: fmtMoney(todayOrdersRevenue),
-                      hint: `${todayScopedOrders.length} ${orderWord(todayScopedOrders.length)}`,
+                      hint: `Hoy · ${activeVenueLabel} · ${todayScopedOrders.length} ${orderWord(todayScopedOrders.length)}`,
                       icon: ShoppingBag,
                       accent: true,
                     },
                     {
-                      label: st('shop.kpi.avgTicket'),
+                      label: `${st('shop.kpi.avgTicket')} · ${monthsMeta[currentDateParts.month].fullLabel}`,
                       value: fmtMoney(monthlyAvgTicket),
-                      hint: st('shop.kpi.marginHint', { pct: avgCatalogMarginPct }),
+                      hint: `${activeVenueLabel} · ${st('shop.kpi.marginHint', { pct: avgCatalogMarginPct })}`,
                       icon: Percent,
                     },
                     {
                       label: st('shop.kpi.stockValue'),
                       value: fmtMoney(totalCatalogValue),
-                      hint: `${totalCatalogUnits} ${unitWord(totalCatalogUnits)}`,
+                      hint: `${activeVenueLabel} · ${totalCatalogUnits} ${unitWord(totalCatalogUnits)}`,
                       icon: Package,
                     },
                   ]
@@ -3357,15 +3388,15 @@ export const AdminShopOrders: React.FC<{
                       accent: true,
                     },
                     {
-                      label: st('shop.kpi.paidToday'),
+                      label: `${st('shop.kpi.paidToday')} · Hoy`,
                       value: fmtMoney(todayOrdersRevenue),
-                      hint: st('shop.kpi.counterToday'),
+                      hint: `Hoy · ${activeVenueLabel}`,
                       icon: Euro,
                     },
                     {
                       label: st('shop.kpi.delivered'),
                       value: String(deliveredOrdersCount),
-                      hint: st('shop.kpi.completedVenue'),
+                      hint: activeVenueLabel,
                       icon: CheckCircle2,
                     },
                   ]
@@ -3373,26 +3404,26 @@ export const AdminShopOrders: React.FC<{
                     {
                       label: st('shop.kpi.totalOrders'),
                       value: String(venueScopedOrders.length),
-                      hint: st('shop.kpi.issuedTickets'),
+                      hint: `Todo · ${activeVenueLabel}`,
                       icon: Receipt,
                     },
                     {
                       label: st('shop.kpi.pending'),
                       value: String(pendingOrdersCount),
-                      hint: st('shop.kpi.toDeliver'),
+                      hint: `${activeVenueLabel} · ${st('shop.kpi.toDeliver')}`,
                       icon: Clock,
                       accent: true,
                     },
                     {
-                      label: st('shop.kpi.revenue'),
+                      label: `${st('shop.kpi.revenue')} · Todo`,
                       value: fmtMoney(venueOrdersRevenue),
-                      hint: st('shop.kpi.allPaid'),
+                      hint: `Todo · ${activeVenueLabel}`,
                       icon: Euro,
                     },
                     {
-                      label: st('shop.kpi.avgTicket'),
+                      label: `${st('shop.kpi.avgTicket')} · Todo`,
                       value: fmtMoney(venueOrdersRevenue / (venueScopedOrders.length || 1)),
-                      hint: st('shop.kpi.avgPurchase'),
+                      hint: `Todo · ${activeVenueLabel}`,
                       icon: CreditCard,
                     },
                   ]
@@ -3811,7 +3842,16 @@ export const AdminShopOrders: React.FC<{
 
             <div className="divide-y divide-slate-100 dark:divide-[#1A314D] max-h-64 overflow-y-auto">
               {productList.map((product) => {
-                const isOutOfStock = product.stock <= 0;
+                const venueStockCount = Math.max(0, product.venueStock?.[orderVenue] ?? product.stock);
+                const otherVenuesStock = Math.max(0, product.stock - venueStockCount);
+                const existingInCart = orderCart.find((ci) => ci.product.id === product.id)?.quantity || 0;
+                const isOutOfStock = venueStockCount <= 0;
+                const isAtMaxStock = existingInCart >= venueStockCount;
+                const orderVenueObj = realVenues.find((v) => v.id === orderVenue);
+                const orderVenueLabel = localizeVenueName(
+                  cleanVenueShortName(orderVenueObj?.shortName || orderVenueObj?.name, orderVenue),
+                  adminLanguage
+                );
                 return (
                   <div
                     key={product.id}
@@ -3829,15 +3869,36 @@ export const AdminShopOrders: React.FC<{
                           {localizeAdminDemoText(product.name, adminLanguage)}
                         </div>
                         <div className="text-[11.5px] text-[#64748B] tabular-nums">
-                          {fmtMoney(product.price)} · {st('shop.form.stock')}: {product.stock}
+                          {fmtMoney(product.price)} · {st('shop.form.stock')} {orderVenueLabel}: {venueStockCount}
+                          {isOutOfStock && otherVenuesStock > 0 && (
+                            <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                              {' '}· {otherVenuesStock} en otra sede
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <button
                       type="button"
-                      disabled={isOutOfStock}
+                      disabled={isOutOfStock || isAtMaxStock}
                       onClick={() => {
+                        if (isOutOfStock) {
+                          triggerDemoToast(
+                            'Sin stock en sede',
+                            `"${product.name}" no tiene unidades en ${orderVenueLabel}${otherVenuesStock > 0 ? ' (disponible en otra sede).' : '.'}`,
+                            'warning'
+                          );
+                          return;
+                        }
+                        if (isAtMaxStock) {
+                          triggerDemoToast(
+                            'Stock máximo en sede',
+                            `Solo hay ${venueStockCount} ud. de "${product.name}" en ${orderVenueLabel}.`,
+                            'warning'
+                          );
+                          return;
+                        }
                         const existing = orderCart.find((ci) => ci.product.id === product.id);
                         if (existing) {
                           setOrderCart((prev) =>
@@ -3850,7 +3911,7 @@ export const AdminShopOrders: React.FC<{
                         }
                       }}
                       className={`w-10 h-10 rounded-full inline-flex items-center justify-center font-bold transition shrink-0 ${
-                        isOutOfStock
+                        isOutOfStock || isAtMaxStock
                           ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
                           : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] cursor-pointer'
                       }`}
@@ -3973,6 +4034,16 @@ export const AdminShopOrders: React.FC<{
                           <button
                             type="button"
                             onClick={() => {
+                              const latestProd = productList.find((p) => p.id === item.product.id) || item.product;
+                              const maxStock = Math.max(0, latestProd.venueStock?.[orderVenue] ?? latestProd.stock);
+                              if (item.quantity >= maxStock) {
+                                triggerDemoToast(
+                                  'Stock máximo en sede',
+                                  `Solo hay ${maxStock} ud. disponibles en esta sede para "${item.product.name}".`,
+                                  'warning'
+                                );
+                                return;
+                              }
                               setOrderCart((prev) =>
                                 prev.map((ci) =>
                                   ci.product.id === item.product.id ? { ...ci, quantity: ci.quantity + 1 } : ci

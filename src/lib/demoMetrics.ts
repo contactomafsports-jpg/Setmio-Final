@@ -419,15 +419,45 @@ export const isTransactionFromToday = (
   return tx.date === 'Hoy' || tx.dateIso === todayIso || (!tx.date && !tx.dateIso);
 };
 
+export const isTransactionNotFuture = (
+  tx: POSTransactionItem,
+  todayIso: string = getTodayIso(),
+  nowMinutes?: number
+): boolean => {
+  if (!isTransactionFromToday(tx, todayIso)) return true;
+  if (!tx.time) return true;
+  const match = tx.time.match(/(\d{1,2}):(\d{2})/);
+  if (!match) return true;
+  const txMinutes = Number(match[1]) * 60 + Number(match[2]);
+  if (!Number.isFinite(txMinutes)) return true;
+  const cutoffMinutes =
+    typeof nowMinutes === 'number'
+      ? nowMinutes
+      : new Date().getHours() * 60 + new Date().getMinutes();
+  return txMinutes <= cutoffMinutes;
+};
+
+export const isTransactionCollected = (
+  tx: POSTransactionItem,
+  todayIso: string = getTodayIso(),
+  nowMinutes?: number
+): boolean => {
+  const status = tx.status || 'completed';
+  if (status !== 'completed') return false;
+  return isTransactionNotFuture(tx, todayIso, nowMinutes);
+};
+
 export const computeTodayCollectionsByChannel = (
   transactions: POSTransactionItem[],
   venueId: string = 'all',
   todayIso: string = getTodayIso(),
-  defaultVenueId: string = 'venue-san-mateo'
+  defaultVenueId: string = 'venue-san-mateo',
+  nowMinutes?: number
 ): TodayCollectionsByChannelResult => {
   const isAll = !venueId || venueId === 'all';
   const todayTxs = transactions.filter((tx) => {
     if (!isTransactionFromToday(tx, todayIso)) return false;
+    if (!isTransactionCollected(tx, todayIso, nowMinutes)) return false;
     if (isAll) return true;
     return (tx.venueId || defaultVenueId) === venueId;
   });

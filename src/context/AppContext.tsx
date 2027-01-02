@@ -4036,7 +4036,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const todayIso = getTodayIso();
     const now = new Date();
     const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const loaded = readDemoState('setmio_demo_pos_transactions_v4', INITIAL_POS_TRANSACTIONS);
+    const loaded = readDemoState('setmio_demo_pos_transactions_v5', INITIAL_POS_TRANSACTIONS);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_POS_TRANSACTIONS;
     const hasStaleOrFutureHoy = loaded.some(
       (tx) => tx.date === 'Hoy' && (tx.dateIso !== todayIso || (tx.time || '00:00') > nowHm)
@@ -4124,7 +4124,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);
     saveDemoState('setmio_demo_cafe_v3', cafeProducts);
-    saveDemoState('setmio_demo_pos_transactions_v3', posTransactions);
+    saveDemoState('setmio_demo_pos_transactions_v5', posTransactions);
   }, [courts, bookings, openMatches, tournaments, rankings, pageBlocks, cart, favorites, cafeProducts, posTransactions]);
 
   const toggleFavorite = (itemId: string) => {
@@ -5345,7 +5345,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPosTransactions((prev) => {
         const safeId = prev.some((p) => p.id === created.id) ? computeNextTxId(prev) : created.id;
         const next = [{ ...created, id: safeId }, ...prev];
-        saveDemoState('setmio_demo_pos_transactions_v3', next);
+        saveDemoState('setmio_demo_pos_transactions_v5', next);
         return next;
       });
       return created;
@@ -5399,7 +5399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       originSection: 'pos_cafe',
       originLabel: 'TPV / Caja Mostrador',
       metadata: {
-        'Ticket': 'T-2026-0941',
+        'Ticket': `T-${getTodayIso().slice(0, 4)}-0941`,
         'Importe': '42,50 €',
         'Método': 'Datáfono Banco (Manual)',
         'Concepto': '2x Bote Head Pro S + 2x Agua + Alquiler pala',
@@ -6038,11 +6038,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // MÓDULO DE PAGOS, FACTURACIÓN Y VERI*FACTU
   // ==========================================
   const [invoices, setInvoices] = useState<Invoice[]>(() =>
-    readDemoState('setmio_demo_invoices_v5', INITIAL_INVOICES)
+    readDemoState('setmio_demo_invoices_v6', INITIAL_INVOICES)
   );
 
   const [saasInvoices, setSaasInvoices] = useState<PlatformSaaSInvoice[]>(() =>
-    readDemoState('setmio_demo_saas_invoices_v3', INITIAL_SAAS_INVOICES)
+    readDemoState('setmio_demo_saas_invoices_v4', INITIAL_SAAS_INVOICES)
   );
 
   const syncInvoiceVerifactu = useCallback((invoiceId: string) => {
@@ -6063,7 +6063,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v5', next);
+      saveDemoState('setmio_demo_invoices_v6', next);
       return next;
     });
     triggerDemoToast(
@@ -6094,7 +6094,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v5', next);
+      saveDemoState('setmio_demo_invoices_v6', next);
       triggerDemoToast(
         'Lote Veri*factu Sincronizado',
         `Se han transmitido ${count} facturas pendientes a la Agencia Tributaria (AEAT) con firma digital y hash encadenado.`,
@@ -6117,12 +6117,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const totalAmt = invoiceData.total || 28.0;
     const subtotal = Number((totalAmt / (1 + taxRate / 100)).toFixed(2));
     const taxAmount = Number((totalAmt - subtotal).toFixed(2));
+    const currentYear = getTodayIso().slice(0, 4);
     const nextFacNumber = (list: Invoice[]) => {
+      const facRegex = new RegExp(`^FAC-${currentYear}-(\\d+)$`);
       const maxNum = list.reduce((max, inv) => {
-        const m = /^FAC-2026-(\d+)$/.exec(inv.number || '');
+        const m = facRegex.exec(inv.number || '');
         return m ? Math.max(max, Number(m[1])) : max;
       }, 100);
-      return `FAC-2026-${String(maxNum + 1).padStart(5, '0')}`;
+      return `FAC-${currentYear}-${String(maxNum + 1).padStart(5, '0')}`;
     };
     const resolvedNumber = invoiceData.number || nextFacNumber(invoices);
     const resolvedVenueId =
@@ -6133,7 +6135,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `inv-${Date.now()}`,
       tenantId: currentTenant.id,
       number: resolvedNumber,
-      series: '2026',
+      series: currentYear,
       issueDate: getTodayIso(),
       dueDate: getTodayIso(),
       status: invoiceData.status || 'paid',
@@ -6176,7 +6178,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? nextFacNumber(prev)
           : newInv.number;
       const next = [...prev, { ...newInv, number: safeNumber }];
-      saveDemoState('setmio_demo_invoices_v5', next);
+      saveDemoState('setmio_demo_invoices_v6', next);
       return next;
     });
     triggerDemoToast(
@@ -6196,7 +6198,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { ...inv, status: 'paid' as const, paymentDate: new Date().toISOString() }
           : inv
       );
-      saveDemoState('setmio_demo_invoices_v5', next);
+      saveDemoState('setmio_demo_invoices_v6', next);
       return next;
     });
     triggerDemoToast('Cobro Registrado', 'La factura ha sido marcada como Pagada.', 'success');
@@ -6204,12 +6206,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const createRectificativeInvoice = useCallback((originalInvoiceId: string, reason: string) => {
     let createdRec: Invoice | null = null;
+    const currentYear = getTodayIso().slice(0, 4);
     const nextRecNumber = (list: Invoice[]) => {
+      const recRegex = new RegExp(`^REC-${currentYear}-(\\d+)$`);
       const maxNum = list.reduce((max, inv) => {
-        const m = /^REC-2026-(\d+)$/.exec(inv.number || '');
+        const m = recRegex.exec(inv.number || '');
         return m ? Math.max(max, Number(m[1])) : max;
       }, 0);
-      return `REC-2026-${String(maxNum + 1).padStart(5, '0')}`;
+      return `REC-${currentYear}-${String(maxNum + 1).padStart(5, '0')}`;
     };
     const isSpainTenant = (() => {
       const countryRaw = (currentTenant?.country || '').trim().toLowerCase();
@@ -6229,7 +6233,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         venueId: orig.venueId,
         venueName: orig.venueName,
         number: recNumber,
-        series: 'REC-2026',
+        series: `REC-${currentYear}`,
         issueDate: getTodayIso(),
         dueDate: getTodayIso(),
         status: 'rectified',
@@ -6267,7 +6271,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const updatedOrig = { ...orig, status: 'rectified' as const };
       const next = [...prev.map((i) => (i.id === originalInvoiceId ? updatedOrig : i)), createdRec];
-      saveDemoState('setmio_demo_invoices_v5', next);
+      saveDemoState('setmio_demo_invoices_v6', next);
       return next;
     });
     triggerDemoToast(
@@ -6287,7 +6291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { ...inv, verifactu_status: 'synced' as VerifactuStatus }
           : inv
       );
-      saveDemoState('setmio_demo_saas_invoices_v3', next);
+      saveDemoState('setmio_demo_saas_invoices_v4', next);
       return next;
     });
     triggerDemoToast(

@@ -187,22 +187,43 @@ export const AdminInvoices: React.FC = () => {
       : invoices.filter((inv) => (inv.venueId || defaultVenueId) === selectedVenueId);
   }, [invoices, isAllVenues, selectedVenueId, realVenues]);
 
+  // Period-scoped invoices (single source of truth for KPIs + channel breakdown + reconciliation)
+  const periodScopedInvoices = useMemo(() => {
+    if (dateFilter === 'all') return venueScopedInvoices;
+    return venueScopedInvoices.filter((inv) => {
+      const invDay = (inv.issueDate || '').slice(0, 10);
+      if (dateFilter === 'today') return invDay === todayIso;
+      if (dateFilter === '7d') return invDay >= sevenDaysAgoIso && invDay <= todayIso;
+      if (dateFilter === '30d') return invDay >= thirtyDaysAgoIso && invDay <= todayIso;
+      if (dateFilter === 'month') return invDay.startsWith(currentMonthPrefix);
+      return true;
+    });
+  }, [venueScopedInvoices, dateFilter, todayIso, sevenDaysAgoIso, thirtyDaysAgoIso, currentMonthPrefix]);
+
+  const activePeriodLabel = useMemo(() => {
+    if (dateFilter === 'today') return tt('inv.filter.today');
+    if (dateFilter === '7d') return tt('inv.filter.d7');
+    if (dateFilter === '30d') return tt('inv.filter.d30');
+    if (dateFilter === 'month') return tt('inv.filter.month');
+    return 'Todo';
+  }, [dateFilter, adminLanguage]);
+
+  const activeVenueLabel = useMemo(
+    () =>
+      isAllVenues
+        ? 'Todas las sedes'
+        : cleanVenueShortName(selectedVenue?.shortName || selectedVenue?.name, selectedVenueId),
+    [isAllVenues, selectedVenue, selectedVenueId]
+  );
+
   // Filtered invoices
   const filteredInvoices = useMemo(() => {
-    return venueScopedInvoices.filter((inv) => {
+    return periodScopedInvoices.filter((inv) => {
       // Status filter
       if (statusFilter !== 'all') {
         if (statusFilter === 'rectified' && inv.status !== 'rectified') return false;
         if (statusFilter === 'paid' && inv.status !== 'paid') return false;
         if (statusFilter === 'pending' && inv.status !== 'pending') return false;
-      }
-      // Date filter
-      if (dateFilter !== 'all') {
-        const invDay = (inv.issueDate || '').slice(0, 10);
-        if (dateFilter === 'today' && invDay !== todayIso) return false;
-        if (dateFilter === '7d' && invDay < sevenDaysAgoIso) return false;
-        if (dateFilter === '30d' && invDay < thirtyDaysAgoIso) return false;
-        if (dateFilter === 'month' && !invDay.startsWith(currentMonthPrefix)) return false;
       }
       // Channel filter
       if (channelFilter !== 'all') {
@@ -229,30 +250,30 @@ export const AdminInvoices: React.FC = () => {
       }
       return true;
     });
-  }, [venueScopedInvoices, statusFilter, dateFilter, todayIso, sevenDaysAgoIso, thirtyDaysAgoIso, currentMonthPrefix, channelFilter, verifactuFilter, searchQuery, isSpainClub]);
+  }, [periodScopedInvoices, statusFilter, channelFilter, verifactuFilter, searchQuery, isSpainClub]);
 
-  // Financial KPI calculations (single source: venueScopedInvoices)
+  // Financial KPI calculations (single source: periodScopedInvoices)
   const totalInvoiced = useMemo(() => {
     return Number(
-      venueScopedInvoices
+      periodScopedInvoices
         .reduce((sum, inv) => sum + (inv.status !== 'canceled' ? inv.total : 0), 0)
         .toFixed(2)
     );
-  }, [venueScopedInvoices]);
+  }, [periodScopedInvoices]);
 
   const paidInvoices = useMemo(
-    () => venueScopedInvoices.filter((inv) => inv.status === 'paid'),
-    [venueScopedInvoices]
+    () => periodScopedInvoices.filter((inv) => inv.status === 'paid'),
+    [periodScopedInvoices]
   );
 
   const pendingInvoices = useMemo(
-    () => venueScopedInvoices.filter((inv) => inv.status === 'pending'),
-    [venueScopedInvoices]
+    () => periodScopedInvoices.filter((inv) => inv.status === 'pending'),
+    [periodScopedInvoices]
   );
 
   const rectifiedInvoices = useMemo(
-    () => venueScopedInvoices.filter((inv) => inv.status === 'rectified'),
-    [venueScopedInvoices]
+    () => periodScopedInvoices.filter((inv) => inv.status === 'rectified'),
+    [periodScopedInvoices]
   );
 
   const totalPaid = useMemo(() => {
@@ -267,73 +288,80 @@ export const AdminInvoices: React.FC = () => {
     return Number(rectifiedInvoices.reduce((sum, inv) => sum + inv.total, 0).toFixed(2));
   }, [rectifiedInvoices]);
 
+  const netCollected = useMemo(() => {
+    return Number((totalPaid + totalRectified).toFixed(2));
+  }, [totalPaid, totalRectified]);
+
   const totalGrossIssued = useMemo(() => {
     return Number((totalPaid + totalPending).toFixed(2));
   }, [totalPaid, totalPending]);
 
+  const issuedCount = paidInvoices.length + pendingInvoices.length;
+  const paidCountPct = issuedCount > 0 ? Math.round((paidInvoices.length / issuedCount) * 100) : 0;
+  const paidAmountPct = totalGrossIssued > 0 ? Math.round((totalPaid / totalGrossIssued) * 100) : 0;
+
   const pendingVerifactuCount = useMemo(() => {
-    return venueScopedInvoices.filter((inv) => inv.verifactu_status === 'pending').length;
-  }, [venueScopedInvoices]);
+    return periodScopedInvoices.filter((inv) => inv.verifactu_status === 'pending').length;
+  }, [periodScopedInvoices]);
 
   const syncedVerifactuCount = useMemo(() => {
-    return venueScopedInvoices.filter((inv) => inv.verifactu_status === 'synced').length;
-  }, [venueScopedInvoices]);
+    return periodScopedInvoices.filter((inv) => inv.verifactu_status === 'synced').length;
+  }, [periodScopedInvoices]);
 
   const verifactuEligibleCount = useMemo(() => {
-    return venueScopedInvoices.filter((inv) => inv.verifactu_status !== 'opt_out').length;
-  }, [venueScopedInvoices]);
+    return periodScopedInvoices.filter((inv) => inv.verifactu_status !== 'opt_out').length;
+  }, [periodScopedInvoices]);
 
-  // Payment channel & reconciliation breakdown (paid channels + Transferencia pendiente + Rectificativa)
+  // Payment channel & reconciliation breakdown (paid + rectificative net per channel)
   const channelBreakdown = useMemo(() => {
-    const online = Number(
-      paidInvoices
-        .filter((i) => i.paymentMethod === 'online')
-        .reduce((sum, i) => sum + i.total, 0)
-        .toFixed(2)
-    );
-    const pos = Number(
-      paidInvoices
-        .filter((i) => i.paymentMethod === 'pos_terminal')
-        .reduce((sum, i) => sum + i.total, 0)
-        .toFixed(2)
-    );
-    const cash = Number(
-      paidInvoices
-        .filter((i) => i.paymentMethod === 'cash')
-        .reduce((sum, i) => sum + i.total, 0)
-        .toFixed(2)
-    );
-    const walletAndOther = Number(
-      paidInvoices
-        .filter((i) => i.paymentMethod !== 'online' && i.paymentMethod !== 'pos_terminal' && i.paymentMethod !== 'cash')
-        .reduce((sum, i) => sum + i.total, 0)
-        .toFixed(2)
-    );
-    const pendingTransfer = Number(
-      pendingInvoices
-        .filter((i) => i.paymentMethod === 'bank_transfer' || i.paymentMethod === 'sepa')
-        .reduce((sum, i) => sum + i.total, 0)
-        .toFixed(2)
+    const settledInvoices = [...paidInvoices, ...rectifiedInvoices];
+    const sumBy = (list: Invoice[], pred: (i: Invoice) => boolean) =>
+      Number(list.filter(pred).reduce((sum, i) => sum + i.total, 0).toFixed(2));
+
+    const isOnline = (i: Invoice) => i.paymentMethod === 'online';
+    const isPos = (i: Invoice) => i.paymentMethod === 'pos_terminal';
+    const isCash = (i: Invoice) => i.paymentMethod === 'cash';
+    const isOther = (i: Invoice) => !isOnline(i) && !isPos(i) && !isCash(i);
+
+    const online = sumBy(settledInvoices, isOnline);
+    const pos = sumBy(settledInvoices, isPos);
+    const cash = sumBy(settledInvoices, isCash);
+    const walletAndOther = sumBy(settledInvoices, isOther);
+
+    const onlineRectified = sumBy(rectifiedInvoices, isOnline);
+    const posRectified = sumBy(rectifiedInvoices, isPos);
+    const cashRectified = sumBy(rectifiedInvoices, isCash);
+    const walletRectified = sumBy(rectifiedInvoices, isOther);
+
+    const pendingTransfer = sumBy(
+      pendingInvoices,
+      (i) => i.paymentMethod === 'bank_transfer' || i.paymentMethod === 'sepa'
     );
     const pendingTransferCount = pendingInvoices.filter(
       (i) => i.paymentMethod === 'bank_transfer' || i.paymentMethod === 'sepa'
     ).length;
 
-    const paidDenominator = totalPaid || 1;
+    const netDenominator = netCollected > 0 ? netCollected : 1;
+    const toPct = (val: number) => (netCollected > 0 ? Math.round((val / netDenominator) * 100) : 0);
+
     return {
       online,
-      onlinePercent: Math.round((online / paidDenominator) * 100),
+      onlineRectified,
+      onlinePercent: toPct(online),
       pos,
-      posPercent: Math.round((pos / paidDenominator) * 100),
+      posRectified,
+      posPercent: toPct(pos),
       cash,
-      cashPercent: Math.round((cash / paidDenominator) * 100),
+      cashRectified,
+      cashPercent: toPct(cash),
       walletAndOther,
-      walletPercent: Math.round((walletAndOther / paidDenominator) * 100),
+      walletRectified,
+      walletPercent: toPct(walletAndOther),
       pendingTransfer,
       pendingTransferCount,
       pendingOther: Number((totalPending - pendingTransfer).toFixed(2)),
     };
-  }, [paidInvoices, pendingInvoices, totalPaid, totalPending]);
+  }, [paidInvoices, rectifiedInvoices, pendingInvoices, netCollected, totalPending]);
 
   // Handler for creating invoice
   const handleCreateInvoiceSubmit = (e: React.FormEvent) => {
@@ -554,34 +582,30 @@ export const AdminInvoices: React.FC = () => {
       <AdminKPIStrip
         items={[
           {
-            label: tt('inv.kpi.total'),
+            label: `${tt('inv.kpi.total')} · ${activePeriodLabel}`,
             value: fmtMoney(totalInvoiced),
-            hint: `${fmtQty(venueScopedInvoices.length, 'inv.kpi.regOne', 'inv.kpi.regMany')} · ${tt('inv.kpi.gross', { amount: fmtMoney(totalGrossIssued) })}`,
+            hint: `${activeVenueLabel} · ${fmtQty(periodScopedInvoices.length, 'inv.kpi.regOne', 'inv.kpi.regMany')} · ${tt('inv.kpi.gross', { amount: fmtMoney(totalGrossIssued) })}`,
             icon: Receipt,
           },
           {
-            label: tt('inv.kpi.paid'),
-            value: fmtMoney(totalPaid),
-            hint: tt('inv.kpi.paidHint', {
-              paid: paidInvoices.length,
-              total: paidInvoices.length + pendingInvoices.length,
-              pct: Math.round((totalPaid / (totalGrossIssued || 1)) * 100),
-            }),
+            label: `${tt('inv.kpi.paid')} · ${activePeriodLabel}`,
+            value: fmtMoney(netCollected),
+            hint: `${activeVenueLabel} · ${paidInvoices.length} de ${issuedCount} emitidas (${paidCountPct}%) · ${paidAmountPct}% bruto`,
             icon: CheckCircle2,
             accent: true,
           },
           {
-            label: tt('inv.kpi.pending'),
+            label: `${tt('inv.kpi.pending')} · ${activePeriodLabel}`,
             value: fmtMoney(totalPending),
             hint:
               channelBreakdown.pendingTransferCount > 0
-                ? tt('inv.kpi.pendingTransfer', {
+                ? `${activeVenueLabel} · ${tt('inv.kpi.pendingTransfer', {
                     count: pendingInvoices.length,
                     amount: fmtMoney(channelBreakdown.pendingTransfer),
-                  })
+                  })}`
                 : totalPending > 0
-                ? tt('inv.kpi.pendingLeft', { count: pendingInvoices.length })
-                : tt('inv.kpi.noPending'),
+                ? `${activeVenueLabel} · ${tt('inv.kpi.pendingLeft', { count: pendingInvoices.length })}`
+                : `${activeVenueLabel} · ${tt('inv.kpi.noPending')}`,
             icon: Clock,
           },
           isSpainClub
@@ -590,14 +614,14 @@ export const AdminInvoices: React.FC = () => {
                 value: `${syncedVerifactuCount} / ${verifactuEligibleCount}`,
                 hint:
                   rectifiedInvoices.length > 0
-                    ? tt('inv.kpi.rectifShort', { amount: fmtMoney(totalRectified) })
-                    : tt('inv.kpi.shaHint'),
+                    ? `${activePeriodLabel} · ${tt('inv.kpi.rectifShort', { amount: fmtMoney(totalRectified) })}`
+                    : `${activePeriodLabel} · ${tt('inv.kpi.shaHint')}`,
                 icon: ShieldCheck,
               }
             : {
-                label: tt('inv.kpi.rectified'),
+                label: `${tt('inv.kpi.rectified')} · ${activePeriodLabel}`,
                 value: fmtMoney(totalRectified),
-                hint: fmtQty(rectifiedInvoices.length, 'inv.kpi.creditOne', 'inv.kpi.creditMany'),
+                hint: `${activeVenueLabel} · ${fmtQty(rectifiedInvoices.length, 'inv.kpi.creditOne', 'inv.kpi.creditMany')}`,
                 icon: RotateCcw,
               },
         ]}
@@ -648,10 +672,15 @@ export const AdminInvoices: React.FC = () => {
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
               {fmtMoney(channelBreakdown.online)}
             </div>
+            {channelBreakdown.onlineRectified !== 0 && (
+              <div className="text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                incl. rectif. {fmtMoney(channelBreakdown.onlineRectified)}
+              </div>
+            )}
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
                 className="bg-[#0B1A2D] dark:bg-[#B7F229] h-full rounded-full transition-all duration-300"
-                style={{ width: `${channelBreakdown.onlinePercent}%` }}
+                style={{ width: `${Math.max(0, Math.min(100, channelBreakdown.onlinePercent))}%` }}
               />
             </div>
           </div>
@@ -670,10 +699,15 @@ export const AdminInvoices: React.FC = () => {
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
               {fmtMoney(channelBreakdown.pos)}
             </div>
+            {channelBreakdown.posRectified !== 0 && (
+              <div className="text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                incl. rectif. {fmtMoney(channelBreakdown.posRectified)}
+              </div>
+            )}
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
                 className="bg-[#B7F229] h-full rounded-full transition-all duration-300"
-                style={{ width: `${channelBreakdown.posPercent}%` }}
+                style={{ width: `${Math.max(0, Math.min(100, channelBreakdown.posPercent))}%` }}
               />
             </div>
           </div>
@@ -692,10 +726,15 @@ export const AdminInvoices: React.FC = () => {
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
               {fmtMoney(channelBreakdown.cash)}
             </div>
+            {channelBreakdown.cashRectified !== 0 && (
+              <div className="text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                incl. rectif. {fmtMoney(channelBreakdown.cashRectified)}
+              </div>
+            )}
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
                 className="bg-[#64748B] dark:bg-slate-400 h-full rounded-full transition-all duration-300"
-                style={{ width: `${channelBreakdown.cashPercent}%` }}
+                style={{ width: `${Math.max(0, Math.min(100, channelBreakdown.cashPercent))}%` }}
               />
             </div>
           </div>
@@ -714,10 +753,15 @@ export const AdminInvoices: React.FC = () => {
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
               {fmtMoney(channelBreakdown.walletAndOther)}
             </div>
+            {channelBreakdown.walletRectified !== 0 && (
+              <div className="text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                incl. rectif. {fmtMoney(channelBreakdown.walletRectified)}
+              </div>
+            )}
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
                 className="bg-[#8B5CF6] h-full rounded-full transition-all duration-300"
-                style={{ width: `${channelBreakdown.walletPercent}%` }}
+                style={{ width: `${Math.max(0, Math.min(100, channelBreakdown.walletPercent))}%` }}
               />
             </div>
           </div>
@@ -752,8 +796,8 @@ export const AdminInvoices: React.FC = () => {
           </div>
 
           <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums font-medium">
-            {tt('inv.channels.summaryPaid', { amount: fmtMoney(totalPaid) })} + {tt('inv.channels.summaryPending', { amount: fmtMoney(totalPending) })}{' '}
-            {totalRectified < 0 ? `− ${fmtMoney(Math.abs(totalRectified))}` : `+ ${fmtMoney(totalRectified)}`} {tt('inv.channels.summaryRectif')} ={' '}
+            {fmtMoney(netCollected)} cobrado neto ({fmtMoney(totalPaid)}{' '}
+            {totalRectified < 0 ? `− ${fmtMoney(Math.abs(totalRectified))}` : `+ ${fmtMoney(totalRectified)}`} {tt('inv.channels.summaryRectif')}) + {tt('inv.channels.summaryPending', { amount: fmtMoney(totalPending) })} ={' '}
             <strong className="text-[#0B1A2D] dark:text-white">{fmtMoney(totalInvoiced)}</strong>
           </div>
         </div>

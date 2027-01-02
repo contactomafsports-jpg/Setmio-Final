@@ -81,7 +81,9 @@ import {
   computeTodayCollectionsByChannel,
   extractBookingDateIso,
   getShopProductVenueStock,
+  isTransactionCollected,
   isTransactionFromToday,
+  isTransactionNotFuture,
   resolveTransactionChannel,
 } from '../../lib/demoMetrics';
 import {
@@ -1422,11 +1424,11 @@ export const AdminCafePOS: React.FC<{
   // Filtros Avanzados para Pagos Globales (2º nivel formulario)
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<'all' | 'completed' | 'pending' | 'refunded'>('all');
-  const [paymentDateFilter, setPaymentDateFilter] = useState<string>('all');
+  const [paymentDateFilter, setPaymentDateFilter] = useState<string>('today');
   const [isPaymentFiltersOpen, setIsPaymentFiltersOpen] = useState(false);
   const [draftPaymentMethod, setDraftPaymentMethod] = useState<string>('all');
   const [draftPaymentStatus, setDraftPaymentStatus] = useState<'all' | 'completed' | 'pending' | 'refunded'>('all');
-  const [draftPaymentDate, setDraftPaymentDate] = useState<string>('all');
+  const [draftPaymentDate, setDraftPaymentDate] = useState<string>('today');
   const [paymentSearch, setPaymentSearch] = useState<string>('');
 
   const activeCatalogFiltersCount =
@@ -1436,7 +1438,7 @@ export const AdminCafePOS: React.FC<{
   const activePaymentFiltersCount =
     (paymentMethodFilter !== 'all' ? 1 : 0) +
     (paymentStatusFilter !== 'all' ? 1 : 0) +
-    (paymentDateFilter !== 'all' ? 1 : 0);
+    (paymentDateFilter !== 'today' ? 1 : 0);
 
   const openCatalogFiltersPage = () => {
     saveScrollSnapshot('origin:pos_catalog_filters');
@@ -1494,7 +1496,7 @@ export const AdminCafePOS: React.FC<{
   const clearPaymentFilters = () => {
     setDraftPaymentMethod('all');
     setDraftPaymentStatus('all');
-    setDraftPaymentDate('all');
+    setDraftPaymentDate('today');
   };
 
   const [isChargeConfirmOpen, setIsChargeConfirmOpen] = useState(false);
@@ -1512,11 +1514,9 @@ export const AdminCafePOS: React.FC<{
   const activeShiftTodayTransactions = useMemo(() => {
     const todayIso = getTodayIso();
     return activeShiftTransactions.filter((tx) =>
-      isReception
-        ? isTransactionWithinCutoff(tx, todayIso)
-        : tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date
+      isTransactionFromToday(tx, todayIso) && isTransactionCollected(tx, todayIso, nowMinutes)
     );
-  }, [activeShiftTransactions, isReception, nowMinutes]);
+  }, [activeShiftTransactions, nowMinutes]);
 
   const activeShiftSalesTotal = useMemo(() => {
     const sum = activeShiftTodayTransactions.reduce((acc, tx) => acc + tx.amount, 0);
@@ -1583,10 +1583,9 @@ export const AdminCafePOS: React.FC<{
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
       if (!isReception && resolveTransactionChannel(tx) !== 'counter') return false;
-      const inDayScope = isReception
-        ? isTransactionWithinCutoff(tx, todayIso)
-        : tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
-      if (!inDayScope) return false;
+      if (!isTransactionFromToday(tx, todayIso) || !isTransactionCollected(tx, todayIso, nowMinutes)) {
+        return false;
+      }
       return (tx.venueId || defaultVenueId) === arqueoVenueFilter;
     });
   }, [posTransactions, isReception, arqueoVenueFilter, concreteVenues, nowMinutes]);
@@ -1867,7 +1866,7 @@ export const AdminCafePOS: React.FC<{
   const normalizedPosSearch = posProductSearch.trim().toLowerCase();
 
   const filteredProducts = useMemo(() => {
-    return cafeProducts.filter((p) => {
+    const raw = cafeProducts.filter((p) => {
       const matchCategory = activeCategory === 'all' || p.category === activeCategory;
       const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
       const matchSearch =
@@ -1876,6 +1875,26 @@ export const AdminCafePOS: React.FC<{
         p.category.toLowerCase().includes(normalizedPosSearch);
       return matchCategory && matchVenue && matchSearch;
     });
+    if (!isAllPosVenues) {
+      return raw.map((p) => ({ ...p, venueCount: 1 }));
+    }
+    const grouped = new Map<string, CafeProduct & { venueCount: number }>();
+    for (const p of raw) {
+      const key = `${p.name.trim().toLowerCase()}__${(p.category || '').trim().toLowerCase()}`;
+      const existing = grouped.get(key);
+      if (!existing) {
+        grouped.set(key, { ...p, stock: Math.max(0, Number(p.stock) || 0), venueCount: 1 });
+      } else {
+        const nextStock = existing.stock + Math.max(0, Number(p.stock) || 0);
+        const keepNew = (Number(p.stock) || 0) > (existing.stock || 0);
+        grouped.set(key, {
+          ...(keepNew ? p : existing),
+          stock: nextStock,
+          venueCount: existing.venueCount + 1,
+        });
+      }
+    }
+    return Array.from(grouped.values());
   }, [cafeProducts, activeCategory, isAllPosVenues, consultationVenueId, normalizedPosSearch]);
 
   const shopCatalogWithVenueStock = useMemo(() => {
@@ -1905,14 +1924,18 @@ export const AdminCafePOS: React.FC<{
 
   const tpvSearchMatchesCount = useMemo(() => {
     if (!normalizedPosSearch) return 0;
-    return cafeProducts.filter((p) => {
+    const raw = cafeProducts.filter((p) => {
       const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
       return (
         matchVenue &&
         (p.name.toLowerCase().includes(normalizedPosSearch) ||
           p.category.toLowerCase().includes(normalizedPosSearch))
       );
-    }).length;
+    });
+    if (!isAllPosVenues) return raw.length;
+    return new Set(
+      raw.map((p) => `${p.name.trim().toLowerCase()}__${(p.category || '').trim().toLowerCase()}`)
+    ).size;
   }, [cafeProducts, isAllPosVenues, consultationVenueId, normalizedPosSearch]);
 
   const shopSearchMatchesCount = useMemo(() => {
@@ -1928,6 +1951,33 @@ export const AdminCafePOS: React.FC<{
   }, [shopCatalogWithVenueStock, normalizedPosSearch]);
 
   const addItemToPOS = (p: CafeProduct) => {
+    const availStock = Math.max(0, Number(p.stock) || 0);
+    const existingQty = posCart.find((item) => item.product.id === p.id && item.meta?.source !== 'shop')?.qty || 0;
+    const venueNameLabel = isAllPosVenues
+      ? pt('pos.allVenues')
+      : formatVenueDisplayName(
+          p.venueName || selectedVenue?.shortName || selectedVenue?.name,
+          p.venueId || consultationVenueId
+        );
+
+    if (availStock <= 0) {
+      triggerDemoToast(
+        pt('pos.toast.noStockVenueTitle'),
+        pt('pos.toast.noStockVenueDesc', { name: p.name, venue: venueNameLabel }),
+        'warning'
+      );
+      return;
+    }
+
+    if (existingQty >= availStock) {
+      triggerDemoToast(
+        pt('pos.toast.maxStockTitle'),
+        pt('pos.toast.maxStockDesc', { count: availStock, name: p.name, venue: venueNameLabel }),
+        'warning'
+      );
+      return;
+    }
+
     setPosCart((prev) => {
       const exists = prev.find((item) => item.product.id === p.id && item.meta?.source !== 'shop');
       if (exists) {
@@ -2023,6 +2073,22 @@ export const AdminCafePOS: React.FC<{
             localPosVenue?.shortName || localPosVenue?.name,
             resolvedLocalPosVenueId
           );
+          triggerDemoToast(
+            pt('pos.toast.maxStockTitle'),
+            pt('pos.toast.maxStockDesc', { count: avail, name: targetLine.product.name, venue: venueNameLabel }),
+            'warning'
+          );
+          return;
+        }
+      } else if (targetLine && !targetLine.meta?.bookingId && !targetLine.meta?.isWalletTopup) {
+        const avail = Math.max(0, Number(targetLine.product.stock) || 0);
+        if (targetLine.qty + delta > avail) {
+          const venueNameLabel = isAllPosVenues
+            ? pt('pos.allVenues')
+            : formatVenueDisplayName(
+                targetLine.product.venueName || selectedVenue?.shortName || selectedVenue?.name,
+                targetLine.product.venueId || consultationVenueId
+              );
           triggerDemoToast(
             pt('pos.toast.maxStockTitle'),
             pt('pos.toast.maxStockDesc', { count: avail, name: targetLine.product.name, venue: venueNameLabel }),
@@ -2481,14 +2547,13 @@ export const AdminCafePOS: React.FC<{
   const todayCollections = useMemo(
     () =>
       computeTodayCollectionsByChannel(
-        isReception
-          ? posTransactions.filter((tx) => isTransactionWithinCutoff(tx, getTodayIso()))
-          : posTransactions,
+        posTransactions,
         posVenueFilter,
         getTodayIso(),
-        concreteVenues[0]?.id || 'venue-san-mateo'
+        concreteVenues[0]?.id || 'venue-san-mateo',
+        nowMinutes
       ),
-    [posTransactions, isReception, posVenueFilter, concreteVenues, nowMinutes]
+    [posTransactions, posVenueFilter, concreteVenues, nowMinutes]
   );
 
   const posVenuePayments = useMemo(() => {
@@ -2496,6 +2561,7 @@ export const AdminCafePOS: React.FC<{
     const defaultVenueId = concreteVenues[0]?.id || 'venue-san-mateo';
     return posTransactions.filter((tx) => {
       if (isReception && !isTransactionWithinCutoff(tx, todayIso)) return false;
+      if (!isReception && !isTransactionNotFuture(tx, todayIso, nowMinutes)) return false;
       if (posVenueFilter === 'all') return true;
       return (tx.venueId || defaultVenueId) === posVenueFilter;
     });
@@ -2505,6 +2571,8 @@ export const AdminCafePOS: React.FC<{
   const filteredGlobalPayments = useMemo(() => {
     const todayIso = getTodayIso();
     const yesterdayIso = getRelativeIsoDate(-1);
+    const weekAgoIso = getRelativeIsoDate(-6);
+    const monthPrefix = todayIso.slice(0, 7);
     return posVenuePayments.filter((tx) => {
       // 1. Filtro Método de Pago
       if (paymentMethodFilter !== 'all') {
@@ -2533,6 +2601,10 @@ export const AdminCafePOS: React.FC<{
           if (tx.date !== 'Hoy' && txIso !== todayIso) return false;
         } else if (paymentDateFilter === 'yesterday') {
           if (tx.date !== 'Ayer' && txIso !== yesterdayIso) return false;
+        } else if (paymentDateFilter === 'week') {
+          if (!txIso || txIso < weekAgoIso || txIso > todayIso) return false;
+        } else if (paymentDateFilter === 'month') {
+          if (!txIso || !txIso.startsWith(monthPrefix)) return false;
         } else if (txIso !== paymentDateFilter) {
           return false;
         }
@@ -2555,6 +2627,24 @@ export const AdminCafePOS: React.FC<{
     paymentSearch,
   ]);
 
+  const activePaymentsPeriodLabel = useMemo(() => {
+    if (isReception) return 'Hoy';
+    if (paymentDateFilter === 'today') return 'Hoy';
+    if (paymentDateFilter === 'yesterday') return 'Ayer';
+    if (paymentDateFilter === 'week') return 'Esta semana';
+    if (paymentDateFilter === 'month') return 'Este mes';
+    if (paymentDateFilter === 'all') return 'Todo';
+    return formatAdminDate(adminLanguage, paymentDateFilter);
+  }, [isReception, paymentDateFilter, adminLanguage]);
+
+  const activePaymentsVenueLabel = useMemo(
+    () =>
+      isAllPosVenues
+        ? pt('pos.allVenues')
+        : formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
+    [isAllPosVenues, selectedVenue, consultationVenueId, pt]
+  );
+
   const bookingPaymentBreakdown = useMemo(() => {
     const todayIso = getTodayIso();
     let counterAmount = 0;
@@ -2563,6 +2653,7 @@ export const AdminCafePOS: React.FC<{
 
     for (const tx of filteredGlobalPayments) {
       if (!isTransactionFromToday(tx, todayIso)) continue;
+      if (!isTransactionCollected(tx, todayIso, nowMinutes)) continue;
       const isBookingConcept =
         Boolean(tx.bookingId) ||
         tx.conceptType === 'booking_share' ||
@@ -2589,15 +2680,36 @@ export const AdminCafePOS: React.FC<{
       onlineAmount,
       appAmount,
     };
-  }, [filteredGlobalPayments]);
+  }, [filteredGlobalPayments, nowMinutes]);
 
   const globalPaymentsSummary = useMemo(() => {
+    const todayIso = getTodayIso();
     let card = 0;
     let cash = 0;
     let other = 0;
+    let pendingTotal = 0;
+    let pendingCount = 0;
+    let refundedTotal = 0;
+    let refundedCount = 0;
+    let collectedCount = 0;
     for (const t of filteredGlobalPayments) {
-      const pm = (t.paymentMethod || '').toLowerCase();
+      const txStatus = t.status || 'completed';
       const amt = Number(t.amount || 0);
+      if (txStatus === 'pending') {
+        pendingTotal += amt;
+        pendingCount += 1;
+        continue;
+      }
+      if (txStatus === 'refunded') {
+        refundedTotal += amt;
+        refundedCount += 1;
+        continue;
+      }
+      if (!isTransactionNotFuture(t, todayIso, nowMinutes)) {
+        continue;
+      }
+      collectedCount += 1;
+      const pm = (t.paymentMethod || '').toLowerCase();
       if (pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('stripe') || pm.includes('terminal')) {
         card += amt;
       } else if (pm.includes('efectivo')) {
@@ -2609,9 +2721,21 @@ export const AdminCafePOS: React.FC<{
     card = Math.round(card * 100) / 100;
     cash = Math.round(cash * 100) / 100;
     other = Math.round(other * 100) / 100;
+    pendingTotal = Math.round(pendingTotal * 100) / 100;
+    refundedTotal = Math.round(refundedTotal * 100) / 100;
     const total = Math.round((card + cash + other) * 100) / 100;
-    return { total, card, cash, other };
-  }, [filteredGlobalPayments]);
+    return {
+      total,
+      card,
+      cash,
+      other,
+      collectedCount,
+      pendingTotal,
+      pendingCount,
+      refundedTotal,
+      refundedCount,
+    };
+  }, [filteredGlobalPayments, nowMinutes]);
 
   const filteredTransactions = posTransactions.filter((tx) => {
     if ((isReception || hasMultipleVenues) && posVenueFilter !== 'all') {
@@ -2693,15 +2817,15 @@ export const AdminCafePOS: React.FC<{
             density="compact"
             items={[
               {
-                label: pt('pos.kpi.counterCash'),
+                label: `${pt('pos.kpi.counterCash')} · Hoy`,
                 value: fmtMoney(sessionSalesTotal),
                 hint: isReception
-                  ? `Hasta las ${nowHm} · ${formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId)}`
+                  ? `Hoy hasta las ${nowHm} · ${formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId)}`
                   : isAllPosVenues
-                  ? pt('pos.kpi.counterAll')
-                  : pt('pos.kpi.counterVenue', {
+                  ? `Hoy · ${pt('pos.allVenues')}`
+                  : `Hoy · ${pt('pos.kpi.counterVenue', {
                       venue: formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
-                    }),
+                    })}`,
                 icon: Euro,
                 accent: true,
               },
@@ -3328,11 +3452,15 @@ export const AdminCafePOS: React.FC<{
               </div>
             ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {filteredProducts.map((prod) => (
+              {filteredProducts.map((prod) => {
+                const isTpvOutOfStock = Math.max(0, Number(prod.stock) || 0) <= 0;
+                const venueCount = (prod as CafeProduct & { venueCount?: number }).venueCount || 1;
+                return (
                 <div
                   key={prod.id}
                   role="button"
                   tabIndex={0}
+                  aria-disabled={isTpvOutOfStock}
                   onClick={() => addItemToPOS(prod)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -3340,7 +3468,11 @@ export const AdminCafePOS: React.FC<{
                       addItemToPOS(prod);
                     }
                   }}
-                  className="p-3 sm:p-3.5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-left transition flex flex-col group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer overflow-hidden select-none min-w-0"
+                  className={`p-3 sm:p-3.5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-left transition flex flex-col group shadow-xs overflow-hidden select-none min-w-0 ${
+                    isTpvOutOfStock
+                      ? 'opacity-70 cursor-not-allowed'
+                      : 'hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer'
+                  }`}
                 >
                   {/* 1. Imagen Superior con Badges Superpuestos */}
                   <div className="relative w-full h-24 sm:h-28 rounded-[15px] overflow-hidden bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
@@ -3374,8 +3506,14 @@ export const AdminCafePOS: React.FC<{
                     </span>
 
                     {/* Badge de Stock en esquina superior derecha */}
-                    <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-2 py-0.5 rounded-md bg-white/95 dark:bg-[#071220]/95 backdrop-blur-xs text-[10px] font-bold text-[#0B1A2D] dark:text-slate-200 shadow-xs whitespace-nowrap tabular-nums">
-                      {prod.stock} {pt('pos.unit.short')}
+                    <span
+                      className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-2 py-0.5 rounded-md backdrop-blur-xs text-[10px] font-bold shadow-xs whitespace-nowrap tabular-nums ${
+                        isTpvOutOfStock
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-white/95 dark:bg-[#071220]/95 text-[#0B1A2D] dark:text-slate-200'
+                      }`}
+                    >
+                      {isTpvOutOfStock ? pt('pos.outOfStock') : `${prod.stock} ${pt('pos.unit.short')}`}
                     </span>
                   </div>
 
@@ -3386,10 +3524,12 @@ export const AdminCafePOS: React.FC<{
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap max-w-full">
                           <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
                           <span className="truncate">
-                            {formatVenueDisplayName(
-                              prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName,
-                              prod.venueId
-                            )}
+                            {venueCount > 1
+                              ? `${venueCount} sedes`
+                              : formatVenueDisplayName(
+                                  prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName,
+                                  prod.venueId
+                                )}
                           </span>
                         </span>
                       )}
@@ -3411,7 +3551,8 @@ export const AdminCafePOS: React.FC<{
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
             )
           ) : filteredShopProducts.length === 0 ? (
@@ -3901,7 +4042,11 @@ export const AdminCafePOS: React.FC<{
               label={pt('pos.payments.filterDate')}
               columnsClass="grid-cols-3"
               value={
-                draftPaymentDate === 'all' || draftPaymentDate === 'today' || draftPaymentDate === 'yesterday'
+                draftPaymentDate === 'all' ||
+                draftPaymentDate === 'today' ||
+                draftPaymentDate === 'yesterday' ||
+                draftPaymentDate === 'week' ||
+                draftPaymentDate === 'month'
                   ? draftPaymentDate
                   : 'custom'
               }
@@ -3913,9 +4058,15 @@ export const AdminCafePOS: React.FC<{
                 }
               }}
               options={[
-                { value: 'all', label: pt('pos.catalog.filterAllF') },
                 { value: 'today', label: pt('pos.payments.dateToday') },
-                ...(isReception ? [] : [{ value: 'yesterday', label: pt('pos.payments.dateYesterday') }]),
+                ...(isReception
+                  ? []
+                  : [
+                      { value: 'yesterday', label: pt('pos.payments.dateYesterday') },
+                      { value: 'week', label: 'Esta semana' },
+                      { value: 'month', label: 'Este mes' },
+                      { value: 'all', label: pt('pos.catalog.filterAllF') },
+                    ]),
               ]}
             />
 
@@ -3982,32 +4133,52 @@ export const AdminCafePOS: React.FC<{
             <AdminKPIStrip
               items={[
                 {
-                  label: isReception ? pt('pos.payments.kpiToday') : pt('pos.payments.kpiTotal'),
+                  label: isReception ? pt('pos.payments.kpiToday') : `${pt('pos.payments.kpiTotal')} · ${activePaymentsPeriodLabel}`,
                   value: fmtMoney(globalPaymentsSummary.total),
-                  hint: isReception ? pt('pos.payments.kpiTodayHint') : pt('pos.payments.kpiTotalHint'),
+                  hint: `${activePaymentsPeriodLabel} · ${activePaymentsVenueLabel} (${globalPaymentsSummary.collectedCount} cobros)`,
                   icon: Euro,
                   accent: true,
                 },
                 {
                   label: pt('pos.pm.cardSlash'),
                   value: fmtMoney(globalPaymentsSummary.card),
-                  hint: pt('pos.payments.kpiCardHint'),
+                  hint: `${activePaymentsPeriodLabel} · ${activePaymentsVenueLabel}`,
                   icon: CreditCard,
                 },
                 {
                   label: pt('pos.pm.cash'),
                   value: fmtMoney(globalPaymentsSummary.cash),
-                  hint: pt('pos.payments.kpiCashHint'),
+                  hint: `${activePaymentsPeriodLabel} · ${activePaymentsVenueLabel}`,
                   icon: Banknote,
                 },
                 {
                   label: pt('pos.payments.kpiWallet'),
                   value: fmtMoney(globalPaymentsSummary.other),
-                  hint: pt('pos.payments.kpiWalletHint'),
+                  hint: `${activePaymentsPeriodLabel} · ${activePaymentsVenueLabel}`,
                   icon: Wallet,
                 },
               ]}
             />
+
+            {(globalPaymentsSummary.pendingCount > 0 || globalPaymentsSummary.refundedCount > 0) && (
+              <div className="px-4 py-2.5 rounded-[16px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-slate-600 dark:text-slate-300">
+                <span className="font-semibold">
+                  Excluidos del total cobrado ({activePaymentsPeriodLabel}):
+                </span>
+                <div className="flex flex-wrap items-center gap-3 tabular-nums font-bold">
+                  {globalPaymentsSummary.pendingCount > 0 && (
+                    <span className="text-amber-700 dark:text-amber-300">
+                      Pendientes ({globalPaymentsSummary.pendingCount}): {fmtMoney(globalPaymentsSummary.pendingTotal)}
+                    </span>
+                  )}
+                  {globalPaymentsSummary.refundedCount > 0 && (
+                    <span className="text-rose-700 dark:text-rose-300">
+                      Reembolsados ({globalPaymentsSummary.refundedCount}): -{fmtMoney(globalPaymentsSummary.refundedTotal)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Cuadre del día por canal */}
             <div className="px-4 py-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -4070,7 +4241,7 @@ export const AdminCafePOS: React.FC<{
                         setPaymentSearch('');
                         setPaymentMethodFilter('all');
                         setPaymentStatusFilter('all');
-                        setPaymentDateFilter('all');
+                        setPaymentDateFilter('today');
                       }}
                       className={ADMIN_BTN_SECONDARY}
                     >
@@ -4181,7 +4352,7 @@ export const AdminCafePOS: React.FC<{
                     })}
                   </span>
                   <span className="font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white tabular-nums">
-                    {fmtMoney(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
+                    {fmtMoney(globalPaymentsSummary.total)}
                   </span>
                 </div>
               )}
