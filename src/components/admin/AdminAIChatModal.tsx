@@ -225,22 +225,30 @@ export const AdminAIChatModal: React.FC = () => {
     primaryVenueId,
   ]);
 
-  // Seed initial concise welcome message per club/open if empty
+  // Seed and keep welcome message synced with the active club, venue, and language
   useEffect(() => {
     if (!isAdminAiChatOpen) return;
+    const welcomeText = tt('ai.chat.welcome', {
+      club: currentTenant.shortName,
+      venue: activeVenueLabel,
+    });
     setMessages((prev) => {
-      if (prev.length > 0) return prev;
-      return [
-        {
-          id: 'admin-ai-welcome',
-          sender: 'assistant',
-          timestamp: tt('ai.now'),
-          text: tt('ai.chat.welcome', {
-            club: currentTenant.shortName,
-            venue: activeVenueLabel,
-          }),
-        },
-      ];
+      if (prev.length === 0) {
+        return [
+          {
+            id: 'admin-ai-welcome',
+            sender: 'assistant',
+            timestamp: tt('ai.now'),
+            text: welcomeText,
+          },
+        ];
+      }
+      const welcomeIdx = prev.findIndex((m) => m.id === 'admin-ai-welcome');
+      if (welcomeIdx === -1) return prev;
+      if (prev[welcomeIdx].text === welcomeText) return prev;
+      const next = [...prev];
+      next[welcomeIdx] = { ...next[welcomeIdx], text: welcomeText };
+      return next;
     });
   }, [isAdminAiChatOpen, currentTenant.shortName, activeVenueLabel, adminLanguage]);
 

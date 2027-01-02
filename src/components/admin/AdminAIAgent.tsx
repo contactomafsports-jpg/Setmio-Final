@@ -373,6 +373,18 @@ export function AdminAIAgent() {
     );
   }, [currentDataset.conocimiento, clubId, clubCourts, activeVenueLabel, adminLanguage, currentTenant.currency]);
 
+  const effectiveAjustes = useMemo(() => {
+    const base = currentDataset.ajustes_del_agente;
+    const defaultGreeting = `Hola, soy el asistente virtual con inteligencia artificial de ${currentTenant.name}. ¿En qué puedo ayudarte hoy con pistas, horarios o clases?`;
+    const isDefaultGreeting =
+      !base.saludo_inicial || base.saludo_inicial.trim() === defaultGreeting;
+    const venueGreeting = `Hola, soy el asistente virtual con inteligencia artificial de ${currentTenant.name} (${activeVenueLabel}). ¿En qué puedo ayudarte hoy con pistas, horarios o clases?`;
+    return {
+      ...base,
+      saludo_inicial: isDefaultGreeting ? venueGreeting : base.saludo_inicial,
+    };
+  }, [currentDataset.ajustes_del_agente, currentTenant.name, activeVenueLabel]);
+
   const nowTimeLabel = () => {
     const d = new Date();
     const hm = `${String(d.getHours()).padStart(2, '0')}:${String(
@@ -1144,7 +1156,7 @@ export function AdminAIAgent() {
           <AiSettingsTab
             canManageSettings={canManageSettings}
             canales={currentDataset.canales.filter((c) => c.club_id === clubId)}
-            ajustes={currentDataset.ajustes_del_agente}
+            ajustes={effectiveAjustes}
             conocimiento={derivedKnowledge}
             onToggleChannelActive={handleToggleChannelActive}
             onUpdateAjustes={handleUpdateAjustes}
@@ -1172,7 +1184,7 @@ export function AdminAIAgent() {
         <AiPrivacyTab
           canManageSettings={canManageSettings}
           canViewConversations={canViewConversations}
-          ajustes={currentDataset.ajustes_del_agente}
+          ajustes={effectiveAjustes}
           conversaciones={allClubConversations}
           onUpdatePrivacyNotice={handleUpdatePrivacyNotice}
           onAnonymizeConversation={handleAnonymizeConversation}

@@ -1380,6 +1380,7 @@ export const AdminCafePOS: React.FC<{
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
   const [transactionsModalOpen, setTransactionsModalOpen] = useState(false);
   const [selectedPaymentDetail, setSelectedPaymentDetail] = useState<POSTransactionItem | null>(null);
+  const [highlightedTxId, setHighlightedTxId] = useState<string | null>(null);
   const [posViewerDoc, setPosViewerDoc] = useState<AdminDocumentPayload | null>(null);
 
   const openCatalogView = () => {
@@ -1430,6 +1431,45 @@ export const AdminCafePOS: React.FC<{
   const [draftPaymentStatus, setDraftPaymentStatus] = useState<'all' | 'completed' | 'pending' | 'refunded'>('all');
   const [draftPaymentDate, setDraftPaymentDate] = useState<string>('today');
   const [paymentSearch, setPaymentSearch] = useState<string>('');
+
+  // Deep-link desde notificaciones hacia un cobro concreto (?tx=TX-...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let clearTimer: number | null = null;
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const txId = params.get('tx');
+      if (!txId) return;
+      const target = posTransactions.find((item) => item.id === txId);
+      if (!target) return;
+      setIsPaymentFiltersOpen(false);
+      setTransactionsModalOpen(true);
+      setPaymentMethodFilter('all');
+      setPaymentStatusFilter('all');
+      setPaymentDateFilter('all');
+      setPaymentSearch('');
+      setHighlightedTxId(txId);
+      setSelectedPaymentDetail(target);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const el = document.querySelector(`[data-pos-tx-id="${txId}"]`);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      });
+      if (clearTimer) window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => {
+        setHighlightedTxId((prev) => (prev === txId ? null : prev));
+      }, 4500);
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [posTransactions]);
 
   const activeCatalogFiltersCount =
     (catalogCategoryFilter !== 'all' ? 1 : 0) +
@@ -4280,8 +4320,13 @@ export const AdminCafePOS: React.FC<{
                   return (
                   <div
                     key={tx.id}
+                    data-pos-tx-id={tx.id}
                     onClick={() => setSelectedPaymentDetail(tx)}
-                    className="p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition flex items-center justify-between gap-3 text-xs cursor-pointer group"
+                    className={`p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border shadow-2xs transition flex items-center justify-between gap-3 text-xs cursor-pointer group ${
+                      highlightedTxId === tx.id
+                        ? 'border-[#0B1A2D] dark:border-[#B7F229] ring-2 ring-[#B7F229] bg-[#F0FCCF]/40 dark:bg-[#B7F229]/10'
+                        : 'border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
                     title={pt('pos.payments.clickRowTitle')}
                   >
                     <div className="min-w-0 flex-1 space-y-1">

@@ -40,23 +40,24 @@ export function buildDemoDatasetForClub(
 
   const canales: AiCanal[] = AI_CHANNEL_ORDER.map((canal) => {
     const desc = AI_CHANNEL_REGISTRY[canal];
+    const isConnectedDemo = canal !== 'facebook';
     return {
       id: `ch-${clubId}-${canal}`,
       club_id: clubId,
       canal,
       nombre: desc.nombre,
-      activo: false,
-      estado: 'sin_conectar',
+      activo: isConnectedDemo,
+      estado: isConnectedDemo ? 'conectado' : 'sin_conectar',
       cuenta_etiqueta:
         canal === 'whatsapp'
-          ? 'Demo · Número pendiente'
+          ? 'Demo · Número de prueba conectado'
           : canal === 'instagram'
-          ? 'Demo · @cuenta_pendiente'
+          ? `Demo · @${clubShortName.toLowerCase().replace(/[^a-z0-9]/g, '')}_demo`
           : canal === 'facebook'
           ? 'Demo · Página sin vincular'
           : canal === 'club_web'
-          ? 'Demo · Widget marca blanca'
-          : 'Demo · Portal de reservas del club',
+          ? 'Demo · Widget marca blanca activo'
+          : 'Demo · Portal de reservas activo',
       isDemo: true,
     };
   });
@@ -105,7 +106,7 @@ export function buildDemoDatasetForClub(
       ultima_actividad: isoAgo(28),
       ultima_actividad_label: 'Hace 28 min',
       fecha_bucket: 'today',
-      ultimo_mensaje: 'Perfecto, confirmada la Pista 3 Indoor a las 19:30.',
+      ultimo_mensaje: 'Perfecto, confirmada la Pista 3 — Panorámica Pro de 20:00 a 21:30.',
       reserva_conseguida: true,
       tiempo_respuesta_seg: 3,
       valoracion: 5,
@@ -178,27 +179,6 @@ export function buildDemoDatasetForClub(
       isDemo: true,
     },
     {
-      id: `conv-${clubId}-6`,
-      club_id: clubId,
-      sede_id: secondaryVenueId,
-      canal: 'facebook',
-      id_externo: 'fb-msg-7712',
-      cliente: {
-        nombre: 'Marco Antonio Ríos',
-        esSocio: false,
-      },
-      estado: 'resuelta',
-      ia_pausada: false,
-      ultima_actividad: isoAgo(60 * 26),
-      ultima_actividad_label: 'Ayer · 18:10',
-      fecha_bucket: '7d',
-      ultimo_mensaje: 'Tenéis parking gratuito en la entrada principal y vestuarios completos.',
-      reserva_conseguida: false,
-      tiempo_respuesta_seg: 4,
-      valoracion: 4,
-      isDemo: true,
-    },
-    {
       id: `conv-${clubId}-7`,
       club_id: clubId,
       sede_id: primaryVenueId,
@@ -214,7 +194,7 @@ export function buildDemoDatasetForClub(
       ultima_actividad: isoAgo(60 * 52),
       ultima_actividad_label: 'Hace 2 días',
       fecha_bucket: '7d',
-      ultimo_mensaje: 'Genial, dejo confirmada la pista panorámica para el sábado a las 11:00.',
+      ultimo_mensaje: 'Genial, dejo confirmada la Pista 1 — Panorámica WPT en 2 días de 11:00 a 12:30.',
       reserva_conseguida: true,
       tiempo_respuesta_seg: 4,
       valoracion: 5,
@@ -236,8 +216,8 @@ export function buildDemoDatasetForClub(
       ultima_actividad: isoAgo(60 * 24 * 12),
       ultima_actividad_label: 'Hace 12 días',
       fecha_bucket: '30d',
-      ultimo_mensaje: 'Listo, me apunto a la partida abierta de las 20:00.',
-      reserva_conseguida: true,
+      ultimo_mensaje: 'Gracias por el enlace para apuntarme a la partida abierta.',
+      reserva_conseguida: false,
       tiempo_respuesta_seg: 3,
       valoracion: 5,
       isDemo: true,
@@ -313,14 +293,14 @@ export function buildDemoDatasetForClub(
       created_at: isoAgo(6),
     },
 
-    // Conversación 2: Diego Soto (resuelta + reserva)
+    // Conversación 2: Diego Soto (resuelta + reserva real b-ai-diego-today)
     {
       id: `msg-${clubId}-2-1`,
       conversacion_id: `conv-${clubId}-2`,
       club_id: clubId,
       autor: 'cliente',
       autor_nombre: 'Diego Soto',
-      texto: 'Buenas, ¿tenéis pista indoor libre hoy a las 19:30 para 90 minutos?',
+      texto: 'Buenas, ¿tenéis pista libre hoy a las 20:00 para 90 minutos?',
       hora: '10:15',
       canal: 'whatsapp',
       created_at: isoAgo(34),
@@ -331,7 +311,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: `Hola Diego, soy el asistente virtual con IA de ${clubName}. He consultado disponibilidad para hoy: tenemos libre la Pista 3 — Panorámica Pro de 19:30 a 21:00 por 42,00 € (10,50 €/jugador). ¿Confirmas que la reserve a tu nombre?`,
+      texto: `Hola Diego, soy el asistente virtual con IA de ${clubName}. He consultado disponibilidad para hoy: tenemos libre la Pista 3 — Panorámica Pro de 20:00 a 21:30 por 42,00 € (10,50 €/jugador). ¿Confirmas que la reserve a tu nombre con pago en recepción?`,
       hora: '10:15',
       canal: 'whatsapp',
       created_at: isoAgo(33),
@@ -353,7 +333,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: 'Listo, tu reserva en Pista 3 Indoor de 19:30 a 21:00 queda confirmada. Te hemos enviado el código de acceso a la pista.',
+      texto: 'Listo, tu reserva en Pista 3 — Panorámica Pro de 20:00 a 21:30 queda confirmada (pago pendiente en recepción).',
       hora: '10:19',
       canal: 'whatsapp',
       created_at: isoAgo(29),
@@ -364,7 +344,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'cliente',
       autor_nombre: 'Diego Soto',
-      texto: 'Perfecto, confirmada la Pista 3 Indoor a las 19:30.',
+      texto: 'Perfecto, confirmada la Pista 3 — Panorámica Pro de 20:00 a 21:30.',
       hora: '10:21',
       canal: 'whatsapp',
       created_at: isoAgo(28),
@@ -405,14 +385,14 @@ export function buildDemoDatasetForClub(
       created_at: isoAgo(12),
     },
 
-    // Conversación 4: Ana Belén Vázquez (Chat web del club)
+    // Conversación 4: Ana Belén Vázquez (Chat web del club — reserva real b-ai-ana-tomorrow)
     {
       id: `msg-${clubId}-4-1`,
       conversacion_id: `conv-${clubId}-4`,
       club_id: clubId,
       autor: 'cliente',
       autor_nombre: 'Ana Belén Vázquez',
-      texto: 'Quiero reservar pista panorámica mañana a las 18:00.',
+      texto: 'Quiero reservar pista panorámica mañana a las 18:30.',
       hora: '09:12',
       canal: 'club_web',
       created_at: isoAgo(102),
@@ -423,7 +403,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: 'Disponible Pista 1 — Panorámica WPT mañana de 18:00 a 19:30 por 45,00 € (40,50 € con descuento de socio). ¿Confirmamos la reserva?',
+      texto: 'Disponible Pista 1 — Panorámica WPT mañana de 18:30 a 20:00 por 45,00 € (pago en recepción al llegar). ¿Confirmamos la reserva?',
       hora: '09:12',
       canal: 'club_web',
       created_at: isoAgo(101),
@@ -486,38 +466,14 @@ export function buildDemoDatasetForClub(
       created_at: isoAgo(19),
     },
 
-    // Conversación 6: Facebook
-    {
-      id: `msg-${clubId}-6-1`,
-      conversacion_id: `conv-${clubId}-6`,
-      club_id: clubId,
-      autor: 'cliente',
-      autor_nombre: 'Marco Antonio Ríos',
-      texto: 'Hola, ¿hay aparcamiento en el club y vestuarios con ducha?',
-      hora: '18:08',
-      canal: 'facebook',
-      created_at: isoAgo(60 * 26 + 2),
-    },
-    {
-      id: `msg-${clubId}-6-2`,
-      conversacion_id: `conv-${clubId}-6`,
-      club_id: clubId,
-      autor: 'IA',
-      autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: 'Tenéis parking gratuito en la entrada principal y vestuarios completos.',
-      hora: '18:10',
-      canal: 'facebook',
-      created_at: isoAgo(60 * 26),
-    },
-
-    // Conversación 7: WhatsApp (7d)
+    // Conversación 7: WhatsApp (7d — reserva real b-ai-sofia-in2days)
     {
       id: `msg-${clubId}-7-1`,
       conversacion_id: `conv-${clubId}-7`,
       club_id: clubId,
       autor: 'cliente',
       autor_nombre: 'Sofía Pardo',
-      texto: 'Hola, ¿queda pista panorámica el sábado sobre las 11:00?',
+      texto: 'Hola, ¿queda pista panorámica libre en dos días sobre las 11:00?',
       hora: '16:20',
       canal: 'whatsapp',
       created_at: isoAgo(60 * 52 + 5),
@@ -528,7 +484,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: 'Genial, dejo confirmada la pista panorámica para el sábado a las 11:00.',
+      texto: 'Genial, dejo confirmada la Pista 1 — Panorámica WPT en 2 días de 11:00 a 12:30 (45,00 €, pago en recepción).',
       hora: '16:22',
       canal: 'whatsapp',
       created_at: isoAgo(60 * 52),
@@ -560,7 +516,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       tipo: 'consulto_disponibilidad',
       etiqueta: 'Consultó disponibilidad',
-      detalle: 'Buscó pistas indoor libres hoy 19:30 - 21:00 en sede principal.',
+      detalle: 'Buscó pistas libres hoy 20:00 - 21:30 en Sede Narón.',
       hora: '10:15',
     },
     {
@@ -578,7 +534,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       tipo: 'creo_reserva',
       etiqueta: 'Creó reserva',
-      detalle: 'Reserva generada tras confirmación explícita del socio.',
+      detalle: 'Reserva creada en agenda: Pista 3 — Panorámica Pro hoy 20:00 - 21:30.',
       hora: '10:19',
     },
     {
@@ -596,7 +552,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       tipo: 'consulto_disponibilidad',
       etiqueta: 'Consultó disponibilidad',
-      detalle: 'Pista 1 Panorámica disponible mañana 18:00.',
+      detalle: 'Pista 1 — Panorámica WPT disponible mañana 18:30 - 20:00.',
       hora: '09:12',
     },
     {
@@ -605,7 +561,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       tipo: 'creo_reserva',
       etiqueta: 'Creó reserva',
-      detalle: 'Confirmada Pista 1 Panorámica con tarifa de socio.',
+      detalle: 'Confirmada Pista 1 — Panorámica WPT mañana 18:30 - 20:00 (45,00 €).',
       hora: '09:17',
     },
     {
@@ -620,6 +576,12 @@ export function buildDemoDatasetForClub(
   ];
 
   const todayIso = getTodayIso();
+  const tomorrowIso = (() => {
+    const d = new Date(`${todayIso}T12:00:00`);
+    d.setDate(d.getDate() + 1);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  })();
 
   const acciones_pendientes: AiPendingAction[] = [
     {
@@ -627,10 +589,10 @@ export function buildDemoDatasetForClub(
       conversacion_id: `conv-${clubId}-3`,
       club_id: clubId,
       tipo: 'crear_reserva',
-      titulo: 'Reserva de prueba · Pista 4 — Indoor Classic',
-      resumen: 'Bloquear 60 min hoy a las 18:30 para clase de prueba nivel 3,00 (Lucía Fernández).',
-      courtName: 'Pista 4 — Indoor Classic',
-      fecha: todayIso,
+      titulo: 'Reserva de prueba · Pista 4 — Indoor Cristal',
+      resumen: 'Bloquear 60 min mañana a las 18:30 en Sede A Coruña para clase de prueba nivel 3.0 (Lucía Fernández).',
+      courtName: 'Pista 4 — Indoor Cristal',
+      fecha: tomorrowIso,
       horaInicio: '18:30',
       duracionMin: 60,
       importe: 24,

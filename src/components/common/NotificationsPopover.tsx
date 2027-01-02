@@ -38,6 +38,10 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     markSingleNotificationAsRead,
     setCurrentView,
     setAdminTab,
+    openBookingDetail,
+    openMatchDetail,
+    openTournamentDetail,
+    setSelectedVenueId,
     adminLanguage,
     currentTenant,
     currentUser,
@@ -642,6 +646,11 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
       if (markSingleNotificationAsRead && !notif.id.startsWith('live-')) {
         markSingleNotificationAsRead(notif.id);
       }
+      if (variant === 'admin' && canJumpToNotification(notif) && notif.targetId) {
+        setIsOpen(false);
+        handleDirectAction(notif);
+        return;
+      }
     }
     setSelectedNotification({ ...notif, read: true });
     setIsOpen(false);
@@ -672,27 +681,57 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     setSelectedNotification(null);
     setCurrentView('admin');
 
-    const tabPathMap: Record<string, string> = {
-      agenda: '/admin/reservas',
-      all_bookings: '/admin/reservas/todas',
-      matches: '/admin/partidas',
-      pos_cafe: '/admin/tpv',
-      tournaments: '/admin/competiciones',
-      courts_management: '/admin/pistas',
-      customers: '/admin/socios',
-      academy: '/admin/escuela',
-      settings: '/admin/ajustes',
-      staff: '/admin/profesores',
-    };
+    // Switch venue filter if the target item belongs to a different venue
+    if (
+      notif.venueId &&
+      !isConsolidatedView &&
+      selectedVenueId !== 'all' &&
+      notif.venueId !== selectedVenueId &&
+      setSelectedVenueId
+    ) {
+      setSelectedVenueId(notif.venueId);
+    }
 
-    // Resolve target tab from originSection or type
-    const origin = (notif.originSection || (
-      notif.type === 'booking' ? 'agenda' :
-      notif.type === 'match' ? 'matches' :
-      notif.type === 'tournament' ? 'tournaments' :
-      notif.type === 'payment' ? 'pos_cafe' :
-      'agenda'
-    )) as any;
+    const origin = resolveNotifOrigin(notif);
+    const targetId = notif.targetId;
+    const isPRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/p/');
+    const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+
+    if (targetId) {
+      if ((origin === 'agenda' || origin === 'all_bookings' || notif.type === 'booking') && bookings.some((b) => b.id === targetId)) {
+        openBookingDetail(targetId, origin === 'all_bookings' ? 'all_bookings' : 'agenda');
+        return;
+      }
+      if ((origin === 'matches' || notif.type === 'match') && openMatches.some((m) => m.id === targetId)) {
+        openMatchDetail(targetId, 'matches');
+        return;
+      }
+      if ((origin === 'tournaments' || notif.type === 'tournament') && tournaments.some((t) => t.id === targetId)) {
+        openTournamentDetail(targetId, { returnTab: 'tournaments' });
+        return;
+      }
+      if (origin === 'pos_cafe' || notif.type === 'payment') {
+        setAdminTab('pos_cafe');
+        if (typeof window !== 'undefined') {
+          window.history.pushState(null, '', `${prefix}/gestion/tpv/pagos?tx=${encodeURIComponent(targetId)}`);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }
+        return;
+      }
+    }
+
+    const tabPathMap: Record<string, string> = {
+      agenda: `${prefix}/gestion/reservas`,
+      all_bookings: `${prefix}/gestion/reservas/todas`,
+      matches: `${prefix}/gestion/partidas`,
+      pos_cafe: `${prefix}/gestion/tpv`,
+      tournaments: `${prefix}/gestion/competiciones`,
+      courts_management: `${prefix}/gestion/pistas`,
+      customers: `${prefix}/gestion/clientes`,
+      academy: `${prefix}/gestion/escuela`,
+      settings: `${prefix}/gestion/ajustes`,
+      staff: `${prefix}/gestion/profesores`,
+    };
 
     setAdminTab(origin);
 

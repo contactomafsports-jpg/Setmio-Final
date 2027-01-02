@@ -482,7 +482,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 </code>
               </span>
               <span className="font-semibold text-[#64748B] dark:text-slate-300">
-                {tt('ai.set.guideStatus')}
+                {canales.find((c) => c.canal === guide.id)?.estado === 'conectado'
+                  ? adminT(adminLanguage, 'ai.set.guideStatusConnected', undefined, 'Estado actual: conectado en modo demo')
+                  : tt('ai.set.guideStatus')}
               </span>
             </div>
           </div>
