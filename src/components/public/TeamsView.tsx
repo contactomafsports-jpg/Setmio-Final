@@ -242,7 +242,7 @@ export const TeamsView: React.FC = () => {
                     <div className="min-w-0 flex-1 text-xs">
                       <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{player.name}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
-                        Nivel {player.level.toFixed(2)} · {player.position.toUpperCase()}
+                        Nivel {player.level.toFixed(2).replace('.', ',')} · {player.position.toUpperCase()}
                       </div>
                       <div className="text-[10px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-medium capitalize mt-0.5">
                         Mano: {player.hand}

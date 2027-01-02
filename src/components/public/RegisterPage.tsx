@@ -1232,7 +1232,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         {copy.step3.playerLevelLabel}
                       </label>
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                        {draft.playLevel.toFixed(2)}
+                        {draft.playLevel.toFixed(2).replace('.', ',')}
                       </span>
                     </div>
                     <input

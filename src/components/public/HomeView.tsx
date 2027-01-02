@@ -2197,7 +2197,7 @@ export const HomeView: React.FC = () => {
                             </div>
                           )}
                           <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                            Nivel {match.minLevel.toFixed(2)} – {match.maxLevel.toFixed(2)} · {match.durationMinutes} min
+                            Nivel {match.minLevel.toFixed(2).replace('.', ',')} – {match.maxLevel.toFixed(2).replace('.', ',')} · {match.durationMinutes} min
                           </p>
                         </div>
 

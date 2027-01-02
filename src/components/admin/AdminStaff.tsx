@@ -712,7 +712,18 @@ export const AdminStaff: React.FC<{
     return staffList.filter((s) => staffMatchesVenueId(s, targetVenue));
   }, [staffList, isMultiVenue, shiftVenueId, isAllVenuesSelected, selectedVenueId]);
 
-  const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
+  const staffWithShiftTodayIds = useMemo(
+    () =>
+      new Set(
+        filteredShifts
+          .filter((s) => s.date === TODAY_SHIFT_ISO)
+          .map((s) => s.staffId)
+      ),
+    [filteredShifts]
+  );
+  const activeStaffCount = venueScopedStaff.filter((s) =>
+    staffWithShiftTodayIds.has(s.id)
+  ).length;
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
   const todayShiftsCount = filteredShifts.filter((s) => s.date === TODAY_SHIFT_ISO).length;
   const totalAuditActionsCount = venueScopedAuditLogs.length;

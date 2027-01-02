@@ -3649,13 +3649,27 @@ export const AdminSchool: React.FC = () => {
                     )
                   )
                 : 100;
-            const visibleSessions = allSessions.filter((s) => {
-              const effStatus = getEffectiveSessionStatus(s);
-              if (sessionHistoryFilter === 'history') return effStatus === 'completed';
-              if (sessionHistoryFilter === 'in_progress') return effStatus === 'in_progress';
-              if (sessionHistoryFilter === 'upcoming') return effStatus === 'scheduled';
-              return true;
-            });
+            const visibleSessions = allSessions
+              .filter((s) => {
+                const effStatus = getEffectiveSessionStatus(s);
+                if (sessionHistoryFilter === 'history') return effStatus === 'completed';
+                if (sessionHistoryFilter === 'in_progress') return effStatus === 'in_progress';
+                if (sessionHistoryFilter === 'upcoming') return effStatus === 'scheduled';
+                return true;
+              })
+              .sort((a, b) => {
+                if (sessionHistoryFilter === 'all') return 0;
+                const aDt = parseFlexibleDate(a.date)?.getTime() ?? 0;
+                const bDt = parseFlexibleDate(b.date)?.getTime() ?? 0;
+                if (aDt !== bDt) {
+                  return sessionHistoryFilter === 'history' ? bDt - aDt : aDt - bDt;
+                }
+                const aTime = (a.time || '').slice(0, 5);
+                const bTime = (b.time || '').slice(0, 5);
+                return sessionHistoryFilter === 'history'
+                  ? bTime.localeCompare(aTime)
+                  : aTime.localeCompare(bTime);
+              });
 
             return (
             <div className="space-y-4">

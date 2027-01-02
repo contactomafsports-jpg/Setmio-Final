@@ -782,7 +782,7 @@ export const INITIAL_PLAYER_STATE: SetmioPlayerState = {
       endDateIso: getRelativeIsoDate(7),
       registrationDeadlineIso: getRelativeIsoDate(6),
       dateLabel: formatDateShortWithYearEs(getRelativeIsoDate(7)),
-      category: 'Nivel 3.5 – 4.2',
+      category: 'Nivel 3,5 – 4,2',
       format: 'Liguilla de 6 rondas',
       status: 'Inscripción abierta',
       partnerName: 'Elena Permuy',

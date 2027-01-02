@@ -439,7 +439,7 @@ export const CoachPublicView: React.FC = () => {
                 "En cuatro semanas gané seguridad en la salida de doble pared y reduje mucho los errores en bolas rápidas."
               </p>
               <footer className="text-xs text-slate-500 dark:text-slate-400">
-                Lucía Fernández · Nivel 3.45 · Alumna individual
+                Lucía Fernández · Nivel 3,45 · Alumna individual
               </footer>
             </blockquote>
             <blockquote className="pt-5 space-y-1.5">
@@ -447,7 +447,7 @@ export const CoachPublicView: React.FC = () => {
                 "Las sesiones en pareja van directas al grano: menos charla y más repeticiones con correcciones fáciles de aplicar en partido."
               </p>
               <footer className="text-xs text-slate-500 dark:text-slate-400">
-                Diego Pardo · Nivel 3.65 · Alumno en pareja
+                Diego Pardo · Nivel 3,65 · Alumno en pareja
               </footer>
             </blockquote>
           </div>

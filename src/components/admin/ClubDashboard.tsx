@@ -37,6 +37,7 @@ import { getAdminNavConfig } from '../../lib/adminNavigation';
 import {
   buildClubAdminPath,
   cleanVenueShortName,
+  resolveBookingStatus,
 } from '../../lib/bookingStatus';
 import {
   computeLiveCourtOccupancy,
@@ -253,20 +254,30 @@ export const ClubDashboard: React.FC = () => {
       return bDate === todayIso;
     });
 
-    const upcomingToday = todayFiltered.filter((b) => {
-      const endHm =
-        b.endTime?.split('T')[1]?.slice(0, 5) ||
-        b.startTime.split('T')[1]?.slice(0, 5) ||
-        '23:59';
-      return endHm > nowHm;
+    const inProgressToday = todayFiltered.filter(
+      (b) => resolveBookingStatus(b, nowMs).code === 'in_progress'
+    );
+
+    const futureToday = todayFiltered.filter((b) => {
+      if (resolveBookingStatus(b, nowMs).code === 'in_progress') return false;
+      const startHm = b.startTime.split('T')[1]?.slice(0, 5) || '00:00';
+      return startHm > nowHm;
     });
+
+    const upcomingToday = [...inProgressToday, ...futureToday];
 
     const futureScheduled = venueActiveBookings.filter((b) => {
       const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
       return bDate > todayIso;
     });
 
-    let chosen: Booking[] = upcomingToday.slice(0, 3);
+    let chosen: Booking[] =
+      inProgressToday.length > 0
+        ? [
+            ...inProgressToday,
+            ...futureToday.slice(0, Math.max(2, 4 - inProgressToday.length)),
+          ]
+        : upcomingToday.slice(0, 3);
     let usingFutureFallback = false;
 
     if (chosen.length === 0 && futureScheduled.length > 0) {

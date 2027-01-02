@@ -1201,10 +1201,7 @@ export const WhiteLabelPlayerView: React.FC = () => {
   );
   const upcomingTournaments = tournaments.filter((tr) => {
     const st = getEffectiveTournamentStatus(tr);
-    return (
-      (st === 'registration_open' || st === 'upcoming') &&
-      !enrolledTournaments.some((e) => e.id === tr.id)
-    );
+    return st === 'registration_open' || st === 'upcoming';
   });
   const completedTournaments = tournaments.filter(
     (tr) => getEffectiveTournamentStatus(tr) === 'completed'

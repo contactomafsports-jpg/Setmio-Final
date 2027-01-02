@@ -33,7 +33,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
   const group = {
     id: groupId || 'grp-1',
     name: 'Grupo Adultos Perfeccionamiento & Táctica',
-    level: 'Nivel 3.5 a 4.5',
+    level: 'Nivel 3,5 a 4,5',
     schedule: 'Martes y Jueves · 19:30 a 20:30',
     location: 'Pistas 1 y 2 Centrales WPT',
     monthlyPrice: 65.0,
@@ -249,7 +249,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
                     </div>
                     <div>
                       <strong className="text-[#0B1A2D] dark:text-slate-200">{student.name}</strong>
-                      <div className="text-[11px] font-mono tabular-nums text-slate-500">Nivel {student.level.toFixed(2)}</div>
+                      <div className="text-[11px] font-mono tabular-nums text-slate-500">Nivel {student.level.toFixed(2).replace('.', ',')}</div>
                     </div>
                   </div>
                   <span className="text-[11px] font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold">

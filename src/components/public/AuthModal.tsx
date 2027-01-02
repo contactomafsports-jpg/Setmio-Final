@@ -1178,7 +1178,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             {t('register.levelEstimated', 'Nivel de Juego Estimado')}
                           </label>
                           <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] text-sm">
-                            {playLevel.toFixed(2)}
+                            {playLevel.toFixed(2).replace('.', ',')}
                           </span>
                         </div>
                         <input
@@ -1373,7 +1373,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {ecosystemTrack === 'player' && (
                         <>
                           <div>
-                            {t('register.levelLabel', 'Nivel:')} <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{playLevel.toFixed(2)}</strong>
+                            {t('register.levelLabel', 'Nivel:')} <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{playLevel.toFixed(2).replace('.', ',')}</strong>
                           </div>
                           <div>
                             {t('register.posLabel', 'Posición:')} <strong className="font-mono text-[#0B1A2D] dark:text-white">{preferredPosition.toUpperCase()}</strong>

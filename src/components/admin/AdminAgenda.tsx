@@ -475,7 +475,7 @@ export const AdminAgenda: React.FC = () => {
   const isSlotPast = (slotMins: number) => {
     if (isPastDate) return true;
     if (!isViewingToday) return false;
-    return slotMins + SLOT_MINUTES <= nowMinutes;
+    return slotMins <= nowMinutes;
   };
 
   const filteredDayBookings = useMemo(() => {

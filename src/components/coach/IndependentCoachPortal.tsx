@@ -330,7 +330,11 @@ export const IndependentCoachPortal: React.FC = () => {
           names.includes(q)
         );
       })
-      .sort((a, b) => classSortValue(b).localeCompare(classSortValue(a)));
+      .sort((a, b) =>
+        classFilter === 'upcoming'
+          ? classSortValue(a).localeCompare(classSortValue(b))
+          : classSortValue(b).localeCompare(classSortValue(a))
+      );
   }, [coachState.classes, coachState.students, classFilter, classQuery]);
 
   const filteredStudents = useMemo(() => {

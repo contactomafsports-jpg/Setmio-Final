@@ -60,7 +60,7 @@ export const AcademyView: React.FC = () => {
   // Enrollment form state
   const [studentName, setStudentName] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
-  const [studentLevel, setStudentLevel] = useState('Intermedio (Nivel 3.0 - 4.0)');
+  const [studentLevel, setStudentLevel] = useState('Intermedio (Nivel 2,5 a 3,5)');
 
   // Private lesson request form state
   const [privateStudentName, setPrivateStudentName] = useState('');
@@ -473,8 +473,8 @@ export const AcademyView: React.FC = () => {
                   className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 >
                   <option>Iniciación (Nunca he jugado o menos de 6 meses)</option>
-                  <option>Intermedio (Nivel 2.5 a 3.5)</option>
-                  <option>Avanzado / Competición (Nivel 4.0 o superior)</option>
+                  <option>Intermedio (Nivel 2,5 a 3,5)</option>
+                  <option>Avanzado / Competición (Nivel 4,0 o superior)</option>
                   <option>Menor de 16 años (Escuela infantil)</option>
                 </select>
               </div>

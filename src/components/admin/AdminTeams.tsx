@@ -27,7 +27,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { cleanVenueShortName, localizeCourtName, localizeVenueName } from '../../lib/bookingStatus';
-import { formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
+import { formatDateDdMmYyyy, getRelativeIsoDate, getTodayIso } from '../../lib/format';
 import { adminT, formatAdminLevel, localizeSpanishDateText } from '../../lib/adminI18n';
 import { isFemalePlayerName } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
@@ -86,6 +86,81 @@ const TeamBannerImage: React.FC<{
 
 const formatCalloutShortDate = (rawDate: string, lang?: string | null): string => {
   return localizeSpanishDateText(rawDate, lang, 'weekdayShort');
+};
+
+const SPANISH_MONTH_INDEX: Record<string, number> = {
+  enero: 0,
+  ene: 0,
+  febrero: 1,
+  feb: 1,
+  marzo: 2,
+  mar: 2,
+  abril: 3,
+  abr: 3,
+  mayo: 4,
+  may: 4,
+  junio: 5,
+  jun: 5,
+  julio: 6,
+  jul: 6,
+  agosto: 7,
+  ago: 7,
+  septiembre: 8,
+  sep: 8,
+  sept: 8,
+  octubre: 9,
+  oct: 9,
+  noviembre: 10,
+  nov: 10,
+  diciembre: 11,
+  dic: 11,
+};
+
+const parseCalloutDateTimeMs = (rawDate?: string, rawTime?: string): number | null => {
+  if (!rawDate) return null;
+  const trimmed = rawDate.trim();
+  const hmMatch = (rawTime || '').match(/(\d{1,2}):(\d{2})/);
+  const hh = hmMatch ? Number(hmMatch[1]) : 12;
+  const mm = hmMatch ? Number(hmMatch[2]) : 0;
+
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), hh, mm, 0, 0).getTime();
+  }
+  const dmyMatch = trimmed.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (dmyMatch) {
+    return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), hh, mm, 0, 0).getTime();
+  }
+  const normalized = trimmed
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\./g, ' ');
+  const textMatch = normalized.match(/(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})/);
+  if (textMatch) {
+    const mon = SPANISH_MONTH_INDEX[textMatch[2]];
+    if (mon !== undefined) {
+      return new Date(Number(textMatch[3]), mon, Number(textMatch[1]), hh, mm, 0, 0).getTime();
+    }
+  }
+  return null;
+};
+
+const resolveCalloutStatus = (
+  call: Pick<MatchCallout, 'date' | 'time' | 'status'>,
+  nowMs = Date.now()
+): 'upcoming' | 'finished' => {
+  const startMs = parseCalloutDateTimeMs(call.date, call.time);
+  if (startMs !== null) {
+    return startMs + 2 * 60 * 60 * 1000 <= nowMs ? 'finished' : 'upcoming';
+  }
+  return call.status;
+};
+
+const compareCalloutsAsc = (a: MatchCallout, b: MatchCallout): number => {
+  const aMs = parseCalloutDateTimeMs(a.date, a.time) ?? Number.MAX_SAFE_INTEGER;
+  const bMs = parseCalloutDateTimeMs(b.date, b.time) ?? Number.MAX_SAFE_INTEGER;
+  return aMs - bMs;
 };
 
 const formatCountLabel = (count: number, singular: string, plural: string): string =>
@@ -916,13 +991,18 @@ export const AdminTeams: React.FC = () => {
       ? selectedVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
 
+  const TEAMS_STORAGE_KEY = 'setmio_demo_teams_v9';
+
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_teams_v8');
+      const todayKey = getTodayIso();
+      const saved = localStorage.getItem(TEAMS_STORAGE_KEY);
       if (!saved) return INITIAL_TEAMS;
-      const parsed = JSON.parse(saved) as ClubTeamFull[];
-      if (!Array.isArray(parsed)) return INITIAL_TEAMS;
-      return parsed.map((team) => {
+      const parsed = JSON.parse(saved) as { seedDate?: string; teams?: ClubTeamFull[] } | ClubTeamFull[];
+      const isFreshEnvelope =
+        parsed && !Array.isArray(parsed) && parsed.seedDate === todayKey && Array.isArray(parsed.teams);
+      if (!isFreshEnvelope) return INITIAL_TEAMS;
+      return parsed.teams!.map((team) => {
         const fallback = INITIAL_TEAMS.find((t) => t.id === team.id);
         const normalizedMatches = Array.isArray(team.matches)
           ? team.matches.map((m) => ({
@@ -1050,7 +1130,10 @@ export const AdminTeams: React.FC = () => {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_teams_v8', JSON.stringify(teams));
+      localStorage.setItem(
+        TEAMS_STORAGE_KEY,
+        JSON.stringify({ seedDate: getTodayIso(), teams })
+      );
     } catch {
       // Ignore local storage error
     }
@@ -1478,9 +1561,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
     return matchSearch && matchGender && matchAge;
   });
 
+  const nowMsForCallouts = Date.now();
   const totalVenuePlayers = venueScopedTeams.reduce((sum, t) => sum + t.players.length, 0);
   const upcomingCalloutsCount = venueScopedTeams.reduce(
-    (sum, t) => sum + t.callouts.filter((c) => c.status === 'upcoming').length,
+    (sum, t) =>
+      sum + t.callouts.filter((c) => resolveCalloutStatus(c, nowMsForCallouts) === 'upcoming').length,
     0
   );
 
@@ -1506,7 +1591,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
   // =========================================================================
   if (selectedTeam) {
     const totalPlayers = selectedTeam.players.length;
-    const upcomingCallout = selectedTeam.callouts.find((c) => c.status === 'upcoming');
+    const upcomingCallout = [...selectedTeam.callouts]
+      .filter((c) => resolveCalloutStatus(c, nowMsForCallouts) === 'upcoming')
+      .sort(compareCalloutsAsc)[0];
     const currentPoints = selectedTeam.standings?.find((s) => s.isOurClub)?.points ?? 9;
     const currentPos = selectedTeam.standings?.find((s) => s.isOurClub)?.position ?? 1;
     const upcomingCalloutCount = upcomingCallout ? upcomingCallout.attendance.length : 0;
@@ -2454,8 +2541,16 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
-                    {selectedTeam.callouts.map((call) => {
+                    {[...selectedTeam.callouts]
+                      .sort((a, b) => {
+                        const aUp = resolveCalloutStatus(a, nowMsForCallouts) === 'upcoming';
+                        const bUp = resolveCalloutStatus(b, nowMsForCallouts) === 'upcoming';
+                        if (aUp !== bUp) return aUp ? -1 : 1;
+                        return aUp ? compareCalloutsAsc(a, b) : compareCalloutsAsc(b, a);
+                      })
+                      .map((call) => {
                       const counts = getAttendanceCounts(call);
+                      const effCalloutStatus = resolveCalloutStatus(call, nowMsForCallouts);
 
                       return (
                         <button
@@ -2471,7 +2566,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                                {call.status === 'finished' ? tt('teams.co.finished') : tt('teams.co.upcoming')}
+                                {effCalloutStatus === 'finished' ? tt('teams.co.finished') : tt('teams.co.upcoming')}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="tabular-nums">
@@ -3611,17 +3706,23 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     </div>
                   </div>
 
-                  {team.callouts.length > 0 && (
-                    <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 truncate">
-                        <Navigation className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        <span className="truncate">{tt('teams.card.nextMatch')}</span>
-                      </span>
-                      <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0 whitespace-nowrap tabular-nums">
-                        {formatCalloutShortDate(team.callouts[0].date, adminLanguage)}
-                      </span>
-                    </div>
-                  )}
+                  {(() => {
+                    const nextUpcoming = [...team.callouts]
+                      .filter((c) => resolveCalloutStatus(c, nowMsForCallouts) === 'upcoming')
+                      .sort(compareCalloutsAsc)[0];
+                    if (!nextUpcoming) return null;
+                    return (
+                      <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 truncate">
+                          <Navigation className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                          <span className="truncate">{tt('teams.card.nextMatch')}</span>
+                        </span>
+                        <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0 whitespace-nowrap tabular-nums">
+                          {formatCalloutShortDate(nextUpcoming.date, adminLanguage)}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D]">
