@@ -3845,26 +3845,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const freshLiveSeed = INITIAL_BOOKINGS.filter((b) => b.id.startsWith('b-live-'));
     const freshLiveById = new Map(freshLiveSeed.map((b) => [b.id, b]));
+    const freshAiSeed = INITIAL_BOOKINGS.filter((b) => b.id.startsWith('b-ai-'));
+    const freshAiById = new Map(freshAiSeed.map((b) => [b.id, b]));
     const hasStaleLive = freshLiveSeed.some((sl) => {
       const existing = cleanLoaded.find((b) => b.id === sl.id);
       if (!existing) return true;
       if ((existing.startTime || '').slice(0, 10) !== todayIso) return true;
       return resolveBookingStatus(existing, nowMs).code !== 'in_progress';
     });
-    if (!hasStaleLive) return cleanLoaded;
+    const hasMissingOrStaleAi = freshAiSeed.some((ai) => {
+      const existing = cleanLoaded.find((b) => b.id === ai.id);
+      if (!existing) return true;
+      return (existing.startTime || '').slice(0, 10) !== (ai.startTime || '').slice(0, 10);
+    });
+    if (!hasStaleLive && !hasMissingOrStaleAi) return cleanLoaded;
     const merged = cleanLoaded.map((b) => {
-      const fresh = freshLiveById.get(b.id);
-      if (!fresh) return b;
-      return {
-        ...b,
-        startTime: fresh.startTime,
-        endTime: fresh.endTime,
-        status: fresh.status,
-      };
+      const freshLive = freshLiveById.get(b.id);
+      if (freshLive) {
+        return {
+          ...b,
+          startTime: freshLive.startTime,
+          endTime: freshLive.endTime,
+          status: freshLive.status,
+        };
+      }
+      const freshAi = freshAiById.get(b.id);
+      if (freshAi && (b.startTime || '').slice(0, 10) !== (freshAi.startTime || '').slice(0, 10)) {
+        return {
+          ...b,
+          startTime: freshAi.startTime,
+          endTime: freshAi.endTime,
+          status: freshAi.status,
+        };
+      }
+      return b;
     });
     const existingIds = new Set(merged.map((b) => b.id));
     const missingLive = freshLiveSeed.filter((sl) => !existingIds.has(sl.id));
-    return missingLive.length > 0 ? [...merged, ...missingLive] : merged;
+    const withLive = missingLive.length > 0 ? [...merged, ...missingLive] : merged;
+    const overlapsExisting = (candidate: Booking, list: Booking[]) => {
+      const cStart = new Date(candidate.startTime).getTime();
+      const cEnd = new Date(candidate.endTime).getTime();
+      return list.some((b) => {
+        if (b.status === 'canceled' || b.courtId !== candidate.courtId) return false;
+        const bStart = new Date(b.startTime).getTime();
+        const bEnd = new Date(b.endTime).getTime();
+        return cStart < bEnd && cEnd > bStart;
+      });
+    };
+    const missingAi = freshAiSeed.filter(
+      (ai) => !existingIds.has(ai.id) && !overlapsExisting(ai, withLive)
+    );
+    return missingAi.length > 0 ? [...withLive, ...missingAi] : withLive;
   });
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
     const freshSeed = buildInitialOpenMatches();

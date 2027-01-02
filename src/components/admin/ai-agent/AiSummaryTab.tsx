@@ -40,6 +40,7 @@ export interface AiLiveClubContext {
 
 interface AiSummaryTabProps {
   conversaciones: AiConversacion[];
+  activeBookingIds: Set<string>;
   period: AiPeriodFilter;
   onChangePeriod: (p: AiPeriodFilter) => void;
   selectedChannel: AiChannelId | 'all';
@@ -58,6 +59,7 @@ function matchesPeriod(conv: AiConversacion, period: AiPeriodFilter): boolean {
 
 export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
   conversaciones,
+  activeBookingIds,
   period,
   onChangePeriod,
   selectedChannel,
@@ -90,7 +92,9 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
   const escalatedCount = scopedConversations.filter(
     (c) => c.estado === 'esperando_persona' || c.ia_pausada
   ).length;
-  const bookingsCount = scopedConversations.filter((c) => c.reserva_conseguida).length;
+  const bookingsCount = scopedConversations.filter(
+    (c) => c.reserva_conseguida && Boolean(c.booking_id) && activeBookingIds.has(c.booking_id!)
+  ).length;
   const avgResponseSec = totalCount
     ? Math.round(
         scopedConversations.reduce((acc, c) => acc + c.tiempo_respuesta_seg, 0) / totalCount

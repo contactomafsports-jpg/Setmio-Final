@@ -63,6 +63,7 @@ export interface AiConversacion {
   fecha_bucket: AiPeriodFilter; // Para filtrado rápido en Demo (today | 7d | 30d)
   ultimo_mensaje: string;
   reserva_conseguida: boolean;
+  booking_id?: string;
   tiempo_respuesta_seg: number;
   valoracion?: number; // 1..5
   asignado_a?: string;

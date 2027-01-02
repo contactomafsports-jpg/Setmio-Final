@@ -482,11 +482,16 @@ export function AdminAIAgent() {
     if (!targetAction || targetAction.status !== 'pendiente') return;
     const conv = currentDataset.conversaciones.find((c) => c.id === targetAction.conversacion_id);
 
+    let createdBookingId: string | undefined;
     if (targetAction.tipo === 'crear_reserva') {
+      const candidateCourts = conv?.sede_id
+        ? courts.filter((c) => (c.venueId || primaryVenueId) === conv.sede_id)
+        : clubCourts;
+      const pool = candidateCourts.length > 0 ? candidateCourts : clubCourts;
       const matchedCourt =
-        clubCourts.find((c) => c.id === targetAction.courtId) ||
-        clubCourts.find((c) => c.name.toLowerCase().includes((targetAction.courtName || '').toLowerCase())) ||
-        clubCourts[0];
+        pool.find((c) => c.id === targetAction.courtId) ||
+        pool.find((c) => c.name.toLowerCase().includes((targetAction.courtName || '').toLowerCase())) ||
+        pool[0];
 
       if (matchedCourt) {
         const bookingDate = targetAction.fecha || todayIso;
@@ -498,7 +503,7 @@ export function AdminAIAgent() {
         const playerName = conv?.cliente?.nombre || 'Cliente IA';
         const price = targetAction.importe ?? matchedCourt.hourlyRate;
 
-        createBooking({
+        const createdBooking = createBooking({
           courtId: matchedCourt.id,
           courtName: matchedCourt.name,
           venueId: conv?.sede_id || matchedCourt.venueId || primaryVenueId,
@@ -514,6 +519,7 @@ export function AdminAIAgent() {
           status: 'confirmed',
           notes: `Confirmada desde bandeja Agente IA (${conv?.canal || 'web'})${conv?.cliente?.telefono ? ` · ${conv.cliente.telefono}` : ''}`,
         });
+        createdBookingId = createdBooking.id;
       }
     }
 
@@ -541,7 +547,11 @@ export function AdminAIAgent() {
         c.id === targetAction.conversacion_id
           ? {
               ...c,
-              reserva_conseguida: targetAction.tipo === 'crear_reserva' ? true : c.reserva_conseguida,
+              reserva_conseguida:
+                targetAction.tipo === 'crear_reserva' && Boolean(createdBookingId)
+                  ? true
+                  : c.reserva_conseguida,
+              booking_id: createdBookingId ?? c.booking_id,
               ultima_actividad_label: tt('ai.now'),
               ultimo_mensaje: `${tt('ai.toast.actionConfirmedTitle')}: ${targetAction.titulo}`,
             }
@@ -1084,6 +1094,13 @@ export function AdminAIAgent() {
       {activeSubTab === 'resumen' && (
         <AiSummaryTab
           conversaciones={venueScopedConversations}
+          activeBookingIds={
+            new Set(
+              bookings
+                .filter((b) => b.status !== 'canceled' && (!b.tenantId || b.tenantId === clubId))
+                .map((b) => b.id)
+            )
+          }
           period={period}
           onChangePeriod={handleChangePeriod}
           selectedChannel={channelFilter}
