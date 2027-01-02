@@ -162,10 +162,59 @@ export function capitalizeLabel(text: string): string {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
+export function resolveEffectiveFeeStatus(
+  record: AcademyFeeRecord,
+  todayIso: string = getTodayIso()
+): AcademyFeeStatus {
+  if (record.status === 'paid' || Boolean(record.paidDate)) {
+    return 'paid';
+  }
+  if (record.dueDate && record.dueDate < todayIso) {
+    return 'overdue';
+  }
+  return 'pending';
+}
+
+export function normalizeFeeRecord(
+  record: AcademyFeeRecord,
+  todayIso: string = getTodayIso()
+): AcademyFeeRecord {
+  const effectiveStatus = resolveEffectiveFeeStatus(record, todayIso);
+  const validLastReminder =
+    record.lastReminderAt && record.lastReminderAt <= todayIso
+      ? record.lastReminderAt
+      : undefined;
+  const validPaidDate =
+    record.paidDate && record.paidDate <= todayIso
+      ? record.paidDate
+      : effectiveStatus === 'paid'
+        ? todayIso
+        : undefined;
+  const nextRemindersCount = validLastReminder ? Math.max(1, record.remindersCount || 0) : 0;
+
+  if (
+    effectiveStatus === record.status &&
+    validLastReminder === record.lastReminderAt &&
+    validPaidDate === record.paidDate &&
+    nextRemindersCount === record.remindersCount
+  ) {
+    return record;
+  }
+
+  return {
+    ...record,
+    status: effectiveStatus,
+    paidDate: validPaidDate,
+    lastReminderAt: validLastReminder,
+    remindersCount: nextRemindersCount,
+  };
+}
+
 export function buildInitialFeeRecords(
   groups: AcademyGroup[],
   students: ClubCoachStudent[]
 ): AcademyFeeRecord[] {
+  const todayIso = getTodayIso();
   const m0 = getRelativeMonthMeta(0);
   const m1 = getRelativeMonthMeta(-1);
   const studentByName = new Map(students.map((s) => [s.name.toLowerCase(), s]));
@@ -180,16 +229,19 @@ export function buildInitialFeeRecords(
       seq += 1;
 
       // Keep Marcos Pardo paid (matches the student area 100%)
-      const isCurrentOverdue =
-        stId === 'diego-carballo' || stId === 'hugo-manso';
-      const isCurrentPending =
-        stId === 'aroa-seoane' || stId === 'clara-bermudez';
+      const isCurrentUnpaid =
+        stId === 'diego-carballo' ||
+        stId === 'hugo-manso' ||
+        stId === 'aroa-seoane' ||
+        stId === 'clara-bermudez';
 
-      const status0: AcademyFeeStatus = isCurrentOverdue
-        ? 'overdue'
-        : isCurrentPending
-          ? 'pending'
-          : 'paid';
+      const dueDate0 = `${m0.isoPrefix}-05`;
+      const paidCandidate0 = `${m0.isoPrefix}-02`;
+      const paidDate0 = isCurrentUnpaid
+        ? undefined
+        : paidCandidate0 <= todayIso
+          ? paidCandidate0
+          : todayIso;
 
       const methods = [
         'Domiciliación SEPA',
@@ -199,39 +251,52 @@ export function buildInitialFeeRecords(
       ];
       const method = stId === 'marcos-pardo' ? 'Domiciliación SEPA' : methods[seq % methods.length];
 
-      records.push({
-        id: `fee-${grp.id}-${stId}-${m0.isoPrefix}`,
-        studentId: stId,
-        studentName: matched?.name || memberName,
-        groupId: grp.id,
-        groupName: grp.name,
-        monthKey: m0.isoPrefix,
-        periodLabel: capitalizeLabel(m0.labelEs),
-        amount: fee,
-        status: status0,
-        dueDate: `${m0.isoPrefix}-05`,
-        paidDate: status0 === 'paid' ? `${m0.isoPrefix}-02` : undefined,
-        method,
-        remindersCount: status0 === 'overdue' ? 1 : 0,
-        lastReminderAt: status0 === 'overdue' ? `${m0.isoPrefix}-06` : undefined,
-      });
+      const rec0: AcademyFeeRecord = normalizeFeeRecord(
+        {
+          id: `fee-${grp.id}-${stId}-${m0.isoPrefix}`,
+          studentId: stId,
+          studentName: matched?.name || memberName,
+          groupId: grp.id,
+          groupName: grp.name,
+          monthKey: m0.isoPrefix,
+          periodLabel: capitalizeLabel(m0.labelEs),
+          amount: fee,
+          status: isCurrentUnpaid ? 'pending' : 'paid',
+          dueDate: dueDate0,
+          paidDate: paidDate0,
+          method,
+          remindersCount: 0,
+        },
+        todayIso
+      );
+      records.push(rec0);
 
-      const status1: AcademyFeeStatus = stId === 'diego-carballo' ? 'pending' : 'paid';
-      records.push({
-        id: `fee-${grp.id}-${stId}-${m1.isoPrefix}`,
-        studentId: stId,
-        studentName: matched?.name || memberName,
-        groupId: grp.id,
-        groupName: grp.name,
-        monthKey: m1.isoPrefix,
-        periodLabel: capitalizeLabel(m1.labelEs),
-        amount: fee,
-        status: status1,
-        dueDate: `${m1.isoPrefix}-05`,
-        paidDate: status1 === 'paid' ? `${m1.isoPrefix}-03` : undefined,
-        method,
-        remindersCount: 0,
-      });
+      const isPrevUnpaid = stId === 'diego-carballo' || stId === 'hugo-manso';
+      const dueDate1 = `${m1.isoPrefix}-05`;
+      const prevReminderCandidate = `${m1.isoPrefix}-08`;
+      const validPrevReminder =
+        isPrevUnpaid && prevReminderCandidate <= todayIso ? prevReminderCandidate : undefined;
+
+      const rec1: AcademyFeeRecord = normalizeFeeRecord(
+        {
+          id: `fee-${grp.id}-${stId}-${m1.isoPrefix}`,
+          studentId: stId,
+          studentName: matched?.name || memberName,
+          groupId: grp.id,
+          groupName: grp.name,
+          monthKey: m1.isoPrefix,
+          periodLabel: capitalizeLabel(m1.labelEs),
+          amount: fee,
+          status: isPrevUnpaid ? 'pending' : 'paid',
+          dueDate: dueDate1,
+          paidDate: isPrevUnpaid ? undefined : `${m1.isoPrefix}-03`,
+          method,
+          remindersCount: validPrevReminder ? 1 : 0,
+          lastReminderAt: validPrevReminder,
+        },
+        todayIso
+      );
+      records.push(rec1);
     }
   }
 
@@ -333,11 +398,13 @@ export function loadDirectorExtras(
     const raw = window.localStorage.getItem(ACADEMY_DIRECTOR_EXTRAS_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PersistedAcademyDirectorExtras>;
+    const todayIso = getTodayIso();
+    const rawFees =
+      Array.isArray(parsed.feeRecords) && parsed.feeRecords.length > 0
+        ? parsed.feeRecords
+        : fallback.feeRecords;
     return {
-      feeRecords:
-        Array.isArray(parsed.feeRecords) && parsed.feeRecords.length > 0
-          ? parsed.feeRecords
-          : fallback.feeRecords,
+      feeRecords: rawFees.map((r) => normalizeFeeRecord(r, todayIso)),
       waitlist: Array.isArray(parsed.waitlist) ? parsed.waitlist : fallback.waitlist,
       venues:
         Array.isArray(parsed.venues) && parsed.venues.length > 0
@@ -392,11 +459,12 @@ export function deriveStudentFeeStatus(
   record: AcademyFeeRecord | null;
 } {
   const targetMonth = monthKey || getRelativeMonthMeta(0).isoPrefix;
-  const record =
+  const rawRecord =
     feeRecords.find((r) => r.studentId === studentId && r.monthKey === targetMonth) || null;
-  if (!record) {
+  if (!rawRecord) {
     return { status: 'none', label: 'Sin cuota', record: null };
   }
+  const record = normalizeFeeRecord(rawRecord);
   const label =
     record.status === 'paid'
       ? 'Al día'
@@ -419,7 +487,10 @@ export function computeMonthlyFeeTotals(
   overdueCount: number;
   records: AcademyFeeRecord[];
 } {
-  const records = feeRecords.filter((r) => r.monthKey === monthKey);
+  const todayIso = getTodayIso();
+  const records = feeRecords
+    .filter((r) => r.monthKey === monthKey)
+    .map((r) => normalizeFeeRecord(r, todayIso));
   let collected = 0;
   let pending = 0;
   let overdue = 0;
@@ -471,9 +542,11 @@ export function parseNumericLevelRange(
 }
 
 export interface GroupOverlapConflict {
+  conflictType: 'monitor' | 'court';
   groupId: string;
   groupName: string;
   coachName: string;
+  courtName: string;
   sharedDays: string[];
   existingSchedule: string;
 }
@@ -486,10 +559,19 @@ function normDay(day: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+function normCourt(court?: string): string {
+  return (court || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export function checkMonitorScheduleOverlap(
   groups: AcademyGroup[],
   candidate: {
     coachId: string;
+    courtName?: string;
     days: string[];
     schedule: string;
     durationMinutes: number;
@@ -499,10 +581,14 @@ export function checkMonitorScheduleOverlap(
   if (!candidate.coachId || candidate.days.length === 0) return null;
   const candRange = parseTimeRangeMinutes(candidate.schedule, candidate.durationMinutes);
   const candDays = new Set(candidate.days.map(normDay));
+  const candCourt = normCourt(candidate.courtName);
 
   for (const existing of groups) {
     if (excludeGroupId && existing.id === excludeGroupId) continue;
-    if (existing.coachId !== candidate.coachId) continue;
+
+    const sameCoach = existing.coachId === candidate.coachId;
+    const sameCourt = Boolean(candCourt) && normCourt(existing.courtName) === candCourt;
+    if (!sameCoach && !sameCourt) continue;
 
     const sharedDays = existing.days.filter((d) => candDays.has(normDay(d)));
     if (sharedDays.length === 0) continue;
@@ -516,15 +602,82 @@ export function checkMonitorScheduleOverlap(
       const coachName =
         ACADEMY_ELITE_MONITORS.find((m) => m.id === existing.coachId)?.name || 'Monitor';
       return {
+        conflictType: sameCoach ? 'monitor' : 'court',
         groupId: existing.id,
         groupName: existing.name,
         coachName,
+        courtName: existing.courtName,
         sharedDays,
         existingSchedule: existing.schedule,
       };
     }
   }
   return null;
+}
+
+export function findConflictFreeGroupDefaults(
+  groups: AcademyGroup[],
+  availableCourts: string[] = ACADEMY_ELITE_COURTS
+): {
+  coachId: string;
+  days: string[];
+  startTime: string;
+  endTime: string;
+  courtName: string;
+} {
+  const courts = availableCourts.length > 0 ? availableCourts : ACADEMY_ELITE_COURTS;
+  const dayOptions: string[][] = [
+    ['Lunes', 'Miércoles'],
+    ['Martes', 'Jueves'],
+    ['Viernes'],
+    ['Sábado'],
+    ['Lunes', 'Viernes'],
+    ['Martes', 'Viernes'],
+  ];
+  const slotOptions: Array<{ start: string; end: string; duration: number }> = [
+    { start: '16:00', end: '17:15', duration: 75 },
+    { start: '17:15', end: '18:30', duration: 75 },
+    { start: '18:30', end: '19:45', duration: 75 },
+    { start: '19:45', end: '21:00', duration: 75 },
+    { start: '10:00', end: '11:15', duration: 75 },
+    { start: '11:15', end: '12:30', duration: 75 },
+    { start: '12:30', end: '13:45', duration: 75 },
+    { start: '15:00', end: '16:15', duration: 75 },
+    { start: '21:00', end: '22:15', duration: 75 },
+  ];
+
+  for (const days of dayOptions) {
+    for (const slot of slotOptions) {
+      for (const monitor of ACADEMY_ELITE_MONITORS) {
+        for (const courtName of courts) {
+          const conflict = checkMonitorScheduleOverlap(groups, {
+            coachId: monitor.id,
+            courtName,
+            days,
+            schedule: `${slot.start} - ${slot.end}`,
+            durationMinutes: slot.duration,
+          });
+          if (!conflict) {
+            return {
+              coachId: monitor.id,
+              days,
+              startTime: slot.start,
+              endTime: slot.end,
+              courtName,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    coachId: ACADEMY_ELITE_MONITORS[0].id,
+    days: ['Viernes'],
+    startTime: '15:00',
+    endTime: '16:15',
+    courtName: courts[0],
+  };
 }
 
 export interface LevelCompatibilityIssue {

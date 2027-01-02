@@ -464,6 +464,12 @@ export function App() {
         const target = tenants.find((t) => t.slug === slug || t.id === slug);
         if (target) {
           switchTenant(target.id, { silent: true });
+          if (target.type === 'ACADEMY' && prefix === '/club/') {
+            const canonicalPath =
+              remaining === '/' ? `/p/${slug}` : `/p/${slug}${remaining}`;
+            const fullCanonical = `${canonicalPath}${window.location.search || ''}${window.location.hash || ''}`;
+            window.history.replaceState(window.history.state, '', fullCanonical);
+          }
         }
         setIsCorporateLanding(false);
 

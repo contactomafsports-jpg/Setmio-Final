@@ -61,8 +61,6 @@ type StudentRoute =
 function getStudentBasePath(slug: string): string {
   if (typeof window === 'undefined') return `/p/${slug}/jugador`;
   const path = window.location.pathname;
-  const match = path.match(/^(\/(?:p|club)\/[^/]+\/jugador)(?:\/|$)/i);
-  if (match) return match[1];
   if (/^\/jugador(?:\/|$)/i.test(path)) return '/jugador';
   return `/p/${slug}/jugador`;
 }

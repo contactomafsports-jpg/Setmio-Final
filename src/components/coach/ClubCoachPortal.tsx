@@ -94,6 +94,8 @@ import {
   deriveStudentFeeStatus,
   enrichStudentWithGuardian,
   loadDirectorExtras,
+  normalizeFeeRecord,
+  resolveEffectiveFeeStatus,
   saveDirectorExtras,
   type AcademyDirectorSettings,
   type AcademyExternalVenue,
@@ -181,7 +183,7 @@ export const ClubCoachPortal: React.FC = () => {
   const isDirectorView = currentUser.role === 'ACADEMY_MANAGER';
   const coachScope: CoachScope = isDirectorView ? 'director' : 'professor';
   const isAcademy = currentTenant.type === 'ACADEMY';
-  const coachBasePath = `/club/${currentTenant.slug}/${isDirectorView ? 'director' : 'profesor'}`;
+  const coachBasePath = `${isAcademy ? '/p' : '/club'}/${currentTenant.slug}/${isDirectorView ? 'director' : 'profesor'}`;
 
   const [route, setRoute] = useState<ClubCoachRoute>(() =>
     typeof window !== 'undefined' ? resolveCoachRouteFromPath(window.location.pathname) : { view: 'home' }
@@ -532,7 +534,16 @@ export const ClubCoachPortal: React.FC = () => {
   useEffect(() => {
     const handleUrlSync = () => {
       if (typeof window === 'undefined') return;
-      const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      let path = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (isAcademy && path.toLowerCase().startsWith(`/club/${currentTenant.slug.toLowerCase()}`)) {
+        const canonical = path.replace(
+          new RegExp(`^/club/${currentTenant.slug}`, 'i'),
+          `/p/${currentTenant.slug}`
+        );
+        const fullCanonical = `${canonical}${window.location.search || ''}${window.location.hash || ''}`;
+        window.history.replaceState(window.history.state, '', fullCanonical);
+        path = canonical;
+      }
       const segments = path.split('/').filter(Boolean);
       const lastSeg = (segments[segments.length - 1] || '').toLowerCase();
 
@@ -572,7 +583,7 @@ export const ClubCoachPortal: React.FC = () => {
     handleUrlSync();
     window.addEventListener('popstate', handleUrlSync);
     return () => window.removeEventListener('popstate', handleUrlSync);
-  }, [coachBasePath, triggerDemoToast, isDirectorView, isAcademy]);
+  }, [coachBasePath, triggerDemoToast, isDirectorView, isAcademy, currentTenant.slug]);
 
   // Document title
   useEffect(() => {
@@ -873,6 +884,8 @@ export const ClubCoachPortal: React.FC = () => {
 
   const handleSendFeeReminder = useCallback(
     (record: AcademyFeeRecord) => {
+      const todayIso = getTodayIso();
+      const effectiveStatus = resolveEffectiveFeeStatus(record, todayIso);
       const guardian = directorExtras.guardiansByStudentId[record.studentId];
       const targetName =
         guardian?.isMinor && guardian.guardianName ? guardian.guardianName : record.studentName;
@@ -882,14 +895,17 @@ export const ClubCoachPortal: React.FC = () => {
           r.id === record.id
             ? {
                 ...r,
-                lastReminderAt: getTodayIso(),
+                status: effectiveStatus,
+                lastReminderAt: todayIso,
                 remindersCount: (r.remindersCount || 0) + 1,
               }
             : r
         ),
       }));
       triggerDemoToast(
-        'Recordatorio enviado',
+        effectiveStatus === 'overdue'
+          ? 'Recordatorio de impago enviado'
+          : 'Recordatorio de cuota enviado',
         `Aviso de cuota (${record.amount} € · ${record.periodLabel}) enviado a ${targetName}.`,
         'info'
       );
@@ -1017,7 +1033,7 @@ export const ClubCoachPortal: React.FC = () => {
         const nextFees: AcademyFeeRecord[] =
           targetGroup && !isFull && typeof targetGroup.monthlyFee === 'number'
             ? [
-                {
+                normalizeFeeRecord({
                   id: `fee-${m0.isoPrefix}-${enrichedStudent.id}`,
                   studentId: enrichedStudent.id,
                   studentName: enrichedStudent.name,
@@ -1031,7 +1047,7 @@ export const ClubCoachPortal: React.FC = () => {
                   paidDate: initialFeeStatus === 'paid' ? getTodayIso() : undefined,
                   method: 'Domiciliación bancaria',
                   remindersCount: 0,
-                },
+                }),
                 ...prev.feeRecords,
               ]
             : prev.feeRecords;
@@ -2538,7 +2554,13 @@ export const ClubCoachPortal: React.FC = () => {
                   <div className="text-lg font-extrabold tabular-nums text-white leading-none">
                     {scopedGroups.length}
                   </div>
-                  <div className="text-[11px] font-medium text-slate-300 mt-1">Asignados</div>
+                  <div className="text-[11px] font-medium text-slate-300 mt-1">
+                    {isAcademy && isDirectorView
+                      ? scopedGroups.length === 1
+                        ? 'Grupo'
+                        : 'Grupos'
+                      : 'Asignados'}
+                  </div>
                 </div>
                 <div className="text-center min-w-0 border-x border-white/12">
                   <div className="text-lg font-extrabold tabular-nums text-[#B7F229] leading-none">

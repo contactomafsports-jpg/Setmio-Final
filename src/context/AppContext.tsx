@@ -686,6 +686,15 @@ const readRoute = () => {
     pathClubSlug = parts[2] || null;
     remainingPath = '/' + parts.slice(3).join('/');
     if (remainingPath === '/') remainingPath = '/';
+    // Single canonical route for Academia Élite: /p/academiaelite/*
+    if (pathClubSlug && pathClubSlug.toLowerCase() === 'academiaelite') {
+      const canonicalPath =
+        remainingPath === '/' ? '/p/academiaelite' : `/p/academiaelite${remainingPath}`;
+      const fullCanonical = `${canonicalPath}${window.location.search || ''}${window.location.hash || ''}`;
+      if (`${window.location.pathname}${window.location.search || ''}${window.location.hash || ''}` !== fullCanonical) {
+        window.history.replaceState(window.history.state, '', fullCanonical);
+      }
+    }
   }
 
   const activeClubSlug = pathClubSlug || detectedSubdomain || detectedCustomDomainClub;

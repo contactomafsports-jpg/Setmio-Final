@@ -42,7 +42,7 @@ import {
   type AcademyGroup,
   type AcademyGroupCategory,
 } from '../../data/academyEliteData';
-import { getRelativeMonthMeta } from '../../lib/format';
+import { getRelativeMonthMeta, getTodayIso } from '../../lib/format';
 import type { Tenant } from '../../types/database';
 import {
   formatCoachLevel,
@@ -56,6 +56,8 @@ import {
   checkMonitorScheduleOverlap,
   checkStudentsLevelCompatibility,
   computeMonthlyFeeTotals,
+  findConflictFreeGroupDefaults,
+  normalizeFeeRecord,
   type AcademyDirectorSettings,
   type AcademyExternalVenue,
   type AcademyFeeRecord,
@@ -774,7 +776,7 @@ export const AcademyDirectorFeesPage: React.FC<AcademyDirectorFeesPageProps> = (
                     {rec.status === 'paid' && rec.paidDate
                       ? `Cobrada el ${rec.paidDate}`
                       : `Vence el ${rec.dueDate}`}
-                    {rec.lastReminderAt
+                    {rec.lastReminderAt && rec.lastReminderAt <= getTodayIso()
                       ? ` · Último aviso ${rec.lastReminderAt}`
                       : ''}
                   </div>
@@ -791,10 +793,14 @@ export const AcademyDirectorFeesPage: React.FC<AcademyDirectorFeesPageProps> = (
                   <button
                     type="button"
                     onClick={() => onSendReminder(rec)}
-                    className="min-h-[38px] px-3.5 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className={
+                      rec.status === 'overdue'
+                        ? 'min-h-[38px] px-3.5 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer'
+                        : 'min-h-[38px] px-3.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer'
+                    }
                   >
                     <Bell className="w-3.5 h-3.5 shrink-0" />
-                    <span>Recordar impago</span>
+                    <span>{rec.status === 'overdue' ? 'Recordar impago' : 'Recordar cuota'}</span>
                   </button>
                   <button
                     type="button"
@@ -1608,6 +1614,9 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
     return m ? { start: m[1], end: m[2] } : { start: '18:00', end: '19:15' };
   };
   const initTimes = parseInitTimes(initialGroup?.schedule);
+  const [initialDefaults] = useState(() =>
+    initialGroup ? null : findConflictFreeGroupDefaults(allGroups, availableCourts)
+  );
 
   const [name, setName] = useState(initialGroup?.name || '');
   const [category, setCategory] = useState<AcademyGroupCategory>(
@@ -1617,14 +1626,22 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
     initialGroup?.levelRange || 'Nivel 3,0 – 3,75'
   );
   const [coachId, setCoachId] = useState(
-    initialGroup?.coachId || ACADEMY_ELITE_MONITORS[0].id
+    initialGroup?.coachId || initialDefaults?.coachId || ACADEMY_ELITE_MONITORS[0].id
   );
   const [days, setDays] = useState<string[]>(
-    initialGroup?.days?.length ? initialGroup.days : ['Lunes', 'Miércoles']
+    initialGroup?.days?.length
+      ? initialGroup.days
+      : initialDefaults?.days || ['Viernes']
   );
-  const [startTime, setStartTime] = useState(initTimes.start);
-  const [endTime, setEndTime] = useState(initTimes.end);
-  const [courtName, setCourtName] = useState(initialGroup?.courtName || availableCourts[0]);
+  const [startTime, setStartTime] = useState(
+    initialGroup ? initTimes.start : initialDefaults?.startTime || '16:00'
+  );
+  const [endTime, setEndTime] = useState(
+    initialGroup ? initTimes.end : initialDefaults?.endTime || '17:15'
+  );
+  const [courtName, setCourtName] = useState(
+    initialGroup?.courtName || initialDefaults?.courtName || availableCourts[0]
+  );
   const [maxStudents, setMaxStudents] = useState(String(initialGroup?.maxStudents ?? 4));
   const [monthlyFee, setMonthlyFee] = useState(String(initialGroup?.monthlyFee ?? 70));
   const [description, setDescription] = useState(initialGroup?.description || '');
@@ -1644,10 +1661,10 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
     () =>
       checkMonitorScheduleOverlap(
         allGroups,
-        { coachId, days, schedule: scheduleStr, durationMinutes },
+        { coachId, courtName, days, schedule: scheduleStr, durationMinutes },
         initialGroup?.id || null
       ),
-    [allGroups, coachId, days, scheduleStr, durationMinutes, initialGroup?.id]
+    [allGroups, coachId, courtName, days, scheduleStr, durationMinutes, initialGroup?.id]
   );
 
   const levelIssues = useMemo(
@@ -1683,7 +1700,9 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
     }
     if (overlapConflict) {
       setError(
-        `${overlapConflict.coachName} ya tiene el grupo «${overlapConflict.groupName}» (${overlapConflict.sharedDays.join(', ')} · ${overlapConflict.existingSchedule}). Cambia el horario o el monitor.`
+        overlapConflict.conflictType === 'monitor'
+          ? `${overlapConflict.coachName} ya tiene el grupo «${overlapConflict.groupName}» (${overlapConflict.sharedDays.join(', ')} · ${overlapConflict.existingSchedule}). Cambia el horario o el monitor.`
+          : `La pista «${overlapConflict.courtName}» ya está ocupada por «${overlapConflict.groupName}» (${overlapConflict.sharedDays.join(', ')} · ${overlapConflict.existingSchedule}). Cambia el horario o la pista.`
       );
       return;
     }
@@ -1919,13 +1938,21 @@ export const AcademyGroupFormPage: React.FC<AcademyGroupFormPageProps> = ({
           <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              Solape detectado: <strong>{overlapConflict.coachName}</strong> ya imparte «{overlapConflict.groupName}» ({overlapConflict.sharedDays.join(', ')} · {overlapConflict.existingSchedule}).
+              {overlapConflict.conflictType === 'monitor' ? (
+                <>
+                  Solape detectado: <strong>{overlapConflict.coachName}</strong> ya imparte «{overlapConflict.groupName}» ({overlapConflict.sharedDays.join(', ')} · {overlapConflict.existingSchedule}).
+                </>
+              ) : (
+                <>
+                  Solape detectado: la pista <strong>{overlapConflict.courtName}</strong> ya está ocupada por «{overlapConflict.groupName}» ({overlapConflict.sharedDays.join(', ')} · {overlapConflict.existingSchedule}).
+                </>
+              )}
             </span>
           </div>
         ) : (
           <div className="p-3 rounded-2xl bg-[#ECFCCB]/70 dark:bg-[#B7F229]/10 text-xs font-semibold text-[#3F6212] dark:text-[#B7F229] flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
-            <span>Sin solapes de horario para el monitor seleccionado.</span>
+            <span>Sin solapes de horario para el monitor ni la pista seleccionados.</span>
           </div>
         )}
       </section>
@@ -2236,7 +2263,9 @@ interface AcademyStudentDirectorMetaSectionProps {
 
 export const AcademyStudentDirectorMetaSection: React.FC<
   AcademyStudentDirectorMetaSectionProps
-> = ({ student, feeRecord, onMarkPaid, onSendReminder, onOpenFees }) => {
+> = ({ student, feeRecord: rawFeeRecord, onMarkPaid, onSendReminder, onOpenFees }) => {
+  const todayIso = getTodayIso();
+  const feeRecord = rawFeeRecord ? normalizeFeeRecord(rawFeeRecord, todayIso) : null;
   return (
     <div className="space-y-4">
       {/* Fee status card */}
@@ -2282,6 +2311,9 @@ export const AcademyStudentDirectorMetaSection: React.FC<
               {feeRecord.status === 'paid' && feeRecord.paidDate
                 ? `Cobrada el ${feeRecord.paidDate}`
                 : `Vence el ${feeRecord.dueDate}`}
+              {feeRecord.lastReminderAt && feeRecord.lastReminderAt <= todayIso
+                ? ` · Último aviso ${feeRecord.lastReminderAt}`
+                : ''}
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {feeRecord.status !== 'paid' && (
@@ -2289,10 +2321,16 @@ export const AcademyStudentDirectorMetaSection: React.FC<
                   <button
                     type="button"
                     onClick={() => onSendReminder(feeRecord)}
-                    className="min-h-[38px] px-3.5 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className={
+                      feeRecord.status === 'overdue'
+                        ? 'min-h-[38px] px-3.5 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer'
+                        : 'min-h-[38px] px-3.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer'
+                    }
                   >
                     <Bell className="w-3.5 h-3.5" />
-                    <span>Recordar impago</span>
+                    <span>
+                      {feeRecord.status === 'overdue' ? 'Recordar impago' : 'Recordar cuota'}
+                    </span>
                   </button>
                   <button
                     type="button"
