@@ -2116,7 +2116,7 @@ export const INITIAL_ACADEMY_GROUPS: AcademyGroup[] = [
     maxStudents: 4,
     currentStudents: 4,
     monthlyFee: 60.0,
-    schedule: 'Martes y Jueves · 19:30 - 20:30',
+    schedule: 'Lunes y Miércoles · 19:30 - 20:30',
   },
   {
     id: 'grp-7',

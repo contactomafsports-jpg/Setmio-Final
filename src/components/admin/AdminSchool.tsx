@@ -843,7 +843,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     coachName: 'Mateo Varela',
     coachId: 'staff-1',
     schedule: '19:30 - 20:30',
-    days: ['Martes', 'Jueves'],
+    days: ['Lunes', 'Miércoles'],
     courtName: 'Pista 2 — Tambre Pro',
     courtAvailable: true,
     registrationFee: 20.0,
@@ -857,7 +857,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Tecnificación Adultos — Sede Santiago', 'course_monthly', ['Martes', 'Jueves'], '19:30 - 20:30', 'Pista 2 — Tambre Pro', 'Mateo Varela', 2, 4, 4, undefined, ['Javier Fraga', 'Carla Noche', 'Brais Quintana', 'Nuria Blanco']),
+    sessions: generateSessionsForGroup('Tecnificación Adultos — Sede Santiago', 'course_monthly', ['Lunes', 'Miércoles'], '19:30 - 20:30', 'Pista 2 — Tambre Pro', 'Mateo Varela', 2, 4, 4, undefined, ['Javier Fraga', 'Carla Noche', 'Brais Quintana', 'Nuria Blanco']),
   },
   {
     id: 'grp-7',
@@ -1219,6 +1219,11 @@ export const AdminSchool: React.FC = () => {
   // Selected Detail Views
   const [selectedGroupDetail, setSelectedGroupDetail] = useState<SchoolGroupItem | null>(null);
   const [selectedCoachDetail, setSelectedCoachDetail] = useState<SchoolCoachItem | null>(null);
+  const [showAllCoachDetailSessions, setShowAllCoachDetailSessions] = useState(false);
+  const [showAllCoachAgenda, setShowAllCoachAgenda] = useState(false);
+  useEffect(() => {
+    setShowAllCoachDetailSessions(false);
+  }, [selectedCoachDetail?.id]);
   useScrollResetOnOpen(Boolean(selectedGroupDetail || selectedCoachDetail));
 
   const [isDetailActionsMenuOpen, setIsDetailActionsMenuOpen] = useState(false);
@@ -2648,6 +2653,21 @@ export const AdminSchool: React.FC = () => {
         }
         return venueScopedGroups.some((g) => g.coachName === coach.name);
       });
+
+  const getCoachStats = (coachName: string, scopeGroups: SchoolGroupItem[]) => {
+    const owned = scopeGroups.filter((g) => g.coachName === coachName);
+    const enrolledStudents = owned.reduce((acc, g) => acc + g.students.length, 0);
+    const allCoachSessions = owned.flatMap((g) => g.sessions || []);
+    const completedSessions = allCoachSessions.filter(
+      (sess) => getEffectiveSessionStatus(sess) === 'completed'
+    ).length;
+    return {
+      groupsCount: owned.length,
+      enrolledStudents,
+      completedSessions,
+      totalSessions: allCoachSessions.length,
+    };
+  };
 
   const venueScopedStudents = isAllVenues
     ? studentsList
@@ -4331,39 +4351,41 @@ export const AdminSchool: React.FC = () => {
               </div>
             </div>
 
-            <AdminKPIStrip
-              density="compact"
-              items={[
-                {
-                  label: tt('school.coach.hourlyRate'),
-                  value: fmtMoney(selectedCoachDetail.hourlyRate),
-                  hint: tt('school.coach.teachingBase'),
-                  icon: Euro,
-                },
-                {
-                  label: tt('school.coach.weeklyHours'),
-                  value: `${selectedCoachDetail.weeklyHours}h`,
-                  hint: tt('school.coach.assignedLoad'),
-                  icon: Clock,
-                },
-                {
-                  label: tt('school.coach.fees'),
-                  value: fmtMoney(
-                    selectedCoachDetail.accumulatedFees ||
-                      selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate
-                  ),
-                  hint: tt('school.coach.accumulated'),
-                  icon: Wallet,
-                },
-                {
-                  label: tt('school.coach.rating'),
-                  value: `${fmtNum(selectedCoachDetail.rating, 1)} ★`,
-                  hint: tt('school.coach.reviewsCount', { count: selectedCoachDetail.reviewsCount }),
-                  icon: Award,
-                  accent: true,
-                },
-              ]}
-            />
+            {(() => {
+              const coachDerived = getCoachStats(selectedCoachDetail.name, groups);
+              return (
+                <AdminKPIStrip
+                  density="compact"
+                  items={[
+                    {
+                      label: tt('school.coach.hourlyRate'),
+                      value: fmtMoney(selectedCoachDetail.hourlyRate),
+                      hint: tt('school.coach.teachingBase'),
+                      icon: Euro,
+                    },
+                    {
+                      label: tt('school.coach.studentsEnrolledLabel'),
+                      value: coachDerived.enrolledStudents,
+                      hint: tt('school.coach.assignedLoad'),
+                      icon: Users,
+                    },
+                    {
+                      label: tt('school.coach.sessionsTaughtLabel'),
+                      value: coachDerived.completedSessions,
+                      hint: tt('school.detail.totalSessionsCount', { count: coachDerived.totalSessions }),
+                      icon: CalendarDays,
+                    },
+                    {
+                      label: tt('school.coach.rating'),
+                      value: `${fmtNum(selectedCoachDetail.rating, 1)} ★`,
+                      hint: tt('school.coach.reviewsCount', { count: selectedCoachDetail.reviewsCount }),
+                      icon: Award,
+                      accent: true,
+                    },
+                  ]}
+                />
+              );
+            })()}
 
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
@@ -4409,83 +4431,113 @@ export const AdminSchool: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                  {tt('school.coach.scheduledCalendar')}
-                </h3>
-                <span className="text-xs text-[#64748B] dark:text-slate-400">{tt('school.coach.assignedInAcademy')}</span>
-              </div>
+            {(() => {
+              const allCoachSessions = groups
+                .filter((g) => g.coachName === selectedCoachDetail.name)
+                .flatMap((g) => g.sessions || [])
+                .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+              const COACH_DETAIL_LIMIT = 10;
+              const visibleCoachSessions = showAllCoachDetailSessions
+                ? allCoachSessions
+                : allCoachSessions.slice(0, COACH_DETAIL_LIMIT);
+              const hasMoreCoachSessions = allCoachSessions.length > COACH_DETAIL_LIMIT;
 
-              <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden text-xs">
-                {/* Móvil: Tarjetas de sesiones del profesor */}
-                <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                  {groups
-                    .filter((g) => g.coachName === selectedCoachDetail.name)
-                    .flatMap((g) => (g.sessions || []).slice(0, 5))
-                    .map((sess, sIdx) => (
-                      <div key={sIdx} className="p-3.5 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                            {formatSchoolDate(sess.date, adminLanguage)} · {sess.time}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0">
-                            {tt('school.session.confirmed')}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                            {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
-                          </span>
-                          <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{localizeCourtName(sess.courtName, adminLanguage)}</span>
-                        </div>
-                        <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug break-words">
-                          {sess.topic}
-                        </p>
-                      </div>
-                    ))}
-                </div>
+              return (
+                <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
+                      {tt('school.coach.scheduledCalendar')}
+                    </h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {tt('school.coach.agendaCount', {
+                          shown: visibleCoachSessions.length,
+                          total: allCoachSessions.length,
+                        })}
+                      </span>
+                      {hasMoreCoachSessions && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllCoachDetailSessions((prev) => !prev)}
+                          className="min-h-[32px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer"
+                        >
+                          {showAllCoachDetailSessions
+                            ? tt('school.coach.showLessSessions')
+                            : tt('school.coach.showAllSessions', { total: allCoachSessions.length })}
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
-                {/* Escritorio: Tabla */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[10px] uppercase">
-                      <tr>
-                        <th className="py-2.5 px-3">{tt('school.coach.tableDate')}</th>
-                        <th className="py-2.5 px-3">{tt('school.coach.tableSchedule')}</th>
-                        <th className="py-2.5 px-3">{tt('school.coach.tableDay')}</th>
-                        <th className="py-2.5 px-3">{tt('school.coach.tableCourt')}</th>
-                        <th className="py-2.5 px-3">{tt('school.coach.tableTopic')}</th>
-                        <th className="py-2.5 px-3 text-right">{tt('school.coach.tableStatus')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                      {groups
-                        .filter((g) => g.coachName === selectedCoachDetail.name)
-                        .flatMap((g) => (g.sessions || []).slice(0, 5))
-                        .map((sess, sIdx) => (
-                          <tr key={sIdx} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03]">
-                            <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                              {formatSchoolDate(sess.date, adminLanguage)}
-                            </td>
-                            <td className="py-2.5 px-3 tabular-nums text-[#64748B] dark:text-slate-300">{sess.time}</td>
-                            <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">
+                  <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden text-xs">
+                    {/* Móvil: Tarjetas de sesiones del profesor */}
+                    <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                      {visibleCoachSessions.map((sess, sIdx) => (
+                        <div key={sess.id || sIdx} className="p-3.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                              {formatSchoolDate(sess.date, adminLanguage)} · {sess.time}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0">
+                              {getEffectiveSessionStatus(sess) === 'completed'
+                                ? tt('school.sessionStatus.completed')
+                                : tt('school.session.confirmed')}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
                               {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
-                            </td>
-                            <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-[#B7F229] font-bold">{localizeCourtName(sess.courtName, adminLanguage)}</td>
-                            <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
-                            <td className="py-2.5 px-3 text-right">
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
-                                {tt('school.session.confirmed')}
-                              </span>
-                            </td>
+                            </span>
+                            <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{localizeCourtName(sess.courtName, adminLanguage)}</span>
+                          </div>
+                          <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug break-words">
+                            {sess.topic}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Escritorio: Tabla */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left">
+                        <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[10px] uppercase">
+                          <tr>
+                            <th className="py-2.5 px-3">{tt('school.coach.tableDate')}</th>
+                            <th className="py-2.5 px-3">{tt('school.coach.tableSchedule')}</th>
+                            <th className="py-2.5 px-3">{tt('school.coach.tableDay')}</th>
+                            <th className="py-2.5 px-3">{tt('school.coach.tableCourt')}</th>
+                            <th className="py-2.5 px-3">{tt('school.coach.tableTopic')}</th>
+                            <th className="py-2.5 px-3 text-right">{tt('school.coach.tableStatus')}</th>
                           </tr>
-                        ))}
-                    </tbody>
-                  </table>
+                        </thead>
+                        <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
+                          {visibleCoachSessions.map((sess, sIdx) => (
+                            <tr key={sess.id || sIdx} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03]">
+                              <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                                {formatSchoolDate(sess.date, adminLanguage)}
+                              </td>
+                              <td className="py-2.5 px-3 tabular-nums text-[#64748B] dark:text-slate-300">{sess.time}</td>
+                              <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">
+                                {translateSchoolWeekday(sess.dayOfWeek, adminLanguage)}
+                              </td>
+                              <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-[#B7F229] font-bold">{localizeCourtName(sess.courtName, adminLanguage)}</td>
+                              <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
+                              <td className="py-2.5 px-3 text-right">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
+                                  {getEffectiveSessionStatus(sess) === 'completed'
+                                    ? tt('school.sessionStatus.completed')
+                                    : tt('school.session.confirmed')}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
 
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -4667,15 +4719,7 @@ export const AdminSchool: React.FC = () => {
               {
                 label: tt('school.kpi.students'),
                 value: venueScopedStudents.length,
-                hint: (() => {
-                  const activeFreeSpots =
-                    activeMainTab === 'courses'
-                      ? freeCourseSpotsCount
-                      : activeMainTab === 'classes'
-                        ? freeClassSpotsCount
-                        : totalOpenSpotsCount;
-                  return tt(activeFreeSpots === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: activeFreeSpots });
-                })(),
+                hint: tt(totalOpenSpotsCount === 1 ? 'school.spots.freeOne' : 'school.spots.freeMany', { count: totalOpenSpotsCount }),
                 icon: Users,
                 accent: true,
               },
@@ -4758,6 +4802,28 @@ export const AdminSchool: React.FC = () => {
               PESTAÑA: CURSOS Y CLASES
               ===================================================================== */}
           {(activeMainTab === 'courses' || activeMainTab === 'classes') && (
+            displayedGroups.length === 0 ? (
+              <div className={`${ADMIN_CARD_CLASS} p-10 text-center space-y-3 mb-8`}>
+                <div className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 mx-auto flex items-center justify-center">
+                  <Search className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                  {tt('school.empty.searchTitle')}
+                </h3>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
+                  {tt('school.empty.searchDesc')}
+                </p>
+                {search.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+                  >
+                    {tt('school.empty.clearSearch')}
+                  </button>
+                )}
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-8">
               {displayedGroups.map((group) => {
                 const enrolledCount = group.students.length;
@@ -4807,6 +4873,9 @@ export const AdminSchool: React.FC = () => {
                         <div className="text-right shrink-0">
                           <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-white leading-none whitespace-nowrap">
                             {fmtMoney(group.memberFee)}
+                            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 ml-1">
+                              / {tt(isSingleClass ? 'school.card.sessionUnit' : 'school.card.monthUnit')}
+                            </span>
                           </div>
                           <div className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-400 tabular-nums mt-1.5 whitespace-nowrap">
                             {tt('school.card.memberExt', { price: fmtMoney(group.nonMemberFee) })}
@@ -4979,6 +5048,7 @@ export const AdminSchool: React.FC = () => {
                 );
               })}
             </div>
+            )
           )}
 
           {/* =====================================================================
@@ -5399,24 +5469,45 @@ export const AdminSchool: React.FC = () => {
                           {translateSchoolCoachCert(coach.certification, adminLanguage)}
                         </p>
 
-                        <div className="py-2.5 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3 text-xs">
-                          <div>
-                            <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
-                              {tt('school.coach.rateShort')}
-                            </span>
-                            <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                              {fmtMoney(coach.hourlyRate)}/h
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
-                              {tt('school.coach.weeklyLoad')}
-                            </span>
-                            <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                              {coach.weeklyHours}h
-                            </span>
-                          </div>
-                        </div>
+                        {(() => {
+                          const cardStats = getCoachStats(coach.name, venueScopedGroups);
+                          return (
+                            <div className="py-2.5 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
+                                  {tt('school.coach.rateShort')}
+                                </span>
+                                <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                                  {fmtMoney(coach.hourlyRate)}/h
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
+                                  {tt('school.coach.weeklyLoad')}
+                                </span>
+                                <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                                  {coach.weeklyHours}h
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
+                                  {tt('school.coach.studentsEnrolledLabel')}
+                                </span>
+                                <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                                  {cardStats.enrolledStudents}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">
+                                  {tt('school.coach.sessionsTaughtLabel')}
+                                </span>
+                                <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                                  {cardStats.completedSessions}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -5440,34 +5531,57 @@ export const AdminSchool: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              ) : (
+              ) : (() => {
+                const allAgendaSessions = venueScopedGroups
+                  .flatMap((grp) =>
+                    (grp.sessions || []).map((s) => ({
+                      ...s,
+                      groupName: grp.name,
+                      groupItem: grp,
+                    }))
+                  )
+                  .filter((sess) =>
+                    selectedCoachFilter === 'all' ? true : sess.coachName === selectedCoachFilter
+                  )
+                  .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+                const AGENDA_LIMIT = 15;
+                const visibleAgendaSessions = showAllCoachAgenda
+                  ? allAgendaSessions
+                  : allAgendaSessions.slice(0, AGENDA_LIMIT);
+                const hasMoreAgenda = allAgendaSessions.length > AGENDA_LIMIT;
+
+                return (
                 <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
-                  <div className="p-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
+                  <div className="p-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2 flex-wrap">
                     <div>
                       <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                         {tt('school.coach.agendaTitle', {
                           filter: selectedCoachFilter !== 'all' ? selectedCoachFilter : tt('school.coach.filterAll'),
                         })}
                       </h3>
-                      <p className="text-xs text-[#64748B] dark:text-slate-400">{tt('school.coach.agendaSubtitle')}</p>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {tt('school.coach.agendaCount', {
+                          shown: visibleAgendaSessions.length,
+                          total: allAgendaSessions.length,
+                        })}
+                      </p>
                     </div>
+                    {hasMoreAgenda && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllCoachAgenda((prev) => !prev)}
+                        className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer"
+                      >
+                        {showAllCoachAgenda
+                          ? tt('school.coach.showLessSessions')
+                          : tt('school.coach.showAllSessions', { total: allAgendaSessions.length })}
+                      </button>
+                    )}
                   </div>
                   {/* Móvil: Tarjetas de agenda por profesor */}
                   <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                    {venueScopedGroups
-                      .flatMap((grp) =>
-                        (grp.sessions || []).map((s) => ({
-                          ...s,
-                          groupName: grp.name,
-                          groupItem: grp,
-                        }))
-                      )
-                      .filter((sess) =>
-                        selectedCoachFilter === 'all' ? true : sess.coachName === selectedCoachFilter
-                      )
-                      .slice(0, 15)
-                      .map((sess, idx) => (
-                        <div key={idx} className="p-4 space-y-2 text-xs">
+                    {visibleAgendaSessions.map((sess, idx) => (
+                        <div key={sess.id || idx} className="p-4 space-y-2 text-xs">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
@@ -5515,20 +5629,8 @@ export const AdminSchool: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                        {venueScopedGroups
-                          .flatMap((grp) =>
-                            (grp.sessions || []).map((s) => ({
-                              ...s,
-                              groupName: grp.name,
-                              groupItem: grp,
-                            }))
-                          )
-                          .filter((sess) =>
-                            selectedCoachFilter === 'all' ? true : sess.coachName === selectedCoachFilter
-                          )
-                          .slice(0, 15)
-                          .map((sess, idx) => (
-                            <tr key={idx} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition">
+                        {visibleAgendaSessions.map((sess, idx) => (
+                            <tr key={sess.id || idx} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition">
                               <td className="py-3 px-4 font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                                 <GraduationCap className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                                 <span>{sess.coachName}</span>
@@ -5561,7 +5663,8 @@ export const AdminSchool: React.FC = () => {
                     </table>
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </>
@@ -6579,7 +6682,7 @@ export const AdminSchool: React.FC = () => {
                 onChange={(e) => setAbsenceTargetSessionId(e.target.value)}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               >
-                {(selectedGroupDetail?.sessions || []).slice(0, 8).map((sess) => (
+                {(selectedGroupDetail?.sessions || []).map((sess) => (
                   <option key={sess.id} value={sess.id}>
                     {tt('school.session.absenceOptionLabel', {
                       num: sess.sessionNumber,
@@ -6927,7 +7030,7 @@ export const AdminSchool: React.FC = () => {
                 onChange={(e) => handleSelectRollCallSession(e.target.value)}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               >
-                {(selectedGroupDetail?.sessions || []).slice(0, 12).map((sess) => {
+                {(selectedGroupDetail?.sessions || []).map((sess) => {
                   const eff = getEffectiveSessionStatus(sess);
                   return (
                     <option key={sess.id} value={sess.id}>

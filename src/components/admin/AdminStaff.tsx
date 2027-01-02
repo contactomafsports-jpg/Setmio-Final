@@ -63,19 +63,47 @@ function resolveShiftStatus(
   return 'scheduled';
 }
 
+type StaffOperationalStatus = StaffMember['status'] | 'completed' | 'scheduled';
+
+function compareShiftsChronologically(a: StaffShift, b: StaffShift): number {
+  return (
+    a.date.localeCompare(b.date) ||
+    a.startTime.localeCompare(b.startTime) ||
+    a.endTime.localeCompare(b.endTime) ||
+    a.staffName.localeCompare(b.staffName)
+  );
+}
+
+function isSingleClassAcademyGroup(g: { id?: string; name?: string; type?: string }): boolean {
+  return (
+    g.type === 'single_class' ||
+    /^(clase suelta|aula avulsa|single class|lezione singola|enskild lektion)\b/i.test((g.name || '').trim()) ||
+    ['grp-3', 'grp-5', 'grp-7', 'grp-8'].includes(g.id || '')
+  );
+}
+
 function resolveStaffEffectiveStatus(
   member: Pick<StaffMember, 'id' | 'status'>,
   shiftsList: StaffShift[],
   nowMs: number = Date.now()
-): StaffMember['status'] {
-  const hasActiveShiftToday = shiftsList.some(
-    (sh) =>
-      sh.staffId === member.id &&
-      sh.date === TODAY_SHIFT_ISO &&
-      resolveShiftStatus(sh, nowMs) === 'active'
+): StaffOperationalStatus {
+  if (member.status === 'vacation' || member.status === 'break') {
+    return member.status;
+  }
+  const todayShifts = shiftsList.filter(
+    (sh) => sh.staffId === member.id && sh.date === TODAY_SHIFT_ISO
   );
-  if (hasActiveShiftToday) return 'active';
-  return member.status;
+  if (todayShifts.length > 0) {
+    const statuses = todayShifts.map((sh) => resolveShiftStatus(sh, nowMs));
+    if (statuses.includes('active')) return 'active';
+    if (statuses.includes('scheduled')) return 'scheduled';
+    return 'completed';
+  }
+  const hasFutureShift = shiftsList.some(
+    (sh) => sh.staffId === member.id && sh.date > TODAY_SHIFT_ISO
+  );
+  if (hasFutureShift) return 'scheduled';
+  return 'off';
 }
 import { buildClubAdminPath, cleanVenueShortName, localizeVenueName } from '../../lib/bookingStatus';
 import { adminT, formatAdminCurrency, formatAdminDate, formatAdminDateShort, getAdminLocaleTag, localizeRelativeTimestamp } from '../../lib/adminI18n';
@@ -426,14 +454,18 @@ export const AdminStaff: React.FC<{
     };
     return (role && map[role]) || tt('staff.role.STAFF');
   };
-  const getStaffStatusLabel = (status: StaffMember['status']) =>
+  const getStaffStatusLabel = (status: StaffOperationalStatus) =>
     status === 'active'
       ? tt('staff.status.active')
-      : status === 'break'
-        ? tt('staff.status.break')
-        : status === 'vacation'
-          ? tt('staff.status.vacation')
-          : tt('staff.status.off');
+      : status === 'completed'
+        ? tt('staff.status.completed')
+        : status === 'scheduled'
+          ? tt('staff.status.scheduled')
+          : status === 'break'
+            ? tt('staff.status.break')
+            : status === 'vacation'
+              ? tt('staff.status.vacation')
+              : tt('staff.status.off');
   const getShiftStatusLabel = (status: StaffShift['status']) =>
     status === 'active'
       ? tt('staff.shiftStatus.active')
@@ -446,10 +478,10 @@ export const AdminStaff: React.FC<{
   const [shifts, setShifts] = useState<StaffShift[]>(INITIAL_SHIFTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | StaffMember['status']>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | StaffOperationalStatus>('all');
   const [isStaffFiltersOpen, setIsStaffFiltersOpen] = useState(false);
   const [draftRoleFilter, setDraftRoleFilter] = useState<string>('all');
-  const [draftStatusFilter, setDraftStatusFilter] = useState<'all' | StaffMember['status']>('all');
+  const [draftStatusFilter, setDraftStatusFilter] = useState<'all' | StaffOperationalStatus>('all');
   const [roleAccessHistory, setRoleAccessHistory] = useState<
     Array<{ id: string; staffId: string; timestamp: string; action: string; details: string; actor: string }>
   >([
@@ -667,11 +699,13 @@ export const AdminStaff: React.FC<{
 
   // Filtrado de Turnos sincronizado con selector estándar de sede
   const filteredShifts = useMemo(() => {
-    return shifts.filter((s) => {
-      const matchesVenue = isAllVenuesSelected || s.venueId === selectedVenueId;
-      const matchesStaff = selectedCoachForCalendar === 'all' || s.staffId === selectedCoachForCalendar;
-      return matchesVenue && matchesStaff;
-    });
+    return shifts
+      .filter((s) => {
+        const matchesVenue = isAllVenuesSelected || s.venueId === selectedVenueId;
+        const matchesStaff = selectedCoachForCalendar === 'all' || s.staffId === selectedCoachForCalendar;
+        return matchesVenue && matchesStaff;
+      })
+      .sort(compareShiftsChronologically);
   }, [shifts, isAllVenuesSelected, selectedVenueId, selectedCoachForCalendar]);
 
   // Filtrado de Logs de Auditoría sincronizado con sede activa
@@ -1105,7 +1139,9 @@ export const AdminStaff: React.FC<{
                   g.coachName === selectedStaffDetail.name
               )
             : [];
-          const detailShifts = shifts.filter((sh) => sh.staffId === selectedStaffDetail.id);
+          const detailShifts = shifts
+            .filter((sh) => sh.staffId === selectedStaffDetail.id)
+            .sort(compareShiftsChronologically);
           const effectiveDetailStatus = resolveStaffEffectiveStatus(selectedStaffDetail, shifts);
 
           const statusBadgeNode = (
@@ -1113,7 +1149,7 @@ export const AdminStaff: React.FC<{
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${
                 effectiveDetailStatus === 'active'
                   ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                  : effectiveDetailStatus === 'break'
+                  : effectiveDetailStatus === 'scheduled' || effectiveDetailStatus === 'break'
                     ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
                     : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
               }`}
@@ -1296,7 +1332,7 @@ export const AdminStaff: React.FC<{
                               </div>
                             </div>
                             <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                              {tt('staff.det.perMonth', { amount: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0) })}
+                              {tt(isSingleClassAcademyGroup(g) ? 'staff.det.perSession' : 'staff.det.perMonth', { amount: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0) })}
                             </span>
                           </div>
                         ))}
@@ -1651,10 +1687,12 @@ export const AdminStaff: React.FC<{
             <AdminFilterOptionGrid
               label={tt('staff.filter.status')}
               value={draftStatusFilter}
-              onChange={(val) => setDraftStatusFilter(val as 'all' | StaffMember['status'])}
+              onChange={(val) => setDraftStatusFilter(val as 'all' | StaffOperationalStatus)}
               options={[
                 { value: 'all', label: tt('staff.filter.all') },
                 { value: 'active', label: tt('staff.status.active') },
+                { value: 'scheduled', label: tt('staff.status.scheduled') },
+                { value: 'completed', label: tt('staff.status.completed') },
                 { value: 'break', label: tt('staff.status.break') },
                 { value: 'vacation', label: tt('staff.status.vacation') },
                 { value: 'off', label: tt('staff.status.off') },
@@ -1912,7 +1950,7 @@ export const AdminStaff: React.FC<{
                           className={`px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide whitespace-nowrap ${
                             effectiveStatus === 'active'
                               ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                              : effectiveStatus === 'break'
+                              : effectiveStatus === 'scheduled' || effectiveStatus === 'break'
                               ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white'
                               : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                           }`}
@@ -2403,7 +2441,7 @@ export const AdminStaff: React.FC<{
                                 </div>
                               </div>
                               <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                                {tt('staff.det.perMonth', { amount: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0) })}
+                                {tt(isSingleClassAcademyGroup(g) ? 'staff.det.perSession' : 'staff.det.perMonth', { amount: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0) })}
                               </span>
                             </div>
                           ))}
@@ -2654,7 +2692,7 @@ export const AdminStaff: React.FC<{
                   <div>
                     <div className="font-bold">{g.name}</div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-normal">
-                      {tt('staff.assignModal.feeLine', {
+                      {tt(isSingleClassAcademyGroup(g) ? 'staff.assignModal.feeLineSession' : 'staff.assignModal.feeLine', {
                         schedule: g.schedule || tt('staff.det.officialSchedule'),
                         fee: formatAdminCurrency(adminLanguage, g.monthlyFee, 'EUR', 0),
                       })}

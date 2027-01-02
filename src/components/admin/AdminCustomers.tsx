@@ -1708,27 +1708,44 @@ export const AdminCustomers: React.FC<{
               </div>
 
               {/* Listado de Grupos de Jugadores en tarjeta-fila */}
-              {filteredGroups.length === 0 ? (
-                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 mx-auto flex items-center justify-center">
-                    <MessageCircle className="w-6 h-6" />
+              {filteredGroups.length === 0 ? (() => {
+                const hasGroupSearchOrFilter =
+                  groupSearch.trim().length > 0 || groupCategoryFilter !== 'all' || venueScopedGroups.length > 0;
+                return (
+                  <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-3">
+                    <div className="w-12 h-12 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 mx-auto flex items-center justify-center">
+                      {hasGroupSearchOrFilter ? <Search className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
+                    </div>
+                    <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                      {hasGroupSearchOrFilter ? tt('grp.noSearchTitle') : tt('grp.emptyTitle')}
+                    </h3>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
+                      {hasGroupSearchOrFilter ? tt('grp.noSearchDesc') : tt('grp.emptyDesc')}
+                    </p>
+                    {hasGroupSearchOrFilter ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGroupSearch('');
+                          setGroupCategoryFilter('all');
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                      >
+                        <span>{tt('cust.clearFilters')}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleOpenNewGroupModal}
+                        className="min-h-[48px] inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>{tt('grp.createFirst')}</span>
+                      </button>
+                    )}
                   </div>
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    {tt('grp.emptyTitle')}
-                  </h3>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
-                    {tt('grp.emptyDesc')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleOpenNewGroupModal}
-                    className="min-h-[48px] inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>{tt('grp.createFirst')}</span>
-                  </button>
-                </div>
-              ) : (
+                );
+              })() : (
                 <div className="space-y-2.5">
                   {filteredGroups.map((group) => {
                     const gVenueId = (group as { venueId?: string }).venueId;
